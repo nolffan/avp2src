@@ -23,6 +23,21 @@ namespace
 #ifdef AVP2SRC_MODERN
 	// M-6: Legacy mouse look (OldMouseLook), as the folder shows it
 	LTBOOL bM6Legacy = LTFALSE;
+	// M-6: Vertical sensitivity (MouseYRatio), in percent of the turn
+	// across: retail's 55 (M6_YRATIO_RETAIL) and the same angle (100)
+	// are on its steps
+	const int kM6YRatioMin = 25;
+	const int kM6YRatioMax = 200;
+	int nM6YRatio = 55;
+	int nM6InitYRatio = 55;
+
+	int M6YRatioPercent(LTFLOAT fRatio)
+	{
+		int nPercent = (int)(fRatio * 100.0f + 0.5f);
+		if (nPercent < kM6YRatioMin) nPercent = kM6YRatioMin;
+		if (nPercent > kM6YRatioMax) nPercent = kM6YRatioMax;
+		return nPercent;
+	}
 #endif
 }
 
@@ -89,6 +104,15 @@ LTBOOL CFolderMouse::Build()
 	m_pInputCtrl->SetSliderRange(0, 100);
 	m_pInputCtrl->SetSliderIncrement(5);
 
+#ifdef AVP2SRC_MODERN
+	// M-6: the vertical turn, in percent of the horizontal one (the number
+	// is shown in place of a bar)
+	CSliderCtrl* pM6YRatio = AddSlider(IDS_M6_YRATIO, IDS_HELP_M6_YRATIO, kGap, kWidth, &nM6YRatio);
+	pM6YRatio->SetSliderRange(kM6YRatioMin, kM6YRatioMax);
+	pM6YRatio->SetSliderIncrement(5);
+	pM6YRatio->SetNumericDisplay(LTTRUE, LTTRUE);	// the number alone, no bar
+#endif
+
 	m_nNextLink = 2;
 	AddLink(IDS_CUSTOM_CONTROLS, FOLDER_CMD_CONTROLS, IDS_HELP_CUSTOMCONTROLS);
 
@@ -131,6 +155,8 @@ uint32 CFolderMouse::OnCommand(uint32 dwCommand, uint32 dwParam1, uint32 dwParam
 #ifdef AVP2SRC_MODERN
 				bM6Legacy = LTFALSE;	// M-6: raw input
 				M6Mouse_SetFlag(M6_VAR_OLDMOUSELOOK, LTFALSE);
+				nM6YRatio = nM6InitYRatio = M6YRatioPercent(M6_YRATIO_RETAIL);
+				M6Mouse_SetYRatio(M6_YRATIO_RETAIL);
 #endif
 
 				UpdateData(LTFALSE);
@@ -164,6 +190,7 @@ void CFolderMouse::OnFocus(LTBOOL bFocus)
 		}
 #ifdef AVP2SRC_MODERN
 		bM6Legacy = M6Mouse_GetFlag(M6_VAR_OLDMOUSELOOK);	// M-6
+		nM6YRatio = nM6InitYRatio = M6YRatioPercent(M6Mouse_GetYRatio());
 #endif
 
         UpdateData(LTFALSE);
@@ -174,6 +201,8 @@ void CFolderMouse::OnFocus(LTBOOL bFocus)
 #ifdef AVP2SRC_MODERN
 		if (bM6Legacy != M6Mouse_GetFlag(M6_VAR_OLDMOUSELOOK))	// M-6
 			M6Mouse_SetFlag(M6_VAR_OLDMOUSELOOK, bM6Legacy);
+		if (nM6YRatio != nM6InitYRatio)	// (a value from the console stays if the slider is not moved)
+			M6Mouse_SetYRatio((LTFLOAT)nM6YRatio / 100.0f);
 #endif
 
 		if (pProfile)

@@ -4774,6 +4774,8 @@ BEGIN
     IDS_M6_LEGACYLOOK       "Legacy mouse look"
     IDS_HELP_M6_LEGACYLOOK  "No: the mouse's own motion, the same at any frame rate. Yes: the original mouse look."
     IDS_HELP_M6_SMOOTHING   "Smooths the legacy mouse look. The mouse's own motion is not smoothed."
+    IDS_M6_YRATIO           "Vertical sensitivity"
+    IDS_HELP_M6_YRATIO      "Turn up and down, as a percent of across. 55 is the original. 100 is equal."
 END
 
 // M-15, M-16, the menus' and the HUD's size (Display)

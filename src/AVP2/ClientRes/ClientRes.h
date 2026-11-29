@@ -3338,6 +3338,8 @@
 #define IDS_M6_LEGACYLOOK               31600
 #define IDS_HELP_M6_LEGACYLOOK          31601
 #define IDS_HELP_M6_SMOOTHING           31602
+#define IDS_M6_YRATIO                   31603
+#define IDS_HELP_M6_YRATIO              31604
 // M-15, M-16, the menus' and the HUD's size (Display)
 #define IDS_M15_MENUSIZE                31800
 #define IDS_HELP_M15_MENUSIZE           31801

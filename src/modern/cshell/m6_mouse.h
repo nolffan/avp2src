@@ -38,6 +38,10 @@
 //                              read and put back in the middle each
 //                              frame (also what is used if raw input
 //                              cannot be had)
+//             MouseYRatio r    the turn up and down for a count over
+//                              the turn across, in angle (default
+//                              0.55, retail's; 1 is the same angle),
+//                              in all three modes
 //
 //           In the new look the engine's offsets are not read: they hold
 //           only the mouse's axes (no other axis is bound: M-7's sticks
@@ -62,6 +66,18 @@
 #define M6_VAR_OLDMOUSELOOK		"OldMouseLook"
 #define M6_VAR_NORAWINPUT		"NoRawInput"
 
+// The vertical turn for a count over the horizontal turn, in angle
+// (saved in autoexec.cfg).  Retail's: an offset of 1 is 90 degrees of yaw
+// (PlayerMovement::UpdateRotation) and 45 of pitch (UpdateAiming), and
+// the vertical offset is 1.1 times the horizontal one (the autoexec
+// scale lines, SetMouseSensitivityScale), so 1.1 x 45 / 90 = 0.55.
+#define M6_VAR_YRATIO			"MouseYRatio"
+#define M6_YRATIO_RETAIL		0.55f
+#define M6_YRATIO_MIN			0.05f		// the limits of the console's value
+#define M6_YRATIO_MAX			10.0f
+#define M6_YAW_RATE				90.0f		// degrees for an offset of 1 (UpdateRotation)
+#define M6_PITCH_RATE			45.0f		// degrees for an offset of 1 (UpdateAiming)
+
 void	M6Mouse_UseCursor(LTBOOL bUseCursor);		// InterfaceMgr::UseCursor, in place of its CursorCenter
 void	M6Mouse_Update();							// CGameClientShell::Update, once a frame
 void	M6Mouse_GetAxisOffsets(LTFLOAT* pOffsets);	// in place of ILTClient::GetAxisOffsets, for the look
@@ -82,6 +98,27 @@ inline void M6Mouse_SetFlag(const char* pName, LTBOOL bOn)
 {
 	char szCmd[64];
 	sprintf(szCmd, "+%s %d", pName, bOn ? 1 : 0);
+	g_pLTClient->RunConsoleString(szCmd);
+}
+
+// MouseYRatio (M6_YRATIO_RETAIL if it is not set or is out of its limits).
+inline LTFLOAT M6Mouse_GetYRatio()
+{
+	HCONSOLEVAR hVar = g_pLTClient->GetConsoleVar((char*)M6_VAR_YRATIO);
+	if (!hVar)
+		return M6_YRATIO_RETAIL;
+
+	LTFLOAT fRatio = g_pLTClient->GetVarValueFloat(hVar);
+	if (!(fRatio >= M6_YRATIO_MIN && fRatio <= M6_YRATIO_MAX))
+		return M6_YRATIO_RETAIL;
+	return fRatio;
+}
+
+// Set it, to be saved in autoexec.cfg.
+inline void M6Mouse_SetYRatio(LTFLOAT fRatio)
+{
+	char szCmd[64];
+	sprintf(szCmd, "+%s %f", M6_VAR_YRATIO, fRatio);
 	g_pLTClient->RunConsoleString(szCmd);
 }
 
@@ -436,8 +473,16 @@ void M6Mouse_Update()
 	LTFLOAT fSens = hVar ? g_pLTClient->GetVarValueFloat(hVar) : 1.0f;
 	LTFLOAT fPerCount = (0.166f + (fSens / 2.75f)) * s_fM6Scale * 0.001f * M6_GAIN;
 
+	// The yaw of a count is fPerCount x M6_YAW_RATE, and its pitch is
+	// offset[1] x M6_PITCH_RATE.  For pitch = MouseYRatio x yaw:
+	//   offset[1] = nDY x fPerCount x MouseYRatio x (M6_YAW_RATE / M6_PITCH_RATE)
+	//             = nDY x fPerCount x MouseYRatio x 2
+	// At retail's 0.55 the factor is 0.55f x 2, which is exactly 1.1f (a
+	// float times 2 is exact): the offsets of retail's scale, as before.
+	LTFLOAT fYScale = M6Mouse_GetYRatio() * (M6_YAW_RATE / M6_PITCH_RATE);
+
 	s_afM6Offsets[0] = (LTFLOAT)nDX * fPerCount;
-	s_afM6Offsets[1] = (LTFLOAT)nDY * fPerCount * 1.1f;
+	s_afM6Offsets[1] = (LTFLOAT)nDY * fPerCount * fYScale;
 }
 
 void M6Mouse_GetAxisOffsets(LTFLOAT* pOffsets)
@@ -445,6 +490,14 @@ void M6Mouse_GetAxisOffsets(LTFLOAT* pOffsets)
 	if (!s_bM6Captured || s_eM6Mode == M6_MODE_OLD)
 	{
 		g_pLTClient->GetAxisOffsets(pOffsets);
+
+		// The engine's offsets have retail's ratio (its scale lines), so
+		// MouseYRatio scales them relative to it (no change at the
+		// default).  The controller's look (M7Pad_AddLook) is added
+		// after this, at its own rates.
+		LTFLOAT fRatio = M6Mouse_GetYRatio();
+		if (fRatio != M6_YRATIO_RETAIL)
+			pOffsets[1] *= fRatio / M6_YRATIO_RETAIL;
 		return;
 	}
 
