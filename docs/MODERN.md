@@ -790,6 +790,7 @@ Primal Hunt, which are different:
 |---|---|---|---|
 | M-6 | The mouse look from raw input (`WM_INPUT`). A count gives the same turn at all frame rates. The cursor is hidden and kept in the window in play, and released in the menus. `OldMouseLook 1` gives the retail look. `NoRawInput 1` gives the motion of the cursor | `src/modern/cshell/m6_mouse.h`; `GameClientShell.cpp` (`HookedWindowProc`, `Update`, `OnEvent`, `SetMouseSensitivityScale`, `UnhookWindow`), `InterfaceMgr.cpp` (`UseCursor`), `src/AVP2/Shared/PlayerMovement.cpp` (`UpdateRotation`, `UpdateAiming`), `CameraMgrFX.cpp` | done |
 | M-6 | Controls, Mouse: "Legacy mouse look" (`OldMouseLook`). The help of "Mouse smoothing" now says that it applies to the legacy look | `FolderMouse.cpp`; `src/AVP2/ClientRes/ClientRes.rc`, `ClientRes.h` (31600-31602) | done |
+| M-6 | The vertical sensitivity (`MouseYRatio`, issue #7): the vertical turn for a mouse count, divided by the horizontal turn, in angle. The default is 0.55, the ratio of retail. It applies in the three mouse modes, but not to the controller. Controls, Mouse: "Vertical sensitivity" (25..200 percent) | `src/modern/cshell/m6_mouse.h`; `FolderMouse.cpp`; `ClientRes.rc`, `ClientRes.h` (31603-31604) | done |
 
 **The look.** The game adds the `WM_INPUT` of the mouse between frames.
 These are relative counts. The game changes the input of an absolute
@@ -805,6 +806,34 @@ that up and down. The factor 2 is because the retail look turned about
 two times its own scale at 60 frames a second or less (below). These are
 the frame rates at which people played the game. Thus, at the default
 sensitivity (7), a count turns 0.49 degrees across and 0.27 up and down.
+
+**The vertical sensitivity** (`MouseYRatio`, issue #7). In retail, a
+mouse count turns the view up and down 0.55 times as far as across:
+
+- An offset of 1 is 90 degrees of yaw (`UpdateRotation`) and 45 degrees
+  of pitch (`UpdateAiming`). The retail CShell.dll has the same constants
+  (pi/2 at 0x101977bc, 45.0 at 0x10197d00).
+- The vertical offset of a count is 1.1 times the horizontal offset (the
+  `scale` lines of autoexec.cfg: 0.000583 and 0.000530).
+- Thus, the vertical turn divided by the horizontal turn is
+  1.1 x 45 / 90 = 0.55.
+
+This is a design choice of retail, not a bug. `MouseYRatio` is the
+vertical angle of a count divided by the horizontal angle. Its default
+is 0.55, thus the look does not change if you do not change it. 1 gives
+the same angle in the two directions. The game uses the default if the
+value is not between 0.05 and 10.
+
+- Raw input and `NoRawInput 1`: the vertical offset of a count is
+  `fPerCount x MouseYRatio x (90 / 45)`, that is
+  `fPerCount x MouseYRatio x 2`. At 0.55 the factor is 0.55f x 2, which
+  is exactly 1.1f. Thus, the offsets are the same as before.
+- `OldMouseLook 1`: the offsets of the engine have the retail ratio.
+  The game multiplies their vertical offset by `MouseYRatio / 0.55` (no
+  change at 0.55).
+- The controller (M-7) keeps its rates. The game adds the right stick
+  (`M7Pad_AddLook`) after the change.
+- "Invert mouse axis" (`MouseInvertY`) applies as before.
 
 This look does not read the offsets of the engine. They hold only the axes
 of the mouse. (The client shell reads the sticks of M-7 and adds them as
@@ -839,7 +868,14 @@ changes on the next frame.
   Yes: the original mouse look."
 - "Mouse smoothing" keeps its name and slider. Its help is "Smooths the
   legacy mouse look. The mouse's own motion is not smoothed."
-- Restore defaults sets the legacy look to off.
+- "Vertical sensitivity" (`MouseYRatio`) is under "Mouse smoothing".
+  The slider is in percent of the horizontal turn, from 25 to 200 in
+  steps of 5. It shows its number in place of a bar (as the sliders of
+  the multiplayer options do). 55 is the default (retail), and at 100 the
+  two directions are equal. Its help is "Turn up and down, as a percent
+  of across. 55 is the original. 100 is equal."
+- Restore defaults sets the legacy look to off and the vertical
+  sensitivity to 55.
 - The page has space for the line (five controls, as shown).
 
 **Checked** under Wine in the build container (the Wine 9.0 of Ubuntu
@@ -1777,3 +1813,4 @@ result for each item. The rows below the table give the fixes.
 | `LoadScreenWait` | int | 1 | 1: after a level of a single-player mission loads, the loading screen stays with "Press any key to continue." until a key, the left mouse button or a controller button is pressed. The game does not run while it waits. 0: straight into play (the variable of NOLF2) | M-30 |
 | `OldMouseLook` | int | 0 | The retail mouse look (the DirectInput offsets of the engine, `CursorCenter 1`) in place of raw input. Controls, Mouse, "Legacy mouse look". Saved in autoexec.cfg | M-6 |
 | `NoRawInput` | int | 0 | The new mouse look from the motion of the cursor (the game puts the cursor back in the middle of the window on each frame), in place of raw input. Saved in autoexec.cfg | M-6 |
+| `MouseYRatio` | float | 0.55 | The vertical turn for a mouse count divided by the horizontal turn, in angle (0.05..10; 1: equal). 0.55 is the retail ratio: 1.1 (the vertical scale over the horizontal scale) x 45 (degrees of pitch for an offset of 1) / 90 (degrees of yaw). Raw input: the vertical offset is the horizontal offset x `MouseYRatio` x 2. `OldMouseLook 1`: the vertical offset of the engine x `MouseYRatio` / 0.55. Not the controller. Controls, Mouse, "Vertical sensitivity" (percent). Saved in autoexec.cfg | M-6 |
