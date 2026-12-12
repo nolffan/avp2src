@@ -1,10 +1,13 @@
 ## The retail games the build takes its data from: Aliens versus Predator 2
-## (Europe) with its English 1.0.9.6 patch (avp2-eu-1.0.9.6), and Primal
-## Hunt (Europe) 1.0.2.2 (avp2-ph-eu), as their setups install them from
-## their three discs. This list holds no game data. It tells build/discs.py
-## which bytes of which disc make each file, and what each file must be
-## (its size and SHA-256). build/mkinstall.py reads it too, for the install
-## scripts of a public archive.
+## with its English 1.0.9.6 patch (avp2-eu-1.0.9.6), and Primal Hunt
+## 1.0.2.2 (avp2-ph-eu), as their setups install them from their three
+## discs. Two sets of discs are good: the Europe discs, and the USA discs.
+## The two releases install the same files, but for three texts (AvP2's
+## EULA.txt and readme.txt, Primal Hunt's license.txt). The release names
+## are those of the Europe set. This list holds no game data. It tells
+## build/discs.py which bytes of which disc make each file, and what each
+## file must be (its size and SHA-256). build/mkinstall.py reads it too, for
+## the install scripts of a public archive.
 ##
 ## D <id> <volume label> <volume blocks> <image size> <image SHA-256> <image name>
 ##   One disc. A disc image is recognised by its volume label and its volume
@@ -16,6 +19,7 @@
 ##   that offset of the disc's image, unpacked; its size and SHA-256.
 ## S <name> <id> ...
 ##   A set of discs the games install from (the first that is complete).
+##   All the discs of an install come from one set.
 ## F <release> <path> <size> <SHA-256> <origin>
 ##   One installed file: its release, its path in the install, its size and
 ##   SHA-256, and where it comes from (disc, or update: the patch).
@@ -24,6 +28,11 @@
 ##   disc's 2048-byte-sector image, or of the payload), joined, are the file
 ##   (copy), or its InstallShield 6 cabinet data (is: chunks, each a 16-bit
 ##   length and a raw deflate stream).
+## A <sets> <size> <SHA-256>
+##   A variant of the file above: in those sets the file has this size and
+##   SHA-256, not those of the F line. The W lines after the A line read
+##   this variant, and they name only its sets. The F line and the W lines
+##   between it and the first A line are the variant of the other sets.
 ## The fields are separated by one TAB.
 D	eu1	DISK1	284361	582678528	d2b084e4f50c9e52c3680f0e6a2c32a581f218bc290ef3b8ca1fd691e3cd2afc	Aliens Versus Predator 2 (Europe) (Disc 1)
 D	eu2	DISK2	230089	471529472	c6e5950238ffc81e52e18c0783d79f4ba4099cea491b51312d926471a4711cf5	Aliens Versus Predator 2 (Europe) (Disc 2)
@@ -46,10 +55,13 @@ W	Europe	is	eu1:161507921:16166
 W	USA	is	us1:163693771:16166
 F	avp2-eu-1.0.9.6	AutoRun.ico	7358	673b65a31f258ac81c44559c38ff02c1e839eba572bf79036fb8c625d094c275	disc
 W	Europe	is	eu1:153671732:5326
+W	USA	copy	us1:152698880:7358
 F	avp2-eu-1.0.9.6	AutoRun.inf	48	b2a30e1a1a50a6a0187f847e11e0581c8c4a652f064aed071f3b368caa3d8312	disc
 W	Europe	is	eu1:153677058:43
+W	USA	copy	us1:152707072:48
 F	avp2-eu-1.0.9.6	AVP2.exe	5343363	516ae2949d609aadc6a4c83160fb7bf380265d488f3b0d5f4f717bf8b36af404	disc
 W	Europe	is	eu1:153677101:2934925
+W	USA	copy	us1:152709120:5343363
 F	avp2-eu-1.0.9.6	AVP2.REZ	529599976	2f7a99daa71929bc3f64ce5f58c6be0ca07e17d4fa024d58c9826e241606010c	disc
 W	Europe	is	eu1:175077131:88957173 eu2:32453120:261353811
 W	USA	is	us1:177245814:86929802 us2:32453120:263381182
@@ -79,6 +91,8 @@ F	avp2-eu-1.0.9.6	d3d.ren	348160	108d4e9083cffa97dbe9ae8d7d1c38f1179b9d7d627a11c
 W	Europe,USA	is	pay:3332105:178890
 F	avp2-eu-1.0.9.6	EULA.txt	13341	b2baccdcab63d9d66215896641a5b9166c32ce09115ec3347c7870a926828278	disc
 W	Europe	is	eu1:153145213:5220
+A	USA	13481	2db9da99941162d6a30b8a4649afeffef5eb13f239a810f541fe7eb8a4b90536
+W	USA	copy	us1:264175616:13481
 F	avp2-eu-1.0.9.6	Launch.dll	241722	0a66417229cfbc673f31a08603dbdcf53a0a4725a75ae3f001e68b468da66c89	disc
 W	Europe	is	eu1:159861344:100712
 W	USA	is	us1:162047194:100712
@@ -122,6 +136,8 @@ W	Europe	is	eu1:175076522:609
 W	USA	is	us1:177244971:609
 F	avp2-eu-1.0.9.6	readme.txt	33802	8144eee5c5968e87ab3b7994671025a27b6400c2016d2e996190ba751f3479f8	disc
 W	Europe	is	eu1:161914712:12181
+A	USA	34775	6a9b21f4488f3fdbc444e37360495e099d86db4f9d03a301b317bbf90dd134f7
+W	USA	copy	us1:575995904:34775
 F	avp2-eu-1.0.9.6	readme1096.txt	9352	eec8b9a1424be275ab1737cee7c18886da536a3b09c488b503881809913f8d91	update
 W	Europe,USA	is	pay:237471:4008
 F	avp2-eu-1.0.9.6	server.dll	557056	ee6b51d6075791c7aa8bd2af3a1f4317052d4899567ecaea6807701c0af7e2d1	update
@@ -193,6 +209,8 @@ W	Europe	is	pheu:146184020:100712
 W	USA	is	phus:146184020:100712
 F	avp2-ph-eu	license.txt	12547	67d89a4611c342fc9b6fa69807859e0e7ba4a6ca869065bb890d5934a2805875	disc
 W	Europe	is	pheu:142941758:4903
+A	USA	12411	a518a975897974685ea9ba98c9984e06b38792635e49712874c30cdb5d80a4ed
+W	USA	copy	phus:298520576:12411
 F	avp2-ph-eu	lithtech.exe	1007616	042cf0d6f1fa5c4c29b662b43930690dfa34067d315392f7cd76e9bb1b6b2f89	disc
 W	Europe	is	pheu:146511741:494442
 W	USA	is	phus:146511741:494442

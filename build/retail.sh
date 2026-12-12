@@ -9,6 +9,9 @@
 #     campaigns, and which Primal Hunt needs installed beside it
 #     (build/retail_avp2.py). The patch is a file on the Primal Hunt disc.
 #
+# The USA discs give the same games: the same files, but for three texts
+# (build/retail-files.txt). The release names stay those of Europe.
+#
 # AvP2 had no GOTY edition.
 #
 # RETAIL_RELEASE       the install directory of Primal Hunt

@@ -12,10 +12,11 @@
 # ext/tools/, the reconstruction tools; and, for the modern build only,
 # ext/openmiles/ (OpenMiles) and ext/ffmpeg/ (FFmpeg), its open middleware
 # (build/ext.sh) -- and your own images of the three discs, the two of
-# Aliens versus Predator 2 (Europe) and the one of Primal Hunt (Europe), in
-# isos/ (or AVP2SRC_ISOS=<dir>), from which `make retail`, which every build
-# runs first, installs Primal Hunt, and AvP2 with its English 1.0.9.6 patch
-# (on the Primal Hunt disc), once (build/discs.py). Every step runs in a
+# Aliens versus Predator 2 and the one of Primal Hunt (all three Europe or
+# all three USA), in isos/ (or AVP2SRC_ISOS=<dir>), from which
+# `make retail`, which every build runs first, installs Primal Hunt, and
+# AvP2 with its English 1.0.9.6 patch (on the Primal Hunt disc), once
+# (build/discs.py). Every step runs in a
 # throwaway container of the image docker/Dockerfile describes, with this
 # checkout mounted at /repo, as you.
 
