@@ -1657,8 +1657,11 @@ void CD3DModelDraw::DrawModel(ModelInstance* pInstance)
 		// to the screen (Hor+, the engine's cm_RenderCamera), and the game
 		// sets these models' offsets (ExtraFOVXOffset, WeaponModel.cpp)
 		// against the camera's own, so the model's field of view is worked
-		// out at 4:3 as retail does and widened the same way: the weapon
-		// keeps its 4:3 shape and size whatever the screen.
+		// out at 4:3 as retail does.  Then it is narrowed for the screen
+		// (M1_ViewModelFovX): mFov scales x by tan(fFovX / 2), and the
+		// screen is wider, so a wider field of view would stretch the
+		// weapon.  The weapon keeps its 4:3 size, shape and place in
+		// pixels, as in a 4:3 picture centred on the wide screen.
 		{
 			float fWide = M1_WideFactor(g_ScreenWidth, g_ScreenHeight);
 
@@ -1671,7 +1674,7 @@ void CD3DModelDraw::DrawModel(ModelInstance* pInstance)
 				else
 					fFovX = MATH_DEGREES_TO_RADIANS(g_CV_ExtraFOVXOffset.m_fValue) + m_pModel->m_fFovX + fViewFovX43;
 				fFovX = LTCLAMP(fFovX, MIN_MODEL_FOV, MAX_MODEL_FOV);
-				fFovX = M1_HorPlusFovX(fFovX, fWide);
+				fFovX = M1_ViewModelFovX(fFovX, fWide);
 			}
 		}
 #endif

@@ -1063,8 +1063,12 @@ void mr_DrawTranslucentModel(LTObject* pInst)
 // view (d3d.ren's mFov): its own field of view plus ExtraFOVXOffset (in
 // degrees) plus the scene's, or, with ModelFovTest, the scene's times the
 // sum. The scene's horizontal field of view is widened for a wide screen
-// (M-1); as d3d.ren does, the model's is worked out at 4:3 and widened the
-// same way.
+// (M-1); as d3d.ren does, the model's is worked out at 4:3. Then it is
+// narrowed for the screen (M1_ViewModelFovX in m1_horplus.h): the model's
+// x on the screen is tan(fx / 2) x / z across the full width, so a wider
+// field of view would stretch the weapon. Thus the weapon keeps its 4:3
+// size, shape and place in pixels, as in a 4:3 picture centred on the wide
+// screen, and the muzzle flashes (drawn with the scene's view) stay on it.
 void mr_BeginReallyClose(LTObject* pObj)
 {
     const MRCamera& cam = g_Frame.m_Cam;
@@ -1109,7 +1113,7 @@ void mr_BeginReallyClose(LTObject* pObj)
         fx = fx < fMin ? fMin : fx > fMax ? fMax : fx;
         fy = fy < fMin ? fMin : fy > fMax ? fMax : fy;
         if (fWide != 1.0f && fx > 0.0f && fx < 3.1415926f)
-            fx = 2.0f * atanf(tanf(fx * 0.5f) * fWide);
+            fx = 2.0f * atanf(tanf(fx * 0.5f) / fWide);
         // x on the screen is tan(fx / 2) x / z: a camera whose tan of half
         // its field of view is 1 / tan(fx / 2).
         close.m_fTanX = 1.0f / tanf(fx * 0.5f);

@@ -27,8 +27,10 @@
 //           everything the game measures against it (the camera overlays,
 //           OverlayMGR) agree; the cameras themselves, and what the client
 //           reads back from them, keep the game's 4:3 values.  The
-//           renderer undoes and redoes it for the models with a field of
-//           view of their own (the player-view weapons, drawmodel.cpp).
+//           renderer undoes it for the models with a field of view of
+//           their own (the player-view weapons, drawmodel.cpp), and then
+//           narrows their field of view for the screen
+//           (M1_ViewModelFovX), so that they keep their 4:3 size.
 //
 //           (nolfsrc's M-P0-01 does the same calculation in NOLF's
 //           renderer, from the scene rectangle; the code is ours.)
@@ -58,6 +60,27 @@ inline float M1_HorPlusFovX(float fFovX, float fFactor)
 		return fFovX;
 
 	return 2.0f * (float)atan(tan(fFovX * 0.5f) * fFactor);
+}
+
+// The 4:3 field of view (radians) of a model with a field of view of its
+// own (Model::m_bFovScale, the player-view weapons) for a screen fFactor
+// times wider than 4:3.  The renderer scales such a model's camera space
+// by tan(fFovX / 2) and then draws it across the full width of the screen:
+// a point's distance from the centre in pixels is the screen's half width
+// times tan(fFovX / 2) x / z.  This is the opposite of a camera, where a
+// wider field of view makes things smaller.  The screen's half width is
+// fFactor times that of a 4:3 screen of the same height, so tan(fFovX / 2)
+// is divided by fFactor: the model then has exactly its 4:3 size, shape
+// and place in pixels, as in a 4:3 picture centred on the wide screen.
+// The muzzle flashes and the other really-close objects are drawn with
+// the scene's own (Hor+) field of view, which also keeps their 4:3 place
+// in pixels, so they stay on the weapon.
+inline float M1_ViewModelFovX(float fFovX, float fFactor)
+{
+	if (fFactor == 1.0f || fFovX <= 0.0f || fFovX >= 3.1415926f)
+		return fFovX;
+
+	return 2.0f * (float)atan(tan(fFovX * 0.5f) / fFactor);
 }
 
 #endif // __M1_HORPLUS_H__
