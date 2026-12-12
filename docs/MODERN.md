@@ -818,7 +818,28 @@ mouse count turns the view up and down 0.55 times as far as across:
 - Thus, the vertical turn divided by the horizontal turn is
   1.1 x 45 / 90 = 0.55.
 
-This is a design choice of retail, not a bug. `MouseYRatio` is the
+This is a design choice of retail, not a bug. We think that the slower
+vertical look was intended, for these reasons:
+
+- The keyboard look has the same design, in data. In the retail
+  `Attributes/CharacterButes.txt` (AVP2L.REZ), the player characters
+  turn at 180 degrees a second when they walk and 270 when they run, but
+  look up and down at only 45 and 90 (`WalkingTurnRate`,
+  `RunningTurnRate`, `WalkingAimRate`, `RunningAimRate`). The designers
+  set these values for each character. Thus, with the keys, vertical is
+  3 to 4 times slower than horizontal.
+- Somebody set the vertical mouse scale by hand. The default vertical
+  `scale` is 1.1 times the horizontal scale, and no code makes this
+  factor. Thus, somebody examined the vertical feel, made it 10% faster,
+  and kept it far below 1:1 (that needs a factor of 2).
+- Many shooters of 2001 had a slower pitch. It helps the player to keep
+  the crosshair near the horizon.
+
+Against this: the mouse rates are round numbers (90 and 45) in the code,
+not tuned values in the data. Players of today expect 1:1. Thus, the
+default keeps the retail ratio, and the slider gives 1:1 at 100.
+
+`MouseYRatio` is the
 vertical angle of a count divided by the horizontal angle. Its default
 is 0.55, thus the look does not change if you do not change it. 1 gives
 the same angle in the two directions. The game uses the default if the
