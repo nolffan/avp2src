@@ -23,8 +23,13 @@
 #                               people. Its SHA256SUMS lists every file of
 #                               the archive and every file the scripts
 #                               write, but the settings the games rewrite
-#                               (autoexec.cfg, Profiles/Default.prf), so
-#                               `sha256sum -c SHA256SUMS` checks an install.
+#                               (autoexec.cfg, Profiles/Default.prf) and
+#                               the texts that differ between the Europe
+#                               and USA discs (AVP2/EULA.txt and
+#                               readme.txt, PrimalHunt/license.txt: the
+#                               scripts check the variant they write), so
+#                               `sha256sum -c SHA256SUMS` checks an install
+#                               from either set of discs.
 #
 # AVP2_ARCHIVES (default "private public") says which to write; with
 # "public" alone (the CI build, .github/workflows/ci.yml) the private one is
@@ -122,7 +127,8 @@ tar -C "$PARENT" -h -cf "$PARENT/$STAGE/public.tar" "${EXCLUDE[@]}" \
     "$DIR" "${CMDS[@]}" "$STAGE/linux-install.sh" "$STAGE/windows-install.bat" \
     "$STAGE/mac-install.command"
 # Last, SHA256SUMS: every file of the archive and every file the install
-# scripts write, but the settings the games rewrite. `sha256sum -c
+# scripts write, but the settings the games rewrite and the texts with a
+# variant for each set of discs (disc-sums.txt). `sha256sum -c
 # SHA256SUMS` in the unpacked directory checks an install.
 python3 - "$PARENT/$STAGE/public.tar" "$PARENT/$STAGE/disc-sums.txt" \
     > "$PARENT/$STAGE/SHA256SUMS" <<'PY'

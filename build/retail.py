@@ -69,8 +69,9 @@ OPEN_RUNTIME = [
 # scripts read it from there and ask for the three discs alone. Where each
 # file is on which disc is build/retail-files.txt (build/discs.py, which
 # installs the retail games for the build from the same discs): the
-# European discs first, the USA ones as a second set where their files are
-# the same (mkinstall leaves out a set that does not have them all).
+# European discs first, the USA ones as a second set. The two sets give the
+# same files, but for three texts (AvP2's EULA.txt and readme.txt, Primal
+# Hunt's license.txt): each set gives its own.
 # Each game's directory in the game directory, its release (its directory
 # in out/retail/ and in build/retail-files.txt) and its layout.
 INSTALL_GAMES = [
@@ -82,7 +83,7 @@ INSTALL_BAT_HEADER = r"""@echo off
 rem windows-install.bat -- install the game data from your AvP2 and Primal Hunt discs.
 rem
 rem   Drop the images of the two discs of Aliens versus Predator 2 and the
-rem   disc of Primal Hunt (the European or the USA releases) onto this
+rem   disc of Primal Hunt (all three European or all three USA) onto this
 rem   file -- or put them in this folder or the one above it and
 rem   double-click it. AvP2's 1.0.9.6 patch is read from the Primal Hunt
 rem   disc. An image is a plain .iso, a raw .bin (or its .cue), or a

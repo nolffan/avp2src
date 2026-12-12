@@ -6,8 +6,8 @@
 #                                       one above it)
 #
 # The images are the two discs of Aliens versus Predator 2 and the disc of
-# its expansion Primal Hunt -- the European releases, or the USA ones
-# where the list at the end has a USA set -- in any order, each as any of
+# its expansion Primal Hunt -- all three of the European releases, or all
+# three of the USA ones -- in any order, each as any of
 #
 #   .iso   a plain image (2048-byte sectors), e.g. your own rip
 #   .bin   a raw image (2352-byte sectors), e.g. a redump dump, or its .cue
@@ -299,12 +299,21 @@ def ok(path, size, sha):
 
 written = kept = 0
 skip, out = True, None
+# alt: one of the variants of a file (the F records of one name): the first
+# whose retail file the images have is written; any of them in place stays.
+alts, done = set(), set()
 for l in lines:
     p = l.split(" ")
     tag = p[0]
     if tag == "F":
         name, size, sha, flag, vid = p[1], int(p[2]), p[3], p[4], p[5]
         dest = os.path.join(here, name)
+        if flag == "alt":
+            alts.add(name)
+            skip = name in done or (vid not in ways and not ok(dest, size, sha))
+            if skip:
+                continue
+            done.add(name)
         skip = (flag == "once" and os.path.exists(dest)) or ok(dest, size, sha)
         if skip:
             kept += 1
@@ -338,6 +347,8 @@ for l in lines:
             fail(f"{name} came out wrong (a disk error?); the files before it are in place")
         os.replace(part, dest)
         written += 1
+for name in sorted(alts - done):
+    fail(f"{name}: none of the images found has it")
 for g in ("AVP2", "PrimalHunt"):
     os.makedirs(os.path.join(here, g, "Save"), exist_ok=True)
 print(f"done: {written} files written, {kept} already in place."

@@ -4,15 +4,16 @@
   build/mkinstall.py <gamedir> <outdir>
 
 A game directory holds two retail games, each in a directory of its own
-(build/all.sh): AVP2/, Aliens versus Predator 2 (Europe) with the English
-1.0.9.6 patch, and PrimalHunt/, Primal Hunt (Europe). Their data -- the
+(build/all.sh): AVP2/, Aliens versus Predator 2 with the English 1.0.9.6
+patch, and PrimalHunt/, Primal Hunt. Their data -- the
 .rez archives (with the retail game DLLs inside them zeroed), the movies,
 the loose files the games read, the shipped settings, and Bink, Smacker
 and Miles in the legacy builds -- came from the retail games (each
 MANIFEST.txt's `data` and `THIRD-PARTY` rows). The public archive
 (build/package.sh) leaves all of that out. Three scripts put it back from
 the player's own disc images -- the two discs of AvP2 and the disc of
-Primal Hunt; AvP2's 1.0.9.6 patch is a file on the Primal Hunt disc -- as
+Primal Hunt, all three from the Europe set or all three from the USA set;
+AvP2's 1.0.9.6 patch is a file on the Primal Hunt disc -- as
 .iso images or as raw .bin/.cue images (or a .zip of one), which the
 scripts convert to the .iso first:
 
@@ -41,9 +42,16 @@ must be in it as they write it. One built without them (NODISCS=1: it has
 the file NOT-PLAYABLE.txt) has no game data to check, and gives the same
 scripts.
 
-A set of discs that does not have every file the games need (the USA
-release's discs: AvP2's launcher, readme and EULA differ) is left out of
-the list, and said so; the first set must be complete.
+A set of discs that does not have every file the games need is left out
+of the list, and said so; the first set must be complete.
+
+A retail file with variants (build/retail-files.txt's A lines: the texts
+that the Europe and USA discs do not share) gives one V line for each
+variant, and the game file made from it one F record for each variant,
+with the flag `alt`. A script writes the first of them whose retail file
+the images found have, and keeps a file in place that is any of them.
+SHA256SUMS cannot give two SHA-256 values for one file, thus such a file is
+not in disc-sums.txt: the scripts check it when they write it.
 
 The list goes at the end of each script, after a marker line (in the Perl
 one, after its __END__); the scripts' code is
@@ -54,8 +62,9 @@ Writes <outdir>/linux-install.sh, <outdir>/windows-install.bat,
 <outdir>/mac-install.command, <outdir>/disc-files.txt, the game directory's
 paths the scripts write (the archive leaves them out), and
 <outdir>/disc-sums.txt, the SHA-256 of each of those but the `once` files,
-autoexec.cfg and Profiles/Default.prf, which the games rewrite
-(build/package.sh puts them in the archive's SHA256SUMS).
+autoexec.cfg and Profiles/Default.prf, which the games rewrite, and the
+`alt` files, which have more than one variant (build/package.sh puts them
+in the archive's SHA256SUMS).
 """
 import hashlib
 import os
@@ -127,6 +136,7 @@ def main():
     set_names = [name for name, _ids in lst.sets]
 
     sources, vlines, records, sums, written = {}, [], [], [], []
+    nsources = 0
     lacking = {}                          # set -> the files it lacks
     for g in games:
         rel_dir, release = g["dir"], g["release"]
@@ -146,18 +156,20 @@ def main():
             if re.search(r"[\s\"'`$\\%!]", rel):
                 sys.exit(f"mkinstall: {rel}: a name the scripts do not quote")
 
-        # each retail file once, with its ways to read it
+        # each variant of each retail file once, with its ways to read it
         for rp in sorted(set(wanted.values()), key=str.lower):
             f = retail.get((release, rp.lower()))
             if f is None:
                 sys.exit(f"mkinstall: {release}:{rp} is not in build/retail-files.txt")
             have = set()
-            n = len(sources) + 1
-            sources[(release, rp)] = n
-            vlines.append(f"V {n} {f.size} {f.sha} {rp}")
-            for sets, kind, rr in f.ways:
-                have.update(sets)
-                vlines.append(f"W {kind} " + " ".join(f"{i}:{o}:{k}" for i, o, k in rr))
+            sources[(release, rp)] = []
+            for v in f.variants:
+                n = nsources = nsources + 1
+                sources[(release, rp)].append(n)
+                vlines.append(f"V {n} {v.size} {v.sha} {rp}")
+                for sets, kind, rr in v.ways:
+                    have.update(sets)
+                    vlines.append(f"W {kind} " + " ".join(f"{i}:{o}:{k}" for i, o, k in rr))
             for s in set_names:
                 if s not in have:
                     lacking.setdefault(s, []).append(f"{rel_dir}/{rp}")
@@ -165,19 +177,34 @@ def main():
         for rel in sorted(wanted, key=str.lower):
             rp = wanted[rel]
             f = retail[(release, rp.lower())]
-            ops, size, sha = retail_ops(f"{release}/{f.path}", f, ranges)
+            key = f"{release}/{f.path}"
             path = os.path.join(game, rel)
+            base = rel[len(rel_dir) + 1:]
+            if len(f.variants) > 1:
+                # one F record for each variant; not in SHA256SUMS
+                if key in ranges.zsum or base in SETTINGS:
+                    sys.exit(f"mkinstall: {key}: a file with variants can be neither "
+                             "zeroed nor a setting")
+                if not nodiscs and not f.matches(path):
+                    sys.exit(f"mkinstall: {rel} in {game} is none of the variants the "
+                             "scripts would write (build/retail-files.txt)")
+                for v, src in zip(f.variants, sources[(release, rp)]):
+                    records.append(f"F {rel} {v.size} {v.sha} alt {src}")
+                    records.append(f"C {v.size}")
+                    records.append("E")
+                written.append(rel)
+                continue
+            ops, size, sha = retail_ops(key, f, ranges)
             if not nodiscs and (not os.path.isfile(path) or os.path.getsize(path) != size
                                 or sha256(path) != sha):
                 sys.exit(f"mkinstall: {rel} in {game} is not what the scripts would write "
                          "(build/retail-files.txt, build/retail-ranges.txt)")
-            src = sources[(release, rp)]
+            src = sources[(release, rp)][0]
             records.append(f"F {rel} {size} {sha} - {src}")
             sums.append(f"{sha}  {rel}")
             records.extend(ops)
             records.append("E")
             written.append(rel)
-            base = rel[len(rel_dir) + 1:]
             if base in SETTINGS:
                 live = f"{rel_dir}/{SETTINGS[base]}"
                 records.append(f"F {live} {size} {sha} once {src}")

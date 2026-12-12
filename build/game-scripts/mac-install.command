@@ -7,8 +7,8 @@
 #   ./mac-install.command <disc image> <disc image> <disc image>
 #
 # The images are the two discs of Aliens versus Predator 2 and the disc of
-# Primal Hunt -- the European releases, or the USA ones where the list
-# has a USA set -- in any order, each as any of
+# Primal Hunt -- all three of the European releases, or all three of the
+# USA ones -- in any order, each as any of
 #
 #   .iso   a plain image (2048-byte sectors), e.g. your own rip
 #   .bin   a raw image (2352-byte sectors), e.g. a redump dump, or its .cue
@@ -383,6 +383,9 @@ sub ok {   # ok(path, size, sha): is the file there, and right?
     return -f $p && -s $p == $size && sha256_file($p) eq $sha;
 }
 my ($written, $kept, $skip) = (0, 0, 1);
+# alt: one of the variants of a file (the F records of one name): the first
+# whose retail file the images have is written; any of them in place stays.
+my (%alts, %done);
 my ($out, $name, $dest, $part, $size, $sha, $src, $sbuf);
 # take n bytes of the retail file, writing them out unless zeros or ours
 # are written in their place
@@ -407,6 +410,12 @@ for (@data) {
         my ($flag, $v) = @p[4, 5];
         $dest = "$HERE/$name";
         $part = "$dest.part";
+        if ($flag eq 'alt') {
+            $alts{$name} = 1;
+            $skip = $done{$name} || (!$ways{$v} && !ok($dest, $size, $sha));
+            next if $skip;
+            $done{$name} = 1;
+        }
         $skip = ($flag eq 'once' && -e $dest) || ok($dest, $size, $sha);
         if ($skip) { $kept++; next; }
         print "$name\n";
@@ -443,6 +452,9 @@ for (@data) {
     }
 }
 close $_ for values %streams;
+for (sort keys %alts) {
+    $done{$_} or fail("$_: none of the images found has it");
+}
 make_path("$HERE/AVP2/Save", "$HERE/PrimalHunt/Save");
 print "\ndone: $written files written, $kept already in place.\n",
       "Play by running AVP2/AVP2.exe (AvP2) or PrimalHunt/PrimalHunt.exe (Primal Hunt)\n",

@@ -11,7 +11,9 @@
 # from byte ranges of the images, as they are or as InstallShield 6
 # cabinet data (16-bit length, raw deflate stream; .NET's DeflateStream
 # inflates them) -- by its records: C <length> its bytes, Z <length> zeros,
-# L <base64> ours; check its size and SHA-256, and move it into place.
+# L <base64> ours; check its size and SHA-256, and move it into place. An
+# `alt` file has more than one variant (one F record each): the first whose
+# retail file the images have is written; any of them in place stays.
 param(
     [Parameter(Mandatory = $true)][string]$Self,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Images
@@ -348,6 +350,8 @@ $zero = New-Object byte[] (1MB)
 $out = $null
 $written = 0
 $kept = 0
+$alts = @{}
+$done = @{}
 try {
     foreach ($l in $lines) {
         $p = $l.Split(' ')
@@ -358,6 +362,12 @@ try {
                 $size = [int64]$p[2]
                 $sha = $p[3]
                 $part = "$dest.part"
+                if ($p[4] -eq 'alt') {
+                    $alts[$name] = $true
+                    $skip = $done.ContainsKey($name) -or ((-not $ways.ContainsKey($p[5])) -and -not (Test-Done $dest $size $sha))
+                    if ($skip) { continue }
+                    $done[$name] = $true
+                }
                 $skip = (($p[4] -eq 'once') -and (Test-Path -LiteralPath $dest)) -or (Test-Done $dest $size $sha)
                 if ($skip) { $kept++ } else {
                     Write-Host $name
@@ -400,6 +410,9 @@ try {
                 $written++
             }
         }
+    }
+    foreach ($name in $alts.Keys) {
+        if (-not $done.ContainsKey($name)) { Fail "$name`: none of the images found has it" }
     }
 } finally {
     if ($out) { $out.Close() }
