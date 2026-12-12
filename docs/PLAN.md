@@ -60,7 +60,10 @@ anywhere (2026-11). We could not find any Primal Hunt game source.
 
 `make retail` installs both from your own images of their three discs
 (`build/discs.py`, `build/retail.sh`) into `out/retail/`. They are the
-European releases:
+European releases. The USA discs are also good: they give the same files,
+but for three texts (the AvP2 `EULA.txt` and `readme.txt`, and the Primal
+Hunt `license.txt`). The directory names stay those of the European
+releases:
 
 - `out/retail/avp2-ph-eu`: Primal Hunt (Europe) 1.0.2.2, "Typical".
   `build/retail.py` gives its layout, for the tools. The European and USA

@@ -87,8 +87,9 @@ The submodules are:
   libraries. Only the modern build uses them.
 
 You must also have your own images of the three discs: the two discs of
-Aliens versus Predator 2 (Europe) and the disc of Primal Hunt (Europe).
-The build takes the data of the games from them. This repository does not
+Aliens versus Predator 2 and the disc of Primal Hunt. All three must be
+from the European release, or all three from the USA release. The build
+takes the data of the games from them. This repository does not
 supply them. Put the three images in `isos/` at the root of the checkout,
 or set `AVP2SRC_ISOS=<directory>` (make gives that directory to the
 container, read-only). The directory must hold the files, not symbolic
@@ -99,15 +100,23 @@ is good, and it uses no more disk: `ln <image> isos/`. An image can be:
 - a raw `.bin`, with 2352-byte sectors, with or without its `.cue`;
 - a `.zip` that holds one `.bin` or `.iso` (the build reads it in place).
 
-For example, the redump dumps of the discs are good images:
-`Aliens Versus Predator 2 (Europe) (Disc 1)`,
-`Aliens Versus Predator 2 (Europe) (Disc 2)` and
-`Aliens Versus Predator 2 - Primal Hunt (Europe)`. Any correct copy of the
-discs is good: the build does not check the image as a whole. It finds
-each disc by its volume label and size, and it checks each file that it
-installs. The AvP2 1.0.9.6 patch is on the Primal Hunt disc. The USA discs
-are not sufficient: the AvP2 launcher, readme and EULA on them are not the
-European files.
+For example, the redump dumps of the discs are good images. These are
+the two sets:
+
+- Europe: `Aliens Versus Predator 2 (Europe) (Disc 1)`,
+  `Aliens Versus Predator 2 (Europe) (Disc 2)` and
+  `Aliens Versus Predator 2 - Primal Hunt (Europe)`.
+- USA: `Aliens Versus Predator 2 (USA) (Disc 1)`,
+  `Aliens Versus Predator 2 (USA, Asia) (Disc 2)` and
+  `Aliens Versus Predator 2 - Primal Hunt (USA)`.
+
+You cannot mix the discs of the two sets. If all six images are
+available, the build uses the European set. Any correct copy of the discs
+is good: the build does not check the image as a whole. It finds each disc
+by its volume label and size, and it checks each file that it installs.
+The AvP2 1.0.9.6 patch is on the Primal Hunt disc. The two sets install
+the same files, but for three texts: the AvP2 `EULA.txt` and `readme.txt`,
+and the Primal Hunt `license.txt`. Each set installs its own texts.
 
 `make retail` (each build does it first) installs the two games from the
 images into `out/retail/` one time, as their setups and the patch do

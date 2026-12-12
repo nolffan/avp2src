@@ -13,13 +13,15 @@ The job fills in {{TAG}}, {{ARCHIVE}} and {{REPO}}, and removes this comment.
 
 **No game data is included.** The archive includes an installer for each platform. The installer copies the data of the games from your own images of the two Aliens versus Predator 2 discs and the Primal Hunt disc. It reads the images, but it does not run them. It reads the AvP2 1.0.9.6 patch from the Primal Hunt disc.
 
-Supported images (the redump dumps of the three European discs; a plain `.iso`, a raw `.bin`/`.cue`, or a `.zip` that holds one):
+Supported images (the redump dumps of the three European discs, or of the three USA discs; a plain `.iso`, a raw `.bin`/`.cue`, or a `.zip` that holds one):
 
-- AvP2 disc 1: `Aliens Versus Predator 2 (Europe) (Disc 1)`
-- AvP2 disc 2: `Aliens Versus Predator 2 (Europe) (Disc 2)`
-- Primal Hunt: `Aliens Versus Predator 2 - Primal Hunt (Europe)`
+| | Europe | USA |
+|---|---|---|
+| AvP2 disc 1 | `Aliens Versus Predator 2 (Europe) (Disc 1)` | `Aliens Versus Predator 2 (USA) (Disc 1)` |
+| AvP2 disc 2 | `Aliens Versus Predator 2 (Europe) (Disc 2)` | `Aliens Versus Predator 2 (USA, Asia) (Disc 2)` |
+| Primal Hunt | `Aliens Versus Predator 2 - Primal Hunt (Europe)` | `Aliens Versus Predator 2 - Primal Hunt (USA)` |
 
-The USA discs do not have all the files of the European release (the AvP2 launcher, readme and EULA are not the same), so the installer does not accept them.
+All three discs must be from one release: you cannot mix them. The two releases give the same game, but for three texts (the AvP2 EULA and readme, and the Primal Hunt license). The installer copies the texts of your discs. These three texts are not in `SHA256SUMS`, because each release has different texts. The installer checks them when it writes them.
 
 ## Install
 
