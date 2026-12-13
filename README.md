@@ -284,8 +284,10 @@ To install on a Mac (for CrossOver), do this command:
 avp2-modern-release/mac-install.command avp2-1.zip avp2-2.zip ph.zip
 ```
 
-To install on Windows, drop the images onto `windows-install.bat`.
-This script also writes the registry values that the retail setups wrote.
+To install on Windows, drop the images onto `windows-install.bat`. In the
+legacy build, this script also writes the registry values that the retail
+setups wrote (the retail launchers need them). In the modern build it
+writes nothing to the registry.
 
 If you do not give the images, the scripts look for them in the game
 directory and in the directory above it. You can do the scripts again.

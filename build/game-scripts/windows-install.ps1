@@ -440,6 +440,11 @@ foreach ($g in 'AVP2', 'PrimalHunt') {
 # a manifest, so UAC runs them with registry virtualization: their reads see
 # HKCU\Software\Classes\VirtualStore\MACHINE\SOFTWARE\[WOW6432Node\]... first,
 # and that per-user copy needs no administrator. Both get the same values.
+# The legacy build only: the modern build's programs need none of these
+# values (they find AvP2, the patch's data and each other beside them, M-8,
+# and keep their options in launcher.ini, M-35), and nothing of the modern
+# build writes to the registry (M-38): there, this writes nothing.
+$modern = Test-Path -LiteralPath (Join-Path (Join-Path $here 'AVP2') 'AVP2Launcher.exe')
 $keys = @(
     @('Monolith Productions\Aliens vs. Predator 2\1.0', (Join-Path $here 'AVP2'), '-rez avp2src.rez'),
     @('Third Law Interactive\Aliens versus Predator 2: Primal Hunt\1.0', (Join-Path $here 'PrimalHunt'), $null)
@@ -458,6 +463,7 @@ function Set-GameKeys($base, $prefix) {
 }
 $machine = $false
 $user = $false
+if (-not $modern) {
 try {
     $hklm = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,
                                                        [Microsoft.Win32.RegistryView]::Registry32)
@@ -477,6 +483,7 @@ try {
 } catch {
     $user = $false
 }
+}
 
 Write-Host ''
 Write-Host "done: $written files written, $kept already in place." -ForegroundColor Green
@@ -487,11 +494,11 @@ if ($skipped -contains 'PrimalHunt/') {
     Write-Host 'Start AvP2 with AVP2\AVP2.exe and Primal Hunt with PrimalHunt\PrimalHunt.exe,'
     Write-Host 'or either straight from its command file with windows-run.bat avp2 / windows-run.bat ph.'
 }
-if (Test-Path -LiteralPath (Join-Path (Join-Path $here 'AVP2') 'AVP2Launcher.exe')) {
+if ($modern) {
     # the modern build (docs/MODERN.md M-8): those two start the game directly
     Write-Host 'Their launchers are AVP2\AVP2Launcher.exe and PrimalHunt\PrimalHuntLauncher.exe.'
-}
-if ($machine) {
+    Write-Host 'Nothing was written to the registry: the games need nothing there.'
+} elseif ($machine) {
     Write-Host 'The games are registered for all users of this PC.'
 } elseif ($user) {
     Write-Host 'The games are registered for this Windows user (to register them for all users,'

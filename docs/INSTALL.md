@@ -251,10 +251,10 @@ it works.
 (`--fullscreen`, `--windowed`, `--borderless`, `--res WxH`), and it gives
 all other arguments to the engine.
 
-`windows-install.bat` also writes the registry values that the retail
-setups wrote. The retail launchers need them. The programs of the modern
-build do not need them. Without administrator rights, the installer writes
-them for your Windows user only.
+`windows-install.bat` writes nothing to the registry: the programs of the
+modern build need nothing there. (The installer of a legacy archive writes
+the registry values that the retail setups wrote, because the retail
+launchers need them.)
 
 Windows had less testing than Linux. The programs are not signed. Thus,
 SmartScreen can show a warning before the first start. If you find a

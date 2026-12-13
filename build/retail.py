@@ -101,7 +101,9 @@ rem It checks each file's SHA-256, copies the games' data out of them into
 rem this folder's AVP2 and PrimalHunt folders and checks every file it
 rem writes. Nothing is installed or run from them. In the legacy build it
 rem then registers both games as their setups did (the registry values the
-rem retail launchers read: each game's folder, the patch's archive).
+rem retail launchers read: each game's folder, the patch's archive). The
+rem modern build writes nothing to the registry: its programs need nothing
+rem there.
 setlocal
 set "AVP2_SELF=%~f0"
 set "AVP2_PS1=%TEMP%\avp2-install-%RANDOM%%RANDOM%.ps1"
