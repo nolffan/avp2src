@@ -11,17 +11,19 @@ The job fills in {{TAG}}, {{ARCHIVE}} and {{REPO}}, and removes this comment.
 
 **Work in progress.** The reconstruction is not complete. The games are playable, but expect bugs. [Where it stands](https://github.com/{{REPO}}/blob/{{TAG}}/docs/MODERN.md#where-it-stands) gives the status of the modern build.
 
+**How to install and play:** [`INSTALL.md`](https://github.com/{{REPO}}/blob/{{TAG}}/docs/INSTALL.md) is the player guide. It gives all the steps for Linux, the Steam Deck, Windows and a Mac, the options of the scripts, the renderer and the controller.
+
 **No game data is included.** The archive includes an installer for each platform. The installer copies the data of the games from your own images of the two Aliens versus Predator 2 discs and the Primal Hunt disc. It reads the images, but it does not run them. It reads the AvP2 1.0.9.6 patch from the Primal Hunt disc.
 
 Supported images (the redump dumps of the three European discs, or of the three USA discs; a plain `.iso`, a raw `.bin`/`.cue`, or a `.zip` that holds one):
 
 | | Europe | USA |
 |---|---|---|
-| AvP2 disc 1 | `Aliens Versus Predator 2 (Europe) (Disc 1)` | `Aliens Versus Predator 2 (USA) (Disc 1)` |
-| AvP2 disc 2 | `Aliens Versus Predator 2 (Europe) (Disc 2)` | `Aliens Versus Predator 2 (USA, Asia) (Disc 2)` |
-| Primal Hunt | `Aliens Versus Predator 2 - Primal Hunt (Europe)` | `Aliens Versus Predator 2 - Primal Hunt (USA)` |
+| AvP2 disc 1 | `Aliens Versus Predator 2 (Europe) (Disc 1)`, redump ID 35861 | `Aliens Versus Predator 2 (USA) (Disc 1)`, redump ID 12832 |
+| AvP2 disc 2 | `Aliens Versus Predator 2 (Europe) (Disc 2)`, redump ID 35862 | `Aliens Versus Predator 2 (USA, Asia) (Disc 2)`, redump ID 12831 |
+| Primal Hunt | `Aliens Versus Predator 2 - Primal Hunt (Europe)`, redump ID 35760 | `Aliens Versus Predator 2 - Primal Hunt (USA)`, redump ID 21538 |
 
-All three discs must be from one release: you cannot mix them. The two releases give the same game, but for three texts (the AvP2 EULA and readme, and the Primal Hunt license). The installer copies the texts of your discs. These three texts are not in `SHA256SUMS`, because each release has different texts. The installer checks them when it writes them.
+All three discs must be from one release: you cannot mix them. The two releases give the same game, but for three texts (the AvP2 EULA and readme, and the Primal Hunt license). The installer copies the texts of your discs. These three texts are not in `SHA256SUMS`, because each release has different texts. The installer checks them when it writes them. The Primal Hunt disc of the Gold Edition (`Aliens Versus Predator 2 - Primal Hunt (USA) (Alt)`) is not supported: the installer does not accept its image.
 
 ## Install
 
@@ -31,7 +33,7 @@ All three discs must be from one release: you cannot mix them. The two releases 
 
 1. Unpack the archive. To upgrade, copy the files in its folder over the installed game instead, and skip step 2.
 2. Drop the three disc images onto `windows-install.bat`.
-3. Start `AVP2\AVP2.exe` or `PrimalHunt\PrimalHunt.exe`. To go directly into the game, use `windows-run.bat avp2` or `windows-run.bat ph`.
+3. Start `AVP2\AVP2.exe` or `PrimalHunt\PrimalHunt.exe`. Each starts its game directly. The launchers are `AVP2\AVP2Launcher.exe` and `PrimalHunt\PrimalHuntLauncher.exe`. `windows-run.bat avp2` and `windows-run.bat ph` also start the games.
 
 ### Linux
 

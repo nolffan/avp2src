@@ -61,6 +61,14 @@ bugs of the retail game. The fixes for these bugs are behind
 `AVP2SRC_MODERN`, in the modern build only. Thus the legacy build continues
 to agree with the retail game.
 
+## Play
+
+To install and play a release, see [`docs/INSTALL.md`](docs/INSTALL.md).
+It tells you what to download, which discs you need, and how to install,
+start, upgrade and check the games on Linux, the Steam Deck, Windows and
+a Mac. [`docs/MODERN.md`](docs/MODERN.md) gives the changes of the modern
+build.
+
 ## Progress
 
 The table in [`progress/README.md`](progress/README.md) shows how much of
@@ -103,12 +111,12 @@ is good, and it uses no more disk: `ln <image> isos/`. An image can be:
 For example, the redump dumps of the discs are good images. These are
 the two sets:
 
-- Europe: `Aliens Versus Predator 2 (Europe) (Disc 1)`,
-  `Aliens Versus Predator 2 (Europe) (Disc 2)` and
-  `Aliens Versus Predator 2 - Primal Hunt (Europe)`.
-- USA: `Aliens Versus Predator 2 (USA) (Disc 1)`,
-  `Aliens Versus Predator 2 (USA, Asia) (Disc 2)` and
-  `Aliens Versus Predator 2 - Primal Hunt (USA)`.
+- Europe: `Aliens Versus Predator 2 (Europe) (Disc 1)` (redump ID 35861),
+  `Aliens Versus Predator 2 (Europe) (Disc 2)` (redump ID 35862) and
+  `Aliens Versus Predator 2 - Primal Hunt (Europe)` (redump ID 35760).
+- USA: `Aliens Versus Predator 2 (USA) (Disc 1)` (redump ID 12832),
+  `Aliens Versus Predator 2 (USA, Asia) (Disc 2)` (redump ID 12831) and
+  `Aliens Versus Predator 2 - Primal Hunt (USA)` (redump ID 21538).
 
 You cannot mix the discs of the two sets. If all six images are
 available, the build uses the European set. Any correct copy of the discs
@@ -117,6 +125,14 @@ by its volume label and size, and it checks each file that it installs.
 The AvP2 1.0.9.6 patch is on the Primal Hunt disc. The two sets install
 the same files, but for three texts: the AvP2 `EULA.txt` and `readme.txt`,
 and the Primal Hunt `license.txt`. Each set installs its own texts.
+
+The Gold Edition has the two USA AvP2 discs. Its Primal Hunt disc is the
+redump dump `Aliens Versus Predator 2 - Primal Hunt (USA) (Alt)`. This
+image is different from the USA image only in two bytes of the volume
+descriptor. `make retail` accepts it with the two USA AvP2 discs, and it
+installs the files of the USA set. The install scripts of a public
+archive do not accept it, because they identify each image by its
+SHA-256 (docs/INSTALL.md).
 
 `make retail` (each build does it first) installs the two games from the
 images into `out/retail/` one time, as their setups and the patch do
@@ -207,9 +223,12 @@ Each build also makes two archives of its game directory
 - `out/<name>-public.tar.gz`: without the retail data. You can give it to
   other persons.
 
+Players: [`docs/INSTALL.md`](docs/INSTALL.md) tells how to install and
+play a release archive. The text below is for developers.
+
 The public archive has install scripts (`build/mkinstall.py`). The scripts
 copy the data from the player's own disc images: the two AvP2 discs and
-the Primal Hunt disc (Europe). They accept a `.iso` file, or a raw
+the Primal Hunt disc, all three European or all three USA. They accept a `.iso` file, or a raw
 `.bin`/`.cue` file, or a `.zip` file that holds one. They copy the AvP2
 1.0.9.6 patch from the Primal Hunt disc. They make sure that each file
 they write is correct. `build/mkinstall.py` needs no disc image and no
