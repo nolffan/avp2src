@@ -257,18 +257,58 @@ correct.
   install script again with the image of its disc. A Primal Hunt disc of
   the other set is safe: Primal Hunt's files come from its disc only, and
   the AvP2 archives that it uses are the same in the two sets.
- `build/mkinstall.py` needs no disc image and no
-retail game: `build/retail-files.txt` and `build/retail-ranges.txt` give
-where each file is on the discs. The archive ships all our files (the
-binaries, the scripts, `MANIFEST.txt`) at their real paths. Its
-`SHA256SUMS` lists each file of the archive and each file that the scripts
-write, but the settings that the games write again (`autoexec.cfg` and
-`Profiles/Default.prf`). Thus `sha256sum -c SHA256SUMS` in the game
-directory checks an installation. In the modern archives, the files that
-the scripts copy from the Primal Hunt disc are in `SHA256SUMS-PrimalHunt`,
-not in `SHA256SUMS`: `sha256sum -c SHA256SUMS` checks an installation
-without Primal Hunt too, and `sha256sum -c SHA256SUMS-PrimalHunt` checks
-Primal Hunt.
+
+`build/mkinstall.py` needs no disc image and no retail game:
+`build/retail-files.txt` and `build/retail-ranges.txt` give where each file
+is on the discs. The archive ships all our files (the binaries, the
+scripts, `MANIFEST.txt`) at their real paths.
+
+Each install script has three modes:
+
+- With no option, it does the full installation from the disc images. It
+  copies the retail files out of the images, then it does `--prepare` and
+  `--verify`.
+- `--prepare` prepares the retail files that are in the game directory.
+  It writes zeros over the retail game DLLs inside the `.rez` archives
+  (`AVP2DLL.REZ`: `CShell.dll`, `Object.lto`; `AVP2L.REZ`: `CRes.dll`,
+  `SRes.dll`; the same in `PrimalHunt/`). It reads the directory of each
+  archive, and finds these entries by name. Thus, it works on the archives
+  of each edition. It makes the live settings (`autoexec.cfg`,
+  `Profiles/Default.prf`) from the shipped settings, if they are not
+  there. A prepared file does not change.
+- `--verify` checks each retail file against `RETAIL.sha256` (and
+  `RETAIL-PrimalHunt.sha256`), and shows each file as `OK`, `MISSING` or
+  `DIFFERENT`. Its exit status is 0 only if each file is `OK`. It needs no
+  disc image.
+
+Thus, a player who has no redump images can copy the retail files from an
+installed game, and then do `--prepare` and `--verify` ("Manual install"
+in [`docs/INSTALL.md`](docs/INSTALL.md)). The result is the same, byte for
+byte, as the result of the full installation.
+
+The archive has three checksum files, in the standard `sha256sum` format:
+
+- `SHA256SUMS` lists our files: the files of the archive. `sha256sum -c
+  SHA256SUMS` passes immediately after unpacking.
+- `RETAIL.sha256` lists the retail files that the player gives, after
+  `--prepare`, with their paths in the game directory. In the modern
+  archives, the files of Primal Hunt are in `RETAIL-PrimalHunt.sha256`,
+  because Primal Hunt is optional. In the legacy archives, `RETAIL.sha256`
+  lists the files of the two games, because their scripts need the three
+  discs.
+- The lists do not include the settings that the games write again, or the
+  texts that no program reads (`AVP2/EULA.txt`, `AVP2/readme.txt`,
+  `PrimalHunt/license.txt`, `PrimalHunt/readme.txt`: `INSTALL_UNCHECKED`
+  in `build/retail.py`). These texts are different on the European and USA
+  discs. Thus, one list is correct for each edition.
+
+`build/mkinstall.py` checks `build/retail-ranges.txt` (the fixed ranges of
+the zeroed DLLs) against the directories of the archives: the entries
+that `--prepare` finds must be at these ranges, and the retail archive in
+`out/retail/`, zeroed by its directory, must have the SHA-256 of the
+list. It also writes the table of retail files in `docs/INSTALL.md` from
+the same data as `RETAIL.sha256`, and stops if the table is different
+(`--write-doc` writes it again).
 
 To install on Linux, do this command:
 
@@ -303,13 +343,17 @@ tar xzf avp2src-<release>.tar.gz --strip-components=1 -C /path/to/installed/game
 
 On Windows or a Mac, unpack the archive, then copy the files in its
 directory into the folder of the installed game, and replace the files that
-are there. Do not run the install script again: the release replaces all
-of our files, and the files from your discs stay. Your saved games
-(`Save`), your profiles and your settings stay too. Then use `sha256sum -c
-SHA256SUMS` to check the directory. (An installation of a release before
-`avp2src.rez` has the patch's `AVP2DLL.REZ` and `AVP2L.REZ`: the game works
-with them, but the check reports them. The install script, run again one
-time, writes the discs' 1.0 files. `AVP2/AVP2P1.REZ` is then not used.)
+are there. Do not run the install script with the disc images again: the
+release replaces all of our files, and the files from your discs stay.
+Your saved games (`Save`), your profiles and your settings stay too. Then
+do the install script with `--verify` to check the files from the discs.
+(An installation of a release before `avp2src.rez` has the patch's
+`AVP2DLL.REZ` and `AVP2L.REZ`: the game works with them, but `--verify`
+shows them as `DIFFERENT`. `--prepare` cannot change them into the files
+of the discs. Do the install script again one time with the disc images:
+it writes the discs' 1.0 files, prepares them and verifies them. Or copy
+the two files from an AvP2 1.0 installation without the patch, and do
+`--prepare`. `AVP2/AVP2P1.REZ` is then not used.)
 
 ### Starting the games
 
