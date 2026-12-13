@@ -130,7 +130,9 @@ import discs as disclist  # noqa: E402  (build/discs.py)
 
 SCRIPTS = os.path.join(REPO, "build", "game-scripts")
 DOC = os.path.join(REPO, "docs", "INSTALL.md")
-RETAILDIR = os.path.join(REPO, "out", "retail")   # build/discs.py installs them there
+# the retail games, as build/discs.py installs them (build/variant.sh sets
+# AVP2_RETAIL: its tree has no out/retail/)
+RETAILDIR = os.environ.get("AVP2_RETAIL") or os.path.join(REPO, "out", "retail")
 SECTOR = 2048
 RAW_SECTOR = 2352
 CHUNK = 1 << 20
