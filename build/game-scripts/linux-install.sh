@@ -44,7 +44,10 @@
 # --verify: check each retail file here against RETAIL.sha256 (AvP2) and
 # RETAIL-PrimalHunt.sha256 (Primal Hunt, if it is installed), and show each
 # file as OK, MISSING or DIFFERENT. The exit status is 0 only if each file
-# is OK. It needs no disc image.
+# is OK. It needs no disc image. The 1.0.9.6 patch's AVP2DLL.REZ and
+# AVP2L.REZ, prepared, are OK too (an install from an older release, or
+# a manual install from AvP2 with the patch): it shows them as "OK (the
+# 1.0.9.6 patch's version)". The default install keeps them.
 #
 # The games' setups store their files compressed, in InstallShield cabinets
 # (AvP2's span both its discs): python3 (its zlib) unpacks them, with bash, sha256sum, stat and
@@ -206,9 +209,14 @@ PY
 # verify: --verify. RETAIL.sha256 lists the retail files of AvP2, and
 # RETAIL-<directory>.sha256 those of an optional game (Primal Hunt in the
 # modern build): an optional game with none of its files here is not
-# installed, and is not checked.
+# installed, and is not checked. A file with the SHA-256 of an X line of
+# the list (another version that this release accepts) is OK too.
 verify() {
-    local list name sum path got ok=0 miss=0 diff=0 here_any
+    local list name sum path got ok=0 miss=0 diff=0 here_any tag size note
+    local -A ACC=()
+    while read -r tag path size sum note; do
+        [ "$tag" = X ] && ACC["$path $sum"]=$note
+    done < <(data)
     if [ ! -f "$HERE/RETAIL.sha256" ]; then
         echo "$ME: RETAIL.sha256 is not here" >&2
         return 1
@@ -241,6 +249,9 @@ verify() {
             got=$(sha256sum < "$HERE/$path")
             if [ "${got%% *}" = "$sum" ]; then
                 echo "  OK         $path"
+                ok=$((ok + 1))
+            elif [ -n "${ACC["$path ${got%% *}"]+x}" ]; then
+                echo "  OK         $path (${ACC["$path ${got%% *}"]})"
                 ok=$((ok + 1))
             else
                 echo "  DIFFERENT  $path"
@@ -449,7 +460,10 @@ done
 
 # The files: python3 reads the list and the images, writes each file beside
 # its place, checks it and moves it there. An archive that --prepare
-# prepared already (P: its SHA-256 then) is in place too.
+# prepared already (P: its SHA-256 then) is in place too, and so is another
+# version of it that the release accepts (X: the 1.0.9.6 patch's archives,
+# prepared, from an older release): the game works the same with it, and
+# --verify shows it as OK.
 ARGS=()
 for id in "${!HAVE[@]}"; do ARGS+=("$id=${HAVE[$id]}"); done
 python3 - "$SELF" "$HERE" "${ARGS[@]}" <<'PY'
@@ -540,13 +554,24 @@ for l in lines:
             ways[vid] = (p[1], ranges)
 
 def ok(path, size, sha):
-    return os.path.isfile(path) and os.path.getsize(path) == size and sha256(path) == sha
+    return ok_any(path, [(size, sha)])
 
-prepared = {}
+def ok_any(path, good):
+    """Is the file there, with one of the (size, SHA-256) pairs?"""
+    if not os.path.isfile(path):
+        return False
+    size = os.path.getsize(path)
+    if not any(s == size for s, _h in good):
+        return False
+    h = sha256(path)
+    return any((s, x) == (size, h) for s, x in good)
+
+# in place too: a prepared archive (P), another version that is accepted (X)
+also = {}
 for l in lines:
     p = l.split(" ")
-    if p[0] == "P":
-        prepared[p[1]] = (int(p[2]), p[3])
+    if p[0] in ("P", "X"):
+        also.setdefault(p[1], []).append((int(p[2]), p[3]))
 
 written = kept = 0
 skip, out = True, None
@@ -568,7 +593,7 @@ for l in lines:
             if skip:
                 continue
             done.add(name)
-        skip = ok(dest, size, sha) or (name in prepared and ok(dest, *prepared[name]))
+        skip = ok_any(dest, [(size, sha)] + also.get(name, []))
         if skip:
             kept += 1
             continue

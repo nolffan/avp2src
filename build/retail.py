@@ -101,6 +101,32 @@ INSTALL_OPTIONAL = ["PrimalHunt"]
 INSTALL_UNCHECKED = ["AVP2/EULA.txt", "AVP2/readme.txt",
                      "PrimalHunt/license.txt", "PrimalHunt/readme.txt",
                      "PrimalHunt/FontData.fnt"]
+# Other versions of a prepared file that the scripts accept: --verify shows
+# such a file as OK, with the note, and the install with the disc images
+# keeps it. RETAIL.sha256 does not list them: it lists only the files that
+# the scripts write. Each is <game path>: [(release, retail path, prepared
+# size, prepared SHA-256, note)]. build/mkinstall.py checks each against
+# build/retail-files.txt (the release's file has that size) and, if the
+# retail game is in out/retail/, zeroes the release's file by its directory
+# (the entries of the P line) and compares the SHA-256.
+#
+# AvP2's 1.0.9.6 patch replaced AVP2DLL.REZ and AVP2L.REZ. The game
+# directory takes the 1.0 archives of the discs, and the patch's data from
+# avp2src.rez, last in the rez stack. The patch's two archives, prepared,
+# work the same: --prepare zeroes the same four game DLLs in them, and
+# avp2src.rez replaces the rest of their data. Installs made by releases
+# before avp2src.rez have them (their installers copied the patch's
+# archives), and so does a manual install from an installed AvP2 with the
+# patch. Thus the scripts accept them, and such an install verifies OK
+# without the discs.
+INSTALL_ACCEPTED = {
+    "AVP2/AVP2DLL.REZ": [("avp2-eu-1.0.9.6", "AVP2DLL.REZ", 5284080,
+                          "48e221495acb95e0ce4de32774693caf87b27db9e43e5d6709cc686d9f36f58d",
+                          "the 1.0.9.6 patch's version")],
+    "AVP2/AVP2L.REZ": [("avp2-eu-1.0.9.6", "AVP2L.REZ", 2961956,
+                        "b75f5e69cbb26691c72341cc5cbc3c0082bab18f63980005c2946bb0223ec6c6",
+                        "the 1.0.9.6 patch's version")],
+}
 INSTALL_TAG = "AVP2"
 INSTALL_BAT_HEADER = r"""@echo off
 rem windows-install.bat -- install the game data from your AvP2 and Primal Hunt discs.
@@ -118,7 +144,9 @@ rem                                   copied here yourself: zeros over the
 rem                                   retail game DLLs in the .rez archives
 rem   windows-install.bat --verify    checks the retail files here against
 rem                                   RETAIL.sha256 (and
-rem                                   RETAIL-PrimalHunt.sha256)
+rem                                   RETAIL-PrimalHunt.sha256); the
+rem                                   1.0.9.6 patch's AVP2DLL.REZ and
+rem                                   AVP2L.REZ, prepared, are OK too
 rem
 rem It checks each image's SHA-256, copies the games' data out of them into
 rem this folder's AVP2 and PrimalHunt folders and checks every file it

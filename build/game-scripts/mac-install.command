@@ -44,7 +44,10 @@
 # --verify: check each retail file here against RETAIL.sha256 (AvP2) and
 # RETAIL-PrimalHunt.sha256 (Primal Hunt, if it is installed), and show each
 # file as OK, MISSING or DIFFERENT. The exit status is 0 only if each file
-# is OK. It needs no disc image.
+# is OK. It needs no disc image. The 1.0.9.6 patch's AVP2DLL.REZ and
+# AVP2L.REZ, prepared, are OK too (an install from an older release, or a
+# manual install from AvP2 with the patch): it shows them as "OK (the
+# 1.0.9.6 patch's version)". The install with the disc images keeps them.
 #
 # The setups store their files compressed, in InstallShield cabinets. This
 # needs only the
@@ -237,9 +240,12 @@ sub prepare {
 # --verify: RETAIL.sha256 lists the retail files of AvP2, and
 # RETAIL-<directory>.sha256 those of an optional game (Primal Hunt in the
 # modern build): an optional game with none of its files here is not
-# installed, and is not checked.
+# installed, and is not checked. A file with the SHA-256 of an X line of
+# the list (another version that this release accepts) is OK too.
 sub verify {
     my ($ok, $miss, $diff) = (0, 0, 0);
+    my %acc;
+    for (@data) { $acc{"$1 $2"} = $3 if /^X (\S+) \d+ (\S+) (.*)\z/; }
     -f "$HERE/RETAIL.sha256" or do { print STDERR "$ME: RETAIL.sha256 is not here\n"; return 0; };
     opendir(my $dh, $HERE) or fail("$HERE: cannot read it");
     my @opt = sort grep { /^RETAIL-.+\.sha256\z/ } readdir $dh;
@@ -260,9 +266,11 @@ sub verify {
         print "$list:\n";
         for my $r (@rows) {
             my ($sum, $path) = @$r;
-            if (!-f "$HERE/$path") { print "  MISSING    $path\n"; $miss++; }
-            elsif (sha256_file("$HERE/$path") ne $sum) { print "  DIFFERENT  $path\n"; $diff++; }
-            else { print "  OK         $path\n"; $ok++; }
+            if (!-f "$HERE/$path") { print "  MISSING    $path\n"; $miss++; next; }
+            my $got = sha256_file("$HERE/$path");
+            if ($got eq $sum) { print "  OK         $path\n"; $ok++; }
+            elsif (defined(my $note = $acc{"$path $got"})) { print "  OK         $path ($note)\n"; $ok++; }
+            else { print "  DIFFERENT  $path\n"; $diff++; }
         }
     }
     print "verify: $ok OK, $miss MISSING, $diff DIFFERENT\n";
@@ -598,7 +606,15 @@ sub inflate_reader {
 # The files.
 sub ok {   # ok(path, size, sha): is the file there, and right?
     my ($p, $size, $sha) = @_;
-    return -f $p && -s $p == $size && sha256_file($p) eq $sha;
+    return ok_any($p, [$size, $sha]);
+}
+sub ok_any {   # ok_any(path, [size, sha]...): is it there, and one of them?
+    my ($p, @good) = @_;
+    return 0 unless -f $p;
+    my $size = -s $p;
+    return 0 unless grep { $_->[0] == $size } @good;
+    my $h = sha256_file($p);
+    return scalar grep { $_->[0] == $size && $_->[1] eq $h } @good;
 }
 my ($written, $kept, $skip) = (0, 0, 1);
 # alt: one of the variants of a file (the F records of one name): the first
@@ -606,9 +622,11 @@ my ($written, $kept, $skip) = (0, 0, 1);
 my (%alts, %done);
 my ($out, $name, $dest, $part, $size, $sha, $src, $sbuf);
 # an archive that --prepare prepared already (P: its SHA-256 then) is in
-# place too
-my %prepared;
-for (@data) { $prepared{$1} = [$2, $3] if /^P (\S+) (\d+) (\S+)/; }
+# place too, and so is another version of it that the release accepts (X:
+# the 1.0.9.6 patch's archives, prepared, from an older release): the game
+# works the same with it, and --verify shows it as OK
+my %also;
+for (@data) { push @{$also{$2}}, [$3, $4] if /^([PX]) (\S+) (\d+) (\S+)/; }
 # take n bytes of the retail file, and write them out
 sub consume {
     my ($n, $write) = @_;
@@ -638,7 +656,7 @@ for (@data) {
             next if $skip;
             $done{$name} = 1;
         }
-        $skip = ok($dest, $size, $sha) || ($prepared{$name} && ok($dest, @{$prepared{$name}}));
+        $skip = ok_any($dest, [$size, $sha], @{$also{$name} || []});
         if ($skip) { $kept++; next; }
         print "$name\n";
         $ways{$v} or fail("$name: none of the images found has it");

@@ -24,7 +24,11 @@
 # and makes the live settings from the shipped ones (O <live> <shipped>);
 # a prepared file stays as it is. --verify checks each retail file against
 # RETAIL.sha256 and the optional RETAIL-<directory>.sha256, and shows it as
-# OK, MISSING or DIFFERENT. Neither needs a disc image.
+# OK, MISSING or DIFFERENT. Neither needs a disc image. Another version of
+# a prepared file that the release accepts (X <path> <size> <SHA-256>
+# <note>: the 1.0.9.6 patch's AVP2DLL.REZ and AVP2L.REZ, prepared, from an
+# older release or a manual install from AvP2 with the patch) is OK, with
+# the note, and the install with the disc images keeps it.
 param(
     [Parameter(Mandatory = $true)][string]$Self,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Images
@@ -237,11 +241,17 @@ function Invoke-Prepare {
 # --verify: RETAIL.sha256 lists the retail files of AvP2, and
 # RETAIL-<directory>.sha256 those of an optional game (Primal Hunt in the
 # modern build): an optional game with none of its files here is not
-# installed, and is not checked.
+# installed, and is not checked. A file with the SHA-256 of an X line of
+# the list (another version that this release accepts) is OK too.
 function Invoke-Verify {
     $ok = 0
     $miss = 0
     $diff = 0
+    $acc = @{}
+    foreach ($l in $lines) {
+        $p = $l.Split(' ', 5)
+        if ($p[0] -eq 'X') { $acc["$($p[1]) $($p[3])"] = $p[4] }
+    }
     if (-not (Test-Path -LiteralPath (Join-Path $here 'RETAIL.sha256') -PathType Leaf)) {
         Write-Host 'RETAIL.sha256 is not here' -ForegroundColor Red
         return $false
@@ -268,12 +278,18 @@ function Invoke-Verify {
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
                 Write-Host "  MISSING    $($r[1])" -ForegroundColor Red
                 $miss++
-            } elseif ((Get-Sha256 $path) -ne $r[0]) {
-                Write-Host "  DIFFERENT  $($r[1])" -ForegroundColor Red
-                $diff++
-            } else {
+                continue
+            }
+            $got = Get-Sha256 $path
+            if ($got -eq $r[0]) {
                 Write-Host "  OK         $($r[1])"
                 $ok++
+            } elseif ($acc.ContainsKey("$($r[1]) $got")) {
+                Write-Host "  OK         $($r[1]) ($($acc["$($r[1]) $got"]))"
+                $ok++
+            } else {
+                Write-Host "  DIFFERENT  $($r[1])" -ForegroundColor Red
+                $diff++
             }
         }
     }
@@ -581,10 +597,27 @@ function Test-Done($path, $size, $sha) {
     return (Get-Sha256 $path) -eq $sha
 }
 
-$prepared = @{}
+# in place too: an archive that --prepare prepared already (P), and another
+# version of it that the release accepts (X: the 1.0.9.6 patch's archives,
+# prepared, from an older release): the game works the same with it, and
+# --verify shows it as OK
+$also = @{}
 foreach ($l in $lines) {
     $p = $l.Split(' ')
-    if ($p[0] -eq 'P') { $prepared[$p[1]] = @([int64]$p[2], $p[3]) }
+    if ($p[0] -eq 'P' -or $p[0] -eq 'X') {
+        if (-not $also.ContainsKey($p[1])) { $also[$p[1]] = @() }
+        $also[$p[1]] += , @([int64]$p[2], $p[3])
+    }
+}
+
+# Is the file there, with one of the (size, SHA-256) pairs?
+function Test-DoneAny($path, $good) {
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $false }
+    $len = ([IO.FileInfo]$path).Length
+    if (-not ($good | Where-Object { $_[0] -eq $len })) { return $false }
+    $h = Get-Sha256 $path
+    foreach ($g in $good) { if ($g[0] -eq $len -and $g[1] -eq $h) { return $true } }
+    return $false
 }
 $out = $null
 $written = 0
@@ -608,9 +641,9 @@ try {
                     if ($skip) { continue }
                     $done[$name] = $true
                 }
-                # an archive that --prepare prepared already (P) is in place too
-                $skip = (Test-Done $dest $size $sha) -or ($prepared.ContainsKey($name) -and
-                         (Test-Done $dest $prepared[$name][0] $prepared[$name][1]))
+                $good = @(, @($size, $sha))
+                if ($also.ContainsKey($name)) { $good += $also[$name] }
+                $skip = Test-DoneAny $dest $good
                 if ($skip) { $kept++ } else {
                     Write-Host $name
                     if (-not $ways.ContainsKey($p[5])) { Fail "$name`: none of the images found has it" }

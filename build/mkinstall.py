@@ -55,7 +55,8 @@ found as another), the patch's payload (M, if a file needs it), the sets of
 discs (S), the optional games (G <directory> <disc>...: the modern build),
 each retail file the games need and the ways to read it (V, W), each file
 of the game directory copied from one (F, C, E), the archives --prepare
-zeroes (P) and the settings it makes (O).
+zeroes (P), the settings it makes (O) and the other versions of a prepared
+file that the scripts accept (X).
 
   <TAG>INSTALL 3
   D <id> <size> <SHA-256> <name>      a disc's .iso
@@ -74,6 +75,11 @@ zeroes (P) and the settings it makes (O).
                                       entries it zeroes
   O <path> <path>                     the live settings, and the file
                                       --prepare copies to them
+  X <path> <size> <SHA-256> <note>    another version of a prepared file
+                                      that the scripts accept (--verify:
+                                      OK, with the note; the install keeps
+                                      it): build/retail.py's
+                                      INSTALL_ACCEPTED
 
 This script needs neither the retail games nor a disc image. It reads two
 lists: build/retail-files.txt (where each retail file is on which disc,
@@ -108,8 +114,10 @@ Writes <outdir>/linux-install.sh, <outdir>/windows-install.bat,
 directory's paths the scripts write (the archive leaves them out); and
 <outdir>/RETAIL.sha256, the prepared retail files in `sha256sum` format,
 but the live settings (autoexec.cfg, Profiles/Default.prf), which the
-games rewrite, and the INSTALL_UNCHECKED texts. In a modern build the files
-of an optional game are in <outdir>/RETAIL-<directory>.sha256 instead.
+games rewrite, and the INSTALL_UNCHECKED texts. It lists only the files
+that the scripts write, not the INSTALL_ACCEPTED versions (X). In a
+modern build the files of an optional game are in
+<outdir>/RETAIL-<directory>.sha256 instead.
 
 The table of retail files in docs/INSTALL.md ("Manual install") comes from
 the same data. This script compares it with the blocks between the
@@ -277,6 +285,8 @@ def main():
     ns = layout()
     games, tag, bat_header = ns["INSTALL_GAMES"], ns["INSTALL_TAG"], ns["INSTALL_BAT_HEADER"]
     unchecked = set(ns.get("INSTALL_UNCHECKED", []))
+    accepted = ns.get("INSTALL_ACCEPTED", {})
+    xlines = []
     marker = f"__{tag}_INSTALL_DATA__"
     game, outdir = args[0].rstrip("/"), args[1]
     nodiscs = os.path.isfile(os.path.join(game, NODISCS_MARK))
@@ -360,6 +370,24 @@ def main():
                 names = [e for _o, _n, e in zero]
                 preps.append(f"P {rel} {psize} {psha} {' '.join(names)}")
                 note = "`--prepare` zeroes " + ", ".join(f"`{e}`" for e in names)
+                # the other versions that the scripts accept: the same
+                # entries, zeroed in the release's file, give their SHA-256
+                for arel, arp, asize, asha, anote in accepted.get(rel, []):
+                    af = retail.get((arel, arp.lower()))
+                    if af is None or af.size != asize:
+                        sys.exit(f"mkinstall: INSTALL_ACCEPTED {rel}: {arel}:{arp} is not a file "
+                                 f"of {asize} bytes in build/retail-files.txt")
+                    if re.search(r"[\"`$\\%!|]", anote):
+                        sys.exit(f"mkinstall: INSTALL_ACCEPTED {rel}: a note the scripts do not quote")
+                    araw = os.path.join(RETAILDIR, arel, af.path)
+                    if os.path.isfile(araw) and os.path.getsize(araw) == asize:
+                        _hits, s, h = prepared(araw, names)
+                        if (s, h) != (asize, asha):
+                            sys.exit(f"mkinstall: {araw}, zeroed by its directory, is not the "
+                                     f"file INSTALL_ACCEPTED gives for {rel}")
+                        crosschecked += 1
+                    xlines.append(f"X {rel} {asize} {asha} {anote}")
+                    note += f"; {anote} is good too"
                 # the cross-check of the fixed ranges: the archive's own
                 # directory gives the same entries, at the same places; and
                 # the retail archive, zeroed by it, gives the same file
@@ -451,7 +479,10 @@ def main():
         data.append(f"S {name} {' '.join(i for i in ids if i not in every_opt)}")
     for d in sorted(optional):
         data.append(f"G {d} {' '.join(sorted(opt_discs[d]))}")
-    data += vlines + records + preps
+    for rel in accepted:
+        if rel not in written or not any(x.startswith(f"X {rel} ") for x in xlines):
+            sys.exit(f"mkinstall: INSTALL_ACCEPTED {rel}: not an archive that --prepare zeroes")
+    data += vlines + records + preps + xlines
 
     os.makedirs(outdir, exist_ok=True)
     body = open(os.path.join(SCRIPTS, "linux-install.sh")).read()

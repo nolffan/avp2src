@@ -279,19 +279,29 @@ Each install script has three modes:
 - `--verify` checks each retail file against `RETAIL.sha256` (and
   `RETAIL-PrimalHunt.sha256`), and shows each file as `OK`, `MISSING` or
   `DIFFERENT`. Its exit status is 0 only if each file is `OK`. It needs no
-  disc image.
+  disc image. It also accepts the 1.0.9.6 patch's `AVP2DLL.REZ` and
+  `AVP2L.REZ`, prepared, and shows them as "`OK` (the 1.0.9.6 patch's
+  version)" (`INSTALL_ACCEPTED` in `build/retail.py`). The game works the
+  same with them: `--prepare` zeroes the same game DLLs in them, and
+  `avp2src.rez` replaces the rest of their data. The full installation
+  keeps them too.
 
 Thus, a player who has no redump images can copy the retail files from an
 installed game, and then do `--prepare` and `--verify` ("Manual install"
-in [`docs/INSTALL.md`](docs/INSTALL.md)). The result is the same, byte for
-byte, as the result of the full installation.
+in [`docs/INSTALL.md`](docs/INSTALL.md)). An installed AvP2 1.0, or AvP2
+with the 1.0.9.6 patch, is a good source, and so is an installed Primal
+Hunt 1.0.2.2. The result is the same, byte for byte, as the result of the
+full installation (from AvP2 with the patch, but for the two archives of
+the patch, which `--verify` accepts).
 
 The archive has three checksum files, in the standard `sha256sum` format:
 
 - `SHA256SUMS` lists our files: the files of the archive. `sha256sum -c
   SHA256SUMS` passes immediately after unpacking.
 - `RETAIL.sha256` lists the retail files that the player gives, after
-  `--prepare`, with their paths in the game directory. In the modern
+  `--prepare`, with their paths in the game directory. It lists the 1.0
+  files of the discs only: `sha256sum -c` shows the 1.0.9.6 patch's two
+  archives as `FAILED`, and `--verify` accepts them. In the modern
   archives, the files of Primal Hunt are in `RETAIL-PrimalHunt.sha256`,
   because Primal Hunt is optional. In the legacy archives, `RETAIL.sha256`
   lists the files of the two games, because their scripts need the three
@@ -349,12 +359,9 @@ release replaces all of our files, and the files from your discs stay.
 Your saved games (`Save`), your profiles and your settings stay too. Then
 do the install script with `--verify` to check the files from the discs.
 (An installation of a release before `avp2src.rez` has the patch's
-`AVP2DLL.REZ` and `AVP2L.REZ`: the game works with them, but `--verify`
-shows them as `DIFFERENT`. `--prepare` cannot change them into the files
-of the discs. Do the install script again one time with the disc images:
-it writes the discs' 1.0 files, prepares them and verifies them. Or copy
-the two files from an AvP2 1.0 installation without the patch, and do
-`--prepare`. `AVP2/AVP2P1.REZ` is then not used.)
+`AVP2DLL.REZ` and `AVP2L.REZ`, prepared. They stay: the game works the
+same with them, and `--verify` shows them as "`OK` (the 1.0.9.6 patch's
+version)". `AVP2/AVP2P1.REZ` is then not used, and you can delete it.)
 
 ### Starting the games
 

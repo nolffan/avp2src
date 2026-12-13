@@ -86,21 +86,14 @@ windows-install.bat --verify         # Windows, in a command prompt
 
 An installation of a release before the data of the 1.0.9.6 patch was in
 the archive has the patch's `AVP2DLL.REZ`, `AVP2L.REZ` and `AVP2P1.REZ`,
-from the Primal Hunt disc. After the upgrade, the game works with them,
-but `--verify` shows `AVP2/AVP2DLL.REZ` and `AVP2/AVP2L.REZ` as
-`DIFFERENT`: the release expects the files of the AvP2 discs (1.0), and
-loads the data of the patch from `AVP2/avp2src.rez`. `--prepare` cannot
-change the files of the patch into the files of the discs. Do one of these
-steps one time:
-
-- Run the installer again with your disc images. It replaces the two
-  files with the files of the AvP2 discs, prepares them and verifies all
-  the files.
-- Or copy `AVP2DLL.REZ` and `AVP2L.REZ` from an installation of AvP2 1.0
-  without the patch into `AVP2/`. Then run the installer with `--prepare`,
-  and then with `--verify` (see [Manual install](#manual-install)).
-
-You can then delete `AVP2/AVP2P1.REZ`, which the game does not use now.
+from the Primal Hunt disc. The new release uses the files of the AvP2
+discs (1.0), and loads the data of the patch from `AVP2/avp2src.rez`. But
+the prepared `AVP2DLL.REZ` and `AVP2L.REZ` of the patch also stay
+correct: the game works the same with them. Thus, keep them. `--verify`
+accepts them, and shows them as `OK (the 1.0.9.6 patch's version)`. You
+need not run the installer with your disc images again. (If you do, it
+keeps these two files.) You can delete `AVP2/AVP2P1.REZ`, which the game
+does not use now.
 
 ## What you need
 
@@ -326,13 +319,26 @@ For example:
   discs above).
 - You have the games installed already, from discs or from a different
   source, but you do not have the disc images.
+- You have only an installed AvP2 with the 1.0.9.6 patch.
 - You have a different dump of the discs, which the installer does not
   identify.
 
 In the manual install, you copy the retail files from an installed game
 into the game directory yourself. Then the installer prepares them
-(`--prepare`) and checks them (`--verify`). The result is the same as the
-result of the installer with disc images.
+(`--prepare`) and checks them (`--verify`). The installer with the redump
+disc images is the supported automatic procedure. The manual install gives
+the same game.
+
+These installed games are good sources:
+
+- AvP2: an installation of *Aliens versus Predator 2* 1.0 (without a
+  patch), or of AvP2 with the 1.0.9.6 patch. The patch changes only two
+  of the files that you copy, `AVP2DLL.REZ` and `AVP2L.REZ`. `--verify`
+  accepts the files of the patch, after `--prepare`, and shows them as
+  `OK (the 1.0.9.6 patch's version)`. You do not need the other files of
+  the patch (for example `AVP2P1.REZ` and its programs): the archive has
+  the data of the patch (`AVP2/avp2src.rez`) and our own programs.
+- Primal Hunt: an installation of *Primal Hunt* 1.0.2.2.
 
 1. Unpack the archive into a new, empty directory, as for the usual
    installation.
@@ -341,9 +347,7 @@ result of the installer with disc images.
    installed game. The second column gives the path in the game directory.
    Copy the files. Do not use links: `--prepare` changes two archives.
    - AvP2: copy the files of an installation of *Aliens versus Predator 2*
-     1.0, without a patch. The 1.0.9.6 patch replaces `AVP2DLL.REZ` and
-     `AVP2L.REZ`. The files of the patch are not correct here (see
-     [What to download](#what-to-download)).
+     1.0, or of AvP2 with the 1.0.9.6 patch.
    - Primal Hunt (optional): copy the files of an installation of *Primal
      Hunt* 1.0.2.2.
 
@@ -379,11 +383,11 @@ result of the installer with disc images.
 If `--verify` shows `MISSING`, copy that file (step 2), and do steps 3 and
 4 again. If `--verify` shows `DIFFERENT` after `--prepare`, the file is
 not the file that this release expects. Your edition is not supported
-(for example, a translated edition, or an installation with the 1.0.9.6
-patch). Use the installer with the redump images
-([What you need](#what-you-need)).
+(for example, a translated edition). Use the installer with the redump
+images ([What you need](#what-you-need)).
 
-The files of AvP2, from the directory of the installed AvP2 1.0:
+The files of AvP2, from the directory of the installed AvP2 (1.0, or with
+the 1.0.9.6 patch):
 
 <!-- retail-files AVP2 -->
 | Retail file (in the installed game) | Copy it to | Note |
@@ -391,8 +395,8 @@ The files of AvP2, from the directory of the installed AvP2 1.0:
 | `ALIEN.REZ` | `AVP2/ALIEN.REZ` |  |
 | `autoexec.cfg` | `AVP2/autoexec.cfg.retail` | `--prepare` makes `AVP2/autoexec.cfg` from it |
 | `AVP2.REZ` | `AVP2/AVP2.REZ` |  |
-| `AVP2DLL.REZ` | `AVP2/AVP2DLL.REZ` | `--prepare` zeroes `CShell.dll`, `Object.lto` |
-| `AVP2L.REZ` | `AVP2/AVP2L.REZ` | `--prepare` zeroes `CRes.dll`, `SRes.dll` |
+| `AVP2DLL.REZ` | `AVP2/AVP2DLL.REZ` | `--prepare` zeroes `CShell.dll`, `Object.lto`; the 1.0.9.6 patch's version is good too |
+| `AVP2L.REZ` | `AVP2/AVP2L.REZ` | `--prepare` zeroes `CRes.dll`, `SRes.dll`; the 1.0.9.6 patch's version is good too |
 | `childmodel.map` | `AVP2/childmodel.map` |  |
 | `console.PCX` | `AVP2/console.PCX` |  |
 | `Profiles/Default.prf` | `AVP2/Default.prf.retail` | `--prepare` makes `AVP2/Profiles/Default.prf` from it |
@@ -461,7 +465,9 @@ file, and stops if they are different. To write them again, do
 In the game directory, run the installer with `--verify` (see
 [Manual install](#manual-install), step 4). It checks each retail file
 against `RETAIL.sha256`, and the Primal Hunt files against
-`RETAIL-PrimalHunt.sha256` if Primal Hunt is installed.
+`RETAIL-PrimalHunt.sha256` if Primal Hunt is installed. It also accepts
+the 1.0.9.6 patch's `AVP2DLL.REZ` and `AVP2L.REZ`, after `--prepare`, and
+shows them as `OK (the 1.0.9.6 patch's version)`.
 
 You can also do the check with the usual tools. These files have the
 standard `sha256sum` format:
@@ -478,6 +484,10 @@ On a Mac, use `shasum -a 256 -c` in place of `sha256sum -c`.
   immediately after you unpack the archive.
 - `RETAIL.sha256` lists the files from your discs that AvP2 needs, after
   `--prepare`. `RETAIL-PrimalHunt.sha256` lists the files of Primal Hunt.
+  `RETAIL.sha256` lists only the files of the AvP2 discs (1.0). Thus,
+  `sha256sum -c RETAIL.sha256` shows the 1.0.9.6 patch's `AVP2DLL.REZ` and
+  `AVP2L.REZ` as `FAILED`. `--verify` accepts them (see
+  [Manual install](#manual-install)).
   (In the legacy archive, `RETAIL.sha256` lists the files of the two
   games, because its installer needs the three discs.)
 - The lists do not include the settings that the games write again
