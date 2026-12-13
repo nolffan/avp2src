@@ -85,6 +85,13 @@ INSTALL_GAMES = [
 ]
 # The games the modern build's scripts install only if their disc is given
 INSTALL_OPTIONAL = ["PrimalHunt"]
+# The retail files the scripts copy that no program reads: the texts of the
+# discs. Their contents change with the edition (the Europe and USA discs
+# have different EULA.txt, readme.txt and license.txt), thus RETAIL.sha256
+# does not list them, and one list fits all editions. A file with variants
+# (build/retail-files.txt's A lines) must be one of them.
+INSTALL_UNCHECKED = ["AVP2/EULA.txt", "AVP2/readme.txt",
+                     "PrimalHunt/license.txt", "PrimalHunt/readme.txt"]
 INSTALL_TAG = "AVP2"
 INSTALL_BAT_HEADER = r"""@echo off
 rem windows-install.bat -- install the game data from your AvP2 and Primal Hunt discs.
@@ -97,19 +104,34 @@ rem   An image is a plain .iso, a raw .bin (or its .cue), or a .zip that
 rem   holds the .bin; a .bin or .zip is first converted to a temporary .iso
 rem   in this folder (up to 0.6 GB a disc, removed at the end).
 rem
-rem It checks each file's SHA-256, copies the games' data out of them into
+rem   windows-install.bat --prepare   prepares the retail files that you
+rem                                   copied here yourself: zeros over the
+rem                                   retail game DLLs in the .rez archives
+rem   windows-install.bat --verify    checks the retail files here against
+rem                                   RETAIL.sha256 (and
+rem                                   RETAIL-PrimalHunt.sha256)
+rem
+rem It checks each image's SHA-256, copies the games' data out of them into
 rem this folder's AVP2 and PrimalHunt folders and checks every file it
-rem writes. Nothing is installed or run from them. In the legacy build it
-rem then registers both games as their setups did (the registry values the
-rem retail launchers read: each game's folder, the patch's archive). The
-rem modern build writes nothing to the registry: its programs need nothing
-rem there.
+rem writes. Then it does what --prepare and --verify do. Nothing is
+rem installed or run from them. In the legacy build it then registers both
+rem games as their setups did (the registry values the retail launchers
+rem read: each game's folder, the patch's archive). The modern build writes
+rem nothing to the registry: its programs need nothing there.
 setlocal
 set "AVP2_SELF=%~f0"
 set "AVP2_PS1=%TEMP%\avp2-install-%RANDOM%%RANDOM%.ps1"
+set "AVP2_MODE=install"
+if /i "%~1"=="--prepare" set "AVP2_MODE=prepare"
+if /i "%~1"=="--verify" set "AVP2_MODE=verify"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:AVP2_SELF); $m='#'+'__AVP2_PS__'; $a=$t.IndexOf($m); $b=$t.IndexOf($m,$a+1); [IO.File]::WriteAllText($env:AVP2_PS1,$t.Substring($a,$b-$a))"
 if errorlevel 1 goto failed
+if not "%AVP2_MODE%"=="install" goto mode
 powershell -NoProfile -ExecutionPolicy Bypass -File "%AVP2_PS1%" "%~f0" %*
+goto ran
+:mode
+powershell -NoProfile -ExecutionPolicy Bypass -File "%AVP2_PS1%" "%~f0"
+:ran
 set "AVP2_RC=%errorlevel%"
 del "%AVP2_PS1%" 2>nul
 pause

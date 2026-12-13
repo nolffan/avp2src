@@ -4,6 +4,9 @@
 #   ./linux-install.sh <disc image> <disc image> <disc image>
 #   ./linux-install.sh                 (finds them in this directory or the
 #                                       one above it)
+#   ./linux-install.sh --prepare       (prepares the retail files that you
+#                                       copied here yourself)
+#   ./linux-install.sh --verify        (checks the retail files here)
 #
 # The images are the two discs of Aliens versus Predator 2 and the disc of
 # its expansion Primal Hunt -- all three of the European releases, or all
@@ -20,31 +23,243 @@
 # The data of AvP2's English 1.0.9.6 patch, the last, is in this archive
 # already (AVP2/avp2src.rez). A .bin, .cue or .zip is first
 # converted to a temporary .iso in this directory (up to 0.6 GB a disc,
-# removed at the end). The script checks each file's SHA-256, then copies
+# removed at the end). The script checks each image's SHA-256, then copies
 # the games' data out of them into AVP2/ and PrimalHunt/ here -- the .rez
-# archives (with the retail game DLLs inside them zeroed: the game DLLs
-# here are built from source), the movies, the loose files the games read,
-# the shipped settings, and Bink, Smacker and Miles where this build uses
-# them -- and checks every file it writes. Nothing is installed or run from
-# the discs, and nothing else is changed. It can be run again: a file
-# already in place is checked and kept. Then play with ./linux-run-avp2.sh or
-# ./linux-run-ph.sh.
+# archives, the movies, the loose files the games read, the shipped
+# settings, and Bink, Smacker and Miles where this build uses them -- and
+# checks every file it writes. Then it does what --prepare and --verify do.
+# Nothing is installed or run from the discs, and nothing else is changed.
+# It can be run again: a file already in place is checked and kept. Then
+# play with ./linux-run-avp2.sh or ./linux-run-ph.sh.
+#
+# --prepare: in the retail .rez archives here, write zeros over the retail
+# game DLLs (the game DLLs here are built from source). It reads the
+# directory of each archive and finds the DLLs by name, thus it works on
+# the archives of any edition. It also makes the settings (autoexec.cfg,
+# Profiles/Default.prf) from the shipped ones (autoexec.cfg.retail,
+# Default.prf.retail), if they are not there. A prepared file stays as it
+# is. Use it after you copy the retail files from an installed game
+# (docs/INSTALL.md, "Manual install").
+#
+# --verify: check each retail file here against RETAIL.sha256 (AvP2) and
+# RETAIL-PrimalHunt.sha256 (Primal Hunt, if it is installed), and show each
+# file as OK, MISSING or DIFFERENT. The exit status is 0 only if each file
+# is OK. It needs no disc image.
 #
 # The games' setups store their files compressed, in InstallShield cabinets
 # (AvP2's span both its discs): python3 (its zlib) unpacks them, with bash, sha256sum, stat and
-# sed (GNU coreutils; a Steam Deck has them all). The list of files, at the
-# end of this script, says for each one which bytes of which image it is
-# made of (build/mkinstall.py).
+# sed (GNU coreutils; a Steam Deck has them all). --prepare needs python3,
+# --verify sha256sum. The list of files, at the end of this script, says
+# for each one which bytes of which image it is made of (build/mkinstall.py).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SELF="$HERE/$(basename "${BASH_SOURCE[0]}")"
 ME=linux-install.sh
 
-for t in python3 sha256sum stat sed; do
+MODE=install
+case "${1:-}" in
+--prepare) MODE=prepare; shift ;;
+--verify)  MODE=verify; shift ;;
+-h|--help) sed -n '2,10p' "$SELF" | sed 's/^# \{0,1\}//'; exit 0 ;;
+-*)        echo "$ME: $1: not an option (--prepare, --verify, or the disc images)" >&2; exit 2 ;;
+esac
+if [ "$MODE" != install ] && [ $# -gt 0 ]; then
+    echo "$ME: --$MODE takes no arguments" >&2
+    exit 2
+fi
+case $MODE in
+install) TOOLS="python3 sha256sum stat sed" ;;
+prepare) TOOLS="python3" ;;
+verify)  TOOLS="sha256sum" ;;
+esac
+for t in $TOOLS; do
     command -v "$t" >/dev/null || { echo "$ME: needs $t" >&2; exit 1; }
 done
 
 data() { sed -n '/^__AVP2_INSTALL_DATA__$/,$p' "$SELF" | tail -n +2; }
+
+# prepare: --prepare (the list's P and O lines). python3 reads the
+# directory of each archive: a REZ archive (RezMgr, version 1) has a header
+# (127 bytes of text, then the version, the position and the size of its
+# root directory), and each directory is a list of entries: a directory
+# (type 1, its position, size and time, its name) or a resource (type 0,
+# its position, size, time, ID, type, number of keys, its name, its
+# comment, its keys). The extension of a resource's name is its type,
+# reversed ("LLD" is .dll). It writes zeros over the data of the named
+# resources, in a copy that then replaces the archive.
+prepare() {
+    python3 - "$SELF" "$HERE" <<'PY'
+import os, shutil, struct, sys
+self_path, here = sys.argv[1], sys.argv[2]
+text = open(self_path, "rb").read().decode("latin-1")
+marker = "\n__AVP2_INSTALL_DATA__\n"
+lines = text[text.index(marker) + len(marker):].splitlines()
+CHUNK = 1 << 20
+
+def entries(f):
+    """{lower-case name: (name, offset, size)} of each resource."""
+    f.seek(0, 2)
+    end = f.tell()
+    f.seek(0)
+    head = f.read(139)
+    if len(head) < 139 or b"RezMgr" not in head[:127]:
+        raise ValueError("not a REZ archive")
+    version, root, rsize = struct.unpack_from("<3I", head, 127)
+    if version != 1:
+        raise ValueError(f"REZ version {version}, not 1")
+    out, todo, seen = {}, [(root, rsize, "")], set()
+    def cstr(data, off):
+        z = data.index(b"\0", off)
+        return data[off:z].decode("latin-1"), z + 1
+    try:
+        while todo:
+            pos, size, prefix = todo.pop()
+            if pos + size > end or (pos, size) in seen:
+                raise ValueError("a damaged directory")
+            seen.add((pos, size))
+            f.seek(pos)
+            data = f.read(size)
+            off = 0
+            while off < size:
+                kind, = struct.unpack_from("<I", data, off)
+                if kind == 1:
+                    dpos, dsize, _t = struct.unpack_from("<3I", data, off + 4)
+                    name, off = cstr(data, off + 16)
+                    todo.append((dpos, dsize, f"{prefix}{name}/"))
+                elif kind == 0:
+                    rpos, rlen, _t, _id, rtype, nkeys = struct.unpack_from("<6I", data, off + 4)
+                    name, off = cstr(data, off + 28)
+                    _desc, off = cstr(data, off)
+                    off += 4 * nkeys
+                    ext = struct.pack("<I", rtype).rstrip(b"\0")[::-1].decode("latin-1").lower()
+                    full = f"{prefix}{name}" + (f".{ext}" if ext else "")
+                    if rpos + rlen > end:
+                        raise ValueError(f"{full} goes past the end")
+                    out[full.lower()] = (full, rpos, rlen)
+                else:
+                    raise ValueError("a damaged directory")
+    except (struct.error, ValueError, UnicodeDecodeError) as e:
+        raise ValueError(f"a damaged directory ({e})")
+    return out
+
+def zeros(f, pos, n):
+    f.seek(pos)
+    while n:
+        b = f.read(min(n, CHUNK))
+        if b.count(0) != len(b):
+            return False
+        n -= len(b)
+    return True
+
+bad = 0
+for l in lines:
+    p = l.split(" ")
+    if p[0] == "P":
+        name, names = p[1], p[4:]
+        path = os.path.join(here, name)
+        if not os.path.isfile(path):
+            print(f"{name}: not here (skipped)")
+            continue
+        try:
+            with open(path, "rb") as f:
+                ents = entries(f)
+                lack = [n for n in names if n.lower() not in ents]
+                hits = [ents[n.lower()] for n in names if n.lower() in ents]
+                todo = [h for h in hits if not zeros(f, h[1], h[2])]
+        except (OSError, ValueError) as e:
+            print(f"{name}: {e}", file=sys.stderr)
+            bad += 1
+            continue
+        if lack:
+            print(f"{name}: it has no {', '.join(lack)}: not an archive this script knows",
+                  file=sys.stderr)
+            bad += 1
+            continue
+        if not todo:
+            print(f"{name}: prepared")
+            continue
+        part = path + ".part"
+        shutil.copyfile(path, part)
+        with open(part, "r+b") as f:
+            for _n, pos, n in todo:
+                f.seek(pos)
+                while n:
+                    k = min(n, CHUNK)
+                    f.write(bytes(k))
+                    n -= k
+        os.replace(part, path)
+        print(f"{name}: zeroed {', '.join(h[0] for h in todo)}")
+    elif p[0] == "O":
+        live, src = os.path.join(here, p[1]), os.path.join(here, p[2])
+        if os.path.exists(live) or not os.path.isfile(src):
+            continue
+        os.makedirs(os.path.dirname(live), exist_ok=True)
+        shutil.copyfile(src, live + ".part")
+        os.replace(live + ".part", live)
+        print(f"{p[1]}: made from {p[2]}")
+for g in ("AVP2", "PrimalHunt"):
+    os.makedirs(os.path.join(here, g, "Save"), exist_ok=True)
+sys.exit(1 if bad else 0)
+PY
+}
+
+# verify: --verify. RETAIL.sha256 lists the retail files of AvP2, and
+# RETAIL-<directory>.sha256 those of an optional game (Primal Hunt in the
+# modern build): an optional game with none of its files here is not
+# installed, and is not checked.
+verify() {
+    local list name sum path got ok=0 miss=0 diff=0 here_any
+    if [ ! -f "$HERE/RETAIL.sha256" ]; then
+        echo "$ME: RETAIL.sha256 is not here" >&2
+        return 1
+    fi
+    for list in "$HERE"/RETAIL.sha256 "$HERE"/RETAIL-*.sha256; do
+        [ -f "$list" ] || continue
+        name=$(basename "$list")
+        if [ "$name" != RETAIL.sha256 ]; then
+            here_any=0
+            while read -r sum path; do
+                path=${path%$'\r'}
+                [ ! -e "$HERE/${path#\*}" ] || here_any=1
+            done < "$list"
+            if [ $here_any = 0 ]; then
+                name=${name#RETAIL-}
+                echo "${name%.sha256} (optional): not installed, not checked"
+                continue
+            fi
+        fi
+        echo "$name:"
+        while read -r sum path; do
+            path=${path%$'\r'}
+            path=${path#\*}
+            [ -n "$path" ] || continue
+            if [ ! -f "$HERE/$path" ]; then
+                echo "  MISSING    $path"
+                miss=$((miss + 1))
+                continue
+            fi
+            got=$(sha256sum < "$HERE/$path")
+            if [ "${got%% *}" = "$sum" ]; then
+                echo "  OK         $path"
+                ok=$((ok + 1))
+            else
+                echo "  DIFFERENT  $path"
+                diff=$((diff + 1))
+            fi
+        done < "$list"
+    done
+    echo "verify: $ok OK, $miss MISSING, $diff DIFFERENT"
+    if [ $((miss + diff)) -ne 0 ]; then
+        echo "Some retail files are not correct. docs/INSTALL.md (\"Manual install\") tells what to do." >&2
+        return 1
+    fi
+    echo "verify: all the retail files are correct."
+}
+
+case $MODE in
+prepare) prepare; exit ;;
+verify)  verify; exit ;;
+esac
 
 # The images: their sizes and checksums, the sets the games install from,
 # a disc found as another (I: the Gold Edition's Primal Hunt disc), and the
@@ -223,18 +438,22 @@ if ! complete; then
     echo "  (a disc as an .iso, or redump's .bin/.cue or .zip of it)" >&2
     exit 1
 fi
+SKIPPED=
 for o in "${OPTS[@]}"; do
     ok=0
     for i in ${o#* }; do found "$i" && ok=1; done
-    [ $ok = 1 ] || echo "no disc for ${o%% *}/ (optional): it is not installed. Run this script again with its disc to install it."
+    [ $ok = 1 ] && continue
+    SKIPPED="$SKIPPED ${o%% *}"
+    echo "no disc for ${o%% *}/ (optional): it is not installed. Run this script again with its disc to install it."
 done
 
 # The files: python3 reads the list and the images, writes each file beside
-# its place, checks it and moves it there.
+# its place, checks it and moves it there. An archive that --prepare
+# prepared already (P: its SHA-256 then) is in place too.
 ARGS=()
 for id in "${!HAVE[@]}"; do ARGS+=("$id=${HAVE[$id]}"); done
 python3 - "$SELF" "$HERE" "${ARGS[@]}" <<'PY'
-import base64, hashlib, os, struct, sys, zlib
+import hashlib, os, struct, sys, zlib
 self_path, here = sys.argv[1], sys.argv[2]
 have = dict(a.split("=", 1) for a in sys.argv[3:])
 text = open(self_path, "rb").read().decode("latin-1")
@@ -323,6 +542,12 @@ for l in lines:
 def ok(path, size, sha):
     return os.path.isfile(path) and os.path.getsize(path) == size and sha256(path) == sha
 
+prepared = {}
+for l in lines:
+    p = l.split(" ")
+    if p[0] == "P":
+        prepared[p[1]] = (int(p[2]), p[3])
+
 written = kept = 0
 skip, out = True, None
 # alt: one of the variants of a file (the F records of one name): the first
@@ -343,7 +568,7 @@ for l in lines:
             if skip:
                 continue
             done.add(name)
-        skip = (flag == "once" and os.path.exists(dest)) or ok(dest, size, sha)
+        skip = ok(dest, size, sha) or (name in prepared and ok(dest, *prepared[name]))
         if skip:
             kept += 1
             continue
@@ -353,22 +578,11 @@ for l in lines:
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         part = dest + ".part"
         out, src = open(part, "wb"), Reader(*ways[vid])
-    elif skip or tag not in ("C", "Z", "L", "E"):
+    elif skip or tag not in ("C", "E"):
         continue
     elif tag == "C":
         for b in src.take(int(p[1])):
             out.write(b)
-    elif tag == "Z":
-        n = int(p[1])
-        src.take(n)
-        while n:
-            k = min(n, CHUNK)
-            out.write(bytes(k))
-            n -= k
-    elif tag == "L":
-        b = base64.b64decode(p[1])
-        src.take(len(b))
-        out.write(b)
     elif tag == "E":
         out.close()
         if not ok(part, size, sha):
@@ -379,12 +593,19 @@ for l in lines:
 for name in sorted(alts - done):
     if not any(name.startswith(d) for d in skipped):
         fail(f"{name}: none of the images found has it")
-for g in ("AVP2", "PrimalHunt"):
-    os.makedirs(os.path.join(here, g, "Save"), exist_ok=True)
-play = " Play with ./linux-run-avp2.sh or ./linux-run-ph.sh"
-if "PrimalHunt/" in skipped:
-    play = " Play with ./linux-run-avp2.sh. Primal Hunt is not installed: run this script again with the image of its disc"
-print(f"done: {written} files written, {kept} already in place."
-      + (play if os.path.exists(os.path.join(here, "linux-run-avp2.sh")) else ""))
+print(f"copied: {written} files written, {kept} already in place.")
 PY
+
+# Then the same steps as the manual install: --prepare, then --verify.
+cleanup                       # the converted images: not needed now
+TEMPS=()
+echo "preparing ..."
+prepare
+echo "verifying ..."
+verify
+if [ -n "$SKIPPED" ]; then
+    echo "done. Play with ./linux-run-avp2.sh. Primal Hunt is not installed: run this script again with the image of its disc."
+else
+    echo "done. Play with ./linux-run-avp2.sh or ./linux-run-ph.sh."
+fi
 exit 0

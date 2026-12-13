@@ -46,7 +46,9 @@ and the Primal Hunt disc). This guide is for the modern build.
 
 **No game data from the discs is included.** Each archive has an
 installer for each platform. The installer copies the data of the games from your own disc
-images, and it checks each file that it writes. The installer reads the
+images, and it checks each file that it writes. If you do not have the
+images that the installer expects, you can copy the files from an
+installed game (see [Manual install](#manual-install)). The installer reads the
 images. It does not run a program from them. The programs built from
 source contain the retail art of the launchers and of the Primal Hunt
 dedicated server, as the retail programs do. The archive also contains the
@@ -69,20 +71,36 @@ tar xzf avp2src-<version>.tar.gz --strip-components=1 -C /path/to/installed/game
 
 On Windows or a Mac, unpack the archive. Then copy the files in its
 directory into the folder of the installed game, and replace the files
-that are there. Do not run the installer again. The release replaces all
-of our files, and the files from your discs stay. Your saved games
-(`Save/`), your profiles (`Profiles/`) and your settings also stay. Then
-check the directory (see [Checking the installation](#checking-the-installation)).
+that are there. Do not run the installer with your disc images again. The
+release replaces all of our files, and the files from your discs stay.
+Your saved games (`Save/`), your profiles (`Profiles/`) and your settings
+also stay. Then check the files from your discs with the `--verify`
+option of the installer (see
+[Checking the installation](#checking-the-installation)):
+
+```sh
+./linux-install.sh --verify          # Linux
+./mac-install.command --verify       # Mac, in Terminal
+windows-install.bat --verify         # Windows, in a command prompt
+```
 
 An installation of a release before the data of the 1.0.9.6 patch was in
 the archive has the patch's `AVP2DLL.REZ`, `AVP2L.REZ` and `AVP2P1.REZ`,
 from the Primal Hunt disc. After the upgrade, the game works with them,
-but `sha256sum -c SHA256SUMS` reports `AVP2/AVP2DLL.REZ` and
-`AVP2/AVP2L.REZ`: the release expects the files of the AvP2 discs (1.0),
-and loads the data of the patch from `AVP2/avp2src.rez`. Run the
-installer again one time, with your disc images: it replaces the two
-files. You can then delete `AVP2/AVP2P1.REZ`, which the game does not use
-now.
+but `--verify` shows `AVP2/AVP2DLL.REZ` and `AVP2/AVP2L.REZ` as
+`DIFFERENT`: the release expects the files of the AvP2 discs (1.0), and
+loads the data of the patch from `AVP2/avp2src.rez`. `--prepare` cannot
+change the files of the patch into the files of the discs. Do one of these
+steps one time:
+
+- Run the installer again with your disc images. It replaces the two
+  files with the files of the AvP2 discs, prepares them and verifies all
+  the files.
+- Or copy `AVP2DLL.REZ` and `AVP2L.REZ` from an installation of AvP2 1.0
+  without the patch into `AVP2/`. Then run the installer with `--prepare`,
+  and then with `--verify` (see [Manual install](#manual-install)).
+
+You can then delete `AVP2/AVP2P1.REZ`, which the game does not use now.
 
 ## What you need
 
@@ -116,12 +134,13 @@ now.
   disc. The installer removes the temporary file at the end.
 
   The installer identifies each image by its size and its SHA-256. Thus,
-  it accepts only these seven images. Other regions and other copies of
-  the discs are not supported.
+  it accepts only these seven images. For other regions and other copies
+  of the discs, see [Manual install](#manual-install).
 
 - **On Linux:** Wine with 32-bit support, or Proton (Steam). The installer
   needs `bash`, `python3`, `sha256sum`, `stat` and `sed`. A Steam Deck has
-  all of them.
+  all of them. (`--prepare` needs `python3`, and `--verify` needs
+  `sha256sum`.)
 - **On Windows:** nothing more. The games are 32-bit Windows programs.
   The installer uses the PowerShell that each Windows 10 and 11 has.
 - **On a Mac:** CrossOver, or a different Wine for macOS, to run the
@@ -143,7 +162,9 @@ now.
 
 The two releases (Europe and USA) give the same games. Only three texts
 are different: the AvP2 `EULA.txt` and `readme.txt`, and the Primal Hunt
-`license.txt`. The installer copies the texts of your discs.
+`license.txt`. The installer copies the texts of your discs. No program
+reads these texts. Thus, `RETAIL.sha256` does not list them, and
+`--verify` does not check them.
 
 ### The Gold Edition
 
@@ -175,7 +196,9 @@ the same files as from the USA Primal Hunt disc.
 
    If you do not give the images, the installer looks for them in the game
    directory and in the directory above it. You can run it again. It
-   checks the files that are already in place and keeps them.
+   checks the files that are already in place and keeps them. At the end,
+   it prepares the files (`--prepare`) and checks them (`--verify`). It
+   shows each file as `OK`, and then "all the retail files are correct".
 
 3. Play:
 
@@ -294,33 +317,171 @@ The games, their movies and their music need nothing installed in the
 bottle. We did not test the games in CrossOver yet. Please report how it
 works.
 
+## Manual install
+
+Use the manual install if you cannot use the installer with disc images.
+For example:
+
+- You have a different edition of the games (not the European or the USA
+  discs above).
+- You have the games installed already, from discs or from a different
+  source, but you do not have the disc images.
+- You have a different dump of the discs, which the installer does not
+  identify.
+
+In the manual install, you copy the retail files from an installed game
+into the game directory yourself. Then the installer prepares them
+(`--prepare`) and checks them (`--verify`). The result is the same as the
+result of the installer with disc images.
+
+1. Unpack the archive into a new, empty directory, as for the usual
+   installation.
+2. Copy each file of the tables below from your installed game into the
+   game directory. The first column gives the path in the directory of the
+   installed game. The second column gives the path in the game directory.
+   Copy the files. Do not use links: `--prepare` changes two archives.
+   - AvP2: copy the files of an installation of *Aliens versus Predator 2*
+     1.0, without a patch. The 1.0.9.6 patch replaces `AVP2DLL.REZ` and
+     `AVP2L.REZ`. The files of the patch are not correct here (see
+     [What to download](#what-to-download)).
+   - Primal Hunt (optional): copy the files of an installation of *Primal
+     Hunt* 1.0.2.2.
+
+   The texts (`EULA.txt`, `readme.txt`, `license.txt`) are optional. No
+   program reads them, and `--verify` does not check them.
+3. Prepare the files. This writes zeros over the retail game DLLs inside
+   `AVP2DLL.REZ` and `AVP2L.REZ` (the game uses the DLLs built from
+   source), and it makes `autoexec.cfg` and `Profiles/Default.prf` from
+   the shipped settings. It finds the DLLs by name in the directory of each
+   archive. A file that is prepared already does not change. Thus, you can
+   do this step again.
+
+   ```sh
+   ./linux-install.sh --prepare          # Linux
+   ./mac-install.command --prepare       # Mac, in Terminal
+   windows-install.bat --prepare         # Windows, in a command prompt
+   ```
+
+4. Check the files:
+
+   ```sh
+   ./linux-install.sh --verify           # Linux
+   ./mac-install.command --verify        # Mac, in Terminal
+   windows-install.bat --verify          # Windows, in a command prompt
+   ```
+
+   `--verify` shows each file as `OK`, `MISSING` or `DIFFERENT`, and then
+   a summary. If each file is `OK`, the installation is complete. Play as
+   in the sections above.
+
+If `--verify` shows `MISSING`, copy that file (step 2), and do steps 3 and
+4 again. If `--verify` shows `DIFFERENT` after `--prepare`, the file is
+not the file that this release expects. Your edition is not supported
+(for example, a translated edition, or an installation with the 1.0.9.6
+patch). Use the installer with the redump images
+([What you need](#what-you-need)).
+
+The files of AvP2, from the directory of the installed AvP2 1.0:
+
+<!-- retail-files AVP2 -->
+| Retail file (in the installed game) | Copy it to | Note |
+|---|---|---|
+| `ALIEN.REZ` | `AVP2/ALIEN.REZ` |  |
+| `autoexec.cfg` | `AVP2/autoexec.cfg.retail` | `--prepare` makes `AVP2/autoexec.cfg` from it |
+| `AVP2.REZ` | `AVP2/AVP2.REZ` |  |
+| `AVP2DLL.REZ` | `AVP2/AVP2DLL.REZ` | `--prepare` zeroes `CShell.dll`, `Object.lto` |
+| `AVP2L.REZ` | `AVP2/AVP2L.REZ` | `--prepare` zeroes `CRes.dll`, `SRes.dll` |
+| `childmodel.map` | `AVP2/childmodel.map` |  |
+| `console.PCX` | `AVP2/console.PCX` |  |
+| `Profiles/Default.prf` | `AVP2/Default.prf.retail` | `--prepare` makes `AVP2/Profiles/Default.prf` from it |
+| `EULA.txt` | `AVP2/EULA.txt` | a text: not checked |
+| `MARINE.REZ` | `AVP2/MARINE.REZ` |  |
+| `Movies/foxlogo.bik` | `AVP2/Movies/foxlogo.bik` |  |
+| `Movies/lithlogo.bik` | `AVP2/Movies/lithlogo.bik` |  |
+| `Movies/ltlogo.bik` | `AVP2/Movies/ltlogo.bik` |  |
+| `Movies/sierralogo.bik` | `AVP2/Movies/sierralogo.bik` |  |
+| `MULTI.REZ` | `AVP2/MULTI.REZ` |  |
+| `PREDATOR.REZ` | `AVP2/PREDATOR.REZ` |  |
+| `readme.txt` | `AVP2/readme.txt` | a text: not checked |
+| `SOUNDS.REZ` | `AVP2/SOUNDS.REZ` |  |
+<!-- end retail-files AVP2 -->
+
+The files of Primal Hunt (optional), from the directory of the installed
+Primal Hunt:
+
+<!-- retail-files PrimalHunt -->
+| Retail file (in the installed game) | Copy it to | Note |
+|---|---|---|
+| `autoexec.cfg` | `PrimalHunt/autoexec.cfg.retail` | `--prepare` makes `PrimalHunt/autoexec.cfg` from it |
+| `AVP2DLL.REZ` | `PrimalHunt/AVP2DLL.REZ` | `--prepare` zeroes `CSHELL.dll`, `OBJECT.lto` |
+| `AVP2L.REZ` | `PrimalHunt/AVP2L.REZ` | `--prepare` zeroes `CRES.dll`, `SRES.dll` |
+| `AVP2P.REZ` | `PrimalHunt/AVP2P.REZ` |  |
+| `AVP2P1.REZ` | `PrimalHunt/AVP2P1.REZ` |  |
+| `AVP2X.REZ` | `PrimalHunt/AVP2X.REZ` |  |
+| `childmodel.map` | `PrimalHunt/childmodel.map` |  |
+| `console.PCX` | `PrimalHunt/console.PCX` |  |
+| `Profiles/Default.prf` | `PrimalHunt/Default.prf.retail` | `--prepare` makes `PrimalHunt/Profiles/Default.prf` from it |
+| `DIALOGUE.REZ` | `PrimalHunt/DIALOGUE.REZ` |  |
+| `FontData.fnt` | `PrimalHunt/FontData.fnt` |  |
+| `license.txt` | `PrimalHunt/license.txt` | a text: not checked |
+| `MULTI.REZ` | `PrimalHunt/MULTI.REZ` |  |
+| `readme.txt` | `PrimalHunt/readme.txt` | a text: not checked |
+| `ServerData/default.txt` | `PrimalHunt/ServerData/default.txt` |  |
+<!-- end retail-files PrimalHunt -->
+
+The installer of a legacy archive also needs the retail middleware (the
+modern build replaces it with open-source programs), and it needs Primal
+Hunt:
+
+<!-- retail-files legacy -->
+| Retail file (in the installed game) | Copy it to | Note |
+|---|---|---|
+| `binkw32.dll` | `AVP2/binkw32.dll` |  |
+| `MP3DEC.AS6` | `AVP2/MP3DEC.AS6` |  |
+| `MP3DEC.ASI` | `AVP2/MP3DEC.ASI` |  |
+| `mss32.dll` | `AVP2/mss32.dll` |  |
+| `Smackw32.dll` | `AVP2/Smackw32.dll` |  |
+| `binkw32.dll` | `PrimalHunt/binkw32.dll` |  |
+| `MP3DEC.AS6` | `PrimalHunt/MP3DEC.AS6` |  |
+| `MP3DEC.ASI` | `PrimalHunt/MP3DEC.ASI` |  |
+| `mss32.dll` | `PrimalHunt/mss32.dll` |  |
+| `Smackw32.dll` | `PrimalHunt/Smackw32.dll` |  |
+<!-- end retail-files legacy -->
+
+`build/mkinstall.py` makes these tables from the same data as
+`RETAIL.sha256`. Each build of the public archive compares them with this
+file, and stops if they are different. To write them again, do
+`python3 build/mkinstall.py <game directory> <output directory>
+--write-doc`.
+
 ## Checking the installation
 
-In the game directory, do this command:
+In the game directory, run the installer with `--verify` (see
+[Manual install](#manual-install), step 4). It checks each retail file
+against `RETAIL.sha256`, and the Primal Hunt files against
+`RETAIL-PrimalHunt.sha256` if Primal Hunt is installed.
+
+You can also do the check with the usual tools. These files have the
+standard `sha256sum` format:
 
 ```sh
-sha256sum -c SHA256SUMS
+sha256sum -c SHA256SUMS                  # our files: the files of the archive
+sha256sum -c RETAIL.sha256               # the files from your discs: AvP2
+sha256sum -c RETAIL-PrimalHunt.sha256    # the files from your discs: Primal Hunt
 ```
 
-`SHA256SUMS` lists each file of the archive and each file that the
-installer writes. It does not list these files:
+On a Mac, use `shasum -a 256 -c` in place of `sha256sum -c`.
 
-- The settings that the games write again: `AVP2/autoexec.cfg`,
-  `PrimalHunt/autoexec.cfg` and the profiles in `Profiles/`.
-- The three texts that are different on the European and USA discs:
-  `AVP2/EULA.txt`, `AVP2/readme.txt` and `PrimalHunt/license.txt`. One
-  file cannot have two checksums. The installer checks these texts when
-  it writes them.
-
-Thus, the check is correct for an installation from either set of discs.
-
-`SHA256SUMS` does not list the files that the installer copies from the
-Primal Hunt disc, because Primal Hunt is optional. To check Primal Hunt
-too, do this command:
-
-```sh
-sha256sum -c SHA256SUMS-PrimalHunt
-```
+- `SHA256SUMS` lists each file of the archive (our files). It passes
+  immediately after you unpack the archive.
+- `RETAIL.sha256` lists the files from your discs that AvP2 needs, after
+  `--prepare`. `RETAIL-PrimalHunt.sha256` lists the files of Primal Hunt.
+  (In the legacy archive, `RETAIL.sha256` lists the files of the two
+  games, because its installer needs the three discs.)
+- The lists do not include the settings that the games write again
+  (`AVP2/autoexec.cfg`, `PrimalHunt/autoexec.cfg` and the profiles in
+  `Profiles/`), or the texts (`EULA.txt`, `readme.txt`, `license.txt`).
+  Thus, the lists are correct for each edition.
 
 If Primal Hunt is not installed, `linux-run-ph.sh`, `windows-run.bat ph`,
 `PrimalHunt.exe`, `PrimalHuntLauncher.exe` and `linux-server-ph.sh` tell

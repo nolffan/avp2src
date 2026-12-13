@@ -21,19 +21,15 @@
 #                               build/retail-ranges.txt: no disc image is
 #                               needed here): the one to give to other
 #                               people. Its SHA256SUMS lists every file of
-#                               the archive and every file the scripts
-#                               write, but the settings the games rewrite
-#                               (autoexec.cfg, Profiles/Default.prf) and
-#                               the texts that differ between the Europe
-#                               and USA discs (AVP2/EULA.txt and
-#                               readme.txt, PrimalHunt/license.txt: the
-#                               scripts check the variant they write), so
-#                               `sha256sum -c SHA256SUMS` checks an install
-#                               from either set of discs. In the modern
-#                               build, whose scripts install Primal Hunt
-#                               only with its disc, its files from the disc
-#                               are in SHA256SUMS-PrimalHunt instead:
-#                               SHA256SUMS checks an install without it.
+#                               the archive (our files only), thus
+#                               `sha256sum -c SHA256SUMS` passes right after
+#                               unpacking. Its RETAIL.sha256 lists the
+#                               retail files the player provides, as
+#                               --prepare leaves them (in the modern build,
+#                               Primal Hunt's are in
+#                               RETAIL-PrimalHunt.sha256: it is optional).
+#                               The scripts' --verify, or `sha256sum -c
+#                               RETAIL.sha256`, checks them.
 #
 # AVP2_ARCHIVES (default "private public") says which to write; with
 # "public" alone (the CI build, .github/workflows/ci.yml) the private one is
@@ -125,17 +121,16 @@ PUB="$PARENT/$NAME-public.tar.gz"
 python3 "$HERE/mkinstall.py" "$OUT" "$PARENT/$STAGE"
 sed "s|^|$DIR/|" "$PARENT/$STAGE/disc-files.txt" > "$PARENT/$STAGE/exclude.txt"
 echo "$DIR/NOT-PLAYABLE.txt" >> "$PARENT/$STAGE/exclude.txt"
+RETAIL=()
+for f in "$PARENT/$STAGE"/RETAIL*.sha256; do RETAIL+=("$STAGE/$(basename "$f")"); done
 tar -C "$PARENT" -h -cf "$PARENT/$STAGE/public.tar" "${EXCLUDE[@]}" \
     --anchored --no-wildcards --exclude-from="$PARENT/$STAGE/exclude.txt" \
     "${NAMES[@]}" \
     "$DIR" "${CMDS[@]}" "$STAGE/linux-install.sh" "$STAGE/windows-install.bat" \
-    "$STAGE/mac-install.command"
-# Last, SHA256SUMS: every file of the archive and every file the install
-# scripts write, but the settings the games rewrite and the texts with a
-# variant for each set of discs (disc-sums.txt). `sha256sum -c
-# SHA256SUMS` in the unpacked directory checks an install.
-python3 - "$PARENT/$STAGE/public.tar" "$PARENT/$STAGE/disc-sums.txt" \
-    > "$PARENT/$STAGE/SHA256SUMS" <<'PY'
+    "$STAGE/mac-install.command" "${RETAIL[@]}"
+# Last, SHA256SUMS: every file of the archive (our files: none from the
+# discs). `sha256sum -c SHA256SUMS` in the unpacked directory checks them.
+python3 - "$PARENT/$STAGE/public.tar" > "$PARENT/$STAGE/SHA256SUMS" <<'PY'
 import hashlib, sys, tarfile
 lines = []
 with tarfile.open(sys.argv[1]) as t:
@@ -143,7 +138,6 @@ with tarfile.open(sys.argv[1]) as t:
         rel = m.name.split("/", 1)[1] if "/" in m.name else ""
         if m.isfile() and rel:
             lines.append(f"{hashlib.sha256(t.extractfile(m).read()).hexdigest()}  {rel}")
-lines += open(sys.argv[2]).read().splitlines()
 names = [l[66:] for l in lines]
 if len(set(n.lower() for n in names)) != len(names):
     sys.exit("package.sh: a file twice in SHA256SUMS")
@@ -151,16 +145,6 @@ for l in sorted(lines, key=lambda l: l[66:].lower()):
     sys.stdout.write(l + "\n")
 PY
 tar -C "$PARENT" -rf "$PARENT/$STAGE/public.tar" --transform="s|^$STAGE/|$NAME/|" "$STAGE/SHA256SUMS"
-# The modern build: the files of a game that its scripts install only with
-# its disc (Primal Hunt: build/mkinstall.py) are in SHA256SUMS-<directory>,
-# so that SHA256SUMS checks an install without it
-for f in "$PARENT/$STAGE"/disc-sums-*.txt; do
-    [ -e "$f" ] || continue
-    d="$(basename "$f" .txt)"
-    d="${d#disc-sums-}"
-    LC_ALL=C sort -f -k2 "$f" > "$PARENT/$STAGE/SHA256SUMS-$d"
-    tar -C "$PARENT" -rf "$PARENT/$STAGE/public.tar" --transform="s|^$STAGE/|$NAME/|" "$STAGE/SHA256SUMS-$d"
-done
 gzip -6 < "$PARENT/$STAGE/public.tar" > "$PUB.part"
 mv "$PUB.part" "$PUB"
 echo "   $PUB: $(du -h "$PUB" | cut -f1) (unpacks to $NAME/; its data from the discs)"
