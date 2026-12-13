@@ -1,0 +1,714 @@
+/************************************************************************
+**
+**		Alien vs. Predator 2 Spawn Attributes file
+**
+** This file contains attributes for the following:
+**
+**	SpawnObject
+**
+**
+** NOTES:
+**
+**  1) All time is specified in seconds (unless otherwise noted)
+**  2) The Float type is the same as Real (i.e., 1.0 or 1.5)
+**  3) The valid range for all RGB color properties is between
+**     0 and 255 (e.g., (0, 255, 0) would be green).
+*/
+
+
+/************************************************************************
+**
+** SPAWNOBJECT Attributes
+**
+**
+**	Name (String)
+**		The name of the spawn object item
+**
+**	ClassName (String)
+**		The name of the class for this object
+**
+**	PropsX (String)
+**		The list of props for this object. These will all be combined into
+**		one prop string to create the object. You can have as many lines as you
+**		want.  A ';' will be appended to the end of each line. The format for a
+**		line is as follows:
+**
+**			"Name AI_Facehugger_30; SP_Story 1; SP_Skirmish 1"
+**
+**	CacheCharacter (String)
+**		The name of the character bute (in CharacterButes.txt) to cache.
+**
+**	CacheWeapons (String)
+**		The name of the weapons (in WeaponButes.txt) to cache.  Semi-colon delimited.
+*/
+
+[SpawnObject0]
+
+Name                = "AI_Facehugger"
+ClassName           = "AIAlien"
+CacheCharacter		= "Facehugger_AI"
+CacheWeapons		= ""
+Props0              = "Name AI_Facehugger"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicFaceHugger; CharacterType Facehugger"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+
+[SpawnObject1]
+
+Name                = "AI_Chestburster"
+ClassName           = "AIAlien"
+CacheCharacter		= "Chestburster_AI"
+CacheWeapons		= "Bite"
+Props0              = "Name AI_Chestburster"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicChestBurster; CharacterType Chestburster"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject2]
+
+Name                = "AI_Runner"
+ClassName           = "AIAlien"
+CacheCharacter		= "Runner_AI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name AI_Runner"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Runner"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject3]
+
+Name                = "AI_Drone"
+ClassName           = "AIAlien"
+CacheCharacter		= "Drone_AI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name AI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject4]
+
+Name                = "AI_Predalien"
+ClassName           = "AIAlien"
+CacheCharacter		= "Predalien_AI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name AI_Predalien"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Predalien"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject5]
+
+Name                = "AI_Praetorian"
+ClassName           = "AIAlien"
+CacheCharacter		= "Praetorian_AI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name AI_Praetorian"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Praetorian"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject6]
+
+Name                = "AI_Queen"
+ClassName           = "AIAlien"
+CacheCharacter		= "Queen_AI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name AI_Queen"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Queen"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject7]
+
+Name                = "AI_Harris"
+ClassName           = "AIMarine"
+CacheCharacter		= "Harris_AI"
+CacheWeapons		= "Pulse_Rifle"
+Props0              = "Name AI_Harris"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicMarine; CharacterType Harris; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject8]
+
+Name                = "AI_Grenadier"
+ClassName           = "AICorporate"
+CacheCharacter		= "Grenadier_AI"
+CacheWeapons		= "Pulse_Rifle"
+Props0              = "Name AI_Grenadier"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicCorporate; CharacterType Grenadier; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject9]
+
+Name                = "AI_Obrian"
+ClassName           = "AIMarine"
+CacheCharacter		= "Obrian_AI"
+CacheWeapons		= "Pulse_Rifle"
+Props0              = "Name AI_Obrian"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicMarine; CharacterType Obrian; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject10]
+
+Name                = "AI_Railgunner"
+ClassName           = "AICorporate"
+CacheCharacter		= "Railgunner_AI"
+CacheWeapons		= "Pulse_Rifle"
+Props0              = "Name AI_Railgunner"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicCorporate; CharacterType Railgunner; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject11]
+
+Name                = "AI_MaleLabtech"
+ClassName           = "AICorporate"
+CacheCharacter		= "MaleLabtech_AI"
+CacheWeapons		= "Pulse_Rifle"
+Props0              = "Name AI_MaleLabtech"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicCorporate; CharacterType MaleLabtech; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject12]
+
+Name                = "AI_FemaleLabtech"
+ClassName           = "AICorporate"
+CacheCharacter		= "FemaleLabtech_AI"
+CacheWeapons		= "Pulse_Rifle"
+Props0              = "Name AI_FemaleLabtech"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicCorporate; CharacterType FemaleLabtech; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject13]
+
+Name                = "AI_Scientist"
+ClassName           = "AICorporate"
+CacheCharacter		= "Scientist_AI"
+CacheWeapons		= "Pulse_Rifle"
+Props0              = "Name AI_Scientist"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicCorporate; CharacterType Scientist; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject14]
+
+Name                = "AI_Laboror"
+ClassName           = "AICorporate"
+CacheCharacter		= "Laboror_AI"
+CacheWeapons		= "Pulse_Rifle"
+Props0              = "Name AI_Laboror"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicCorporate; CharacterType Laboror; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject15]
+
+Name                = "AI_CombatSynth"
+ClassName           = "AICorporate"
+CacheCharacter		= "CombatSynth_AI"
+CacheWeapons		= "Pulse_Rifle"
+Props0              = "Name AI_CombatSynth"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicCorporate; CharacterType CombatSynth; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject16]
+
+Name                = "AI_Rykov"
+ClassName           = "AICorporate"
+CacheCharacter		= "Rykov_AI"
+CacheWeapons		= "Pulse_Rifle"
+Props0              = "Name AI_Rykov"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicCorporate; CharacterType Rykov; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject17]
+
+Name                = "AI_LightPredator"
+ClassName           = "AIPredator"
+CacheCharacter		= "LightPredator_AI"
+CacheWeapons		= "Shoulder_Cannon; Spear"
+Props0              = "Name AI_LightPredator"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicPredator; CharacterType LightPredator; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject18]
+
+Name                = "AI_Predator"
+ClassName           = "AIPredator"
+CacheCharacter		= "Predator_AI"
+CacheWeapons		= "Shoulder_Cannon; Spear"
+Props0              = "Name AI_Predator"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicPredator; CharacterType Predator; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject19]
+
+Name                = "AI_MHawkPredator"
+ClassName           = "AIPredator"
+CacheCharacter		= "MHawkPredator_AI"
+CacheWeapons		= "Shoulder_Cannon; Spear"
+Props0              = "Name AI_MHawkPredator"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicPredator; CharacterType MHawkPredator; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+
+[SpawnObject20]
+
+Name                = "AI_HeavyPredator"
+ClassName           = "AIPredator"
+CacheCharacter		= "HeavyPredator_AI"
+CacheWeapons		= "Shoulder_Cannon; Spear"
+Props0              = "Name AI_HeavyPredator"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicPredator; CharacterType HeavyPredator; Weapon <default>"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+
+[SpawnObject21]
+
+Name                = "AI_M3S1_predalien"
+ClassName           = "AIAlien"
+CacheCharacter		= "Predalien_AI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name AI_Predalien"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Predalien"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+Props5              = "DeathTriggerTarget [NULL]; DeathTriggerMessage (delay 2 (msg ExitTrigger trigger))"
+
+
+[SpawnObject22]
+
+Name                = "SimpleAI_Facehugger"
+ClassName           = "SimpleAIFacehugger"
+CacheCharacter		= "Facehugger_SAI"
+CacheWeapons		= ""
+Props0              = "Name SimpleAI_Facehugger"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicFaceHugger; CharacterType Facehugger; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+
+[SpawnObject23]
+
+Name                = "SimpleAI_Drone"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+
+
+[SpawnObject24]
+
+Name                = "SimpleAI_Runner"
+ClassName           = "SimpleAIRunner"
+CacheCharacter		= "Runner_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Runner"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Runner ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+
+
+[SpawnObject25]
+
+Name                = "AI_Facehugger_NoMusic"
+ClassName           = "AIAlien"
+CacheCharacter		= "Facehugger_AI"
+CacheWeapons		= ""
+Props0              = "Name AI_Facehugger"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicFaceHugger; CharacterType Facehugger"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+
+
+[SpawnObject26]
+
+Name                = "AI_Chestburster_NoMusic"
+ClassName           = "AIAlien"
+CacheCharacter		= "Chestburster_AI"
+CacheWeapons		= "Bite"
+Props0              = "Name AI_Chestburster"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicChestBurster; CharacterType Chestburster"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+
+
+[SpawnObject27]
+
+Name                = "AI_Runner_NoMusic"
+ClassName           = "AIAlien"
+CacheCharacter		= "Runner_AI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name AI_Runner"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Runner"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+
+
+[SpawnObject28]
+
+Name                = "AI_Drone_NoMusic"
+ClassName           = "AIAlien"
+CacheCharacter		= "Drone_AI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name AI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+
+[SpawnObject29]
+
+Name                = "AI_M3S1_predalien_NoMusic"
+ClassName           = "AIAlien"
+CacheCharacter		= "Predalien_AI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name AI_Predalien"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Predalien"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+Props5              = "DeathTriggerTarget [NULL]; DeathTriggerMessage (delay 2 (msg ExitTrigger trigger))"
+Props6              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+
+[SpawnObject30]
+
+Name                = "SimpleAI_Facehugger_NoMusic"
+ClassName           = "SimpleAIFacehugger"
+CacheCharacter		= "Facehugger_SAI"
+CacheWeapons		= ""
+Props0              = "Name SimpleAI_Facehugger"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicFaceHugger; CharacterType Facehugger; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+
+[SpawnObject31]
+
+Name                = "SimpleAI_Drone_NoMusic"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+
+[SpawnObject32]
+
+Name                = "SimpleAI_Runner_NoMusic"
+ClassName           = "SimpleAIRunner"
+CacheCharacter		= "Runner_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Runner"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Runner ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+
+[SpawnObject33]
+
+Name                = "SimpleAI_Drone_M1S4"
+ClassName           = "SimpleAIDrone"
+CacheCharacter	    = "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet M2Theme M2Theme_HostileMoods HostileM1S3A"
+
+[SpawnObject34]
+
+Name                = "AI_Chestburster_M1S4"
+ClassName           = "AIAlien"
+CacheCharacter		= "Chestburster_AI"
+CacheWeapons		= "Bite"
+Props0              = "Name AI_Chestburster"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicChestBurster; CharacterType Chestburster"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet M2Theme M2Theme_HostileMoods HostileM1S3A"
+
+
+[SpawnObject35]
+
+Name                = "SimpleAI_RunnerDM1"
+ClassName           = "SimpleAIRunner"
+CacheCharacter		= "Runner_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SRunnerDM3"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Runner ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+
+
+[SpawnObject36]
+
+Name                = "SimpleAI_RunnerDM2"
+ClassName           = "SimpleAIRunner"
+CacheCharacter	    = "Runner_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SRunnerDM2"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Runner ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+
+
+[SpawnObject37]
+
+Name                = "SimpleAI_DroneDM1"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SDroneDM1"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+
+
+[SpawnObject38]
+
+Name                = "SimpleAI_DroneDM2"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SDroneDM2"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+
+[SpawnObject39]
+
+Name                = "SimpleAI_Drone_A5S1"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet A1Theme A1Theme_HostileMoods HostileA5S1A"
+
+[SpawnObject40]
+
+Name                = "AI_Drone_M6S1"
+ClassName           = "AIAlien"
+CacheCharacter		= "Drone_AI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name AI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <default>; HostileTrackSet M1Theme M1Theme_HostileMoods HostileM6S1A"
+
+[SpawnObject41]
+
+Name                = "SimpleAI_Drone_M6S1"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <default>; HostileTrackSet M1Theme M1Theme_HostileMoods HostileM6S1A"
+
+[SpawnObject42]
+
+Name                = "SimpleAI_Runner_M6S1"
+ClassName           = "SimpleAIRunner"
+CacheCharacter		= "Runner_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Runner"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Runner ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <default>; HostileTrackSet M1Theme M1Theme_HostileMoods HostileM6S1A"
+
+[SpawnObject43]
+
+Name                = "SimpleAI_Drone_M7S1"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <default>; HostileTrackSet M2Theme M2Theme_HostileMoods HostileM7S1B"
+
+[SpawnObject44]
+
+Name                = "SimpleAI_DroneDM1_M7S2"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SDroneDM1"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <default>; HostileTrackSet M2Theme M2Theme_HostileMoods HostileM7S1A"
+
+[SpawnObject45]
+
+Name                = "SimpleAI_DroneDM2_M7S2"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SDroneDM2"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <default>; HostileTrackSet M2Theme M2Theme_HostileMoods HostileM7S1A"
+
+[SpawnObject46]
+
+Name                = "SimpleAI_Drone_P6S2"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <default>; HostileTrackSet P2Theme P2Theme_HostileMoods HostileP6S2A"
+
+[SpawnObject47]
+
+Name                = "SimpleAI_Drone_P7S2"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet P1Theme P1Theme_HostileMoods HostileP7S2C"
+
+[SpawnObject48]
+
+Name                = "SimpleAI_Facehugger_COOP"
+ClassName           = "SimpleAIFacehugger"
+CacheCharacter		= "Facehugger_SAI"
+CacheWeapons		= ""
+Props0              = "Name SimpleAI_Facehugger"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicFaceHugger; CharacterType Facehugger; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "AmbientTrackSet <no_affect>; WarningTrackSet <no_affect>; HostileTrackSet <no_affect>"
+Props6              = "DetectionRadius 3000"
+Props7              = "AlertRadius 1000"
+
+[SpawnObject49]
+
+Name                = "SimpleAI_Drone_COOP"
+ClassName           = "SimpleAIAlien"
+CacheCharacter		= "Drone_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Drone"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Drone ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "DetectionRadius 2000"
+Props6              = "AlertRadius 1000"
+
+[SpawnObject50]
+
+Name                = "SimpleAI_Runner_COOP"
+ClassName           = "SimpleAIRunner"
+CacheCharacter		= "Runner_SAI"
+CacheWeapons		= "Claws; Tail"
+Props0              = "Name SimpleAI_Runner"
+Props1              = "SP_Story 1; SP_Skirmish 1; MP_Coop 1; MP_Skirmish 1; MP_DM 1; MP_CTF 1; MP_TAG 1"
+Props2              = "PC_Easy 1; PC_Medium 1; PC_Hard 1; XBOX_Easy 1; XBOX_Medium 1; XBOX_Hard 1"
+Props3              = "AttributeTemplate BasicAlien; CharacterType Runner ; RemoveOnDeactivate 1"
+Props4              = "GoalName_1 Goal_1; GoalType_1 Attack; BidValue_1 150.0; IgnoreAI 0"
+Props5              = "DetectionRadius 2000"
+Props6              = "AlertRadius 1000"

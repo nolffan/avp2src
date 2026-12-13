@@ -1,0 +1,4400 @@
+/************************************************************************
+**
+**		Alien vs. Predator 2 Sound Attributes file
+**
+** This file contains attributes for the following:
+**
+**	Sound
+**
+**
+** NOTES:
+**
+**  1) All time is specified in seconds (unless otherwise noted)
+**  2) The Float type is the same as Real (i.e., 1.0 or 1.5)
+**
+*/
+
+/************************************************************************
+**
+** SOUND Attributes
+**
+**	Parent (String)
+**		The parent attribute.
+**
+**
+**	Path0 - N (String)
+**
+**		The name of the sound to be played.  If more than one a random one will
+**		be selected.	
+**
+**
+**	Weight0 - N (Integer)
+**
+**		The random chance 'weight' of the sound. These numbers will get added
+**      together and then randomly chosen between.   For instance, if you had
+**      two sound to choose from and the first had a weight '1' and the second
+**      had a weight '2'... then the first sound would get played 33% of the time
+**      and the second one would get played 66% of the time.
+**
+**      This value will default to '1' if the parameter doesn't exist.
+**
+**
+**	PlaySoundLocal (1 or 0)
+**
+**		Should the sound be played locally or 3D?
+**
+**
+**	InnerRadius (Float)
+**
+**		The inner dimension of the sound radius in game units.  Note that lip-synced
+**		sounds ignore this and set the inner radius to be 25% of outer radius.
+**
+**
+**	OuterRadius (Float)
+**
+**		The outer dimension of the sound radius in game units.
+**
+**
+**	Pitch (Float)
+**
+**		The pitch adjustment to the sound. 1.0 would play the sound as recorded.
+**
+**	
+**	Volume (Int)
+**
+**		The volume of the sound, 100 = Max.
+**
+**
+**	LoopSound (1 or 0)
+**
+**		Should the sound be played looping.
+**
+**
+**	GetHandle (1 or 0)
+**
+**		Unless you know what you're doing, Don't touch this!
+**		Should the call to PlaySound be forced to return a handle to the sound.
+**		Character sounds automatically set this.  
+**
+**
+**	ServerTime (1 or 0)
+**
+**		Should the server be forced to time the sound.
+**
+**
+**	ServerTimeSync (1 or 0)
+**
+**		Should the server syncronize the sound to the server clock.
+**
+**
+**	AllowReverb (1 or 0)
+**
+**		Should the sound be allowed to reverberate.
+**
+**
+**	PlayOnce (1 or 0)
+**
+**		Should the sound be played only once, (reduces memory overhead).
+**
+**
+**	PlayChance (Float)
+**
+**		The percent chance that a sound will be played at all, 1.0 = 100%.
+**
+**
+**	Priority (0, 1, 2)
+**
+**		The sound priority, 0 = Low, 1 = Medium, 2 = High.
+**
+**  LipSync (1 or 0)
+**		
+**		If set to 1, the sound will try to be lip-synced by the character playing it.
+**      If the character cannot lip sync, the sound will not be played!
+**
+**
+**  MinDelay (seconds)
+**  MaxDelay (seconds)
+**		Characters will wait between MinDelay and MaxDelay seconds before trying to play from this sound-set again 
+**	    If PlayChance is less than 1, they will not play the sound but they will still wait this long
+**      before trying again. The wait time includes the time spent playing the sound! So if the sound 
+**		is 3 seconds long and the wait time is 3.5 seconds, there will only by 0.5 seconds between each sound.
+**
+*/
+
+
+/************************************************************************
+**	Base Parents
+*/
+
+[BaseLocalSound]
+
+PlaysoundLocal      = 1			// DON'T CHANGE: If this is true, the sound is client only, else it is 3D
+InnerRadius         = 0.0
+OuterRadius         = 0.0
+Pitch               = 1.0
+Volume              = 100
+PlayClientLocal     = 0			// Sound is played with PLAYSOUND_LOCAL for player specified
+LoopSound           = 0			// Loop the sound
+GetHandle           = 0			// Handle requested (not needed with loop sound)
+ServerTime          = 0			// Server must time sound
+ServerTimeSync      = 0			// Playback synchronized with server clock
+AllowReverb         = 0			// Allow reverb
+PlayOnce            = 0			// This sound will only be played once (reduces memory overhead)
+Priority            = 0
+PlayChance          = 1.0
+
+
+[Base3DSound]
+
+PlaysoundLocal      = 0			// DON'T CHANGE: If this is true, the sound is client only, else it is 3D
+InnerRadius         = 300.0
+OuterRadius         = 1200.0
+Pitch               = 1.0
+Volume              = 100
+PlayClientLocal     = 0			// Sound is played with PLAYSOUND_LOCAL for player specified
+LoopSound           = 0			// Loop the sound
+GetHandle           = 0			// Handle requested (not needed with loop sound)
+ServerTime          = 0			// Server must time sound
+ServerTimeSync      = 0			// Playback synchronized with server clock
+AllowReverb         = 0			// Allow reverb
+PlayOnce            = 0			// This sound will only be played once (reduces memory overhead)
+Priority            = 0
+PlayChance          = 1.0
+
+
+[BasePropTouchSound]
+
+PlaysoundLocal      = 0			// DON'T CHANGE: If this is true, the sound is client only, else it is 3D
+InnerRadius         = 300.0
+OuterRadius         = 1200.0
+Pitch               = 1.0
+Volume              = 100
+PlayClientLocal     = 0			// Sound is played with PLAYSOUND_LOCAL for player specified
+LoopSound           = 0			// Loop the sound
+GetHandle           = 1			// Handle requested (not needed with loop sound)
+ServerTime          = 0			// Server must time sound
+ServerTimeSync      = 0			// Playback synchronized with server clock
+AllowReverb         = 0			// Allow reverb
+PlayOnce            = 0			// This sound will only be played once (reduces memory overhead)
+Priority            = 0
+PlayChance          = 1.0
+
+
+[BaseSFXObjSound]	// Only derive off this parent for sounds that will be played via the
+					// SoundObject.
+
+PlaysoundLocal      = 0			// DON'T CHANGE: If this is true, the sound is client only, else it is 3D
+InnerRadius         = 50.0
+OuterRadius         = 600.0
+Pitch               = 1.0
+Volume              = 100
+PlayClientLocal     = 0			// Sound is played with PLAYSOUND_LOCAL for player specified
+LoopSound           = 0			// Loop the sound
+GetHandle           = 1			// Handle requested (not needed with loop sound)
+ServerTime          = 1			// Server must time sound
+ServerTimeSync      = 0			// Playback synchronized with server clock
+AllowReverb         = 0			// Allow reverb
+PlayOnce            = 0			// This sound will only be played once (reduces memory overhead)
+Priority            = 0
+PlayChance          = 1.0
+
+
+[BaseLightningFXSound]
+
+PlaysoundLocal      = 0			// DON'T CHANGE: If this is true, the sound is client only, else it is 3D
+InnerRadius         = 1500.0
+OuterRadius         = 3000.0
+Pitch               = 1.0
+Volume              = 100
+PlayClientLocal     = 0			// Sound is played with PLAYSOUND_LOCAL for player specified
+LoopSound           = 0			// Loop the sound
+GetHandle           = 0			// Handle requested (not needed with loop sound)
+ServerTime          = 0			// Server must time sound
+ServerTimeSync      = 0			// Playback synchronized with server clock
+AllowReverb         = 0			// Allow reverb
+PlayOnce            = 0			// This sound will only be played once (reduces memory overhead)
+Priority            = 0
+PlayChance          = 1.0
+
+
+[BaseTearFXSound]
+
+PlaysoundLocal      = 0			// DON'T CHANGE: If this is true, the sound is client only, else it is 3D
+InnerRadius         = 500.0
+OuterRadius         = 1000.0
+Pitch               = 1.0
+Volume              = 100
+PlayClientLocal     = 0			// Sound is played with PLAYSOUND_LOCAL for player specified
+LoopSound           = 0			// Loop the sound
+GetHandle           = 0			// Handle requested (not needed with loop sound)
+ServerTime          = 0			// Server must time sound
+ServerTimeSync      = 0			// Playback synchronized with server clock
+AllowReverb         = 0			// Allow reverb
+PlayOnce            = 0			// This sound will only be played once (reduces memory overhead)
+Priority            = 0
+PlayChance          = 1.0
+
+
+[BaseStoryObjectSound]
+
+PlaysoundLocal      = 1			// DON'T CHANGE: If this is true, the sound is client only, else it is 3D
+InnerRadius         = 0.0
+OuterRadius         = 0.0
+Pitch               = 1.0
+Volume              = 100
+PlayClientLocal     = 0			// Sound is played with PLAYSOUND_LOCAL for player specified
+LoopSound           = 0			// Loop the sound
+GetHandle           = 0			// Handle requested (not needed with loop sound)
+ServerTime          = 0			// Server must time sound
+ServerTimeSync      = 0			// Playback synchronized with server clock
+AllowReverb         = 0			// Allow reverb
+PlayOnce            = 0			// This sound will only be played once (reduces memory overhead)
+Priority            = 0
+PlayChance          = 1.0
+
+
+/************************************************************************
+**	Sound - Null Sound needed for DEdit
+*/
+
+[None]
+
+
+/************************************************************************
+**	Sound - Jump Sounds
+*/
+
+[Jump]
+
+Parent              = "Base3DSound"
+InnerRadius         = 50.0
+OuterRadius         = 600.0
+
+[HumanJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\Human_Default\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\Human_Default\jump1.wav"
+
+
+[PredatorJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\Predator\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\Predator\jump1.wav"
+
+[LightPredatorJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\LightPred\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\LightPred\jump1.wav"
+
+[HeavyPredatorJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\HeavyPred\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\HeavyPred\jump1.wav"
+
+[MoHawkPredatorJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\MoHawkPred\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\MoHawkPred\jump1.wav"
+
+
+[FacehuggerJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\facehugger\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\facehugger\jump2.wav"
+
+[ChestbursterJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\Chestburster\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\Chestburster\jump2.wav"
+
+[RunnerJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\Runner\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\Runner\jump2.wav"
+
+[DroneJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\Drone\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\Drone\jump2.wav"
+
+[PredalienJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\PredAlien\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\PredAlien\jump1.wav"
+
+[PraetorianJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\Praetorian\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\Praetorian\jump2.wav"
+
+[QueenJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\Queen\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\Queen\jump2.wav"
+
+[ExoSuitJump]
+Parent				= "Jump"
+Path0	        	= "Sounds\Characters\Jumps\exosuit\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\exosuit\jump2.wav"
+
+/************************************************************************
+**	Sound - Jump Sounds
+*/
+
+[JumpLocal]
+
+Parent              = "Base3DSound"
+PlayClientLocal     = 1
+InnerRadius         = 50.0
+OuterRadius         = 600.0
+
+[HumanJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\Human_Default\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\Human_Default\jump1.wav"
+
+
+[PredatorJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\Predator\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\Predator\jump1.wav"
+
+[LightPredatorJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\LightPred\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\LightPred\jump1.wav"
+
+[HeavyPredatorJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\HeavyPred\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\HeavyPred\jump1.wav"
+
+[MoHawkPredatorJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\MoHawkPred\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\MoHawkPred\jump1.wav"
+
+
+[FacehuggerJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\facehugger\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\facehugger\jump2.wav"
+
+[ChestbursterJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\Chestburster\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\Chestburster\jump2.wav"
+
+[RunnerJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\Runner\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\Runner\jump2.wav"
+
+[DroneJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\Drone\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\Drone\jump2.wav"
+
+[PredalienJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\PredAlien\jump0.wav"
+Path1	        	= "Sounds\Characters\Jumps\PredAlien\jump1.wav"
+
+[PraetorianJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\Praetorian\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\Praetorian\jump2.wav"
+
+[QueenJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\Queen\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\Queen\jump2.wav"
+
+[ExoSuitJumpLocal]
+Parent				= "JumpLocal"
+Path0	        	= "Sounds\Characters\Jumps\exosuit\jump1.wav"
+Path1	        	= "Sounds\Characters\Jumps\exosuit\jump2.wav"
+
+
+/************************************************************************
+**	Sound - Land Sounds
+*/
+
+[Land]
+
+Parent              = "Base3DSound"
+InnerRadius         = 50.0
+OuterRadius         = 600.0
+
+[HumanLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\Lands\Human_Default\Land0.wav"
+Path1				= "Sounds\Characters\Lands\Human_Default\Land1.wav"
+
+[PredatorLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\Lands\Predator\Land0.wav"
+Path1				= "Sounds\Characters\Lands\Predator\Land1.wav"
+
+[LightPredatorLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\Lands\LightPred\Land0.wav"
+Path1				= "Sounds\Characters\Lands\LightPred\Land1.wav"
+
+[HeavyPredatorLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\Lands\HeavyPred\Land0.wav"
+Path1				= "Sounds\Characters\Lands\HeavyPred\Land1.wav"
+
+[MoHawkPredatorLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\Lands\MoHawkPred\Land0.wav"
+Path1				= "Sounds\Characters\Lands\MoHawkPred\Land1.wav"
+
+
+[FacehuggerLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\lands\facehugger\land1.wav"
+Path1				= "Sounds\Characters\lands\facehugger\land2.wav"
+
+[ChestbursterLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\lands\chestburster\land1.wav"
+Path1				= "Sounds\Characters\lands\chestburster\land2.wav"
+
+[RunnerLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\lands\runner\land1.wav"
+Path1				= "Sounds\Characters\lands\runner\land2.wav"
+
+[DroneLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\lands\drone\land1.wav"
+Path1				= "Sounds\Characters\lands\drone\land2.wav"
+
+[PredalienLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\lands\predalien\land1.wav"
+Path1				= "Sounds\Characters\lands\predalien\land2.wav"
+
+[PraetorianLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\lands\praetorian\land1.wav"
+Path1				= "Sounds\Characters\lands\praetorian\land2.wav"
+
+[QueenLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\lands\queen\land1.wav"
+Path1				= "Sounds\Characters\lands\queen\land2.wav"
+
+[ExoSuitLand]
+Parent				= "Land"
+Path0				= "Sounds\Characters\lands\exosuit\land1.wav"
+Path1				= "Sounds\Characters\lands\exosuit\land2.wav"
+
+/************************************************************************
+**	Sound - Land Sounds
+*/
+
+[LandLocal]
+
+Parent              = "Base3DSound"
+PlayClientLocal     = 1
+InnerRadius         = 50.0
+OuterRadius         = 600.0
+
+[HumanLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\Lands\Human_Default\Land0.wav"
+Path1				= "Sounds\Characters\Lands\Human_Default\Land1.wav"
+
+[PredatorLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\Lands\Predator\Land0.wav"
+Path1				= "Sounds\Characters\Lands\Predator\Land1.wav"
+
+[LightPredatorLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\Lands\LightPred\Land0.wav"
+Path1				= "Sounds\Characters\Lands\LightPred\Land1.wav"
+
+[HeavyPredatorLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\Lands\HeavyPred\Land0.wav"
+Path1				= "Sounds\Characters\Lands\HeavyPred\Land1.wav"
+
+[MoHawkPredatorLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\Lands\MoHawkPred\Land0.wav"
+Path1				= "Sounds\Characters\Lands\MoHawkPred\Land1.wav"
+
+
+[FacehuggerLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\lands\facehugger\land1.wav"
+Path1				= "Sounds\Characters\lands\facehugger\land2.wav"
+
+[ChestbursterLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\lands\chestburster\land1.wav"
+Path1				= "Sounds\Characters\lands\chestburster\land2.wav"
+
+[RunnerLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\lands\runner\land1.wav"
+Path1				= "Sounds\Characters\lands\runner\land2.wav"
+
+[DroneLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\lands\drone\land1.wav"
+Path1				= "Sounds\Characters\lands\drone\land2.wav"
+
+[PredalienLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\lands\predalien\land1.wav"
+Path1				= "Sounds\Characters\lands\predalien\land2.wav"
+
+[PraetorianLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\lands\praetorian\land1.wav"
+Path1				= "Sounds\Characters\lands\praetorian\land2.wav"
+
+[QueenLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\lands\queen\land1.wav"
+Path1				= "Sounds\Characters\lands\queen\land2.wav"
+
+[ExoSuitLandLocal]
+Parent				= "LandLocal"
+Path0				= "Sounds\Characters\lands\exosuit\land1.wav"
+Path1				= "Sounds\Characters\lands\exosuit\land2.wav"
+
+/************************************************************************
+**	Sound - Move Sounds
+*/
+
+[Move]
+
+Parent              = "Base3DSound"
+PlayChance          = 0.5
+InnerRadius         = 250.0
+OuterRadius         = 900.0
+
+[HumanMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\human\movement1.wav"
+Path1               = "Sounds\Characters\human\movement2.wav"
+Path2               = "Sounds\Characters\human\movement3.wav"
+Path3               = "Sounds\Characters\human\movement4.wav"
+Path4               = "Sounds\Characters\human\movement5.wav"
+Path5               = "Sounds\Characters\human\movement6.wav"
+Path6               = "Sounds\Characters\human\movement7.wav"
+Path7               = "Sounds\Characters\human\movement8.wav"
+
+[PredatorMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\predator\movement1.wav"
+Path1               = "Sounds\Characters\predator\movement2.wav"
+Path2               = "Sounds\Characters\predator\movement3.wav"
+PlayChance          = 0.7
+
+[LightPredatorMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\lightpred\movement1.wav"
+Path1               = "Sounds\Characters\lightpred\movement2.wav"
+Path2               = "Sounds\Characters\lightpred\movement3.wav"
+PlayChance          = 0.5
+
+
+[HeavyPredatorMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\heavypred\movement1.wav"
+Path1               = "Sounds\Characters\heavypred\movement2.wav"
+Path2               = "Sounds\Characters\heavypred\movement3.wav"
+PlayChance          = 0.7
+
+
+[MoHawkPredatorMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\Mohawkpred\movement1.wav"
+Path1               = "Sounds\Characters\Mohawkpred\movement2.wav"
+Path2               = "Sounds\Characters\Mohawkpred\movement3.wav"
+PlayChance          = 0.7
+
+
+[FacehuggerMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\facehugger\movement1.wav"
+Path1               = "Sounds\Characters\facehugger\movement2.wav"
+Path2               = "Sounds\Characters\facehugger\movement3.wav"
+PlayChance          = 0.7
+
+[ChestbursterMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\chestburster\movement1.wav"
+Path1               = "Sounds\Characters\chestburster\movement2.wav"
+Path2               = "Sounds\Characters\chestburster\movement3.wav"
+PlayChance          = 0.7
+
+
+[RunnerMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\runner\movement1.wav"
+Path1               = "Sounds\Characters\runner\movement2.wav"
+Path2               = "Sounds\Characters\runner\movement3.wav"
+PlayChance          = 0.9
+
+[DroneMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\drone\movement1.wav"
+Path1               = "Sounds\Characters\drone\movement2.wav"
+Path2               = "Sounds\Characters\drone\movement3.wav"
+PlayChance          = 0.9
+
+[PredalienMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\predalien\movement1.wav"
+Path1               = "Sounds\Characters\predalien\movement2.wav"
+Path2               = "Sounds\Characters\predalien\movement3.wav"
+PlayChance          = 0.7
+
+[PraetorianMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\praetorian\movement1.wav"
+Path1               = "Sounds\Characters\praetorian\movement2.wav"
+Path2               = "Sounds\Characters\praetorian\movement3.wav"
+PlayChance          = 0.8
+
+[QueenMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\queen\movement1.wav"
+Path1               = "Sounds\Characters\queen\movement2.wav"
+Path2               = "Sounds\Characters\queen\movement3.wav"
+PlayChance          = 0.9
+
+[ExoSuitMove]
+Parent				= "Move"
+Path0               = "Sounds\Characters\human\exomove_1.wav"
+Path1               = "Sounds\Characters\human\exomove_2.wav"
+Path2               = "Sounds\Characters\human\exomove_3.wav"
+Path3               = "Sounds\Characters\human\exomove_4.wav"
+
+
+/************************************************************************
+**	Sound - Grenade Bounce
+*/ 	
+
+[GrenBounce]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Marine\GrenadeLauncher\bounce.wav"
+InnerRadius         = 50.000000
+OuterRadius         = 1000.000000
+GetHandle			= 1
+
+/************************************************************************
+**	Sound - Dischitbody
+*/
+
+[Dischitbody]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\Disc\Impactbody.wav"
+InnerRadius         = 50.000000
+OuterRadius         = 1000.000000
+
+/************************************************************************
+**	Sound - DiscstickinWall
+*/
+
+[DiscstickinWall]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\Disc\Impactsurface.wav"
+InnerRadius         = 50.000000
+OuterRadius         = 1000.000000
+
+/************************************************************************
+**	Sound - DiscGet
+*/
+
+[Discget]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\Disc\Get.wav"
+InnerRadius         = 50.000000
+OuterRadius         = 1000.000000
+PlayClientLocal     = 1
+
+/************************************************************************
+**	Sound - DiscBounce
+*/
+
+[DiscBounce]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\Disc\bounce.wav"
+InnerRadius         = 50.000000
+OuterRadius         = 1000.000000
+
+/************************************************************************
+**	 Dialog
+*/
+
+[Dialog]
+
+Parent              = "Base3DSound"
+InnerRadius         = 500.000000   // These will be ignored for dialog sounds.
+OuterRadius         = 3600.000000
+Priority			= 2
+PlayClientLocal     = 0			// Sound is played with PLAYSOUND_LOCAL for player specified
+ServerTime          = 1			// Server must time sound
+LipSync				= 1			// Characters that can lip sync, will.
+PlayOnce            = 1			// This sound will only be played once (reduces memory overhead)
+
+[NoLipSyncDialog]
+
+Parent				= "Dialog"
+LipSync				= 0
+
+
+
+/************************************************************************
+**	Sound - Pain
+*/
+
+[Pain]
+
+Parent              		= "Base3DSound"
+PlayClientLocal     		= 1
+InnerRadius         		= 200.000000
+OuterRadius         		= 4000.000000
+MinDelay			= 0.3
+MaxDelay			= 1.5
+
+[HumanPain]
+Parent				= "Pain"
+Path0				= "Sounds\Characters\Human\Male\Pain1MB.wav"
+Path1				= "Sounds\Characters\Human\Male\Pain2MB.wav"
+Path2				= "Sounds\Characters\Human\Male\Pain3MB.wav"
+Path3				= "Sounds\Characters\Human\Male\Pain4MB.wav"
+LipSync				= 1
+
+[HumanMale1Pain]
+Parent 				= "HumanPain"
+MinDelay			= 0.0
+MaxDelay			= 0.0
+Path0				= "Sounds\Characters\Human\Male1\Pain_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\Pain_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\Pain_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\Pain_3.wav"
+Path4				= "Sounds\Characters\Human\Male1\Pain_4.wav"
+Path5				= "Sounds\Characters\Human\Male1\Pain_5.wav"
+
+[HumanFemalePain]
+Parent 				= "HumanPain"
+MinDelay			= 0.0
+MaxDelay			= 0.0
+Path0				= "Sounds\Characters\Human\Female\Voice03_SeriousPain01.wav"
+Path1				= "Sounds\Characters\Human\Female\Voice03_SeriousPain02.wav"
+Path2				= "Sounds\Characters\Human\Female\Voice03_SeriousPain03.wav"
+Path3				= "Sounds\Characters\Human\Female\Voice03_SeriousPain04.wav"
+Path4				= "Sounds\Characters\Human\Female\Voice03_SeriousPain05.wav"
+
+[HumanFemale1Pain]
+Parent 				= "HumanPain"
+MinDelay			= 0.0
+MaxDelay			= 0.0
+Path0				= "Sounds\Characters\Human\Female1\Pain0.wav"
+Path1				= "Sounds\Characters\Human\Female1\Pain1.wav"
+Path2				= "Sounds\Characters\Human\Female1\Pain2.wav"
+Path3				= "Sounds\Characters\Human\Female1\Pain3.wav"
+
+
+[HumanMale2Pain]
+Parent 				= "HumanPain"
+MinDelay			= 0.0
+MaxDelay			= 0.0
+Path0				= "Sounds\Characters\Human\Male\Pain1MB.wav"
+Path1				= "Sounds\Characters\Human\Male\Pain2MB.wav"
+Path2				= "Sounds\Characters\Human\Male\Pain3MB.wav"
+Path3				= "Sounds\Characters\Human\Male\Pain4MB.wav"
+
+[SynthPain]
+Parent				= "Pain"
+Path0				= "Sounds\Characters\CombiSynth\Pain_0.wav"
+Path1				= "Sounds\Characters\CombiSynth\Pain_1.wav"
+Path2				= "Sounds\Characters\CombiSynth\Pain_2.wav"
+Path3				= "Sounds\Characters\CombiSynth\Pain_3.wav"
+LipSync				= 1
+
+[PredatorPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\Predator\pain_0.wav"
+Path1           	= "Sounds\Characters\Predator\pain_1.wav"
+
+[LightPredatorPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\LightPred\pain_0.wav"
+Path1           	= "Sounds\Characters\LightPred\pain_1.wav"
+
+[HeavyPredatorPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\HeavyPred\pain_0.wav"
+Path1           	= "Sounds\Characters\HeavyPred\pain_1.wav"
+
+[MoHawkPredatorPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\MoHawkPred\pain_0.wav"
+Path1           	= "Sounds\Characters\MoHawkPred\pain_1.wav"
+
+
+[FacehuggerPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\Facehugger\pain_0.wav"
+Path1           	= "Sounds\Characters\Facehugger\pain_1.wav"
+
+[ChestbursterPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\Chestburster\pain_0.wav"
+Path1           	= "Sounds\Characters\Chestburster\pain_1.wav"
+
+[RunnerPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\Runner\pain_0.wav"
+Path1           	= "Sounds\Characters\Runner\pain_1.wav"
+
+[DronePain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\Drone\pain_0.wav"
+Path1           	= "Sounds\Characters\Drone\pain_1.wav"
+
+[PredalienPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\Predalien\pain_0.wav"
+Path1           	= "Sounds\Characters\Predalien\pain_1.wav"
+
+[PraetorianPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\Praetorian\pain_0.wav"
+Path1           	= "Sounds\Characters\Praetorian\pain_1.wav"
+
+[QueenPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\Queen\pain_0.wav"
+Path1           	= "Sounds\Characters\Queen\pain_1.wav"
+
+[StrikerPain]
+
+Parent				= "Pain"
+Path0           	= "Sounds\Characters\striker\pain_0.wav"
+Path1           	= "Sounds\Characters\striker\pain_1.wav"
+
+/************************************************************************
+**	Sound - OnFire
+*/
+
+[OnFire]
+
+Parent              = "Base3DSound"
+PlayClientLocal     = 1
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+MinDelay			= 0.0
+MaxDelay			= 1.0
+
+[HumanOnFire]
+Parent				= "OnFire"
+Path0				= "Sounds\Characters\Human\Male2\Scream1M.wav"
+Path1				= "Sounds\Characters\Human\Male2\Scream2M.wav"
+Path2				= "Sounds\Characters\Human\Male2\Scream3M.wav"
+Path3				= "Sounds\Characters\Human\Male2\Scream4M.wav"
+LipSync				= 1
+
+[FemaleHumanOnFire]
+Parent 				= "HumanOnFire"
+MinDelay			= 0.0
+MaxDelay			= 0.0
+Path0				= "Sounds\Characters\Human\Female\Voice03_SeriousPain01.wav"
+Path1				= "Sounds\Characters\Human\Female\Voice03_SeriousPain02.wav"
+Path2				= "Sounds\Characters\Human\Female\Voice03_SeriousPain03.wav"
+Path3				= "Sounds\Characters\Human\Female\Voice03_SeriousPain04.wav"
+Path4				= "Sounds\Characters\Human\Female\Voice03_SeriousPain05.wav"
+
+[Female1HumanOnFire]
+Parent 				= "HumanOnFire"
+MinDelay			= 0.0
+MaxDelay			= 0.0
+Path0				= "Sounds\Characters\Human\Female1\Onfire0.wav"
+Path1				= "Sounds\Characters\Human\Female1\Onfire1.wav"
+Path2				= "Sounds\Characters\Human\Female1\Onfire2.wav"
+Path3				= "Sounds\Characters\Human\Female1\Onfire3.wav"
+
+[Guard1OnFire]
+Parent 				= "HumanOnFire"
+LipSync				= 1
+MinDelay			= 0.0
+MaxDelay			= 0.0
+Path0				= "Sounds\Characters\Human\Male2\Scream1M.wav"
+Path1				= "Sounds\Characters\Human\Male2\Scream2M.wav"
+Path2				= "Sounds\Characters\Human\Male2\Scream3M.wav"
+Path3				= "Sounds\Characters\Human\Male2\Scream4M.wav"
+
+[Guard2OnFire]
+Parent 				= "HumanOnFire"
+MinDelay			= 0.0
+MaxDelay			= 0.0
+Path0				= "Sounds\Characters\Human\Male2\Scream1M.wav"
+Path1				= "Sounds\Characters\Human\Male2\Scream2M.wav"
+Path2				= "Sounds\Characters\Human\Male2\Scream3M.wav"
+Path3				= "Sounds\Characters\Human\Male2\Scream4M.wav"
+
+[PredatorOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\Predator\pain_0.wav"
+Path1           	= "Sounds\Characters\Predator\pain_1.wav"
+
+[LightPredatorOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\LightPred\pain_0.wav"
+Path1           	= "Sounds\Characters\LightPred\pain_1.wav"
+
+[HeavyPredatorOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\HeavyPred\pain_0.wav"
+Path1           	= "Sounds\Characters\HeavyPred\pain_1.wav"
+
+[MoHawkPredatorOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\MoHawkPred\pain_0.wav"
+Path1           	= "Sounds\Characters\MoHawkPred\pain_1.wav"
+
+
+[FacehuggerOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\Facehugger\pain_0.wav"
+Path1           	= "Sounds\Characters\Facehugger\pain_1.wav"
+
+[ChestbursterOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\Chestburster\pain_0.wav"
+Path1           	= "Sounds\Characters\Chestburster\pain_1.wav"
+
+[RunnerOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\Runner\pain_0.wav"
+Path1           	= "Sounds\Characters\Runner\pain_1.wav"
+
+[DroneOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\Drone\pain_0.wav"
+Path1           	= "Sounds\Characters\Drone\pain_1.wav"
+
+[PredalienOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\Predalien\pain_0.wav"
+Path1           	= "Sounds\Characters\Predalien\pain_1.wav"
+
+[PraetorianOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\Praetorian\pain_0.wav"
+Path1           	= "Sounds\Characters\Praetorian\pain_1.wav"
+
+[QueenOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\Queen\pain_0.wav"
+Path1           	= "Sounds\Characters\Queen\pain_1.wav"
+
+[StrikerOnFire]
+
+Parent				= "OnFire"
+Path0           	= "Sounds\Characters\striker\pain_0.wav"
+Path1           	= "Sounds\Characters\striker\pain_1.wav"
+
+/************************************************************************
+**	Sound - Whimper -- played by whimpering humans (is triggered by string key in model's animation)
+*/
+
+[HumanWhimper]
+Parent              	= "Base3DSound"
+InnerRadius         	= 200.000000
+OuterRadius         	= 750.000000
+MinDelay		= 0.0
+MaxDelay		= 0.0
+PlayChance 		= 1.0
+LipSync			= 1
+
+[FemaleHumanWhimper]
+Parent				= "HumanWhimper"
+Path0				= "Sounds\Characters\Human\Female\sobbing0.wav"
+Path1				= "Sounds\Characters\Human\Female\Sobbing1.wav"
+Path2				= "Sounds\Characters\Human\Female\sobbing2.wav"
+
+[Female1HumanWhimper]
+Parent				= "HumanWhimper"
+Path0				= "Sounds\Characters\Human\Female1\Cower17.wav"
+Path1				= "Sounds\Characters\Human\Female1\Cower16.wav"
+Path2				= "Sounds\Characters\Human\Female1\Cower15.wav"
+Path3				= "Sounds\Characters\Human\Female1\Cower14.wav"
+Path4				= "Sounds\Characters\Human\Female1\Cower13.wav"
+Path5				= "Sounds\Characters\Human\Female1\Cower12.wav"
+Path6				= "Sounds\Characters\Human\Female1\Cower11.wav"
+Path7				= "Sounds\Characters\Human\Female1\Cower10.wav"
+
+[MaleHumanWhimper]
+Parent				= "HumanWhimper"
+Path0				= "Sounds\Characters\Human\Male\Cower10.wav"
+Path1				= "Sounds\Characters\Human\Male\Cower11.wav"
+Path2				= "Sounds\Characters\Human\Male\Cower12.wav"
+
+/************************************************************************
+**	Sound - Taunt
+*/
+
+[Taunt]
+
+Parent              = "Base3DSound"
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+MinDelay			= 2.0
+MaxDelay			= 5.0
+
+Path0           	= ""
+
+[HumanMale1Taunt]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\human\Male1\suspectallypain0.wav" 
+Path1           	= "Sounds\Characters\human\Male1\suspectallypain1.wav" 
+Path2           	= "Sounds\Characters\human\Male1\suspectallypain2.wav" 
+Path3           	= "Sounds\Characters\human\Male1\suspectallypain3.wav"
+
+[HumanMale2Taunt]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\human\Male2\suspectallypain0.wav" 
+
+[PredatorTaunt]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\Predator\Spot_0.wav"
+Path1           	= "Sounds\Characters\Predator\Spot_1.wav"
+Path2           	= "Sounds\Characters\Predator\Pred_headpickup.wav"
+Path3           	= "Sounds\Characters\Predator\Pred_spearhead2.wav"
+
+[LightPredator]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\LightPred\Spot_0.wav"
+Path1           	= "Sounds\Characters\LightPred\Spot_1.wav"
+Path2           	= "Sounds\Characters\Predator\Pred_headpickup.wav"
+Path3           	= "Sounds\Characters\Predator\Pred_spearhead2.wav"
+
+[HeavyPredator]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\HeavyPred\Spot_0.wav"
+Path1           	= "Sounds\Characters\HeavyPred\Spot_1.wav"
+Path2           	= "Sounds\Characters\Predator\Pred_headpickup.wav"
+Path3           	= "Sounds\Characters\Predator\Pred_spearhead2.wav"
+
+[MoHawkPredator]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\MoHawkPred\Spot_0.wav"
+Path1           	= "Sounds\Characters\MoHawkPred\Spot_1.wav"
+Path2           	= "Sounds\Characters\Predator\Pred_headpickup.wav"
+Path3           	= "Sounds\Characters\Predator\Pred_spearhead2.wav"
+
+[AlienTaunt]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\Alien\Spot_0.wav"
+Path1           	= "Sounds\Characters\Alien\Spot_1.wav"
+
+[FacehuggerTaunt]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\Facehugger\Spot_0.wav"
+Path1           	= "Sounds\Characters\Facehugger\Spot_1.wav"
+
+[ChestbursterTaunt]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\Chestburster\Spot_0.wav"
+Path1           	= "Sounds\Characters\Chestburster\Spot_1.wav"
+
+[RunnerTaunt]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\Runner\Spot_0.wav"
+Path1           	= "Sounds\Characters\Runner\Spot_1.wav"
+
+[DroneTaunt]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\Drone\Spot_0.wav"
+Path1           	= "Sounds\Characters\Drone\Spot_1.wav"
+
+[Predalien]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\Predalien\Spot_0.wav"
+Path1           	= "Sounds\Characters\Predalien\Spot_1.wav"
+
+[Praetorian]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\Praetorian\Spot_0.wav"
+Path1           	= "Sounds\Characters\Praetorian\Spot_1.wav"
+
+[Queen]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\Queen\Spot_0.wav"
+Path1           	= "Sounds\Characters\Queen\Spot_1.wav"
+Path2           	= "Sounds\Characters\queen\queenscream1.WAV"
+Path3           	= "Sounds\Characters\queen\attack_0.wav"
+Path4           	= "Sounds\Characters\queen\attack_1.wav"
+
+[HumanFemaleTaunt]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\human\Female\suspectallypain0.wav" 
+Path1           	= "Sounds\Characters\human\Female\suspectallypain1.wav" 
+Path2           	= "Sounds\Characters\human\Female\suspectallypain2.wav" 
+
+[HumanFemale1Taunt]
+
+Parent              = "Taunt"
+
+Path0           	= "Sounds\Characters\human\Female1\suspectallypain0.wav" 
+Path1           	= "Sounds\Characters\human\Female1\suspectallypain1.wav"
+Path2           	= "Sounds\Characters\human\Female1\suspectallypain2.wav" 
+Path3           	= "Sounds\Characters\human\Female1\suspectallypain3.wav"
+
+/************************************************************************
+**	Sound - PounceCry   -- made when the alien starts his pounce (or facehug)
+*/
+
+[PounceCry]
+
+Parent              = "Base3DSound"
+InnerRadius         = 500.000000
+OuterRadius         = 1500.000000
+MinDelay			= 2.0
+MaxDelay			= 5.0
+
+[AlienPounceCry]
+
+Parent				= "PounceCry"
+PlayClientLocal     = 1
+Path0				= "Sounds\Weapons\Alien\Pounce\fire.wav"
+
+
+[FacehuggerPounceCry]
+
+Parent				= "PounceCry"
+PlayClientLocal     = 1
+Path0				= "Sounds\Weapons\Alien\Facehug\facehugpounce.wav"
+
+[PredalienPounceCry]
+
+Parent				= "PounceCry"
+PlayClientLocal     = 1
+Path0				= "Sounds\Weapons\Alien\Predalien\predalienpounce1.wav"
+Path1				= "Sounds\Weapons\Alien\Predalien\predalienpounce2.wav"
+
+[AlienPounceCry3D]
+
+Parent				= "PounceCry"
+Path0				= "Sounds\Weapons\Alien\Pounce\fire.wav"
+
+
+[FacehuggerPounceCry3D]
+
+Parent				= "PounceCry"
+Path0				= "Sounds\Weapons\Alien\Facehug\facehugpounce.wav"
+
+[PredalienPounceCry3D]
+
+Parent				= "PounceCry"
+Path0				= "Sounds\Weapons\Alien\Predalien\predalienpounce1.wav"
+Path1				= "Sounds\Weapons\Alien\Predalien\predalienpounce2.wav"
+
+/************************************************************************
+**	Sound8 - Death
+*/
+
+[Death]
+
+Parent              = "Base3DSound"
+PlayClientLocal     = 1
+InnerRadius         = 200.000000
+OuterRadius         = 4000.000000
+
+[HumanDeath]
+
+Parent				= "Death"
+Path0				= "Sounds\Characters\Human\Male1\death_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\death_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\death_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\death_3.wav"
+Path4				= "Sounds\Characters\Human\Male1\death_4.wav"
+LipSync				= 1
+
+[Male1HumanDeath]
+
+Parent				= "Death"
+Path0				= "Sounds\Characters\Human\Male1\death_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\death_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\death_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\death_3.wav"
+Path4				= "Sounds\Characters\Human\Male1\death_4.wav"
+LipSync				= 1
+
+[Male2HumanDeath]
+
+Parent				= "Death"
+Path0				= "Sounds\Characters\Human\Male1\death_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\death_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\death_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\death_3.wav"
+Path4				= "Sounds\Characters\Human\Male1\death_4.wav"
+LipSync				= 1
+
+[FemaleHumanDeath]
+
+Parent				= "Death"
+Path0				= "Sounds\Characters\Human\Female1\Death0.wav"
+Path1				= "Sounds\Characters\Human\Female1\Death1.wav"
+Path2				= "Sounds\Characters\Human\Female1\Death2.wav"
+Path3				= "Sounds\Characters\Human\Female1\Death3.wav"
+Path4				= "Sounds\Characters\Human\Female1\Death3a.wav"
+LipSync				= 1
+
+[Female1HumanDeath]
+
+Parent				= "Death"
+Path0				= "Sounds\Characters\Human\Female1\Death0.wav"
+Path1				= "Sounds\Characters\Human\Female1\Death1.wav"
+Path2				= "Sounds\Characters\Human\Female1\Death2.wav"
+Path3				= "Sounds\Characters\Human\Female1\Death3.wav"
+Path4				= "Sounds\Characters\Human\Female1\Death3a.wav"
+LipSync				= 1
+
+[SynthDeath]
+
+Parent				= "Death"
+Path0				= "Sounds\Characters\Combisynth\Death_0.wav"
+Path1				= "Sounds\Characters\Combisynth\Death_1.wav"
+Path2				= "Sounds\Characters\Combisynth\Death_2.wav"
+LipSync				= 1
+
+[PredatorDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\Predator\death_0.wav"
+Path1	  			= "Sounds\Characters\Predator\death_1.wav"
+
+[LightPredatorDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\LightPred\death_0.wav"
+Path1	  			= "Sounds\Characters\LightPred\death_1.wav"
+
+[HeavyPredatorDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\HeavyPred\death_0.wav"
+Path1	  			= "Sounds\Characters\HeavyPred\death_1.wav"
+
+[MoHawkPredatorDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\MoHawkPred\death_0.wav"
+Path1	  			= "Sounds\Characters\MoHawkPred\death_1.wav"
+
+
+[FacehuggerDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\Facehugger\death_0.wav"
+Path1	  			= "Sounds\Characters\Facehugger\death_1.wav"
+
+[ChestbursterDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\Chestburster\death_0.wav"
+Path1	  			= "Sounds\Characters\Chestburster\death_1.wav"
+
+[RunnerDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\Runner\death_0.wav"
+Path1	  			= "Sounds\Characters\Runner\death_1.wav"
+Path2	  			= "Sounds\Characters\Runner\death_2.wav"
+Path3	  			= "Sounds\Characters\Runner\death_3.wav"
+
+[DroneDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\Drone\death_0.wav"
+Path1	  			= "Sounds\Characters\Drone\death_1.wav"
+Path2	  			= "Sounds\Characters\Drone\death_2.wav"
+Path3	  			= "Sounds\Characters\Drone\death_3.wav"
+
+[PredalienDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\Predalien\death_0.wav"
+Path1	  			= "Sounds\Characters\Predalien\death_1.wav"
+
+[PraetorianDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\Praetorian\death_0.wav"
+Path1	  			= "Sounds\Characters\Praetorian\death_1.wav"
+
+[QueenDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\Queen\death_0.wav"
+Path1	  			= "Sounds\Characters\Queen\death_1.wav"
+
+[StrikerDeath]
+
+Parent				= "Death"
+Path0	  			= "Sounds\Characters\Striker\death_0.wav"
+Path1	  			= "Sounds\Characters\Striker\death_1.wav"
+
+/************************************************************************
+**	Sound - CowerRun
+*/
+
+[CowerRun]
+
+Parent              = "Base3DSound"
+PlayClientLocal     = 1
+PlayChance			= 0.25
+MinDelay			= 1.0
+MaxDelay			= 8.0
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+
+[HumanCowerRun]
+
+Parent				= "CowerRun"
+Path0				= "Sounds\Characters\Human\Male\CowerRun0.wav"
+Path1				= "Sounds\Characters\Human\Male\CowerRun2.wav"
+Path2				= "Sounds\Characters\Human\Male\CowerRun3.wav"
+LipSync				= 1
+
+[HumanCowerSpot]
+Parent				= "CowerRun"
+Path0				= "Sounds\Characters\Human\Male1\SuspectEnemyWeaponFire0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SuspectEnemyWeaponFire1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SuspectEnemyWeaponFire2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SuspectEnemyWeaponFire3.wav"
+LipSync				= 1
+PlayChance			= 1.0
+MinDelay			= 0.0
+MaxDelay			= 0.0
+
+[Male2CowerSpot]
+Parent				= "CowerRun"
+Path0				= "Sounds\Characters\Human\Male2\SuspectEnemyWeaponFire0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SuspectEnemyWeaponFire1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SuspectEnemyWeaponFire2.wav"
+LipSync				= 1
+PlayChance			= 1.0
+MinDelay			= 0.0
+MaxDelay			= 0.0
+
+[FemaleCowerRun]
+Parent				= "CowerRun"
+/* OLD VALUES
+Path0				= "Sounds\Characters\Human\Voice01_DeathScream01.wav"
+Path1				= "Sounds\Characters\Human\Voice03_DeathScream01.wav"
+Path2				= "Sounds\Characters\Human\Death_01.wav"
+Path3				= "Sounds\Characters\Human\Death_02.wav"
+Path4				= "Sounds\Characters\Human\Death_03.wav"
+Path5				= "Sounds\Characters\Human\Death_04.wav"
+*/
+Path0				= "Sounds\Characters\Human\Female\Cower0.wav"
+Path1				= "Sounds\Characters\Human\Female\Cower1.wav"
+Path2				= "Sounds\Characters\Human\Female\Cower2.wav"
+Path3				= "Sounds\Characters\Human\Female\Cower3.wav"
+Path4				= "Sounds\Characters\Human\Female\Cower4.wav"
+Path5				= "Sounds\Characters\Human\Female\Cower5.wav"
+Path6				= "Sounds\Characters\Human\Female\Cower6.wav"
+Path7				= "Sounds\Characters\Human\Female\Cower7.wav"
+LipSync				= 1
+
+[FemaleCowerSpot]
+Parent				= "CowerRun"
+Path0				= "Sounds\Characters\Human\Female\CowerSpot0.wav"
+Path1				= "Sounds\Characters\Human\Female\CowerSpot1.wav"
+Path2				= "Sounds\Characters\Human\Female\CowerSpot2.wav"
+Path3				= "Sounds\Characters\Human\Female\CowerSpot3.wav"
+Path4				= "Sounds\Characters\Human\Female\CowerSpot4.wav"
+Path5				= "Sounds\Characters\Human\Female\CowerSpot5.wav"
+Path6				= "Sounds\Characters\Human\Female\CowerSpot6.wav"
+Path7				= "Sounds\Characters\Human\Female\CowerSpot7.wav"
+Path8				= "Sounds\Characters\Human\Female\CowerSpot8.wav"
+Path9				= "Sounds\Characters\Human\Female\CowerSpot9.wav"
+Path10				= "Sounds\Characters\Human\Female\CowerSpot10.wav"
+Path11				= "Sounds\Characters\Human\Female\CowerSpot11.wav"
+Path12				= "Sounds\Characters\Human\Female\CowerSpot12.wav"
+Path13				= "Sounds\Characters\Human\Female\CowerSpot13.wav"
+Path14				= "Sounds\Characters\Human\Female\CowerSpot14.wav"
+LipSync				= 1
+PlayChance			= 1.0
+MinDelay			= 0.0
+MaxDelay			= 0.0
+
+[Female1CowerRun]
+Parent				= "CowerRun"
+Path0				= "Sounds\Characters\Human\Female1\CowerRun0.wav"
+Path1				= "Sounds\Characters\Human\Female1\CowerRun1.wav"
+Path2				= "Sounds\Characters\Human\Female1\CowerRun2.wav"
+Path3				= "Sounds\Characters\Human\Female1\CowerRun3.wav"
+LipSync				= 1
+
+[Female1CowerSpot]
+Parent				= "CowerRun"
+Path0				= "Sounds\Characters\Human\Female1\CowerSpot0.wav"
+Path1				= "Sounds\Characters\Human\Female1\CowerSpot1.wav"
+Path2				= "Sounds\Characters\Human\Female1\CowerSpot2.wav"
+Path3				= "Sounds\Characters\Human\Female1\CowerSpot3.wav"
+Path4				= "Sounds\Characters\Human\Female1\CowerSpot4.wav"
+Path5				= "Sounds\Characters\Human\Female1\CowerSpot5.wav"
+Path6				= "Sounds\Characters\Human\Female1\CowerSpot6.wav"
+LipSync				= 1
+PlayChance			= 1.0
+MinDelay			= 0.0
+MaxDelay			= 0.0
+
+/************************************************************************
+**	Sound - Taunt Reactions
+*/
+
+[SuspectTaunt]
+Parent              = "Base3DSound"
+PlayClientLocal     = 1
+PlayChance			= 1.0
+MinDelay			= 1.0
+MaxDelay			= 8.0
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+
+// FEMALE TAUNT REACTIONS
+[HumanFemaleSuspectAlienTaunt]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female\SuspectAlienTaunt0.wav"
+Path1				= "Sounds\Characters\Human\Female\SuspectAlienTaunt1.wav"
+Path2				= "Sounds\Characters\Human\Female\SuspectAlienTaunt2.wav"
+Path3				= "Sounds\Characters\Human\Female\SuspectAlienTaunt3.wav"
+Path4				= "Sounds\Characters\Human\Female\SuspectAlienTaunt4.wav"
+LipSync				= 1
+
+[HumanFemaleSuspectAlienTauntFail]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female\SuspectAlienTauntFail0.wav"
+Path1				= "Sounds\Characters\Human\Female\SuspectAlienTauntFail1.wav"
+Path2				= "Sounds\Characters\Human\Female\SuspectAlienTauntFail2.wav"
+Path3				= "Sounds\Characters\Human\Female\SuspectAlienTauntFail3.wav"
+Path4				= "Sounds\Characters\Human\Female\SuspectAlienTauntFail4.wav"
+LipSync				= 1
+
+[HumanFemaleSuspectPredatorTaunt]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female\SuspectPredatorTaunt0.wav"
+Path1				= "Sounds\Characters\Human\Female\SuspectPredatorTaunt1.wav"
+Path2				= "Sounds\Characters\Human\Female\SuspectPredatorTaunt2.wav"
+Path3				= "Sounds\Characters\Human\Female\SuspectPredatorTaunt3.wav"
+Path4				= "Sounds\Characters\Human\Female\SuspectPredatorTaunt4.wav"
+LipSync				= 1
+
+[HumanFemaleSuspectPredatorTauntFail]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female\SuspectPredatorTauntFail0.wav"
+Path1				= "Sounds\Characters\Human\Female\SuspectPredatorTauntFail1.wav"
+Path2				= "Sounds\Characters\Human\Female\SuspectPredatorTauntFail2.wav"
+Path3				= "Sounds\Characters\Human\Female\SuspectPredatorTauntFail3.wav"
+Path4				= "Sounds\Characters\Human\Female\SuspectPredatorTauntFail4.wav"
+LipSync				= 1
+
+[HumanFemaleSuspectHumanTaunt]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female\SuspectHumanTaunt0.wav"
+Path1				= "Sounds\Characters\Human\Female\SuspectHumanTaunt1.wav"
+Path2				= "Sounds\Characters\Human\Female\SuspectHumanTaunt2.wav"
+Path3				= "Sounds\Characters\Human\Female\SuspectHumanTaunt3.wav"
+Path4				= "Sounds\Characters\Human\Female\SuspectHumanTaunt4.wav"
+LipSync				= 1
+
+[HumanFemaleSuspectHumanTauntFail]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female\SuspectHumanTauntFail0.wav"
+Path1				= "Sounds\Characters\Human\Female\SuspectHumanTauntFail1.wav"
+Path2				= "Sounds\Characters\Human\Female\SuspectHumanTauntFail2.wav"
+Path3				= "Sounds\Characters\Human\Female\SuspectHumanTauntFail3.wav"
+Path4				= "Sounds\Characters\Human\Female\SuspectHumanTauntFail4.wav"
+LipSync				= 1
+
+[HumanFemale1SuspectAlienTaunt]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female1\SuspectAlienTaunt0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SuspectAlienTaunt1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SuspectAlienTaunt2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SuspectAlienTaunt3.wav"
+Path4				= "Sounds\Characters\Human\Female1\SuspectAlienTaunt4.wav"
+LipSync				= 1
+
+[HumanFemale1SuspectAlienTauntFail]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female1\SuspectAlienTauntFail0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SuspectAlienTauntFail1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SuspectAlienTauntFail2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SuspectAlienTauntFail3.wav"
+Path4				= "Sounds\Characters\Human\Female1\SuspectAlienTauntFail4.wav"
+LipSync				= 1
+
+[HumanFemale1SuspectPredatorTaunt]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female1\SuspectPredatorTaunt0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SuspectPredatorTaunt1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SuspectPredatorTaunt2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SuspectPredatorTaunt3.wav"
+Path4				= "Sounds\Characters\Human\Female1\SuspectPredatorTaunt4.wav"
+LipSync				= 1
+
+[HumanFemale1SuspectPredatorTauntFail]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female1\SuspectPredatorTauntFail0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SuspectPredatorTauntFail1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SuspectPredatorTauntFail2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SuspectPredatorTauntFail3.wav"
+Path4				= "Sounds\Characters\Human\Female1\SuspectPredatorTauntFail4.wav"
+LipSync				= 1
+
+[HumanFemale1SuspectHumanTaunt]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female1\SuspectHumanTaunt0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SuspectHumanTaunt1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SuspectHumanTaunt2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SuspectHumanTaunt3.wav"
+Path4				= "Sounds\Characters\Human\Female1\SuspectHumanTaunt4.wav"
+LipSync				= 1
+
+[HumanFemale1SuspectHumanTauntFail]
+Parent				= "SuspectTaunt"
+Path0				= "Sounds\Characters\Human\Female1\SuspectHumanTauntFail0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SuspectHumanTauntFail1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SuspectHumanTauntFail2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SuspectHumanTauntFail3.wav"
+Path4				= "Sounds\Characters\Human\Female1\SuspectHumanTauntFail4.wav"
+LipSync				= 1
+
+
+/************************************************************************
+**	Sound - RetreatRun
+*/
+
+[RetreatRun]
+
+Parent              = "Base3DSound"
+PlayClientLocal     = 1
+PlayChance			= 0.25
+MinDelay			= 1.0
+MaxDelay			= 8.0
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+
+[HumanRetreatRun]
+
+Parent				= "RetreatRun"
+Path0				= "Sounds\Characters\Human\Male\RetreatRun0.wav"
+Path1				= "Sounds\Characters\Human\Male\RetreatRun1.wav"
+Path2				= "Sounds\Characters\Human\Male\RetreatRun2.wav"
+Path3				= "Sounds\Characters\Human\Male\RetreatRun3.wav"
+LipSync				= 1
+
+[HumanRetreatSpot]
+Parent				= "RetreatRun"
+Path0				= "Sounds\Characters\Human\Male\RetreatSpot0.wav"
+Path1				= "Sounds\Characters\Human\Male\RetreatSpot1.wav"
+Path2				= "Sounds\Characters\Human\Male\RetreatSpot2.wav"
+Path3				= "Sounds\Characters\Human\Male\RetreatSpot3.wav"
+LipSync				= 1
+PlayChance			= 1.0
+MinDelay			= 0.0
+MaxDelay			= 0.0
+
+[Male2RetreatRun]
+
+Parent				= "RetreatRun"
+Path0				= "Sounds\Characters\Human\Male2\Retreat0.wav"
+Path1				= "Sounds\Characters\Human\Male2\Retreat1.wav"
+LipSync				= 1
+
+[Male2RetreatSpot]
+
+Parent				= "RetreatRun"
+Path0				= "Sounds\Characters\Human\Male\RetreatSpot0.wav"
+Path1				= "Sounds\Characters\Human\Male\RetreatSpot1.wav"
+Path2				= "Sounds\Characters\Human\Male\RetreatSpot2.wav"
+Path3				= "Sounds\Characters\Human\Male\RetreatSpot3.wav"
+LipSync				= 1
+PlayChance			= 1.0
+MinDelay			= 0.0
+MaxDelay			= 0.0
+
+[FemaleRetreatRun]
+
+Parent				= "RetreatRun"
+Path0				= "Sounds\Characters\Human\Female1\RetreatRun0.wav"
+Path1				= "Sounds\Characters\Human\Female1\RetreatRun1.wav"
+Path2				= "Sounds\Characters\Human\Female1\RetreatRun2.wav"
+Path3				= "Sounds\Characters\Human\Female1\RetreatRun2a.wav"
+Path4				= "Sounds\Characters\Human\Female1\RetreatRun3.wav"
+Path5				= "Sounds\Characters\Human\Female1\RetreatRun3a.wav"
+Path6				= "Sounds\Characters\Human\Female1\RetreatRun3b.wav"
+LipSync				= 1
+
+[FemaleRetreatSpot]
+Parent				= "RetreatRun"
+Path0				= "Sounds\Characters\Human\Female1\RetreatSpot0.wav"
+Path1				= "Sounds\Characters\Human\Female1\RetreatSpot1.wav"
+Path2				= "Sounds\Characters\Human\Female1\RetreatSpot2.wav"
+Path3				= "Sounds\Characters\Human\Female1\RetreatSpot3.wav"
+Path4				= "Sounds\Characters\Human\Female1\RetreatSpot4.wav"
+LipSync				= 1
+PlayChance			= 1.0
+MinDelay			= 0.0
+MaxDelay			= 0.0
+
+[Female1RetreatRun]
+
+Parent				= "RetreatRun"
+Path0				= "Sounds\Characters\Human\Female1\RetreatRun0.wav"
+Path1				= "Sounds\Characters\Human\Female1\RetreatRun1.wav"
+Path2				= "Sounds\Characters\Human\Female1\RetreatRun2.wav"
+Path3				= "Sounds\Characters\Human\Female1\RetreatRun2a.wav"
+Path4				= "Sounds\Characters\Human\Female1\RetreatRun3.wav"
+Path5				= "Sounds\Characters\Human\Female1\RetreatRun3a.wav"
+Path6				= "Sounds\Characters\Human\Female1\RetreatRun3b.wav"
+LipSync				= 1
+
+[Female1RetreatSpot]
+Parent				= "RetreatRun"
+Path0				= "Sounds\Characters\Human\Female1\RetreatSpot0.wav"
+Path1				= "Sounds\Characters\Human\Female1\RetreatSpot1.wav"
+Path2				= "Sounds\Characters\Human\Female1\RetreatSpot2.wav"
+Path3				= "Sounds\Characters\Human\Female1\RetreatSpot3.wav"
+Path4				= "Sounds\Characters\Human\Female1\RetreatSpot4.wav"
+LipSync				= 1
+PlayChance			= 1.0
+MinDelay			= 0.0
+MaxDelay			= 0.0
+
+/************************************************************************
+**	Sound - RandomIdle
+*/
+
+[RandomIdle]
+
+Parent              = "Base3DSound"
+InnerRadius         = 100.000000
+OuterRadius         = 800.000000
+PlayChance			= 0.3
+MinDelay			= 2.0
+MaxDelay			= 5.0
+
+[PredatorRandomIdle]
+
+Parent				= "RandomIdle"
+Path0           	= "Sounds\Characters\Predator\idle_0.wav"
+Path1           	= "Sounds\Characters\Predator\idle_1.wav"
+
+[LightPredatorRandomIdle]
+
+Parent				= "RandomIdle"
+Path0           	= "Sounds\Characters\LightPred\idle_0.wav"
+Path1           	= "Sounds\Characters\LightPred\idle_1.wav"
+
+[HeavyPredatorRandomIdle]
+
+Parent				= "RandomIdle"
+Path0           	= "Sounds\Characters\HeavyPred\idle_0.wav"
+Path1           	= "Sounds\Characters\HeavyPred\idle_1.wav"
+
+[MoHawkPredatorRandomIdle]
+
+Parent				= "RandomIdle"
+Path0           	= "Sounds\Characters\MoHawkPred\idle_0.wav"
+Path1           	= "Sounds\Characters\MoHawkPred\idle_1.wav"
+
+
+[FacehuggerRandomIdle]
+
+Parent				= "RandomIdle"
+Path0           	= "Sounds\Characters\Facehugger\idle_0.wav"
+Path1           	= "Sounds\Characters\Facehugger\idle_1.wav"
+
+[ChestbursterRandomIdle]
+
+Parent				= "RandomIdle"
+Path0           	= "Sounds\Characters\Chestburster\idle_0.wav"
+Path1           	= "Sounds\Characters\Chestburster\idle_1.wav"
+
+
+[PredalienRandomIdle]
+
+Parent				= "RandomIdle"
+Path0           	= "Sounds\Characters\Predalien\idle_0.wav"
+Path1           	= "Sounds\Characters\Predalien\idle_1.wav"
+
+[PraetorianRandomIdle]
+
+Parent				= "RandomIdle"
+Path0           	= "Sounds\Characters\Praetorian\idle_0.wav"
+Path1           	= "Sounds\Characters\Praetorian\idle_1.wav"
+
+[QueenRandomIdle]
+
+Parent				= "RandomIdle"
+Path0           	= "Sounds\Characters\Queen\idle_0.wav"
+Path1           	= "Sounds\Characters\Queen\idle_1.wav"
+
+[StrikerRandomIdle]
+
+Parent				= "RandomIdle"
+Path0           	= "Sounds\Characters\Striker\idle_0.wav"
+Path1           	= "Sounds\Characters\Striker\idle_1.wav"
+
+/************************************************************************
+**	Sound - Investigate sounds
+*/
+
+[Investigate]
+
+Parent              = "Base3DSound"
+InnerRadius         = 100.000000
+OuterRadius         = 800.000000
+LipSync				= 1
+
+// DEFAULT MALE SOUNDS
+[HumanSuspectHumanFootsteps]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusHumFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusHumFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusHumFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Male\SusHumFoot_3.wav"
+
+[HumanSuspectHumanFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusHumFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusHumFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusHumFootFail_2.wav"
+
+[HumanSuspectAlienFootsteps]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusAlienFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusAlienFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusAlienFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Male\SusAlienFoot_3.wav"
+
+[HumanSuspectAlienFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusAlienFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusAlienFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusAlienFootFail_2.wav"
+Path3				= "Sounds\Characters\Human\Male\SusAlienFootFail_3.wav"
+
+[HumanSuspectPredatorFootsteps]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusPredatorFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusPredatorFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusPredatorFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Male\SusPredatorFoot_3.wav"
+
+[HumanSuspectPredatorFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusPredatorFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusPredatorFootFail_1.wav"
+
+[HumanSuspectCloaked]
+Parent				= "Investigate"
+PlayChance			= 0.3
+Path0				= "Sounds\Characters\Human\Male\SusCloakedPred_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusCloakedPred_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusCloakedPred_1.wav"
+Path3				= "Sounds\Characters\Human\Male\SusCloakedPred_1.wav"
+Path4				= "Sounds\Characters\Human\Male\SusCloakedPred_1.wav"
+Path5				= "Sounds\Characters\Human\Male\SusCloakedPred_2.wav"
+Path6				= "Sounds\Characters\Human\Male\SusCloakedPred_1.wav"
+Path7				= "Sounds\Characters\Human\Male\SusCloakedPred_1.wav"
+
+[HumanSuspectCloakedFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusCloakedPredFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusCloakedPredFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusCloakedPredFail_2.wav"
+
+// investigating dead bodies
+
+[HumanSuspectDeadHum]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusHumDead_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusHumDead_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusHumDead_2.wav"
+Path3				= "Sounds\Characters\Human\Male\SusHumDead_3.wav"
+
+[HumanSuspectDeadHumFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusHumDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusHumDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusHumDeadFail_2.wav"
+
+[HumanSuspectDeadAlien]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusAlienDead_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusAlienDead_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusAlienDead_2.wav"
+
+[HumanSuspectDeadAlienFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusAlienDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusAlienDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusAlienDeadFail_2.wav"
+
+[HumanSuspectDeadPred]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusPredDead_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusPredDead_1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusPredDead_2.wav"
+
+[HumanSuspectDeadPredFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusPredDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusPredDeadFail_1.wav"
+
+[HumanSuspectFlashlight]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusFlashlight0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusFlashlight1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusFlashlight2.wav"
+Path3				= "Sounds\Characters\Human\Male\SusFlashlight3.wav"
+
+[HumanSuspectFlashlightFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SusFlashlightFail0.wav"
+Path1				= "Sounds\Characters\Human\Male\SusFlashlightFail1.wav"
+Path2				= "Sounds\Characters\Human\Male\SusFlashlightFail2.wav"
+Path3				= "Sounds\Characters\Human\Male\SusFlashlightFail3.wav"
+
+[HumanSuspectEnemyWeaponFire]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SuspectEnemyWeaponFire0.wav"
+Path1				= "Sounds\Characters\Human\Male\SuspectEnemyWeaponFire1.wav"
+Path2				= "Sounds\Characters\Human\Male\SuspectEnemyWeaponFire2.wav"
+
+[HumanSuspectAllyPain]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SuspectAllyPain0.wav"
+Path1				= "Sounds\Characters\Human\Male\SuspectAllyPain1.wav"
+Path2				= "Sounds\Characters\Human\Male\SuspectAllyPain2.wav"
+
+[HumanSuspectDeathCry]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male\SuspectDeathCry0.wav"
+Path1				= "Sounds\Characters\Human\Male\SuspectDeathCry1.wav"
+Path2				= "Sounds\Characters\Human\Male\SuspectDeathCry2.wav"
+
+// MALE1 SOUNDS
+[MALE1SuspectHumanFootsteps]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusHumFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusHumFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusHumFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusHumFoot_3.wav"
+
+[MALE1SuspectHumanFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusHumFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusHumFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusHumFootFail_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusHumFootFail_3.wav"
+
+[MALE1SuspectAlienFootsteps]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusAlienFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusAlienFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusAlienFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusAlienFoot_3.wav"
+
+[MALE1SuspectAlienFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusAlienFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusAlienFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusAlienFootFail_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusAlienFootFail_3.wav"
+
+[MALE1SuspectPredatorFootsteps]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusPredatorFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusPredatorFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusPredatorFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusPredatorFoot_3.wav"
+
+[MALE1SuspectPredatorFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusPredatorFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusPredatorFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusPredatorFootFail_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusPredatorFootFail_3.wav"
+
+[MALE1SuspectCloaked]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusCloakedPred_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusCloakedPred_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusCloakedPred_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusCloakedPred_3.wav"
+
+[MALE1SuspectCloakedFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusCloakedPredFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusCloakedPredFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusCloakedPredFail_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusCloakedPredFail_3.wav"
+
+// investigating dead bodies
+
+[MALE1SuspectDeadHum]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusHumDead_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusHumDead_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusHumDead_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusHumDead_3.wav"
+
+[MALE1SuspectDeadHumFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusHumDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusHumDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusHumDeadFail_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusHumDeadFail_3.wav"
+
+[MALE1SuspectDeadAlien]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusAlienDead_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusAlienDead_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusAlienDead_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusAlienDead_3.wav"
+
+[MALE1SuspectDeadAlienFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusAlienDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusAlienDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusAlienDeadFail_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusAlienDeadFail_3.wav"
+
+[MALE1SuspectDeadPred]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusPredDead_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusPredDead_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusPredDead_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusPredDead_3.wav"
+
+[MALE1SuspectDeadPredFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusPredDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusPredDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusPredDeadFail_2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusPredDeadFail_3.wav"
+
+[MALE1SuspectFlashlight]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusFlashlight0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusFlashlight1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusFlashlight2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SusFlashlight3.wav"
+
+[MALE1SuspectFlashlightFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SusFlashlightFail0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SusFlashlightFail1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SusFlashlightFail2.wav"
+
+[MALE1SuspectEnemyWeaponFire]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SuspectEnemyWeaponFire0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SuspectEnemyWeaponFire1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SuspectEnemyWeaponFire2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SuspectEnemyWeaponFire3.wav"
+
+[MALE1SuspectAllyPain]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SuspectAllyPain0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SuspectAllyPain1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SuspectAllyPain2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SuspectAllyPain3.wav"
+
+[MALE1SuspectDeathCry]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male1\SuspectDeathCry0.wav"
+Path1				= "Sounds\Characters\Human\Male1\SuspectDeathCry1.wav"
+Path2				= "Sounds\Characters\Human\Male1\SuspectDeathCry2.wav"
+Path3				= "Sounds\Characters\Human\Male1\SuspectDeathCry3.wav"
+
+
+// MALE2 SOUNDS
+[MALE2SuspectHumanFootsteps]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusHumFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusHumFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusHumFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Male2\SusHumFoot_3.wav"
+
+[MALE2SuspectHumanFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusHumFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusHumFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusHumFootFail_2.wav"
+
+[MALE2SuspectAlienFootsteps]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusAlienFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusAlienFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusAlienFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Male2\SusAlienFoot_3.wav"
+
+[MALE2SuspectAlienFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusAlienFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusAlienFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusAlienFootFail_2.wav"
+Path3				= "Sounds\Characters\Human\Male2\SusAlienFootFail_3.wav"
+
+[MALE2SuspectPredatorFootsteps]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusPredatorFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusPredatorFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusPredatorFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Male2\SusPredatorFoot_3.wav"
+
+[MALE2SuspectPredatorFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusPredatorFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusPredatorFootFail_1.wav"
+
+[MALE2SuspectCloaked]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusCloakedPred_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusCloakedPred_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusCloakedPred_2.wav"
+
+[MALE2SuspectCloakedFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusCloakedPredFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusCloakedPredFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusCloakedPredFail_2.wav"
+
+// investigating dead bodies
+
+[MALE2SuspectDeadHum]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusHumDead_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusHumDead_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusHumDead_2.wav"
+Path3				= "Sounds\Characters\Human\Male2\SusHumDead_3.wav"
+
+[MALE2SuspectDeadAlien]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusAlienDead_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusAlienDead_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusAlienDead_2.wav"
+
+[MALE2SuspectDeadAlienFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusAlienDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusAlienDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusAlienDeadFail_2.wav"
+
+[MALE2SuspectDeadPred]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusPredDead_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusPredDead_1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusPredDead_2.wav"
+
+[MALE2SuspectDeadPredFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusPredDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusPredDeadFail_1.wav"
+
+[MALE2SuspectFlashlight]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusFlashlight0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusFlashlight1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusFlashlight2.wav"
+Path3				= "Sounds\Characters\Human\Male2\SusFlashlight3.wav"
+
+[MALE2SuspectFlashlightFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SusFlashlightFail0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SusFlashlightFail1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SusFlashlightFail2.wav"
+Path3				= "Sounds\Characters\Human\Male2\SusFlashlightFail3.wav"
+
+[MALE2SuspectEnemyWeaponFire]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SuspectEnemyWeaponFire0.wav"
+Path1				= "Sounds\Characters\Human\Male2\SuspectEnemyWeaponFire1.wav"
+Path2				= "Sounds\Characters\Human\Male2\SuspectEnemyWeaponFire2.wav"
+
+[MALE2SuspectDeathCry]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Male2\SuspectDeathCry0.wav"
+
+// DEFAULT FEMALE SOUNDS
+[FemaleSuspectHumanFootsteps]
+
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusHumFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusHumFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusHumFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Female\SusHumFoot_3.wav"
+
+[FemaleSuspectHumanFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusHumFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusHumFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusHumFootFail_2.wav"
+
+[FemaleSuspectAlienFootsteps]
+
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusAlienFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusAlienFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusAlienFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Female\SusAlienFoot_3.wav"
+
+[FemaleSuspectAlienFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusAlienFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusAlienFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusAlienFootFail_2.wav"
+Path3				= "Sounds\Characters\Human\Female\SusAlienFootFail_3.wav"
+
+[FemaleSuspectPredatorFootsteps]
+
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusPredatorFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusPredatorFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusPredatorFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Female\SusPredatorFoot_3.wav"
+
+[FemaleSuspectPredatorFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusPredatorFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusPredatorFootFail_1.wav"
+
+[FemaleSuspectCloaked]
+
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusCloakedPred_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusCloakedPred_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusCloakedPred_2.wav"
+
+[FemaleSuspectCloakedFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusCloakedPredFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusCloakedPredFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusCloakedPredFail_2.wav"
+
+// investigating dead bodies
+
+[FemaleSuspectDeadHum]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusHumDead_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusHumDead_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusHumDead_2.wav"
+Path3				= "Sounds\Characters\Human\Female\SusHumDead_3.wav"
+
+[FemaleSuspectDeadHumFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusHumDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusHumDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusHumDeadFail_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusHumDeadFail_3.wav"
+
+[FemaleSuspectDeadAlien]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusAlienDead_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusAlienDead_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusAlienDead_2.wav"
+
+[FemaleSuspectDeadAlienFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusAlienDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusAlienDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusAlienDeadFail_2.wav"
+
+[FemaleSuspectDeadPred]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusPredDead_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusPredDead_1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusPredDead_2.wav"
+
+[FemaleSuspectDeadPredFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusPredDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusPredDeadFail_1.wav"
+
+[FemaleSuspectFlashlight]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusFlashlight0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusFlashlight1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusFlashlight2.wav"
+Path3				= "Sounds\Characters\Human\Female\SusFlashlight3.wav"
+
+[FemaleSuspectFlashlightFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SusFlashlightFail0.wav"
+Path1				= "Sounds\Characters\Human\Female\SusFlashlightFail1.wav"
+Path2				= "Sounds\Characters\Human\Female\SusFlashlightFail2.wav"
+Path3				= "Sounds\Characters\Human\Female\SusFlashlightFail3.wav"
+
+[FemaleSuspectEnemyWeaponFire]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SuspectEnemyWeaponFire0.wav"
+Path1				= "Sounds\Characters\Human\Female\SuspectEnemyWeaponFire1.wav"
+Path2				= "Sounds\Characters\Human\Female\SuspectEnemyWeaponFire2.wav"
+
+[FemaleSuspectAllyPain]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SuspectAllyPain0.wav"
+Path1				= "Sounds\Characters\Human\Female\SuspectAllyPain1.wav"
+Path2				= "Sounds\Characters\Human\Female\SuspectAllyPain2.wav"
+
+[FemaleSuspectDeathCry]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female\SuspectDeathCry0.wav"
+Path1				= "Sounds\Characters\Human\Female\SuspectDeathCry1.wav"
+Path2				= "Sounds\Characters\Human\Female\SuspectDeathCry2.wav"
+
+
+// FEMALE1 SOUNDS
+[Female1SuspectHumanFootsteps]
+
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusHumFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusHumFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusHumFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusHumFoot_3.wav"
+
+[Female1SuspectHumanFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusHumFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusHumFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusHumFootFail_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusHumFootFail_3.wav"
+
+[Female1SuspectAlienFootsteps]
+
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusAlienFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusAlienFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusAlienFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusAlienFoot_3.wav"
+
+[Female1SuspectAlienFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusAlienFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusAlienFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusAlienFootFail_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusAlienFootFail_3.wav"
+
+[Female1SuspectPredatorFootsteps]
+
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusPredatorFoot_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusPredatorFoot_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusPredatorFoot_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusPredatorFoot_3.wav"
+
+[Female1SuspectPredatorFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusPredatorFootFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusPredatorFootFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusPredatorFootFail_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusPredatorFootFail_3.wav"
+
+[Female1SuspectCloaked]
+
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusCloakedPred_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusCloakedPred_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusCloakedPred_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusCloakedPred_3.wav"
+
+[Female1SuspectCloakedFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusCloakedPredFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusCloakedPredFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusCloakedPredFail_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusCloakedPredFail_3.wav"
+
+// investigating dead bodies
+
+[Female1SuspectDeadHum]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusHumDead_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusHumDead_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusHumDead_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusHumDead_3.wav"
+
+[Female1SuspectDeadHumFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusHumDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusHumDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusHumDeadFail_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusHumDeadFail_3.wav"
+
+[Female1SuspectDeadAlien]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusAlienDead_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusAlienDead_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusAlienDead_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusAlienDead_3.wav"
+
+[Female1SuspectDeadAlienFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusAlienDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusAlienDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusAlienDeadFail_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusAlienDeadFail_3.wav"
+
+[Female1SuspectDeadPred]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusPredDead_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusPredDead_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusPredDead_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusPredDead_3.wav"
+
+[Female1SuspectDeadPredFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusPredDeadFail_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusPredDeadFail_1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusPredDeadFail_2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusPredDeadFail_3.wav"
+
+[Female1SuspectFlashlight]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusFlashlight0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusFlashlight1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusFlashlight2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SusFlashlight3.wav"
+
+[Female1SuspectFlashlightFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SusFlashlightFail0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SusFlashlightFail1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SusFlashlightFail2.wav"
+
+[Female1SuspectEnemyWeaponFire]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SuspectEnemyWeaponFire0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SuspectEnemyWeaponFire1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SuspectEnemyWeaponFire2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SuspectEnemyWeaponFire3.wav"
+
+[Female1SuspectAllyPain]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SuspectAllyPain0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SuspectAllyPain1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SuspectAllyPain2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SuspectAllyPain3.wav"
+
+[Female1SuspectDeathCry]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\Human\Female1\SuspectDeathCry0.wav"
+Path1				= "Sounds\Characters\Human\Female1\SuspectDeathCry1.wav"
+Path2				= "Sounds\Characters\Human\Female1\SuspectDeathCry2.wav"
+Path3				= "Sounds\Characters\Human\Female1\SuspectDeathCry3.wav"
+
+// DEFAULT CombatSynth SOUNDS
+
+[SynthSuspectHumanFootsteps]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\CombiSynth\Invest_0.wav"
+Path1				= "Sounds\Characters\CombiSynth\Invest_1.wav"
+
+[SynthSuspectHumanFootstepsFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\CombiSynth\InvestFail_0.wav"
+Path1				= "Sounds\Characters\CombiSynth\InvestFail_1.wav"
+Path2				= "Sounds\Characters\CombiSynth\InvestFail_2.wav"
+
+// investigating dead bodies
+
+[SynthSuspectHumDead]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\CombiSynth\SeeDead_0.wav"
+Path1				= "Sounds\Characters\CombiSynth\SeeDead_1.wav"
+
+[SynthSuspectHumDeadFail]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\CombiSynth\SeeDeadFail_0.wav"
+Path1				= "Sounds\Characters\CombiSynth\SeeDeadFail_1.wav"
+
+[SynthSuspectEnemyWeaponFire]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\CombiSynth\Hearfire_0.wav"
+Path1				= "Sounds\Characters\CombiSynth\Hearfire_1.wav"
+
+[SynthSuspectAllyPain]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\CombiSynth\HearPain_0.wav"
+
+[SynthSuspectDeathCry]		
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\CombiSynth\HearPainDeath_0.wav"
+
+[SynthSuspectAllyBattleCry]
+Parent				= "Investigate"
+Path0				= "Sounds\Characters\CombiSynth\Spot_0.wav"
+Path1				= "Sounds\Characters\CombiSynth\Spot_1.wav"
+Path2				= "Sounds\Characters\CombiSynth\Spot_2.wav"
+
+/************************************************************************
+**	Sound - Attack
+*/
+
+[Attack]
+
+Parent              = "Base3DSound"
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+
+[HumanAttack]
+
+Parent				= "Attack"
+Path0				= "Sounds\Characters\Human\Male1\attack_0.wav"
+Path1				= "Sounds\Characters\Human\Male1\attack_1.wav"
+LipSync				= 1
+
+[HumanFemaleAttack]
+
+Parent				= "Attack"
+Path0				= "Sounds\Characters\Human\Female\attack_0.wav"
+Path1				= "Sounds\Characters\Human\Female\attack_1.wav"
+LipSync				= 1
+
+[HumanFemale1Attack]
+
+Parent				= "Attack"
+Path0				= "Sounds\Characters\Human\Female1\attack_0.wav"
+Path1				= "Sounds\Characters\Human\Female1\attack_1.wav"
+LipSync				= 1
+
+[SynthAttack]
+
+Parent				= "Attack"
+Path0				= "Sounds\Characters\CombiSynth\Spot_0.wav"
+Path1				= "Sounds\Characters\CombiSynth\Spot_1.wav"
+Path2				= "Sounds\Characters\CombiSynth\Spot_2.wav"
+LipSync				= 1
+
+[PredatorAttack]
+
+Parent				= "Attack"
+Path0				= "Sounds\Characters\Predator\attack_0.wav"
+Path1				= "Sounds\Characters\Predator\attack_1.wav"
+
+[LightPredatorAttack]
+
+Parent				= "Attack"
+Path0				= "Sounds\Characters\LightPred\attack_0.wav"
+Path1				= "Sounds\Characters\LightPred\attack_1.wav"
+
+[HeavyPredatorAttack]
+
+Parent				= "Attack"
+Path0				= "Sounds\Characters\HeavyPred\attack_0.wav"
+Path1				= "Sounds\Characters\HeavyPred\attack_1.wav"
+
+[MoHawkPredatorAttack]
+
+Parent				= "Attack"
+Path0				= "Sounds\Characters\MoHawkPred\attack_0.wav"
+Path1				= "Sounds\Characters\MoHawkPred\attack_1.wav"
+
+
+[FacehuggerAttack]
+
+Parent				= "Attack"
+Path0				= "Sounds\Characters\Facehugger\attack_0.wav"
+Path1				= "Sounds\Characters\Facehugger\attack_1.wav"
+
+[ChestbursterAttack]
+
+Parent				= "Attack"
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+Path0				= "Sounds\Characters\Chestburster\attack_0.wav"
+Path1				= "Sounds\Characters\Chestburster\attack_1.wav"
+
+[RunnerAttack]
+
+Parent				= "Attack"
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+Path0				= "Sounds\Characters\Runner\attack_0.wav"
+Path1				= "Sounds\Characters\Runner\attack_1.wav"
+
+[DroneAttack]
+
+Parent				= "Attack"
+InnerRadius         = 600.000000
+OuterRadius         = 1200.000000
+Path0				= "Sounds\Characters\Drone\attack_0.wav"
+Path1				= "Sounds\Characters\Drone\attack_1.wav"
+
+[PredalienAttack]
+
+Parent				= "Attack"
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+Path0				= "Sounds\Characters\Predalien\attack_0.wav"
+Path1				= "Sounds\Characters\Predalien\attack_1.wav"
+
+[PraetorianAttack]
+
+Parent				= "Attack"
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+Path0				= "Sounds\Characters\Praetorian\attack_0.wav"
+Path1				= "Sounds\Characters\Praetorian\attack_1.wav"
+
+[QueenAttack]
+
+Parent				= "Attack"
+Path0				= "Sounds\Characters\Queen\attack_0.wav"
+Path1				= "Sounds\Characters\Queen\attack_1.wav"
+
+[StrikerAttack]
+
+Parent				= "Attack"
+PlayChance			= 0.75
+Path0				= "Sounds\Characters\Striker\attack_0.wav"
+Path1				= "Sounds\Characters\Striker\attack_1.wav"
+
+/************************************************************************
+**	Sound - RandomAttack  -- played randomly while attacking
+*/
+
+[RandomAttack]
+
+Parent              = "Base3DSound"
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+PlayChance			= 0.6
+MinDelay			= 2.0
+MaxDelay			= 5.0
+
+
+[FacehuggerRandomAttack]
+Parent				= "RandomAttack"
+Path0				= "Sounds\Characters\Facehugger\attack_0.wav"
+Path1				= "Sounds\Characters\Facehugger\attack_1.wav"
+
+[ChestbursterRandomAttack]
+Parent				= "RandomAttack"
+Path0				= "Sounds\Characters\Chestburster\attack_0.wav"
+Path1				= "Sounds\Characters\Chestburster\attack_1.wav"
+
+
+[PredalienRandomAttack]
+Parent				= "RandomAttack"
+Path0				= "Sounds\Characters\Predalien\attack_0.wav"
+Path1				= "Sounds\Characters\Predalien\attack_1.wav"
+
+[PraetorianRandomAttack]
+Parent				= "RandomAttack"
+Path0				= "Sounds\Characters\Praetorian\attack_0.wav"
+Path1				= "Sounds\Characters\Praetorian\attack_1.wav"
+
+[StrikerRandomAttack]
+Parent				= "RandomAttack"
+Path0				= "Sounds\Characters\Striker\attack_0.wav"
+Path1				= "Sounds\Characters\Striker\attack_1.wav"
+PlayChance			= 0.6
+MinDelay			= 1.0
+MaxDelay			= 3.0
+
+[QueenRandomAttack]
+Parent				= "RandomAttack"
+Path0				= "Sounds\Characters\Queen\attack_0.wav"
+Path1				= "Sounds\Characters\Queen\attack_1.wav"
+
+/************************************************************************
+**	Sound - AttackSwipe  -- played by clawing aliens (is triggered by string key in model's animation)
+*/
+
+[AttackSwipe]
+
+Parent              = "Base3DSound"
+InnerRadius         = 200.000000
+OuterRadius         = 1000.000000
+PlayChance			= 0.75
+
+
+[DroneAttackSwipe]
+Parent = "AttackSwipe"
+Path0  = "Sounds\Characters\Drone\attackswipe_1.wav"
+Path1  = "Sounds\Characters\Drone\attackswipe_2.wav"
+Path2  = "Sounds\Characters\Drone\attackswipe_3.wav"
+Path3  = "Sounds\Characters\Drone\attackswipe_4.wav"
+
+[RunnerAttackSwipe]
+Parent = "AttackSwipe"
+Path0  = "Sounds\Characters\Runner\attackswipe_1.wav"
+Path1  = "Sounds\Characters\Runner\attackswipe_2.wav"
+Path2  = "Sounds\Characters\Runner\attackswipe_3.wav"
+Path3  = "Sounds\Characters\Runner\attackswipe_4.wav"
+
+
+/************************************************************************
+**	Sound - Objective typing sound
+*/
+
+[Typing]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\objectivetype.wav"
+LoopSound           = 1
+
+/************************************************************************
+**	Sound - Objective alert sound
+*/
+
+[Objective_Alert]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\objectivealert.wav"
+LoopSound           = 1
+
+
+/************************************************************************
+**	Sound - plant1
+*/
+
+[Plant1]
+
+Parent              = "BasePropTouchSound"
+Path0               = "sounds\events\touchplant.wav"
+
+/************************************************************************
+**	Sound - plant2
+*/
+
+[Plant2]
+
+Parent              = "BasePropTouchSound"
+Path0               = "sounds\events\touchplant.wav"
+
+/************************************************************************
+**	Sound - pulse rifle fire sound
+*/
+
+[PulseFire]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Marine\PulseRifle\Fire1.wav"
+Path1               = "Sounds\Weapons\Marine\PulseRifle\Fire2.wav"
+Path2               = "Sounds\Weapons\Marine\PulseRifle\Fire3.wav"
+PlayClientLocal     = 1
+
+/************************************************************************
+**	Sound - Marine Weapon Interface Open
+*/
+
+[MarineInterfaceOpen]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\Marineopen.wav"
+
+/************************************************************************
+**	Sound - Marine Weapon Interface Close
+*/
+
+[MarineInterfaceClose]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\Marineclose.wav"
+
+/************************************************************************
+**	Sound - Marine Weapon Interface Scroll
+*/
+
+[MarineInterfaceScroll]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\Marinescroll.wav"
+
+/************************************************************************
+**	Sound - Marine Weapon Interface Alt Fire Scroll
+*/
+
+[MarineInterfaceAltFireScroll]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\Marinealtscroll.wav"
+
+/************************************************************************
+**	Sound - Predator Weapon Interface Open
+*/
+
+[PredatorInterfaceOpen]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\PredatorOpen.wav"
+
+/************************************************************************
+**	Sound - Predator Weapon Interface Scroll
+*/
+
+[PredatorInterfaceScroll]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\Predatorscroll.wav"
+
+/************************************************************************
+**	Sound - SmartGun fire sound
+*/
+
+[SmartFire]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Marine\SmartGun\Fire1.wav"
+Path1               = "Sounds\Weapons\Marine\SmartGun\Fire2.wav"
+Path2               = "Sounds\Weapons\Marine\SmartGun\Fire3.wav"
+PlayClientLocal     = 1
+
+/************************************************************************
+**	Sound - Predator Weapon Interface Close
+*/
+
+[PredatorInterfaceClose]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\PredatorClose.wav"
+
+/************************************************************************
+**	Sound - Predator Vision Mode Cycle
+*/
+
+[PredatorVisionModeCycle]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\pred_vision.wav"
+
+/************************************************************************
+**	Sound - Low Amb Bangs
+*/
+
+[LowAmbBangs]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_lowbang_1.WAV"
+Path1               = "Sounds\Ambients\1_lowbang_2.WAV"
+Path2               = "Sounds\Ambients\1_lowbang_3.WAV"
+Path3               = "Sounds\Ambients\1_lowbang_4.WAV"
+
+/************************************************************************
+**	Sound - Thunder
+*/
+
+[Thunder]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\thunder_1.wav"
+Weight0             = 25
+Path1               = "Sounds\Ambients\thunder_2.wav"
+Weight1             = 75
+
+/************************************************************************
+**	Sound - CaveDrips	
+*/
+
+[CaveDrips]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_drip_1.wav"
+Path1               = "Sounds\Ambients\1_drip_2.wav"
+Path2               = "Sounds\Ambients\1_drip_3.wav"
+Path3               = "Sounds\Ambients\1_drip_4.wav"
+Path4               = "Sounds\Ambients\1_drip_5.wav"
+Path5               = "Sounds\Ambients\1_drip_6.wav"
+Path6               = "Sounds\Ambients\1_drip_7.wav"
+Path7               = "Sounds\Ambients\1_drip_8.wav"
+PlayChance          = 0.0
+
+/************************************************************************
+**	Sound - Temp2
+*/
+
+[Temp2]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\thunder_1.wav"
+Weight0             = 1
+
+/************************************************************************
+**	Sound - Temp3
+*/
+
+[Temp3]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\thunder_1.wav"
+Weight0             = 1
+
+/************************************************************************
+**	Sound - Temp4
+*/
+
+[Temp4]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\thunder_1.wav"
+Weight0             = 1
+
+/************************************************************************
+**	Sound - Hacking complete
+*/
+
+[HackingComplete]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Marine\hack\complete.wav"
+PlayClientLocal		= 1
+
+/************************************************************************
+**	Sound - Beetle_Jump
+*/
+
+[Beetle_Jump]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\beetle\jump_0.wav"
+Path1               = "Sounds\Characters\beetle\jump_1.wav"
+
+/************************************************************************
+**	Sound - Beetle_Death
+*/
+
+[Beetle_Death]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\beetle\death_0.wav"
+Path1               = "Sounds\Characters\beetle\death_1.wav"
+
+/************************************************************************
+**	Sound - Flare_Impact
+*/
+
+[Flare_Impact]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Impacts\Bullet\cloth1.wav"
+
+/************************************************************************
+**	Sound - pred_lasertrack
+*/
+
+[pred_lasertrack]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\weapons\predator\lasertrack.wav"
+
+/************************************************************************
+**	Sound - pred_lockon
+*/
+
+[pred_lockon]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\weapons\predator\lockon.wav"
+
+/************************************************************************
+**	Sound - pred_lockloop
+*/
+
+[pred_lockloop]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\weapons\predator\lockloop.wav"
+LoopSound           = 1
+
+/************************************************************************
+**	Sound - get in Exosuit
+*/
+
+[GetInExo]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\weapons\exosuit\getin.wav"
+
+/************************************************************************
+**	Sound - get out of Exosuit
+*/
+
+[GetOutExo]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\weapons\exosuit\getout.wav"
+
+/************************************************************************
+**	Sound - Character on Fire
+*/
+
+[CharOnFire]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\characters\medonfire.wav"
+Path1               = "Sounds\characters\lrgonfire.wav"
+Path2               = "Sounds\characters\smlonfire.wav"
+LoopSound           = 1
+InnerRadius         = 50.0
+OuterRadius         = 300.0
+
+
+
+/************************************************************************
+**	Sound - On Failed
+*/
+
+[failed_on]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\weapons\marine\failed_on.wav"
+
+/************************************************************************
+**	Sound - Marine Vision Switch On
+*/
+
+[vision_switch_on]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\weapons\marine\vision_switch_on.wav"
+
+/************************************************************************
+**	Sound - Marine Vision Switch Off
+*/
+
+[vision_switch_off]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\weapons\marine\vision_switch_off.wav"
+
+/************************************************************************
+**	Sound - Empty Flares
+*/
+
+[emptyflare]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\weapons\marine\emptyflare.wav"
+
+/************************************************************************
+**	Sound - Ammo Box Open
+*/
+
+[ammo_open]
+
+Parent              = "Base3DSound"
+Path0               = "sounds\items\ammo_open.wav"
+PlayClientLocal     = 1
+
+
+/************************************************************************
+**	Sound - Ammo Close
+*/
+
+[ammo_close]
+
+Parent              = "Base3DSound"
+Path0               = "sounds\items\ammo_close.wav"
+PlayClientLocal     = 1
+
+
+/************************************************************************
+**	Sound - Ammo Locked
+*/
+
+[ammo_locked]
+
+Parent              = "Base3DSound"
+Path0               = "sounds\items\ammo_locked.wav"
+PlayClientLocal     = 1
+	
+/************************************************************************
+**	Sound - Acid Drips	
+*/
+
+[AcidDrips3d]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Ambients\1_drip_1.wav"
+Path1               = "Sounds\Ambients\1_drip_2.wav"
+Path2               = "Sounds\Ambients\1_drip_3.wav"
+Path3               = "Sounds\Ambients\1_drip_4.wav"
+Path4               = "Sounds\Ambients\1_drip_5.wav"
+Path5               = "Sounds\Ambients\1_drip_6.wav"
+Path6               = "Sounds\Ambients\1_drip_7.wav"
+Path7               = "Sounds\Ambients\1_drip_8.wav"
+InnerRadius         = 20.0
+OuterRadius         = 600.0
+PlayChance          = 0.0
+
+/************************************************************************
+**	Sound - CaveDrips	
+*/
+
+[CaveDrips3d]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Ambients\1_drip_1.wav"
+Path1               = "Sounds\Ambients\1_drip_2.wav"
+Path2               = "Sounds\Ambients\1_drip_3.wav"
+Path3               = "Sounds\Ambients\1_drip_4.wav"
+Path4               = "Sounds\Ambients\1_drip_5.wav"
+Path5               = "Sounds\Ambients\1_drip_6.wav"
+Path6               = "Sounds\Ambients\1_drip_7.wav"
+Path7               = "Sounds\Ambients\1_drip_8.wav"
+InnerRadius         = 20.0
+OuterRadius         = 600.0
+PlayChance          = 0.2
+
+/************************************************************************
+**	Sound - Ship_oneoffs	
+*/
+
+[Ship_oneoffs]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_ship_1.wav"
+Path1               = "Sounds\Ambients\1_ship_2.wav"
+Path2               = "Sounds\Ambients\1_ship_3.wav"
+Path3               = "Sounds\Ambients\1_ship_4.wav"
+Path4               = "Sounds\Ambients\1_ship_5.wav"
+Path5               = "Sounds\Ambients\1_ship_6.wav"
+Path6               = "Sounds\Ambients\1_ship_7.wav"
+Path7               = "Sounds\Ambients\1_ship_8.wav"
+
+/************************************************************************
+**	Sound - Eerie_oneoffs	
+*/
+
+[Eerie_oneoffs]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_eerie_1.wav"
+Path1               = "Sounds\Ambients\1_eerie_2.wav"
+Path2               = "Sounds\Ambients\1_eerie_3.wav"
+Path3               = "Sounds\Ambients\1_eerie_4.wav"
+Path4               = "Sounds\Ambients\1_eerie_5.wav"
+Path5               = "Sounds\Ambients\1_eerie_6.wav"
+Path6               = "Sounds\Ambients\1_eerie_7.wav"
+Path7               = "Sounds\Ambients\1_eerie_8.wav"
+Volume              = 30
+
+/************************************************************************
+**	Sound - Bite Target
+*/
+
+[bitetarget]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Weapons\Alien\Bite\teeth.wav"
+
+/************************************************************************
+**	Sound - Pounce Target
+*/
+
+[pouncetarget]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Weapons\Alien\Pounce\active.wav"
+
+
+
+/************************************************************************
+**	Sound - Predator Vision Mode Loop
+*/
+
+[pred_vision_loop]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\pred_vision_loop.wav"
+LoopSound           = 1
+
+/************************************************************************
+**	Sound - Alien Vision Mode Switch
+*/
+
+[alien_vision_switch]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\alien_vision.wav"
+
+/************************************************************************
+**	Sound - Alien Vision Mode Loop
+*/
+
+[alien_vision_loop]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Interface\alien_vision_loop.wav"
+LoopSound           = 1
+
+/************************************************************************
+**	Sound - Thunder Singles	
+*/
+
+[Thunder_oneoffs]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_thunder_1.wav"
+Path1               = "Sounds\Ambients\1_thunder_2.wav"
+Path2               = "Sounds\Ambients\1_thunder_3.wav"
+Path3               = "Sounds\Ambients\1_thunder_4.wav"
+Path4               = "Sounds\Ambients\1_thunder_5.wav"
+Path5               = "Sounds\Ambients\1_thunder_1.wav"
+Path6               = "Sounds\Ambients\1_thunder_2.wav"
+Path7               = "Sounds\Ambients\1_thunder_3.wav"
+
+/************************************************************************
+**	Sound - Metal Creaks	
+*/
+
+[MetCreak_oneoffs]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_metcreak_1.WAV"
+Path1               = "Sounds\Ambients\1_metcreak_2.WAV"
+Path2               = "Sounds\Ambients\1_metcreak_3.WAV"
+Path3               = "Sounds\Ambients\1_metcreak_4.WAV"
+Path4               = "Sounds\Ambients\1_metcreak_5.WAV"
+
+/************************************************************************
+**	Sound - AcidBlood	
+*/
+
+[AcidBlood3d]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Ambients\aciddrip_steam.wav"
+Path1               = "Sounds\Ambients\aciddrip_steam_2.wav"
+Path2               = "Sounds\Ambients\aciddrip_steam_3.wav"
+Path3               = "Sounds\Ambients\aciddrip_steam_4.wav"
+PlayChance          = 0.25
+InnerRadius         = 50.0
+OuterRadius         = 500.0
+
+/************************************************************************
+**	Sound - APC_idle
+*/
+
+[apc_idle]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Events\apc_idle.wav"
+GetHandle           = 1
+LoopSound           = 1
+InnerRadius         = 200.0
+OuterRadius         = 3200.0
+
+/************************************************************************
+**	Sound - APC_cruise
+*/
+
+[apc_cruise]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Events\apc_cruise.wav"
+GetHandle           = 1
+LoopSound           = 1
+InnerRadius         = 200.0
+OuterRadius         = 3200.0
+
+/************************************************************************
+**	Sound - APC_start
+*/
+
+[apc_start]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Events\apc_start.wav"
+GetHandle           = 1
+InnerRadius         = 200.0
+OuterRadius         = 3200.0
+
+/************************************************************************
+**	Sound - APC_stop
+*/
+
+[apc_stop]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Events\apc_stop.wav"
+GetHandle           = 1
+InnerRadius         = 200.0
+OuterRadius         = 3200.0
+
+/************************************************************************
+**	Sound - APC_lurch
+*/
+
+[apc_lurch]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Events\apc_lurch.wav"
+GetHandle           = 1
+InnerRadius         = 200.0
+OuterRadius         = 3200.0
+
+/************************************************************************
+**	Sound - Predator Cloak On
+*/
+
+[predcloakon]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\cloakon.wav"
+InnerRadius         = 300.0
+OuterRadius         = 2200.0
+
+/************************************************************************
+**	Sound - Predator Cloak Off
+*/
+
+[predcloakoff]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\cloakoff.wav"
+InnerRadius         = 300.0
+OuterRadius         = 2200.0
+
+/************************************************************************
+**	Sound - Predator Cloak Fail
+*/
+
+[predcloakfail]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\failcloak.wav"
+InnerRadius         = 300.0
+OuterRadius         = 2200.0
+
+/************************************************************************
+**	Sound - Predator Cloak Charge
+*/
+
+[predcloakcharge]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\charge.wav"
+
+/************************************************************************
+**	Sound - LFX_NearThunder
+*/
+
+[LFX_NearThunder]
+
+Parent              = "BaseLightningFXSound"
+Path0               = "Sounds\Ambients\thunder_1.wav"
+Weight0             = 1
+
+/************************************************************************
+**	Sound - LFX_FarThunder
+*/
+
+[LFX_FarThunder]
+
+Parent              = "BaseLightningFXSound"
+Path0               = "Sounds\Ambients\thunder_2.wav"
+Weight0             = 1
+
+/************************************************************************
+**	Sound - Eerie2_oneoffs	
+*/
+
+[Eerie2_oneoffs]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_eerie2_1.wav"
+Path1               = "Sounds\Ambients\1_eerie2_2.wav"
+Path2               = "Sounds\Ambients\1_eerie2_3.wav"
+Path3               = "Sounds\Ambients\1_eerie2_4.wav"
+Path4               = "Sounds\Ambients\1_eerie2_5.wav"
+Volume              = 30
+
+/************************************************************************
+**	Sound - FlickerLight
+*/
+
+[FlickerLight]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_flickerlight_1.wav"
+Path1               = "Sounds\Ambients\1_flickerlight_2.wav"
+Path2               = "Sounds\Ambients\1_flickerlight_3.wav"
+InnerRadius         = 50.0
+OuterRadius         = 800.0
+
+/************************************************************************
+**	Sound - LFX_NearElecZap
+*/
+
+[LFX_NearElecZap]
+
+Parent              = "BaseLightningFXSound"
+Path0               = "Sounds\Ambients\nearElecZap_0.wav"
+Path1               = "Sounds\Ambients\nearElecZap_1.wav"
+Path2               = "Sounds\Ambients\nearElecZap_2.wav"
+Weight0             = 1
+
+/************************************************************************
+**	Sound - LFX_FarElecZap
+*/
+
+[LFX_FarElecZap]
+
+Parent              = "BaseLightningFXSound"
+Path0               = "Sounds\Ambients\farElecZap_0.wav"
+Path1               = "Sounds\Ambients\farElecZap_1.wav"
+Path2               = "Sounds\Ambients\farElecZap_2.wav"
+Weight0             = 1
+
+
+/************************************************************************
+**	Sound - Net_Impact
+*/
+
+[Net_Impact]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\NetGun\impact.wav"
+
+/************************************************************************
+**	Sound - Net_Struggle
+*/
+
+[Net_Struggle]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\NetGun\struggle.wav"
+LoopSound           = 1
+GetHandle           = 1	
+
+/************************************************************************
+**	Sound - Net_Escape
+*/
+
+[Net_Escape]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Predator\NetGun\escape.wav"
+
+/************************************************************************
+**	Sound - WindCaveHowl_oneoffs
+*/
+
+[WindCaveHowls]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_windcavehowl_1.WAV"
+Path1               = "Sounds\Ambients\1_windcavehowl_2.WAV"
+
+/************************************************************************
+**	Sound - WindHowl_oneoffs
+*/
+
+[WindHowls]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_windhowl_1.WAV"
+Path1               = "Sounds\Ambients\1_windhowl_2.WAV"
+Path2               = "Sounds\Ambients\1_windhowl_3.WAV"
+Path3               = "Sounds\Ambients\1_windhowl_4.WAV"
+
+/************************************************************************
+**	Sound - WindLight_oneoffs
+*/
+
+[WindLight]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_windlight_1.WAV"
+Path1               = "Sounds\Ambients\1_windlight_2.WAV"
+Path2               = "Sounds\Ambients\1_windlight_3.WAV"
+Path3               = "Sounds\Ambients\1_windlight_4.WAV"
+
+/************************************************************************
+**	Sound - WindMed_oneoffs
+*/
+
+[WindMed]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_windmed_1.WAV"
+Path1               = "Sounds\Ambients\1_windmed_2.WAV"
+Path2               = "Sounds\Ambients\1_windmed_3.WAV"
+Path3               = "Sounds\Ambients\1_windmed_4.WAV"
+
+/************************************************************************
+**	Sound - Story Object PDA Sound
+*/
+
+[PDA_Sound]
+
+Parent              = "BaseStoryObjectSound"
+Path0               = "Sounds\items\pda.wav"
+
+/************************************************************************
+**	Sound - Story Object PDA Sound
+*/
+
+[MEMO_Sound]
+
+Parent              = "BaseStoryObjectSound"
+Path0               = "Sounds\items\memo.wav"
+
+/************************************************************************
+**	Sound - baseAMB_oneoffs
+*/
+
+[BaseAMB]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_baseAMB_0.WAV"
+Path1               = "Sounds\Ambients\1_baseAMB_1.WAV"
+Path2               = "Sounds\Ambients\1_baseAMB_2.WAV"
+Path3               = "Sounds\Ambients\1_baseAMB_3.WAV"
+
+/************************************************************************
+**	Sound - Predator MediComp_Fail
+*/
+
+[MediComp_Fail]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Weapons\Predator\failcloak.wav"
+
+
+/************************************************************************
+**	Sound - sleeping
+*/
+
+[sleeping]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\Human\snore1.wav"
+Path1               = "Sounds\Characters\Human\snore2.wav"
+Path2               = "Sounds\Characters\Human\snore3.wav"
+PlayChance          = 0.6
+InnerRadius         = 50.0
+OuterRadius         = 600.0
+
+/************************************************************************
+**	Sound - LFX_electricalzap
+*/
+
+[LFX_electricalzap]
+
+Parent              = "BaseLightningFXSound"
+Path0               = "Sounds\Ambients\electricalzap_0.wav"
+Path1               = "Sounds\Ambients\electricalzap_1.wav"
+Path2               = "Sounds\Ambients\electricalzap_2.wav"
+Weight0             = 1
+InnerRadius         = 50.0
+OuterRadius         = 500.0
+
+/************************************************************************
+**	Sound - Canopy_Blow
+*/
+
+[Canopy_Blow]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Exosuit\canopyblow.wav"
+PlayOnce            = 1
+Priority            = 2
+
+/************************************************************************
+**	Sound - loader_walking
+*/
+
+[walking]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Exosuit\walking.wav"
+
+/************************************************************************
+**	Sound - loader_HL_anim2
+*/
+
+[HL_anim2]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Exosuit\HL_anim2.wav"
+
+/************************************************************************
+**      Sound – Eerie3_oneoffs
+*/
+
+[Eerie3_oneoffs]
+
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\1_eerie3_1.wav"
+Path1               = "Sounds\Ambients\1_eerie3_2.wav"
+Volume              = 30
+
+
+/************************************************************************
+**	Sound - TFX_BasicTear
+*/
+
+[TFX_BasicTear]
+
+Parent              = "BaseTearFXSound"
+Path0               = "Sounds\Characters\Human\snore1.wav"
+Weight0             = 1
+
+/************************************************************************
+**	Sound - TFX_MetalTear
+*/
+
+[TFX_MetalTear]
+
+Parent              = "BaseTearFXSound"
+Path0               = "Sounds\impacts\claws\metaltear_1.wav"
+Path1               = "Sounds\impacts\claws\metaltear_2.wav"
+Path2               = "Sounds\impacts\claws\metaltear_3.wav"
+Path3               = "Sounds\impacts\claws\metaltear_4.wav"
+Weight0             = 1
+
+/************************************************************************
+**	Sound - TFX_WireTear
+*/
+
+[TFX_wireTear]
+
+Parent              = "BaseTearFXSound"
+Path0               = "Sounds\Impacts\claws\wiretear_1.WAV"
+Path1               = "Sounds\Impacts\claws\wiretear_2.WAV"
+Path2               = "Sounds\Impacts\claws\wiretear_3.WAV"
+Path3               = "Sounds\Impacts\claws\wiretear_4.WAV"
+Weight0             = 1
+ 
+
+/************************************************************************
+**	Sound - TFX_doorTear
+*/
+
+[TFX_doorTear]
+
+Parent              = "BaseTearFXSound"
+Path0               = "Sounds\doors\Metalbang1.WAV"
+Path1               = "Sounds\doors\Metalbang2.WAV"
+Path2               = "Sounds\doors\Metalbang3.WAV"
+Path3               = "Sounds\doors\Metalbang4.WAV"
+Path4               = "Sounds\doors\Metalbang5.WAV"
+
+Weight0             = 1
+
+/************************************************************************
+**	Sound - TFX_glassTear
+*/
+
+[TFX_glassTear]
+
+Parent              = "BaseTearFXSound"
+Path0               = "Sounds\Impacts\claws\glasstear_1.WAV"
+Path1               = "Sounds\Impacts\claws\glasstear_2.WAV"
+Path2               = "Sounds\Impacts\claws\glasstear_3.WAV"
+Path3               = "Sounds\Impacts\claws\glasstear_4.WAV"
+
+Weight0             = 1
+
+/************************************************************************
+**	Sound - buttons	
+*/
+
+[buttons]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\events\button_01.wav"
+Path1               = "Sounds\events\button_02.wav"
+Path2               = "Sounds\events\button_03.wav"
+Path3               = "Sounds\events\button_04.wav"
+Path4               = "Sounds\events\button_05.wav"
+Path5               = "Sounds\events\button_06.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 1200.0
+
+/************************************************************************
+**	Sound - p_open_startsound
+*/
+
+[p_open_startsound]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\events\firefrombehind.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - p_open_bloodybody
+*/
+
+[p_open_bloodybody]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\events\bloodtbody.WAV"
+
+/************************************************************************
+**	Sound - p_open_predjump_1
+*/
+
+[p_open_predjump_1]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\events\predfly_1.WAV"
+
+/************************************************************************
+**	Sound - p_open_predjump_2
+*/
+
+[p_open_predjump_2]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\events\predfly_2.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - p_open_predlaugh
+*/
+
+[p_open_predlaugh]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\characters\predator\Pred_headgib.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - p_open_predpur
+*/
+
+[p_open_predpur]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\characters\predator\idle_0.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - p_open_predtarget
+*/
+
+[p_open_predtarget]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\events\predbeat.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - p_open_rykovfall
+*/
+
+[p_open_rykovfall]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\characters\human\manyell2.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - p_open_explode
+*/
+
+[p_open_explode]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\sfx\explosions\predcan_explode2.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - a1s1_shipby1
+*/
+
+[a1s1_shipby1]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\shipby1.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - a1s1_shipamb
+*/
+
+[a1s1_shipamb]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\shipamb_st.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - m_open_shiphit
+*/
+
+[m_open_shiphit]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\sfx\explosions\wat_explode_1.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - m_open_shipland
+*/
+
+[m_open_shipland]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\dropship_2.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - m_open_shipwarning
+*/
+
+[m_open_shipwarning]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\dropship_7.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - m5s1_fallingelevator
+*/
+
+[m5s1_fallingelevator]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\fallingelevator.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - m3_open_methit
+*/
+
+[m3_open_methit]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\metalHit2.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - m_close_endexplosion
+*/
+
+[m_close_endexplosion]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\endexplosion.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - touchplant
+*/
+
+[touchplant_1]
+
+Parent              = "BasePropTouchSound"
+Path0               = "sounds\events\touchplant.WAV"
+GetHandle           = 1
+
+
+/************************************************************************
+**	Sound - pulseend
+*/
+
+[pulseend]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\weapons\marine\pulserifle\pulseend_01.wav"
+Path1               = "sounds\weapons\marine\pulserifle\pulseend_02.wav"
+Path2               = "sounds\weapons\marine\pulserifle\pulseend_03.wav"
+Path3               = "sounds\weapons\marine\pulserifle\pulseend_04.wav"
+
+
+/************************************************************************
+**	Sound - Pred Head Gib Cackle
+*/
+
+[pred_headgib]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\characters\predator\pred_headgib.wav"
+
+
+/************************************************************************
+**	Sound - Pred Body Gib Cackle
+*/
+
+[pred_bodygib]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\characters\predator\pred_bodygib.wav"
+
+
+/************************************************************************
+**	Sound - Pred Speared a Head Cackle
+*/
+
+[pred_spearhead]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\characters\predator\pred_spearhead1.wav"
+Path1               = "Sounds\characters\predator\pred_spearhead2.wav"
+Path2               = "Sounds\characters\predator\pred_spearhead3.wav"
+Path3               = "Sounds\characters\predator\pred_spearhead4.wav"
+
+/************************************************************************
+**	Sound - Pred Picked up a Speared Head Cackle
+**			needs to be a little laugh not the big one...
+*/
+
+[pred_headpickup]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\characters\predator\pred_headpickup.wav"
+
+/************************************************************************
+**	Sound - metal hatch in m1s1
+*/
+
+[hatch]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\doors\met_hatch_1.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - PA_Kick_Rock	
+*/
+
+[Kick_Rock]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\PA_Kick_Rock.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+
+/************************************************************************
+**	Sound - PA_Cough_1	
+*/
+
+[Cough]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\PA_Cough_1.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+
+/************************************************************************
+**	Sound - PA_Swat_Fly_1
+*/
+
+[Swat_Fly]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\PA_Swat_Fly_1.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+
+/************************************************************************
+**	Sound - PA_Touch_Earphone
+*/
+
+[Touch_Earphone]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\PA_Touch_Earphone.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+
+/************************************************************************
+**	Sound - PA_Bang Door sounds
+*/
+
+[bangdoor]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\events\bangdoor_01.wav"
+Path1               = "Sounds\events\bangdoor_02.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+
+/************************************************************************
+**	Sound - Bang Door sounds 2
+*/
+
+[bangdoor2]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\events\bangdoor_03.wav"
+Path1               = "Sounds\events\bangdoor_04.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+
+/************************************************************************
+**	Sound - Death_tailswipes
+*/
+
+[Dth_tailswipes]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\drone\Dth_tailswipes.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+PlayChance          = 0.5
+
+/************************************************************************
+**	Sound - Death_tailswipes_2
+*/
+
+[DthC_T_tailswipes]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\drone\DthC_T_tailswipes.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+PlayChance          = 0.5
+
+/************************************************************************
+**	Sound - Yells while MediComp
+*/
+
+[pred_medicomp]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\characters\predator\Pred_yell.WAV"
+Volume              = 100
+
+/************************************************************************
+**	Sound - Big Pred Yell in Stereo
+*/
+
+[pred_end_yell]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\characters\predator\Pred_yell2.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - Scary a4s2 scene switch 1
+*/
+
+[a4s2_cut_01]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\a4s2_cut_01.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - Scary a4s2 scene switch 2
+*/
+
+[a4s2_cut_02]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\a4s2_cut_02.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - Flare Toss sound	
+*/
+
+[flaretoss]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Weapons\Marine\flaretoss.wav"
+PlayClientLocal     = 1
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+
+/************************************************************************
+**	Sound - Hive Open Queen idle 1
+*/
+
+[queenidle_01]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\queen\idle_0.wav"
+PlayOnce            = 1
+InnerRadius         = 500.0
+OuterRadius         = 6000.0
+
+/************************************************************************
+**	Sound - Hive Open Queen idle 2
+*/
+
+[queenidle_02]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\queen\idle_1.wav"
+PlayOnce            = 1
+InnerRadius         = 500.0
+OuterRadius         = 6000.0
+
+/************************************************************************
+**	Sound - Hive Open Queen scream 1
+*/
+
+[queenscream_01]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\queen\attack_0.wav"
+PlayOnce            = 1
+InnerRadius         = 1500.0
+OuterRadius         = 6000.0
+
+/************************************************************************
+**	Sound - Hive Open Queen scream 2
+*/
+
+[queenscream_02]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\queen\attack_1.wav"
+PlayOnce            = 1
+InnerRadius         = 1500.0
+OuterRadius         = 6000.0
+
+/************************************************************************
+**	Sound - Hive Open Queen spot 1
+*/
+
+[queenspot_01]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\queen\spot_0.wav"
+PlayOnce            = 1
+InnerRadius         = 1500.0
+OuterRadius         = 6000.0
+
+/************************************************************************
+**	Sound - Hive Open Queen spot 2
+*/
+
+[queenspot_02]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\queen\spot_1.wav"
+PlayOnce            = 1
+InnerRadius         = 1500.0
+OuterRadius         = 6000.0
+
+/************************************************************************
+**	Sound - Hive Open Queen big Scream
+*/
+
+[queenbigscream]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\queen\queenscream1.WAV"
+PlayOnce            = 1
+InnerRadius         = 1500.0
+OuterRadius         = 6000.0
+
+/************************************************************************
+**	Sound - Hive Open Queen big Scream2
+*/
+
+[queenbigscream2]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\Characters\queen\queenscream1.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - Death_tailswipes_3
+*/
+
+[Dth_H_tailswipes]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\drone\Dth_H_tailswipes.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+PlayChance          = 0.5
+
+/************************************************************************
+**	Sound - a7s1 AlienStirup
+*/
+
+[alienstirup]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\Alienstirrup.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - a7s1 DropshipCrash	
+*/
+
+[shipcrash]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\Alienstirrup.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - Death_tailswipes_4
+*/
+
+[Death_RL]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\drone\Death_RL.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+PlayChance          = 0.5
+
+/************************************************************************
+**	Sound - Death_tailswipes_5
+*/
+
+[Net_Thrw_Death]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\drone\Net_Thrw_Death.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+PlayChance          = 0.5
+
+/************************************************************************
+**      Sound - Death_tailswipes_6
+*/
+
+[Death_tailswipes]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\Characters\queen\Death_tailswipes.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+PlayChance          = 0.5
+
+/************************************************************************
+**	Sound - The laugh when the pred kills himself	
+*/
+
+[pred_die_laugh]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\pred_die_laugh.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - PA_Yawn_1
+*/
+
+[yawn]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\events\yawn_0.wav"
+
+InnerRadius         = 150.0
+OuterRadius         = 800.0
+/************************************************************************
+**	Sound - Electrical zaps
+*/
+
+[Electrical_Zap]
+
+Parent              = "BaseSFXObjSound"
+Path0               = "Sounds\Ambients\ElectricalZap_0.wav"
+Path1               = "Sounds\Ambients\ElectricalZap_1.wav"
+Path2               = "Sounds\Ambients\ElectricalZap_2.wav"
+Path3               = "Sounds\Ambients\ElectricalZap_3.wav"
+
+/************************************************************************
+**	Sound - a4_open_powerdown
+*/
+
+[a4_open_powerdown]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\powerdown.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - a4_open_aliens
+*/
+
+[a4_open_aliens]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\a4_open_aliens.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - a4_open_alienrun
+*/
+
+[a4_open_alienrun]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\a4_open_alienrun.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - a4_open_fighting
+*/
+
+[a4_open_fighting]
+
+Parent              = "BaseLocalSound"
+Path0               = "sounds\events\a4_open_fighting.WAV"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - working	
+*/
+
+[working]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\events\working_01.wav"
+Path1               = "Sounds\events\working_02.wav"
+Path2               = "Sounds\events\working_03.wav"
+Path3               = "Sounds\events\working_04.wav"
+Path4               = "Sounds\events\working_05.wav"
+Path5               = "Sounds\events\working_06.wav"
+
+InnerRadius         = 10.0
+OuterRadius         = 800.0
+
+/************************************************************************
+**	Sound - Tapping Foot	
+*/
+
+[tapfoot]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\events\tapfoot_01.wav"
+Path1               = "Sounds\events\tapfoot_02.wav"
+Path2               = "Sounds\events\tapfoot_03.wav"
+PlayOnce            = 1
+InnerRadius         = 50.0
+OuterRadius         = 400.0
+
+/************************************************************************
+**	Sound - Rycov Stomping on Pred's head	
+*/
+
+[stomphead]
+
+Parent              = "Base3DSound"
+Path0               = "Sounds\events\bootstomp_0.wav"
+
+InnerRadius         = 500.0
+OuterRadius         = 1500.0
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - Pred spine rip	
+*/
+
+[spinerip]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\impacts\claws\spinerip.WAV"
+
+/************************************************************************
+**	Sound - p4 dreamy	
+*/
+
+[p4dream]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\events\blink_amb_0.wav"
+Path1               = "Sounds\events\blink_amb_1.wav"
+Path2               = "Sounds\events\blink_amb_2.wav"
+Path3               = "Sounds\events\blink_amb_3.wav"
+Path4               = "Sounds\events\blink_amb_4.wav"
+PlayOnce            = 1
+
+/************************************************************************
+**	Sound - exosuitfall	
+*/
+
+[exosuitfall]
+
+Parent              = "BaseLocalSound"
+Path0               = "Sounds\events\exosuit_fall.WAV"
+
+

@@ -1,0 +1,1114 @@
+/************************************************************************
+**
+**		Alien vs. Predator 2 Player Attributes file
+**
+** This file contains attributes for the following:
+**
+**	VisionMode
+**
+**
+** NOTES:
+**
+**  1) All time is specified in seconds (unless otherwise noted)
+**  2) The Float type is the same as Real (i.e., 1.0 or 1.5)
+**  3) The valid range for all RGB color properties is between
+**     0 and 255 (e.g., (0, 255, 0) would be green).
+*/
+
+
+/************************************************************************
+**
+** VISIONMODESET
+**
+**
+**	Name (String)
+**
+**		User friendly name.	
+**  
+**	VisionMode0-X
+**		Defines a vision mode that the character can use. All visions are illegal
+**		unless stated here specifically.
+**
+**	Also, this order is preserved for the previous and next vision mode keys!
+**
+*/
+
+
+[VisionSet0]
+
+VisionSetName   = "Marine_Visions"
+VisionMode0     = "Normal"
+VisionMode1     = "NightVision"
+
+[VisionSet1]
+
+VisionSetName	= "Alien_Visions"
+VisionMode0     = "Normal"
+VisionMode1     = "Hunting"
+
+[VisionSet2]
+
+VisionSetName   = "Predator_Visions"
+VisionMode0     = "Normal"
+VisionMode1     = "HeatVision"
+VisionMode2     = "ElectroVision"
+VisionMode3     = "NavVision"
+
+
+/************************************************************************
+**
+** VISIONMODE
+**
+**
+**	VisionModeName (String)
+**		The name of the vision mode
+**
+**	DefaultTexState (String)
+**		The name of the texture state to use as the default
+**
+**	LightState (String)
+**		The name of the light state to use for this vision mode
+**
+**	TargetHuman (Integer)
+**		Does this vision mode support auto-targeting Humans.
+**			0 = No
+**			1 = Yes
+**
+**	TargetAlien (Integer)
+**		Does this vision mode support auto-targeting Aliens.
+**			0 = No
+**			1 = Yes
+**
+**	TargetPredator (Integer)
+**		Does this vision mode support auto-targeting Predators.
+**			0 = No
+**			1 = Yes
+**
+**	AllowHud (Integer)
+**		Does this vision mode support the Marine Motion Detector 
+**		in the HUD display
+**			0 = No, disable Motion Detector
+**			1 = Yes, enable Motion Detector
+**
+**	CameraOverlay0-X (String)
+**		The name of the sprite to use as a camera overlay
+**
+**	CameraOverlayRot0-X (Float)
+**		Rotation speed of the camera overlay in rotations/sec
+**
+**	Invert (Integer)
+**		Is this vision mode inverted?
+**			0 = No (default)
+**			1 = Yes
+**
+**	FullBright (Integer)
+**		Is this vision mode full-bright? (Only works on multipass polygons)
+**			0 = No (default)
+**			1 = Yes
+**
+**	DrawSky (Integer)
+**		Should the sky be drawn?  (i.e. does this vision mode have close fog?)
+**			0 = No
+**			1 = Yes (default)
+*/
+
+/************************************************************************
+**	Normal vision mode
+*/
+
+[VisionMode0]
+
+VisionModeName      = "Normal"
+DefaultTexState     = "None"
+LightState          = "None"
+TargetHuman			= 0
+TargetAlien			= 0
+TargetPredator		= 0
+AllowHud			= 1
+CameraOverlay0      = "None"
+
+
+[VisionMode1]
+
+VisionModeName      = "NightVision"
+DefaultTexState     = "AddSigned"
+LightState          = "None"
+TargetHuman			= 0
+TargetAlien			= 0
+TargetPredator		= 0
+AllowHud			= 0
+CameraOverlay0      = "Sprites\nvoverlay.spr"
+
+[VisionMode2]
+
+VisionModeName      = "Hunting"
+DefaultTexState     = "None"
+LightState          = "None"
+TargetHuman			= 0
+TargetAlien			= 0
+TargetPredator		= 0
+AllowHud			= 1
+CameraOverlay0      = "Sprites\alienoverlay.spr"
+CameraOverlayRot0	= 0.05f
+CameraOverlay1      = "Sprites\alienoverlay.spr"
+CameraOverlayRot1	= -0.05f
+Invert				= 1
+FullBright			= 1
+DrawSky				= 1
+
+[VisionMode3]
+
+VisionModeName      = "HeatVision"
+DefaultTexState     = "None"
+LightState          = "None"
+TargetHuman			= 1
+TargetAlien			= 0
+TargetPredator		= 0
+AllowHud			= 1
+CameraOverlay0      = "Sprites\h2overlay.spr"
+DrawSky				= 1
+
+[VisionMode4]
+
+VisionModeName      = "ElectroVision"
+DefaultTexState     = "None"
+LightState          = "None"
+TargetHuman			= 0
+TargetAlien			= 1
+TargetPredator		= 0
+AllowHud			= 1
+CameraOverlay0      = "Sprites\h2overlay.spr"
+DrawSky				= 1
+
+[VisionMode5]
+
+VisionModeName      = "NavVision"
+DefaultTexState     = "None"
+LightState          = "None"
+TargetHuman			= 0
+TargetAlien			= 0
+TargetPredator		= 1
+AllowHud			= 1
+CameraOverlay0      = "Sprites\eoverlay.spr"
+Invert				= 1
+DrawSky				= 1
+
+[VisionMode6]
+
+VisionModeName      = "FullBright"
+DefaultTexState     = "NoLighting"
+LightState          = "None"
+TargetHuman         = 0
+TargetAlien         = 0
+TargetPredator      = 1
+AllowHud			= 1
+CameraOverlay0      = "None"
+
+/************************************************************************
+**
+** TEXTURESTATE
+**
+**
+**	TextureStateName (String)
+**		The name of the texture state
+**
+**	StateType0-X (String)
+**		The type of texture state
+**
+**           RENDER_STATE           = 0
+**           TEXTURE_STATE          = 1
+**
+**	AffectedState0-X (String)
+**		The type of texture state or render state
+**
+**           Common Texture States:
+**
+**             COLOROP              = 1         AVAILABLE VALUES    = Operation Types
+**             COLORARG1            = 2         AVAILABLE VALUES    = Argument Flags
+**             COLORARG2            = 3         AVAILABLE VALUES    = Argument Flags
+**             ALPHAOP              = 4         AVAILABLE VALUES    = Operation Types
+**             ALPHAARG1            = 5         AVAILABLE VALUES    = Argument Flags
+**             ALPHAARG2            = 6         AVAILABLE VALUES    = Argument Flags
+**
+**           Common Render States:
+**
+**             Z                    = 7         AVAILABLE VALUES    = 0, 1
+**             ZWRITE               = 14        AVAILABLE VALUES    = 0, 1
+**             ALPHATEST            = 25        AVAILABLE VALUES    = 0, 1
+**             SRCBLEND             = 19        AVAILABLE VALUES    = Blend Modes
+**             DESTBLEND            = 20        AVAILABLE VALUES    = Blend Modes
+**             ALPHAREF             = 24        AVAILABLE VALUES    = 0x00 - 0xFF
+**             DITHER               = 26        AVAILABLE VALUES    = 0, 1
+**             ALPHABLEND           = 27        AVAILABLE VALUES    = 0, 1
+**             FOG                  = 28        AVAILABLE VALUES    = 0, 1
+**             COLORKEY             = 41        AVAILABLE VALUES    = 0, 1
+**             LIGHTING             = 137       AVAILABLE VALUES    = 0, 1
+**             AMBIENT              = 139       AVAILABLE VALUES    = 0xAARRGGBB
+**             COLORVERTEX          = 141       AVAILABLE VALUES    = 0, 1
+**
+**	StateValue0-X (String)
+**		The value of the texture state
+**
+**           Operation Types:
+**
+**             DISABLE              = 1
+**             ARG1                 = 2
+**             ARG2                 = 3
+**             MODULATE             = 4
+**             MODULATE2X           = 5
+**             MODULATE4X           = 6
+**             ADD                  = 7
+**             ADDSIGNED            = 8
+**             ADDSIGNED2X          = 9
+**             SUBTRACT             = 10
+**             ADDSMOOTH            = 11
+**
+**           Argument Flags:  // Combine the appropriate ones into an integer value
+**
+**             DIFFUSE_COLOR        = 0x0000
+**             CURRENT              = 0x0001
+**             TEXTURE              = 0x0002
+**             TFACTOR              = 0x0003
+**             SPECULAR             = 0x0004
+**
+**             INVERSE              = 0x0010
+**             ALPHAREPLICATE       = 0x0020
+**
+**           Blend Modes:
+**
+**             ZERO                 = 1
+**             ONE                  = 2
+**             SRCCOLOR             = 3
+**             INVSRCCOLOR          = 4
+**             SRCALPHA             = 5
+**             INVSRCALPHA          = 6
+**             DESTALPHA            = 7
+**             INVDESTALPHA         = 8
+**             DESTCOLOR            = 9
+**             INVDESTCOLOR         = 10
+**             ADDSMOOTH            = 11
+**
+*/
+
+[TextureState0]
+
+TextureStateName    = "AddSigned"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 8            // Add Signed
+
+[TextureState1]
+
+TextureStateName    = "Alien1"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 8            // Add Signed
+
+StateType1          = 1            // Texture State
+AffectedState1      = 2            // Color Arg1
+StateValue1         = 2            // Texture
+
+StateType2          = 1            // Texture State
+AffectedState2      = 3            // Color Arg2
+StateValue2         = 1            // Current
+
+StateType3          = 0            // Render State
+AffectedState3      = 19           // Source Blend
+StateValue3         = 4            // Inverse Source Color
+
+StateType4          = 0            // Render State
+AffectedState4      = 20           // Destination Blend
+StateValue4         = 4            // Inverse Source Color
+
+[TextureState2]
+
+TextureStateName    = "Alien2"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 4            // Modulate
+
+StateType1          = 1            // Texture State
+AffectedState1      = 2            // Color Arg1
+StateValue1         = 18           // Texture (2) + Ones Complement(16)
+
+StateType2          = 1            // Texture State
+AffectedState2      = 3            // Color Arg2
+StateValue2         = 1            // Current
+
+StateType3          = 0            // Render State
+AffectedState3      = 19           // Source Blend
+StateValue3         = 3            // Source Color
+
+StateType4          = 0            // Render State
+AffectedState4      = 20           // Destination Blend
+StateValue4         = 10           // Inverse Destination Color
+
+StateType5          = 0            // Render State
+AffectedState5      = 27           // Alpha Blend Enable
+StateValue5         = 1            // True
+
+[TextureState3]
+
+TextureStateName    = "Alien3"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 8            // Add Signed
+
+StateType1          = 1            // Texture State
+AffectedState1      = 2            // Color Arg1
+StateValue1         = 2            // Texture (2)
+
+StateType2          = 1            // Texture State
+AffectedState2      = 3            // Color Arg2
+StateValue2         = 1            // Current
+
+StateType3          = 0            // Render State
+AffectedState3      = 19           // Source Blend
+StateValue3         = 3            // Source Color
+
+StateType4          = 0            // Render State
+AffectedState4      = 20           // Destination Blend
+StateValue4         = 10           // Inverse Destination Color
+
+StateType5          = 0            // Render State
+AffectedState5      = 27           // Alpha Blend Enable
+StateValue5         = 1            // True
+
+[TextureState4]
+
+TextureStateName    = "Alien4"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 8            // Add Signed
+
+StateType1          = 1            // Texture State
+AffectedState1      = 2            // Color Arg1
+StateValue1         = 2            // Texture (2)
+
+StateType2          = 1            // Texture State
+AffectedState2      = 3            // Color Arg2
+StateValue2         = 1            // Current
+
+StateType3          = 0            // Render State
+AffectedState3      = 19           // Source Blend
+StateValue3         = 4            // Inverse Source Color
+
+StateType4          = 0            // Render State
+AffectedState4      = 20           // Destination Blend
+StateValue4         = 4            // Inverse Source Color
+
+
+[TextureState5]
+
+TextureStateName    = "NoLighting"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+[TextureState6]
+
+TextureStateName    = "NoFullbright"
+StateType0          = 0            // RenderState
+AffectedState0      = 19           // Source Blend
+StateValue0         = 9            // Dest Color
+
+StateType1          = 0            // RenderState
+AffectedState1      = 20           // Dest Blend
+StateValue1         = 3            // Source Color
+
+[TextureState7]
+
+TextureStateName    = "Alien1Sprites"
+
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 8            // Add Signed
+
+StateType1          = 1            // Texture State
+AffectedState1      = 2            // Color Arg1
+StateValue1         = 18           // Texture + 16 for compliment
+
+StateType2          = 1            // Texture State
+AffectedState2      = 3            // Color Arg2
+StateValue2         = 17           // Current + 16 for compliment
+
+StateType3          = 0            // Render State
+AffectedState3      = 19           // Source Blend
+StateValue3         = 5            // Source Alpha
+
+StateType4          = 0            // Render State
+AffectedState4      = 20           // Destination Blend
+StateValue4         = 6            // Inverse Source Alpha
+
+[TextureState8]
+
+TextureStateName    = "Alien4Sprites"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 8            // Add Signed
+
+StateType1          = 1            // Texture State
+AffectedState1      = 2            // Color Arg1
+StateValue1         = 18           // Texture + 16 for compliment
+
+StateType2          = 1            // Texture State
+AffectedState2      = 3            // Color Arg2
+StateValue2         = 17           // Current + 16 for compliment
+
+StateType3          = 0            // Render State
+AffectedState3      = 19           // Source Blend
+StateValue3         = 5            // Source Alpha
+
+StateType4          = 0            // Render State
+AffectedState4      = 20           // Destination Blend
+StateValue4         = 6            // Inverse Source Alpha
+
+StateType5          = 0            // Render State
+AffectedState5      = 27           // Alpha Blend Enable
+StateValue5         = 1            // True
+
+[TextureState9]
+
+TextureStateName    = "Alien1Flash"
+
+StateType0          = 0            // Render State
+AffectedState0      = 19           // Source Blend
+StateValue0         = 4            // Inverse Source Color
+
+StateType1          = 0            // Render State
+AffectedState1      = 20           // Destination Blend
+StateValue1         = 4            // Inverse Source Color
+
+[TextureState10]
+
+TextureStateName    = "NavAliens"
+
+StateType0          = 0            // Render State
+AffectedState0      = 19           // Source Blend
+StateValue0         = 4            // Inverse Source Color
+
+StateType1          = 0            // Render State
+AffectedState1      = 20           // Destination Blend
+StateValue1         = 4            // Inverse Source Color
+
+StateType2          = 0            // Render State
+AffectedState2      = 27           // Alpha Blend Enable
+StateValue2         = 1            // True
+
+StateType3          = 1            // Texture State
+AffectedState3      = 1            // Color Op
+StateValue3         = 2            // Select Arg1
+
+StateType4		= 0
+AffectedState4	= 28
+StateValue4	    	= 0
+
+[TextureState11]
+
+TextureStateName    = "NoFog"
+
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1	    	= 0
+AffectedState1	= 28
+StateValue1	    	= 0
+
+//------New vision Mode Skybox overrides.----------------
+
+[TextureState12]
+
+TextureStateName    = "FogGreen"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1	    = 0
+AffectedState1	    = 28
+StateValue1	    = 1
+
+StateType2	    = 0
+AffectedState2	    = 34
+StateValue2	    = 4278229248 // green fog
+
+// the next three flags set the fogfarz and nearz to zero
+StateType3		= 0
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState13]
+
+TextureStateName    = "FogBlue"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4278190335 // blue fog
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState14]
+
+TextureStateName    = "FogRed"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34 
+StateValue2			= 4294901760				// red fog
+
+StateType3			= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3		= 35 // fog mode
+StateValue3			= 3  // linear blend
+
+StateType4			= 0
+AffectedState4		= 36 // fog farz
+StateValue4			= 0
+
+StateType5			= 0
+AffectedState5		= 37 // fog near
+StateValue5			= 0
+
+
+[TextureState15]
+
+TextureStateName    = "FogYellow"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1	    = 0
+AffectedState1	    = 28
+StateValue1	    = 1
+
+StateType2	    = 0
+AffectedState2	    = 34
+StateValue2	    = 4294967040				// yellow fog
+
+
+// the next three flags set the fogfarz and nearz to zero
+StateType3		= 0
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState16]
+
+TextureStateName    = "FogBlack"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4278190080 // Black fog
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState17]
+
+TextureStateName    = "FogWhite"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4294967295 // White fog
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState18]
+
+TextureStateName    = "FogDarkBlue"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4278190148 // DarkBlue fog
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+				// first convert each color dec to hex
+				// for example red 191 dec = BF hex
+				// list the hex numbers in order
+				// ff hex = alpha
+				// 89 hex = red
+				// 46 hex = green
+				// FA hex = blue
+				// then convert that to dec
+
+[TextureState19]
+
+TextureStateName    = "FogPurple"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4287186682 // DarkBlue fog
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState20]
+
+TextureStateName    = "FogZappy"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4283729622 // DarkBlue fog
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState21]
+
+TextureStateName    = "FogPink"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4294954462 // UglyPink fog
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState22]
+
+TextureStateName    = "FogGreenLt"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4278233169 // Light Green fog
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState23]
+
+TextureStateName    = "FogBlueLt"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4278301951 // Light Green fog
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState24]
+
+TextureStateName    = "FogAqua"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4290183156 // Light Green fog
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState25]
+
+TextureStateName    = "FogGreenDk"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1	    = 0
+AffectedState1	    = 28
+StateValue1	    = 1
+
+StateType2	    = 0
+AffectedState2	    = 34
+StateValue2	    = 4278216192 // green fog
+
+// the next three flags set the fogfarz and nearz to zero
+StateType3		= 0
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+
+[TextureState26]
+
+TextureStateName    = "FogBrown"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1	    = 0
+AffectedState1	    = 28
+StateValue1	    = 1
+
+StateType2	    = 0
+AffectedState2	    = 34
+StateValue2	    = 4288675902 // green fog
+
+// the next three flags set the fogfarz and nearz to zero
+StateType3		= 0
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+[TextureState27]
+
+TextureStateName    = "FogTan"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1	    = 0
+AffectedState1	    = 28
+StateValue1	    = 1
+
+StateType2	    = 0
+AffectedState2	    = 34
+StateValue2	    = 4288637260 // green fog
+
+// the next three flags set the fogfarz and nearz to zero
+StateType3		= 0
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+				// first convert each color dec to hex
+				// for example red 191 dec = BF hex
+				// list the hex numbers in order
+				// ff hex = alpha
+				// 89 hex = red
+				// 46 hex = green
+				// FA hex = blue
+				// then convert that to dec
+
+[TextureState28]
+
+TextureStateName    = "FogBlue2"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4278190208 // blue fog 2
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+[TextureState29]
+
+TextureStateName    = "FogRed2"
+StateType0          = 1            // Texture State
+AffectedState0      = 1            // Color Op
+StateValue0         = 2            // Select Arg1
+
+StateType1			= 0
+AffectedState1	    = 28
+StateValue1			= 1
+
+StateType2			= 0
+AffectedState2	    = 34
+StateValue2			= 4284350464 // red fog that matches the red vision mode
+
+StateType3		= 0 // the next three flags set the fogfarz and nearz to zero
+AffectedState3  = 35
+StateValue3		= 3
+
+StateType4		= 0
+AffectedState4  = 36
+StateValue4		= 0
+
+StateType5		= 0
+AffectedState5  = 37
+StateValue5		= 0
+
+[TextureState30]
+
+TextureStateName    = "I"
+
+StateType0          = 0            // Render State
+AffectedState0      = 19           // Source Blend
+StateValue0         = 4            // Inverse Source Color
+
+StateType1          = 0            // Render State
+AffectedState1      = 20           // Destination Blend
+StateValue1         = 4            // Inverse Source Color
+
+StateType2          = 0            // Render State
+AffectedState2      = 27           // Alpha Blend Enable
+StateValue2         = 1            // True
+
+StateType3          = 1            // Texture State
+AffectedState3      = 1            // Color Op
+StateValue3         = 2            // Select Arg1
+
+StateType4		= 0
+AffectedState4	= 28
+StateValue4	    	= 0
+
+/************************************************************************
+**
+** LIGHTSTATE
+**
+**
+**	LightStateName (String)
+**		The name of the light state
+**
+**	StateType0-X (String)
+**		The type of texture state
+**
+**           RENDER_STATE           = 0
+**           TEXTURE_STATE          = 1
+**
+**	AffectedState0-X (String)
+**		The name of the texture state
+**
+**           BLEND_OP               = 0         AVAILABLE VALUES    = 0, 1
+**           FIRST                  = 1         AVAILABLE VALUES    = 0, 1
+**           SECOND                 = 2         AVAILABLE VALUES    = 0
+**
+**	StateValue0-X (String)
+**		The name of the texture state
+**
+**           ADD_SIGNED             = 0
+**           INVERSE_SOURCE         = 1
+**
+*/
+
+[LightState0]
+
+LightStateName      = "None"
+StateType0          = 0
+AffectedState0      = 0
+StateValue0         = 0
+
+
+[LightState1]
+
+LightStateName      = "Normal"
+
+StateType0          = 1
+AffectedState0      = 1
+StateValue0         = 1
+
+StateType1          = 10
+AffectedState1      = 12
+StateValue1         = 14
+

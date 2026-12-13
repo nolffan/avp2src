@@ -7,3 +7,7 @@ src/AVP2/ClientRes/phcredits.txt -text
 # The retail art our launchers and Primal Hunt's server are compiled with
 # (assets/art/, build/art.py): kept byte for byte.
 assets/art/** -text -diff
+# assets/rez/ and assets/game/: the data of AvP2's 1.0.9.6 patch that the
+# release ships (assets/README.md), byte for byte as published
+assets/rez/** -text -diff
+assets/game/** -text -diff

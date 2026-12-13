@@ -1,0 +1,446 @@
+/******************************************************************************************
+**
+**  Alien vs. Predator   Attachment attribute file
+**
+******************************************************************************************/
+
+/******************************************************************************************
+**
+**  ATTACHMENT
+**
+**
+** Name           The name of the attachable. the name is what will be entered into dedit.
+** Type           The type of the attachable. the valid types are:
+**
+**                0 - prop                A static item with no logic, like a hat, or moustache, etc
+**                1 - object              An item with logic, like a searchlight, etc
+**
+** Class          If the type = 1 (object), the class name
+**
+** Properties     A string with any object properties you wish to override (for example "Chrome 1;Gravity 0")
+**
+** Model          If the type = 0 (prop), the name of the .abc file
+**
+** Skin           If the type = 0 (prop), the name of the .dtx file
+**
+** Alpha          The alpha value used for this attachment
+**
+******************************************************************************************/
+
+
+[Attachment0]
+
+Name        = "Goggles"
+Type        = 0
+Properties  = "SpecialAttachment 1"
+Model       = "Models\Attachments\Gogglz.abc"
+Skin        = "Skins\Attachments\Gogglz.dtx"
+Alpha       = 0.99
+
+[Attachment1]
+
+Name        = "Headset"
+Type        = 0
+Model       = "Models\Attachments\Headset.abc"
+Skin        = "Skins\Attachments\SmartGunner_Accesories.dtx"
+Alpha       = 1.0
+
+[Attachment2]
+
+Name        = "Eye Piece"
+Type        = 0
+Model       = "Models\Attachments\eyepiece.abc"
+Skin        = "Skins\Attachments\eyepiece.dtx"
+Alpha       = 1.0
+
+[Attachment3]
+
+Name        = "Mohawk"
+Type        = 0
+Properties  = "SpecialAttachment 1"
+Model       = "Models\Attachments\mohawk.abc"
+Skin        = "Skins\Characters\Predator\mhawkpred_head.dtx"
+Alpha       = 0.99
+
+[Attachment4]
+
+Name        = "ShoulderLamp"
+Type        = 0
+Model       = "Models\Attachments\shoulderlamp.abc"
+Skin        = "Skins\Attachments\shoulderlamp.dtx"
+Alpha       = 1.0
+
+[Attachment5]
+
+Name        = "Grenade_Helmet"
+Type        = 0
+Properties  = "SpecialAttachment 1"
+Model       = "Models\Attachments\Grenade_Mask.abc"
+Skin        = "Skins\Attachments\Grenade_helmet.dtx"
+Alpha       = 0.99
+
+[Attachment6]
+
+Name        = "RailGunnerMask"
+Type        = 0
+Model       = "Models\Attachments\RailGunnerMask.abc"
+Skin        = "Skins\Attachments\RailGunnerMask.dtx"
+Alpha       = 1.0
+
+[Attachment7]
+
+Name        = "USCM_Cap"
+Type        = 0
+Model       = "Models\Attachments\USCM_Cap.abc"
+Skin        = "Skins\Attachments\USCM_Cap.dtx"
+Alpha       = 1.0
+
+
+[Attachment8]
+
+Name        = "SmartGunner_Accesories"
+Type        = 0
+Model       = "Models\Attachments\SmartGunner_Accesories.abc"
+Skin        = "Skins\Attachments\SmartGunner_Accesories.dtx"
+Alpha       = 1.0
+
+[Attachment9]
+
+Name        = "ObriansGoggles"
+Type        = 0
+Model       = "Models\Attachments\ObriansGogglz.abc"
+Skin        = "Skins\Attachments\ObriansGogglz.dtx"
+Alpha       = 1.0
+
+[Attachment10]
+
+Name        = "Helmet"
+Type        = 0
+Model       = "Models\Attachments\Helmet.abc"
+Skin        = "Skins\Attachments\Helmet.dtx"
+Alpha       = 1.0
+
+[Attachment11]
+
+Name        = "SadarHUD"
+Type        = 0
+Properties  = "SpecialAttachment 1"
+Model       = "Models\Attachments\sadarhud.abc"
+Skin        = "Skins\Attachments\sadarhud.dtx"
+Alpha       = 0.99
+
+[Attachment12]
+
+Name        = "Welding_Torch"
+Type        = 0
+Properties  = "SpecialAttachment 1"
+Model       = "Models\Weapons\Marine\mBlowtorch_hh.abc"
+Skin        = "Skins\Weapons\Marine\mBlowtorch_hh.dtx"
+Alpha       = 0.99
+
+[Attachment13]
+
+Name        = "EyeFlash_Predator"
+Type        = 0
+Properties  = "Additive 1; SpecialAttachment 1"
+Model       = "Models\Attachments\eyeflash_predator.abc"
+Skin        = "Skins\Attachments\eyeflash_predator.dtx"
+Alpha       = 0.99
+
+[Attachment14]
+
+Name        = "EyeFlash_LightPred"
+Type        = 0
+Properties  = "Additive 1; SpecialAttachment 1"
+Model       = "Models\Attachments\eyeflash_lightpred.abc"
+Skin        = "Skins\Attachments\eyeflash_predator.dtx"
+Alpha       = 0.99
+
+[Attachment15]
+
+Name        = "EyeFlash_HeavyPred"
+Type        = 0
+Properties  = "Additive 1; SpecialAttachment 1"
+Model       = "Models\Attachments\eyeflash_heavypred.abc"
+Skin        = "Skins\Attachments\eyeflash_predator.dtx"
+Alpha       = 0.99
+
+[Attachment16]
+
+Name        = "EyeFlash_MHawkPred"
+Type        = 0
+Properties  = "Additive 1; SpecialAttachment 1"
+Model       = "Models\Attachments\eyeflash_mhawkpred.abc"
+Skin        = "Skins\Attachments\eyeflash_predator.dtx"
+Alpha       = 0.99
+
+[Attachment17]
+
+Name        = "Grenade_Mask"
+Type        = 0
+Model       = "Models\Attachments\Grenade_Helmet.abc"
+Skin        = "Skins\Attachments\Grenade_helmet.dtx"
+Alpha       = 1.0
+
+[Attachment18]
+
+Name        = "HazMat_Mask"
+Type        = 0
+Properties  = "SpecialAttachment 1"
+Model       = "Models\Attachments\HazMatMask.abc"
+Skin        = "Skins\Characters\Marine\HazMat_Head.dtx"
+Alpha       = 0.99
+
+[Attachment19]
+
+Name        = "Guard_Helmet"
+Type        = 0
+Model       = "Models\Attachments\Guard_Helmet.abc"
+Skin        = "Skins\Attachments\Guard_Helmet.dtx"
+Alpha       = 1.0
+
+[Attachment20]
+
+Name        = "Guard_Mask"
+Type        = 0
+Properties  = "SpecialAttachment 1"
+Model       = "Models\Attachments\Guard_Mask.abc"
+Skin        = "Skins\Attachments\Guard_Helmet.dtx"
+Alpha       = 0.99
+
+[Attachment21]
+
+Name        = "Guard_Cap"
+Type        = 0
+Properties  = "SpecialAttachment 1"
+Model       = "Models\Attachments\Guard_Cap.abc"
+Skin        = "Skins\Attachments\Guard_Cap.dtx"
+Alpha       = 0.99
+
+[Attachment22]
+
+Name        = "Pred_Mask"
+Type        = 0
+Model       = "models\attachments\pred_mask.abc"
+Skin        = "skins\attachments\pred_mask.dtx"
+Alpha       = 1.0
+
+[Attachment23]
+
+Name        = "Motion_Tracker"
+Type        = 0
+Model       = "Models\Props\motiontracker.abc"
+Skin        = "Skins\Props\motiontracker.dtx"
+Alpha       = 1.0
+
+[Attachment24]
+
+Name        = "POCGuard_Cap"
+Type        = 0
+Model       = "Models\Attachments\Guard_Cap.abc"
+Skin        = "Skins\Attachments\pocguard_cap.dtx"
+Alpha       = 1.0
+
+[Attachment25]
+
+Name        = "Windshield"
+Type        = 0
+Properties  = "SpecialAttachment 1"
+Model       = "Models\Attachments\Windshield.abc"
+Skin        = "Skins\Attachments\Windshield.dtx"
+Alpha       = 0.8
+
+[Attachment26]
+
+Name        = "Spine"
+Type        = 0
+Model       = "Models\Attachments\spine.abc"
+Skin        = "Skins\SFX\Debris\gibm_pelvis.dtx"
+Alpha       = 1.0
+
+[Attachment27]
+
+Name        = "DropPilot_Helmet"
+Type        = 0
+Model       = "Models\Attachments\droppilot_helmet.abc"
+Skin        = "Skins\Attachments\droppilot_helmet.dtx"
+Alpha       = 1.0
+
+[Attachment28]
+
+Name        = "PDA"
+Type        = 0
+Model       = "Models\Props\PDA2.abc"
+Skin        = "Skins\Props\PDA.dtx"
+Alpha       = 1.0
+
+[Attachment29]
+
+Name        = "Facehugger_Scientist"
+Type        = 0
+Model       = "Models\Attachments\facehugger_scientist.abc"
+Skin        = "Skins\Characters\Alien\FaceHugger_Torso.dtx"
+Alpha       = 1.0
+
+[Attachment30]
+
+Name        = "Facehugger_Guard"
+Type        = 0
+Model       = "Models\Attachments\facehugger_guard.abc"
+Skin        = "Skins\Characters\Alien\FaceHugger_Torso.dtx"
+Alpha       = 1.0
+
+[Attachment31]
+
+Name        = "Cigarette"
+Type        = 0
+Model       = "Models\Attachments\cig.abc"
+Skin        = "Skins\Attachments\cig.dtx"
+Alpha       = 1.0
+
+[Attachment32]
+
+Name        = "Knife"
+Type        = 0
+Model       = "Models\Weapons\Marine\mKnife_hh.abc"
+Skin        = "Skins\Weapons\Marine\mKnife_hh.dtx"
+Alpha       = 1.0
+
+[Attachment33]
+
+Name        = "Syringe"
+Type        = 0
+Model       = "Models\Attachments\syringe.abc"
+Skin        = "Skins\Props\Hypodermicneedle.dtx"
+Alpha       = 1.0
+
+[Attachment34]
+
+Name        = "Clipboard"
+Type        = 0
+Model       = "Models\Attachments\clipboard.abc"
+Skin        = "Skins\Props\clipboard.dtx"
+Alpha       = 1.0
+
+[Attachment35]
+
+Name        = "Facehugger_Predator"
+Type        = 0
+Model       = "Models\Attachments\facehugger_predator.abc"
+Skin        = "Skins\Characters\Alien\FaceHugger_Torso.dtx"
+Alpha       = 1.0
+
+
+/*************************************************************************
+**
+**  REQUIREMENT = Required Attachments
+**
+**
+** Model          Model for which the attachment is required (from CharacterButes.txt)
+**
+** Attachment     Name of the required attachment (from attachments above)
+**
+** Socket         Socket to attach to
+**
+/************************************************************************/
+
+
+[Requirement0]
+Model           = "Harris"
+Attachment      = "Headset"
+Socket          = "Head"
+
+[Requirement1]
+Model           = "Predator"
+Attachment      = "EyeFlash_Predator"
+Socket          = "Head"
+
+[Requirement2]
+Model           = "LightPred"
+Attachment      = "EyeFlash_LightPred"
+Socket          = "Head"
+
+[Requirement3]
+Model           = "HeavyPred"
+Attachment      = "EyeFlash_HeavyPred"
+Socket          = "Head"
+
+[Requirement4]
+Model           = "MHawkPred"
+Attachment      = "EyeFlash_MHawkPred"
+Socket          = "Head"
+
+[Requirement5]
+Model           = "HazMat"
+Attachment      = "HazMat_Mask"
+Socket          = "Head"
+
+[Requirement6]
+Model           = "Harris_Hazmat"
+Attachment      = "HazMat_Mask"
+Socket          = "Head"
+
+[Requirement7]
+Model           = "Guard"
+Attachment      = "Guard_Mask"
+Socket          = "Head"
+
+[Requirement8]
+Model           = "Guard"
+Attachment      = "Guard_Helmet"
+Socket          = "Helmet"
+
+[Requirement9]
+Model           = "Officer"
+Attachment      = "Guard_Cap"
+Socket          = "Helmet"
+
+[Requirement10]
+Model           = "Predator2"
+Attachment      = "EyeFlash_Predator"
+Socket          = "Head"
+
+[Requirement11]
+Model           = "Harrison_MP"
+Attachment      = "Helmet"
+Socket          = "Helmet"
+
+[Requirement12]
+Model           = "Harrison_MP"
+Attachment      = "ShoulderLamp"
+Socket          = "LeftShoulder"
+
+[Requirement13]
+Model           = "Sniper_MP"
+Attachment      = "RailGunnerMask"
+Socket          = "Head"
+
+[Requirement14]
+Model           = "Sniper_MP"
+Attachment      = "ShoulderLamp"
+Socket          = "LeftShoulder"
+
+[Requirement15]
+Model           = "Demolition_MP"
+Attachment      = "ObriansGoggles"
+Socket          = "Head"
+
+[Requirement16]
+Model           = "Demolition_MP"
+Attachment      = "ShoulderLamp"
+Socket          = "LeftShoulder"
+
+[Requirement17]
+Model           = "Minigunner_MP"
+Attachment      = "Helmet"
+Socket          = "Helmet"
+
+[Requirement18]
+Model           = "Minigunner_MP"
+Attachment      = "ShoulderLamp"
+Socket          = "LeftShoulder"
+
+[Requirement19]
+Model           = "Merc1_MP"
+Attachment      = "Nightvision_Goggles"
+Socket          = "Head"

@@ -1,0 +1,1277 @@
+/************************************************************************
+**
+**		Alien vs. Predator 2 Pickup Attributes file
+**
+** This file contains attributes for the following:
+**
+**	Pickup
+**	PickupFX
+**
+**
+** NOTES:
+**
+**  1) All time is specified in seconds (unless otherwise noted)
+**  2) The Float type is the same as Real (i.e., 1.0 or 1.5)
+**  3) The valid range for all RGB color properties is between
+**     0 and 255 (e.g., (0, 255, 0) would be green).
+*/
+
+
+/************************************************************************
+**
+** PICKUP Attributes
+**
+**
+**	Name (String)
+**		The name of the pickup item
+**
+**	Model (String)
+**		The name of the default pickup model	
+**
+**	Skin0-3 (String)
+**		The name of the default skin for the pickup
+**
+**	Dims (Vector)
+**		The default dimensions of the pickup model
+**
+**	Scale (Float)
+**		The scale of the powerup model
+**
+**	HitPoints (Float)
+**		The amount of hit points that this pickup generally starts with when spawned
+**
+**	Message (String)
+**		The trigger message sent to the character who touched the pickup
+**
+**	RespawnTime (Float)
+**		The number of second it takes for this pickup to respawn
+**
+**	PickupDelay (Float)
+**		The amount of time to wait after a respawn until an object can be picked up.
+**
+**	NumRespawns (Integer)
+**		The number times this pickup will respawn (-1 = infinite)
+**
+**	CanTouch (1 or 0)
+**		Can this powerup be retrieved by touching it?
+**
+**	CanActivate (1 or 0)
+**		Can this powerup be retrieved by activating it?
+**
+**	CanDamage (1 or 0)
+**		Can this powerup be damaged?  SinglePlayer games ignore this property; pick-ups are always non-destructible in single-player games.
+**
+**	PlayerOnly (1 or 0)
+**		Can only player characters get this pickup?
+**
+**	FX (String)
+**		The name of the pickup FX (from this file) to use on this pickup object
+**
+**	PickupFX (String)
+**		The name of the ImpactFX (from the FX attributes) to use when this object is picked up
+**
+**	RespawnFX (String)
+**		The name of the ImpactFX (from the FX attributes) to use when this pickup respawns
+**
+**	DestroyFX (String)
+**		The name of the ImpactFX (from the FX attributes) to use when this pickup is destroyed
+**
+**	PickupSound (String)
+**		The directory and file of the sound to play when the object is picked up
+**
+**	RespawnSound (String)
+**		The directory and file of the sound to play when the pickup respawns
+**
+**	MoveToGround (Integer)
+**		1 = Move the powerup to the ground at initial update.
+**		0 = Leave the powerup at the initial position.
+**
+**	Solid (1 or 0)
+**		Is this object solid?
+**
+**	Type (Integer)
+**		What character class can use this?
+**			0 = Marine
+**			1 = Predator
+**			2 = Exosuit
+*/
+
+/************************************************************************
+**	Base Pickup Item
+*/
+
+[BasePickup]
+
+Name                = "BasePickup"
+Model               = "models\powerups\.abc"
+Skin0               = "skins\powerups\.dtx"
+Skin1               = ""
+Skin2               = ""
+Skin3               = ""
+Dims                = <12.0, 12.0, 12.0>
+Scale               = 1.0
+HitPoints           = 25
+Message             = ""
+RespawnTime         = 20.0
+PickupDelay         = 0.0
+NumRespawns         = -1
+CanTouch            = 1
+CanActivate         = 1
+CanDamage           = 1
+PlayerOnly          = 1
+FX                  = "Standard"
+PickupFX            = ""
+RespawnFX           = ""
+DestroyFX           = "Pickup_Destroy"
+MPFX                = "Multiplayer"
+MPPickupFX          = ""
+MPRespawnFX         = ""
+MPDestroyFX         = "Pickup_Destroy"
+PickupSound         = "sounds\powerups\pu_bullets_sm.WAV"
+RespawnSound        = "sounds\powerups\respawn.wav"
+MoveToGround		= 1
+Solid				= 0
+Type				= 0
+
+
+/************************************************************************
+**	Pickup0 - None
+*/
+
+[Pickup0]
+
+Parent              = "BasePickup"
+Name                = "None"
+Model               = ""
+Skin0               = ""
+Message             = ""
+CanDamage           = 0
+
+
+/************************************************************************
+**	Pickup1 - Armor_100
+*/
+
+[Pickup1]
+
+Parent              = "BasePickup"
+Name                = "Armor_100"
+Model               = "models\powerups\armor.abc"
+Skin0               = "skins\powerups\armor.dtx"
+Message             = "Armor 100"
+PickupSound         = "sounds\powerups\pu_armor.WAV"
+
+/************************************************************************
+**	Pickup2 - Ammo_Pistol_Bullets_7
+*/
+
+[Pickup2]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Pistol_Bullets_7"
+Model               = "models\powerups\ammo_pistol.abc"
+Skin0               = "skins\powerups\ammo_pistol.dtx"
+Message             = "Ammo Pistol_Bullets 12, Ammo Pistol_BulletsAP 6"
+PickupSound         = "sounds\powerups\pu_bullets_sm.WAV"
+
+/************************************************************************
+**	Pickup3 - Ammo_Shotgun_Shells_6
+*/
+
+[Pickup3]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Shotgun_Shells_6"
+Model               = "models\powerups\ammo_shot_shell.abc"
+Skin0               = "skins\powerups\ammo_shot_shell.dtx"
+Message             = "Ammo Shotgun_Shells 12"
+PickupSound         = "sounds\powerups\pu_bullets_sm.WAV"
+
+/************************************************************************
+**	Pickup4 - Ammo_Shotgun_Slugs_6
+*/
+
+[Pickup4]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Shotgun_Slugs_6"
+Model               = "models\powerups\ammo_shot_shell.abc"
+Skin0               = "skins\powerups\ammo_shot_slug.dtx"
+Message             = "Ammo Shotgun_Slugs 6"
+PickupSound         = "sounds\powerups\pu_bullets_sm.WAV"
+
+/************************************************************************
+**	Pickup5 - Ammo_Pulse_Bullets_99
+*/
+
+[Pickup5]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Pulse_Bullets_99"
+Model               = "models\powerups\ammo_pulse.abc"
+Skin0               = "skins\powerups\ammo_pulse.dtx"
+Message             = "Ammo Pulse_Rifle_Bullets 99"
+PickupSound         = "sounds\powerups\pu_bullets_med.WAV"
+
+/************************************************************************
+**	Pickup6 - Ammo_Impact_Grenades_15
+*/
+
+[Pickup6]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Impact_Grenades_15"
+Model               = "models\powerups\ammo_g_pulse.abc"
+Skin0               = "skins\powerups\ammo_g_pulse.dtx"
+Message             = "Ammo Impact_Grenades 8"
+PickupSound         = "sounds\powerups\pu_grenades.WAV"
+
+/************************************************************************
+**	Pickup7 - Ammo_SmartGun_Bullets_500
+*/
+
+[Pickup7]
+
+Parent              = "BasePickup"
+Name                = "Ammo_SmartGun_Bullets_500"
+Model               = "models\powerups\ammo_smart.abc"
+Skin0               = "skins\powerups\ammo_smart.dtx"
+Message             = "Ammo Smart_Gun_Bullets 150"
+PickupSound         = "sounds\powerups\pu_bullets_big.WAV"
+
+/************************************************************************
+**	Pickup8 - Ammo_RailGun_Bullets_12
+*/
+
+[Pickup8]
+
+Parent              = "BasePickup"
+Name                = "Ammo_RailGun_Bullets_12"
+Model               = "models\powerups\ammo_rail.abc"
+Skin0               = "skins\powerups\ammo_rail.dtx"
+Message             = "Ammo Rail_Gun_Bullets 5"
+PickupSound         = "sounds\powerups\pu_bullets_med.WAV"
+
+/************************************************************************
+**	Pickup9 - Ammo_Pipe_Grenades_6
+*/
+
+[Pickup9]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Pipe_Grenades_6"
+Model               = "models\powerups\ammo_g_pipe.abc"
+Skin0               = "skins\powerups\ammo_g_pipe.dtx"
+Message             = "Ammo Pipe_Grenades 6"
+PickupSound         = "sounds\powerups\pu_grenades.WAV"
+
+/************************************************************************
+**	Pickup10 - Ammo_Prox_Grenades_6
+*/
+
+[Pickup10]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Prox_Grenades_6"
+Model               = "models\powerups\ammo_g_pipe.abc"
+Skin0               = "skins\powerups\ammo_g_prox.dtx"
+Message             = "Ammo Prox_Grenades 6"
+PickupSound         = "sounds\powerups\pu_grenades.WAV"
+
+/************************************************************************
+**	Pickup11 - Ammo_EMP_Grenades_6
+*/
+
+[Pickup11]
+
+Parent              = "BasePickup"
+Name                = "Ammo_EMP_Grenades_6"
+Model               = "models\powerups\ammo_g_pipe.abc"
+Skin0               = "skins\powerups\ammo_g_emp.dtx"
+Message             = "Ammo EMP_Grenades 6"
+PickupSound         = "sounds\powerups\pu_grenades.WAV"
+
+/************************************************************************
+**	Pickup12 - Ammo_Spider_Grenades_6
+*/
+
+[Pickup12]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Spider_Grenades_6"
+Model               = "models\powerups\ammo_g_pipe.abc"
+Skin0               = "skins\powerups\ammo_g_spider.dtx"
+Message             = "Ammo Spider_Grenades 6"
+PickupSound         = "sounds\powerups\pu_grenades.WAV"
+
+/************************************************************************
+**	Pickup13 - Ammo_SADAR_Rockets_3
+*/
+
+[Pickup13]
+
+Parent              = "BasePickup"
+Name                = "Ammo_SADAR_Rockets_3"
+Model               = "models\powerups\ammo_sadar.abc"
+Skin0               = "skins\powerups\ammo_sadar.dtx"
+Message             = "Ammo SADAR_Rockets 3"
+PickupSound         = "sounds\powerups\pu_rockets.WAV"
+
+/************************************************************************
+**	Pickup14 - Ammo_SADAR_Trackers_6
+*/
+
+[Pickup14]
+
+Parent              = "BasePickup"
+Name                = "Ammo_SADAR_Trackers_6"
+Model               = "models\powerups\ammo_sadar.abc"
+Skin0               = "skins\powerups\ammo_sadar_tracker.dtx"
+Message             = "Ammo SADAR_Tracking_Rockets 6"
+PickupSound         = "sounds\powerups\pu_rockets.WAV"
+
+/************************************************************************
+**	Pickup15 - Ammo_Napalm_100
+*/
+
+[Pickup15]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Napalm_100"
+Model               = "models\powerups\ammo_flame.abc"
+Skin0               = "skins\powerups\ammo_flame.dtx"
+Message             = "Ammo Napalm 50"
+PickupSound         = "sounds\powerups\pu_grenades.WAV"
+
+/************************************************************************
+**	Pickup16 - Ammo_Minigun_Bullets_800
+*/
+
+[Pickup16]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Minigun_Bullets_800"
+Model               = "models\powerups\ammo_minigun.abc"
+Skin0               = "skins\powerups\ammo_minigun.dtx"
+Message             = "Ammo Minigun_Bullets 150"
+PickupSound         = "sounds\powerups\pu_bullets_big.WAV"
+
+/************************************************************************
+**	Pickup17 - Ammo_Spears_9
+*/
+
+[Pickup17]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Spears_9"
+Model               = "models\powerups\pred_speargun_ammo.abc"
+Skin0               = "skins\powerups\pred_speargun_ammo.dtx"
+Message             = "Ammo Spears 9"
+Type		    = 1
+PickupSound         = "sounds\powerups\pu_spears.WAV"
+
+/************************************************************************
+**	Pickup18 - Ammo_Nets_3
+*/
+
+[Pickup18]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Nets_3"
+Model               = "models\powerups\pred_net_ammo.abc"
+Skin0               = "skins\powerups\pred_net_ammo.dtx"
+Message             = "Ammo Nets 3"
+Type		    = 1
+PickupSound         = "sounds\powerups\pu_nets.WAV"
+
+/************************************************************************
+**	Pickup19 - Ammo_Exo_Bullets_200
+*/
+
+[Pickup19]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Exo_Bullets_200"
+Model               = "models\powerups\ammo_exo_minigun.abc"
+Skin0               = "skins\powerups\ammo_exo_minigun.dtx"
+Message             = "Ammo Exosuit_Bullets 200"
+Type				= 2
+PickupSound         = "sounds\powerups\pu_bullets_big.WAV"
+
+/************************************************************************
+**	Pickup20 - Ammo_Exo_Battery_200
+*/
+
+[Pickup20]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Exo_Plasma_50"
+Model               = "models\powerups\ammo_exo_battery.abc"
+Skin0               = "skins\powerups\ammo_exo_battery.dtx"
+Message             = "Ammo Exosuit_Plasma 50"
+Type				= 2
+
+/************************************************************************
+**	Pickup21 - Ammo_Exo_Napalm_150
+*/
+
+[Pickup21]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Exo_Napalm_150"
+Model               = "models\powerups\ammo_exo_flame.abc"
+Skin0               = "skins\powerups\ammo_exo_flame.dtx"
+Message             = "Ammo Exosuit_Napalm 50"
+Type				= 2
+PickupSound         = "sounds\powerups\pu_grenades.WAV"
+
+/************************************************************************
+**	Pickup22 - Ammo_Exo_Rockets_20
+*/
+
+[Pickup22]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Exo_Rockets_20"
+Model               = "models\powerups\ammo_exo_rocket.abc"
+Skin0               = "skins\powerups\ammo_exo_rocket.dtx"
+Message             = "Ammo Exosuit_Rockets 20"
+Type				= 2
+PickupSound         = "sounds\powerups\pu_rockets.WAV"
+
+
+/************************************************************************
+**	WEAPON PICKUPS
+**	Each weapon gives one mag plus an extra mag.
+*/
+
+/************************************************************************
+**	Pickup23 - Weapon_MKnife
+*/
+
+[Pickup23]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MKnife"
+Model               = "models\weapons\marine\mknife_hh.abc"
+Skin0               = "skins\weapons\marine\mknife_hh.dtx"
+Message             = "Weapon Knife Pistol_Bullets_Ammo 0"
+
+/************************************************************************
+**	Pickup24 - Weapon_MPistol
+*/
+
+[Pickup24]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MPistol"
+Model               = "models\weapons\marine\mpistol_hh.abc"
+Skin0               = "skins\weapons\marine\mpistol_hh.dtx"
+Message             = "Weapon Pistol Pistol_Bullets_Ammo 14"
+PickupSound         = "sounds\powerups\pu_gun.WAV"
+
+/************************************************************************
+**	Pickup25 - Weapon_MShotgun
+*/
+
+[Pickup25]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MShotgun"
+Model               = "models\weapons\marine\mshotgun_hh.abc"
+Skin0               = "skins\weapons\marine\mshotgun_hh.dtx"
+Message             = "Weapon Shotgun Shotgun_Shells_Ammo 12"
+//Message             = "Weapon Shotgun Shotgun_Shells_Ammo 12, Ammo Shotgun_Slugs 6"
+PickupSound         = "sounds\powerups\pu_gun.WAV"
+
+/************************************************************************
+**	Pickup26 - Weapon_MPulseRifle
+*/
+
+[Pickup26]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MPulseRifle"
+Model               = "models\weapons\marine\mpulserifle_hh.abc"
+Skin0               = "skins\weapons\marine\mpulserifle_hh.dtx"
+Message             = "Weapon Pulse_Rifle Pulse_Rifle_Bullets_Ammo 198, Ammo Impact_Grenades 4"
+PickupSound         = "sounds\powerups\pu_gun.WAV"
+
+/************************************************************************
+**	Pickup27 - Weapon_MFlameThrower
+*/
+
+[Pickup27]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MFlameThrower"
+Model               = "models\weapons\marine\mflamer_hh.abc"
+Skin0               = "skins\weapons\marine\mflamer_hh.dtx"
+Message             = "Weapon Flame_Thrower Napalm_Ammo 50"
+PickupSound         = "sounds\powerups\pu_gun.WAV"
+
+/************************************************************************
+**	Pickup28 - Weapon_MGrenadeLauncher
+*/
+
+[Pickup28]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MGrenadeLauncher"
+Model               = "models\weapons\marine\mgrenade_hh.abc"
+Skin0               = "skins\weapons\marine\mgrenade_hh.dtx"
+Message             = "Weapon Grenade_Launcher Pipe_Grenades_Ammo 12, Ammo Prox_Grenades 6, Ammo EMP_Grenades 6, Ammo Spider_Grenades 6"
+PickupSound         = "sounds\powerups\pu_gun.WAV"
+
+/************************************************************************
+**	Pickup29 - Weapon_MSmartGun
+*/
+
+[Pickup29]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MSmartGun"
+Model               = "models\weapons\marine\msmartgun_hh.abc"
+Skin0               = "skins\weapons\marine\msmartgun_hh.dtx"
+Message             = "Weapon Smart_Gun Smart_Gun_Bullets_Ammo 150"
+PickupSound         = "sounds\powerups\pu_gun.WAV"
+
+/************************************************************************
+**	Pickup30 - Weapon_MSADAR
+*/
+
+[Pickup30]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MSADAR"
+Model               = "models\weapons\marine\msadar_hh.abc"
+Skin0               = "skins\weapons\marine\msadar_hh.dtx"
+Message             = "Weapon SADAR SADAR_Rockets_Ammo 6, Ammo SADAR_Tracking_Rockets 3"
+PickupSound         = "sounds\powerups\pu_gun.WAV"
+
+/************************************************************************
+**	Pickup31 - Weapon_MMinigun
+*/
+
+[Pickup31]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MMinigun"
+Model               = "models\weapons\marine\mminigun_hh.abc"
+Skin0               = "skins\weapons\marine\mminigun_hh.dtx"
+Message             = "Weapon Minigun Minigun_Bullets_Ammo 150"
+PickupSound         = "sounds\powerups\pu_gun.WAV"
+
+/************************************************************************
+**	Pickup32 - Weapon_MRailGun
+*/
+
+[Pickup32]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MRailGun"
+Model               = "models\weapons\marine\mrailgun_hh.abc"
+Skin0               = "skins\weapons\marine\mrailgun_hh.dtx"
+Message             = "Weapon Rail_Gun Rail_Gun_Bullets_Ammo 5"
+PickupSound         = "sounds\powerups\pu_gun.WAV"
+
+/************************************************************************
+**	Pickup33 - Weapon_PWristblades
+*/
+
+[Pickup33]
+
+Parent              = "BasePickup"
+Name                = "Weapon_PWristblades"
+Model               = "models\weapons\Predator\pWristblades_hh.abc"
+Skin0               = "skins\weapons\Predator\pWristblades_hh.dtx"
+Message             = "Weapon Wristblades Wristblades_Ammo 1"
+Type				= 1
+PickupSound         = "sounds\powerups\pu_pred.WAV"
+
+/************************************************************************
+**	Pickup34 - Weapon_PSpear
+*/
+
+[Pickup34]
+
+Parent              = "BasePickup"
+Name                = "Weapon_PSpear"
+Model               = "models\weapons\Predator\pSpear_hh.abc"
+Skin0               = "skins\weapons\Predator\pSpear_hh.dtx"
+Message             = "Weapon Spear Spear_Ammo 1"
+Type				= 1
+PickupSound         = "sounds\powerups\pu_pred.WAV"
+
+/************************************************************************
+**	Pickup35 - Weapon_PPistol
+*/
+
+[Pickup35]
+
+Parent              = "BasePickup"
+Name                = "Weapon_PPistol"
+Model               = "models\weapons\Predator\pPistol_hh.abc"
+Skin0               = "skins\weapons\Predator\pPistol_hh.dtx"
+Message             = "Weapon Predator_Pistol Predator_Pistol_Ammo 1"
+Type				= 1
+PickupSound         = "sounds\powerups\pu_pred.WAV"
+
+/************************************************************************
+**	Pickup36 - Weapon_PSpearGun
+*/
+
+[Pickup36]
+
+Parent              = "BasePickup"
+Name                = "Weapon_PSpearGun"
+Model               = "models\weapons\Predator\pSpearGun_hh.abc"
+Skin0               = "skins\weapons\Predator\pSpearGun_hh.dtx"
+Message             = "Weapon Spear_Gun Spears_Ammo 9"
+Type				= 1
+PickupSound         = "sounds\powerups\pu_pred.WAV"
+
+/************************************************************************
+**	Pickup37 - Weapon_PShoulderCannon
+*/
+
+[Pickup37]
+
+Parent              = "BasePickup"
+Name                = "Weapon_PShoulderCannon"
+Model               = "models\weapons\Predator\pShoulderCannon_hh.abc"
+Skin0               = "skins\weapons\Predator\pShoulderCannon_hh.dtx"
+Message             = "Weapon Shoulder_Cannon Shoulder_Cannon_Ammo 1"
+Type				= 1
+PickupSound         = "sounds\powerups\pu_pred.WAV"
+
+/************************************************************************
+**	Pickup38 - Weapon_PDisc
+*/
+
+[Pickup38]
+
+Parent              = "BasePickup"
+Name                = "Weapon_PDisc"
+Model               = "models\weapons\Predator\pDisc_hh.abc"
+Skin0               = "skins\weapons\Predator\pDisc_hh.dtx"
+Message             = "Weapon Disc Discs_Ammo 1"
+Type		    = 1
+CanDamage           = 1
+PickupSound         = "sounds\powerups\pu_pred.WAV"
+
+/************************************************************************
+**	Pickup39 - Weapon_PNetGun
+*/
+
+[Pickup39]
+
+Parent              = "BasePickup"
+Name                = "Weapon_PNetGun"
+Model               = "models\weapons\Predator\pNetgun_hh.abc"
+Skin0               = "skins\weapons\Predator\pNetgun_hh.dtx"
+Message             = "Weapon Net_Gun Nets_Ammo 18"
+Type				= 1
+PickupSound         = "sounds\powerups\pu_pred.WAV"
+
+/************************************************************************
+**	Pickup40 - Weapon_PMedicomp
+*/
+
+[Pickup40]
+
+Parent              = "BasePickup"
+Name                = "Weapon_PMedicomp"
+Model               = "models\weapons\Predator\pMedicomp_hh.abc"
+Skin0               = "skins\weapons\Predator\pMedicomp_hh.dtx"
+Message             = "Weapon Medicomp Medicomp_Ammo 1"
+Type				= 1
+PickupSound         = "sounds\powerups\pu_pred.WAV"
+
+/************************************************************************
+**	Pickup41 - Weapon_PEnergySift
+*/
+
+[Pickup41]
+
+Parent              = "BasePickup"
+Name                = "Weapon_PEnergySift"
+Model               = "models\weapons\Predator\pEnergySift_hh.abc"
+Skin0               = "skins\weapons\Predator\pEnergySift_hh.dtx"
+Message             = "Weapon Energy_Sift Energy_Sift_Ammo 1"
+Type				= 1
+PickupSound         = "sounds\powerups\pu_pred.WAV"
+
+/************************************************************************
+**	Pickup42 - Ammo_Spear_Stuck_Character
+*/
+
+[Pickup42]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Spears_Stuck_Character"
+Model               = "models\powerups\ammo_spear.abc"
+Skin0               = "skins\sfx\projectiles\ammo_spear.dtx"
+Scale               = 0.75
+Message             = "Ammo Spears 1"
+MoveToGround		= 0
+FX                  = "None"
+MPFX                = "None"
+NumRespawns         = 0
+Type				= 1
+CanActivate         = 0
+CanDamage           = 0
+PlayerOnly          = 1
+PickupSound         = "sounds\powerups\pu_spears.WAV"
+
+/************************************************************************
+**	Pickup43 - Ammo_Flare_Pouch 10
+*/
+
+[Pickup43]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Flare_Pouch_10"
+Model               = "models\powerups\flare_pouch.abc"
+Skin0               = "skins\powerups\flare_pouch.dtx"
+Message             = "Ammo Flares 10"
+//NumRespawns         = 0
+
+/************************************************************************
+**	Pickup44 - Empty
+*/
+
+[Pickup44]
+
+Parent              = "BasePickup"
+Name                = "Empty"
+Model               = ""
+Skin0               = ""
+Message             = ""
+
+/************************************************************************
+**	Pickup45 - Cloak Device
+*/
+
+[Pickup45]
+
+Parent              = "BasePickup"
+Name                = "Cloak_Device"
+Model               = "models\powerups\cloak_device.abc"
+Skin0               = "skins\powerups\cloak_device.dtx"
+Message             = "Cloak_Device"
+//NumRespawns         = 0
+Type				= 1
+
+/************************************************************************
+**	Pickup46 - Cloak Device Infinite
+*/
+
+[Pickup46]
+
+Parent              = "BasePickup"
+Name                = "Cloak_Device_Infinite"
+Model               = "models\powerups\cloak_device.abc"
+Skin0               = "skins\powerups\cloak_device.dtx"
+Message             = "Cloak_Device"
+Type				= 1
+
+/************************************************************************
+**	Pickup47 - Exosuit Device
+*/
+
+[Pickup47]
+
+Parent              = "BasePickup"
+Name                = "Exosuit_Device"
+Model               = "models\characters\MP\exosuit.abc"
+Skin0               = "skins\characters\marine\exo_suit.dtx"
+Skin1               = "skins\characters\marine\exo_rocket.dtx"
+Message             = "Exosuit_Device"
+DestroyFX           = "Exosuit_Destroy"
+CanTouch            = 0
+PlayerOnly          = 1
+HitPoints           = 1000
+Solid				= 0
+NumRespawns         = 0
+
+/************************************************************************
+**	Pickup48 - Light Predator Mask
+*/
+
+[Pickup48]
+
+Parent              = "BasePickup"
+Name                = "Light_Predator_Mask"
+Model               = "models\powerups\pred_mask.abc"
+Skin0               = "skins\powerups\mask_lightpred.dtx"
+Message             = "Predator_Mask"
+PickupDelay         = 2.0
+PlayerOnly          = 1
+//NumRespawns         = 0
+Type				= 1
+
+/************************************************************************
+**	Pickup49 - Predator Mask
+*/
+
+[Pickup49]
+
+Parent              = "BasePickup"
+Name                = "Predator_Mask"
+Model               = "models\powerups\pred_mask.abc"
+Skin0               = "skins\powerups\mask_pred.dtx"
+Message             = "Predator_Mask"
+PickupDelay         = 2.0
+PlayerOnly          = 1
+//NumRespawns         = 0
+Type				= 1
+
+/************************************************************************
+**	Pickup50 - MHawk Predator Mask
+*/
+
+[Pickup50]
+
+Parent              = "BasePickup"
+Name                = "MHawk_Predator_Mask"
+Model               = "models\powerups\pred_mask.abc"
+Skin0               = "skins\powerups\mask_mhawkpred.dtx"
+Message             = "Predator_Mask"
+PickupDelay         = 2.0
+PlayerOnly          = 1
+//NumRespawns         = 0
+Type				= 1
+
+/************************************************************************
+**	Pickup51 - Heavy Predator Mask
+*/
+
+[Pickup51]
+
+Parent              = "BasePickup"
+Name                = "Heavy_Predator_Mask"
+Model               = "models\powerups\pred_mask.abc"
+Skin0               = "skins\powerups\mask_heavypred.dtx"
+Message             = "Predator_Mask"
+PickupDelay         = 2.0
+PlayerOnly          = 1
+//NumRespawns         = 0
+Type				= 1
+
+/************************************************************************
+**	Pickup52 - Hazmat Uniform
+*/
+
+[Pickup52]
+
+Parent              = "BasePickup"
+Name                = "Hazmat_Uniform"
+Model               = "models\props\hazmat_uniform.abc"
+Skin0               = "skins\props\hazmat_uniform.dtx"
+Message             = "Character Harris_Hazmat"
+PlayerOnly          = 1
+NumRespawns         = 0
+
+/************************************************************************
+**	Pickup53 - Guard Uniform
+*/
+
+[Pickup53]
+
+Parent              = "BasePickup"
+Name                = "Guard_Uniform"
+Model               = "models\props\guard_uniform.abc"
+Skin0               = "skins\props\guard_uniform.dtx"
+Message             = "Character Harris_Guard"
+PlayerOnly          = 1
+NumRespawns         = 0
+
+/************************************************************************
+**	Pickup54 - Weapon_Torch
+*/
+
+[Pickup54]
+
+Parent              = "BasePickup"
+Name                = "Weapon_Torch"
+Model               = "models\weapons\Marine\mBlowtorch_hh.abc"
+Skin0               = "skins\weapons\Marine\mBlowtorch_hh.dtx"
+Message             = "Weapon Blowtorch Blowtorch_Ammo_Cut 1"
+PlayerOnly          = 1
+//NumRespawns         = 0
+CanDamage           = 0
+
+/************************************************************************
+**	Pickup55 - Weapon_HackingDevice
+*/
+
+[Pickup55]
+
+Parent              = "BasePickup"
+Name                = "Weapon_HackingDevice"
+Model               = "models\weapons\Marine\mHackingtool_hh.abc"
+Skin0               = "skins\weapons\Marine\mHackingtool_hh.dtx"
+Message             = "Weapon MarineHackingDevice MarineHackingDevice_Ammo 1"
+PlayerOnly          = 1
+//NumRespawns         = 0
+
+/************************************************************************
+**	Pickup56 - Health_100
+*/
+
+[Pickup56]
+
+Parent              = "BasePickup"
+Name                = "Health_100"
+Model               = "models\powerups\health.abc"
+Skin0               = "skins\powerups\health.dtx"
+Message             = "Health 100"
+CanDamage           = 1
+PickupSound         = "sounds\powerups\pu_health.WAV"
+
+/************************************************************************
+**	Pickup57 - Weapon_PHotBomb
+*/
+
+[Pickup57]
+
+Parent              	= "BasePickup"
+Name                	= "Weapon_PHotBomb"
+Model               	= "models\weapons\Predator\pHotBomb_hh.abc"
+Skin0               	= "skins\weapons\Predator\pHotBomb_hh.dtx"
+Message             	= "Weapon StickyHotbomb Sticky_Hotbomb_Ammo 9"
+Scale               	= 2.0
+Type			= 1
+
+/************************************************************************
+**	Pickup58 - Ammo_Combo_Shotgun
+*/
+
+[Pickup58]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Combo_Shotgun"
+Model               = "models\powerups\ammo_shot_shell.abc"
+Skin0               = "skins\powerups\ammo_shot_shell.dtx"
+Message             = "Ammo Shotgun_Shells 12, Ammo Shotgun_Slugs 6"
+
+/************************************************************************
+**	Pickup59 - Ammo_Combo_Pulse
+*/
+
+[Pickup59]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Combo_Pulse"
+Model               = "models\powerups\ammo_pulse.abc"
+Skin0               = "skins\powerups\ammo_pulse.dtx"
+Message             = "Ammo Pulse_Rifle_Bullets 99, Ammo Impact_Grenades 4"
+
+/************************************************************************
+**	Pickup60 - Ammo_Combo_Grenades
+*/
+
+[Pickup60]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Combo_Grenades"
+Model               = "models\powerups\ammo_g_pipe.abc"
+Skin0               = "skins\powerups\ammo_g_pipe.dtx"
+Message             = "Ammo Pipe_Grenades 6, Ammo Prox_Grenades 6, Ammo EMP_Grenades 6, Ammo Spider_Grenades 6"
+
+/************************************************************************
+**	Pickup61 - Ammo_Combo_SADAR
+*/
+
+[Pickup61]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Combo_SADAR"
+Model               = "models\powerups\ammo_sadar.abc"
+Skin0               = "skins\powerups\ammo_sadar.dtx"
+Message             = "Ammo SADAR_Rockets 6, Ammo SADAR_Tracking_Rockets 3"
+
+/************************************************************************
+**	Pickup62 - Ammo_Spear_Stuck_Wall
+*/
+
+[Pickup62]
+
+Parent              = "BasePickup"
+Name                = "Ammo_Spears_Stuck_Wall"
+Model               = "models\powerups\ammo_spear.abc"
+Skin0               = "skins\sfx\projectiles\ammo_spear.dtx"
+Scale               = 0.75
+Message             = "Ammo Spears 1"
+MoveToGround		= 0
+FX                  = "Spear_Stuck_FX"
+MPFX                = "Spear_Stuck_FX"
+NumRespawns         = 0
+Type				= 1
+PickupSound         = "sounds\powerups\pu_spears.WAV"
+
+/************************************************************************
+**	Pickup63 - Marine Night Vision
+*/
+
+[Pickup63]
+
+Parent              = "BasePickup"
+Name                = "Marine_NightVision"
+Model               = "models\powerups\night_vision.abc"
+Skin0               = "skins\powerups\night_vision.dtx"
+Message             = "Night_vision"
+PickupDelay         = 2.0
+PlayerOnly          = 1
+//NumRespawns         = 0
+Type				= 0
+
+
+
+
+/************************************************************************
+**	Pickup64 - Weapon_PStickyHotBomb
+*/
+
+[Pickup64]
+
+Parent              		= "BasePickup"
+Name                		= "Weapon_PStickyHotBomb"
+Model               		= "models\weapons\Predator\pHotBomb_hh.abc"
+Skin0               		= "skins\weapons\Predator\pHotBomb_hh.dtx"
+Message             		= "Weapon StickyHotbomb Sticky_Hotbomb_Ammo 9"
+Scale               		= 2.0
+Type				= 1
+
+/************************************************************************
+**	Pickup65 - Harrison_Uniform
+*/
+
+[Pickup65]
+
+Parent              = "BasePickup"
+Name                = "Marine_Harrison_Uniform"
+Model               = "Models\Props\harris_uniform.abc"
+Skin0               = "Skins\Characters\Marine\harris_torso.dtx;Skins\Characters\Marine\harris_legs.dtx"
+Message             = "Character Harris"
+PlayerOnly          = 0
+NumRespawns         = 0
+PickupSound         = "sounds\powerups\pu_nets.WAV"
+
+/************************************************************************
+**	Pickup66 - Security_Badge
+*/
+
+[Pickup66]
+
+Parent              = "BasePickup"
+Name                = "Security_Badge"
+Model               = "Models\Props\security_badge.abc"
+Skin0               = "Skins\Props\security_badge.dtx"
+Message             = ""
+PlayerOnly          = 0
+NumRespawns         = 0
+
+/************************************************************************
+**	Pickup67 - Locker_Key
+*/
+
+[Pickup67]
+
+Parent              = "BasePickup"
+Name                = "Locker_Key"
+Model               = "Models\Props\locker_key.abc"
+Skin0               = "Skins\Props\locker_key.dtx"
+Message             = ""
+PlayerOnly          = 0
+NumRespawns         = 0
+
+/************************************************************************
+**	Pickup68 - Disc
+*/
+
+[Pickup68]
+
+Parent              = "BasePickup"
+Name                = "Disc"
+Model               = "Models\Props\disc.abc"
+Skin0               = "Skins\Props\disc.dtx"
+Message             = ""
+PlayerOnly          = 0
+NumRespawns         = 0
+
+/************************************************************************
+**	Pickup69 - Predator 2 Mask
+*/
+
+[Pickup69]
+
+Parent              = "BasePickup"
+Name                = "Predator_2_Mask"
+Model               = "models\powerups\pred_mask.abc"
+Skin0               = "skins\powerups\pred2_mask.dtx"
+Message             = "Predator_Mask"
+PickupDelay         = 2.0
+PlayerOnly          = 1
+//NumRespawns         = 0
+Type				= 1
+
+/************************************************************************
+**	Pickup70 - Weapon_MPulseRifle NO GRENADES
+*/
+
+[Pickup70]
+
+Parent              = "BasePickup"
+Name                = "Weapon_MPulseRifleNoGrenades"
+Model               = "models\weapons\marine\mpulserifle_hh.abc"
+Skin0               = "skins\weapons\marine\mpulserifle_hh.dtx"
+Message             = "Weapon Pulse_Rifle Pulse_Rifle_Bullets_Ammo 198"
+PickupSound         = "sounds\powerups\pu_gun.WAV"
+
+/************************************************************************
+**	Pickup71 - Ammo_Pistol_Bullets_7
+*/
+
+[Pickup71]
+
+Parent              = "BasePickup"
+Name                = "APBullets"
+Model               = "models\powerups\ammo_pistol.abc"
+Skin0               = "skins\powerups\ammo_APpistol.dtx"
+Message             = "Ammo Pistol_BulletsAP 14"
+PickupSound         = "sounds\powerups\pu_bullets_sm.WAV"
+
+/************************************************************************
+**	Pickup72 - Weapon_PHotBomb
+*/
+
+[Pickup72]
+
+Parent              	= "BasePickup"
+Name                	= "PStickyBombAmmo2"
+Model               	= "models\weapons\Predator\pHotBomb_hh.abc"
+Skin0               	= "skins\weapons\Predator\pHotBomb_hh.dtx"
+Message             	= "Ammo Sticky_Hotbomb_Ammo 2"
+Type			= 1
+
+
+/************************************************************************
+**
+** PICKUPFX Attributes
+**
+**
+**	Name (String)
+**		The name of the pickup FX
+**
+**	Particle (String)
+**		The directory and file of the particle to spin around the powerup
+**
+**	NumParticles (Integer)
+**		The number of particles that get created per second.
+**
+**	ParticleLifetime (Float)
+**		How long the particles hang around before they disappear and create a new one
+**
+**	ParticleRadius (Integer)
+**		The radius of the particle system (this affects the size of the particles)
+**
+**	EmitType (Integer)
+**		The way the particles should move around the powerup
+**
+**			0 = Cylinderical rotation around the powerup
+**			1 = Spherical rotation around the powerup
+**			2 = Randomly emit from the center of the powerup (NumParticles = per second, Radius = Velocity)
+**	
+**	Light (1 or 0)
+**		Should the pickup model emit light?
+**
+**	LightRadius (Integer)
+**		Size of the light if it's used
+**
+**	Glow (1 or 0)
+**		Should the pickup model glow?
+**
+**	Spin (1 or 0)
+**		Should the pickup spin?
+**
+**	Bounce (1 or 0)
+**		Should the pickup bounce?
+**
+*/
+
+
+/************************************************************************
+**	Base Pickup FX
+*/
+
+[BasePickupFX]
+
+Name                = "BasePickupFX"
+Particle            = "spritetextures\SFX\Particles\.dtx"
+NumParticles        = 12
+ParticleLifetime    = 1.5
+ParticleSize        = 2.0
+EmitType            = 0
+Light               = 0
+LightRadius         = 75
+Glow                = 0
+Spin                = 0
+Bounce              = 0
+
+
+/************************************************************************
+**	PickupFX0 - Standard
+*/
+
+[PickupFX0]
+
+Parent              = "BasePickupFX"
+Name                = "Standard"
+Particle            = ""
+
+
+/************************************************************************
+**	PickupFX1 - Multiplayer
+*/
+
+[PickupFX1]
+
+Parent              = "BasePickupFX"
+Name                = "Multiplayer"
+Particle            = ""
+Glow                = 1
+Spin                = 0
+
+
+/************************************************************************
+**	PickupFX2 - Spear_Stuck_FX
+*/
+
+[PickupFX2]
+
+Name                = "Spear_Stuck_FX"
+Particle            = ""
+Glow                = 1
+Spin                = 0
+Bounce              = 0
+
+/************************************************************************
+**	PickupFX3 - None
+*/
+
+[PickupFX3]
+
+Name                = "None"
+Particle            = ""
+NumParticles        = 0
+ParticleLifetime    = 0.0
+ParticleSize        = 0.0
+EmitType            = 0
+Light               = 0
+LightRadius         = 0
+Glow                = 0
+Spin                = 0
+Bounce              = 0
+
