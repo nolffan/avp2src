@@ -92,7 +92,7 @@ static void mr_DrawTranslucentRange(uint32_t nFrom, uint32_t nTo)
     rd_DepthMask(false);
     rd_Disable(RD_ALPHA_TEST);
     for (uint32_t i = nFrom; i < nTo; i++)
-        if (g_pTrans[i].m_fnDraw && (g_pTrans[i].m_pObj->m_Flags & FLAG_VISIBLE))
+        if (g_pTrans[i].m_fnDraw && mr_FlagsDraw(g_pTrans[i].m_pObj))
             g_pTrans[i].m_fnDraw(g_pTrans[i].m_pObj);
     rd_PopAttrib();
 }
@@ -163,7 +163,7 @@ static void mr_DrawSet(MRObjSet eSet, MRDrawFn fnDraw)
 {
     MRObjList* pList = mr_ObjList(eSet);
     for (uint32_t i = 0; i < pList->m_nObjects; i++)
-        if (pList->m_pObjects[i]->m_Flags & FLAG_VISIBLE)
+        if (mr_FlagsDraw(pList->m_pObjects[i]))
             fnDraw(pList->m_pObjects[i]);
 }
 

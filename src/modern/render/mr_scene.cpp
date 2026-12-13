@@ -1383,9 +1383,26 @@ static void mr_FlushPolys(uint8_t nAlpha, const LTMatrix* pBack)
 
 // ---- visibility -------------------------------------------------------------------
 
+// The flags' part of d3d_ShouldProcessObject (tagnodes.cpp), which the
+// draw loops test again (drawobjects.cpp, drawworldmodel.cpp,
+// drawpolygrid.cpp, draw_canvas.cpp): visible; or, while a mirror is drawn
+// (d3d.ren's m_bDrawHidden), visible and not FLAG2_PORTALINVISIBLE (the
+// player-view weapon and its effects), or not visible and
+// FLAG_PORTALVISIBLE (the player's own body and its attachments, which the
+// game hides in first person).
+bool mr_FlagsDraw(LTObject* pObj)
+{
+    uint32_t nFlags = pObj->m_Flags;
+    if (g_Frame.m_nPortalDepth == 0)
+        return (nFlags & FLAG_VISIBLE) != 0;
+    if (nFlags & FLAG_VISIBLE)
+        return !(pObj->m_Flags2 & FLAG2_PORTALINVISIBLE);
+    return (nFlags & FLAG_PORTALVISIBLE) != 0;
+}
+
 // tagnodes.cpp's d3d_ShouldProcessObject: a type with a handler, not a
 // poly grid (they are processed from the leaves), not a sky object, and
-// visible.
+// the flags above.
 bool mr_ShouldDraw(LTObject* pObj)
 {
     int nType = pObj->m_ObjectType;
@@ -1393,7 +1410,7 @@ bool mr_ShouldDraw(LTObject* pObj)
         return false;
     if (pObj->m_Flags2 & FLAG2_SKYOBJECT)
         return false;
-    return (pObj->m_Flags & FLAG_VISIBLE) != 0;
+    return mr_FlagsDraw(pObj);
 }
 
 static void mr_ProcessAttachments(LTObject* pObj, uint32_t nDepth)
@@ -1420,7 +1437,6 @@ static void mr_ReallyProcessObject(LTObject* pObj)
     if (pObj->m_pAttachments)
         mr_ProcessAttachments(pObj, 0);
 }
-
 static void mr_QueueWorldPoly(WorldPoly* pPoly);
 
 static void cb_Object(LTObject* pObj)
@@ -1452,7 +1468,7 @@ static void cb_Leaf(Leaf* pLeaf)
     for (LTLink* pCur = pLeaf->m_Objects.m_pNext; pCur && pCur != &pLeaf->m_Objects; pCur = pCur->m_pNext)
     {
         LTObject* pObj = *(LTObject**)((uint8_t*)pCur->m_pData + 0x18);
-        if (pObj && pObj->m_ObjectType == OT_POLYGRID && (pObj->m_Flags & FLAG_VISIBLE) &&
+        if (pObj && pObj->m_ObjectType == OT_POLYGRID && mr_FlagsDraw(pObj) &&
             pObj->m_FrameCode != g_Frame.m_ObjectFrameCode)
         {
             pObj->m_FrameCode = g_Frame.m_ObjectFrameCode;
@@ -1511,9 +1527,37 @@ static void mr_IncrementFrameCode(MRContext* pContext)
 // ---- mirrors (d3d_draw.cpp d3d_DrawPortals) ------------------------------------------------
 
 #define MR_MAXPORTALS 32
-static WorldPoly* g_Portals[MR_MAXPORTALS];
+struct MRPortal {
+    WorldPoly*      m_pPoly;
+    const LTMatrix* m_pXform;           // a world model's matrix; NULL: the main world
+};
+static MRPortal   g_Portals[MR_MAXPORTALS];
 static uint32_t   g_nPortals;
 static bool       g_bPortals;           // DrawPortals: mirrors are drawn this frame
+static const LTMatrix* g_pPortalXform;  // the translucent world model being drawn
+
+// A portal poly goes on the list (d3d.ren's AddLMAnimPoly, at most 32,
+// each once) and is not drawn. d3d.ren puts a world model's portal polys
+// on it too (drawworldmodel.cpp): every mirror surface of the two games
+// is in a world model (m3s4, a2s3; Primal Hunt's EXH1S1, EXH3S0, EXH3S1,
+// EXA2S1). (RETAIL BUG, there: a solid world model queues only an
+// invisible surface's portal poly and drops a visible one; here a world
+// model's portal poly is queued as the world's is.)
+static bool mr_RecordPortal(WorldPoly* pPoly, const LTMatrix* pXform)
+{
+    if (!g_bPortals || !pPoly->m_pSurface || pPoly->m_pSurface->m_PortalId == PORTAL_NONE)
+        return false;
+    for (uint32_t i = 0; i < g_nPortals; i++)
+        if (g_Portals[i].m_pPoly == pPoly)
+            return true;
+    if (g_nPortals < MR_MAXPORTALS)
+    {
+        g_Portals[g_nPortals].m_pPoly = pPoly;
+        g_Portals[g_nPortals].m_pXform = pXform;
+        g_nPortals++;
+    }
+    return true;
+}
 
 // d3d_QueuePoly (tagnodes.cpp): once a frame; a sky portal marks the sky,
 // a mirror goes on the portal list, the rest are drawn.
@@ -1530,12 +1574,8 @@ static void mr_QueueWorldPoly(WorldPoly* pPoly)
         g_Frame.m_nSkyPolys++;          // the sky shows here (never drawn itself)
         return;
     }
-    if (g_bPortals && pSurf->m_PortalId != PORTAL_NONE)
-    {
-        if (g_nPortals < MR_MAXPORTALS)
-            g_Portals[g_nPortals++] = pPoly;
+    if (mr_RecordPortal(pPoly, NULL))
         return;
-    }
     if (cvi(CV_DrawWorld))
         mr_QueueFacingPoly(pPoly, g_Frame.m_Cam.m_Pos, 0.01f);
 }
@@ -1749,6 +1789,8 @@ void mr_DrawSolidWorldModel(LTObject* pObj)
         pPoly->m_FrameCode = nCode;
         if (pPoly->m_pSurface->m_Flags & SURF_SKY)
             continue;
+        if (!(pPoly->m_pSurface->m_Flags & SURF_INVISIBLE) && mr_RecordPortal(pPoly, &pWM->m_Transform))
+            continue;
         mr_QueueFacingPoly(pPoly, vCam, 0.0001f);
     }
     g_nStatWM++;
@@ -1775,7 +1817,8 @@ static void mr_DrawBspBackToFront(Node* pNode, const LTVector& vCam, const float
     int nSide = (pPlane->m_Normal.x * vCam.x + pPlane->m_Normal.y * vCam.y +
                  pPlane->m_Normal.z * vCam.z - pPlane->m_Dist) >= 0.0f;
     mr_DrawBspBackToFront(pNode->m_Sides[!nSide], vCam, pTint, nAlpha, nDepth + 1);
-    if (pPoly->m_pSurface && !(pPoly->m_pSurface->m_Flags & SURF_INVISIBLE))
+    if (pPoly->m_pSurface && !(pPoly->m_pSurface->m_Flags & SURF_INVISIBLE) &&
+        !mr_RecordPortal(pPoly, g_pPortalXform))
     {
         mr_RefreshVertLights(pPoly);
         MRTexture* pTex = mr_SurfaceTexture(pPoly->m_pSurface);
@@ -1825,7 +1868,9 @@ void mr_DrawTranslucentWorldModel(LTObject* pObj)
     LTVector vCam = mr_Xform(pWM->m_BackTransform, g_Frame.m_Cam.m_Pos);
     mr_SetFogEye(vCam);
     mr_ForgetBindings();
+    g_pPortalXform = &pWM->m_Transform;
     mr_DrawBspBackToFront(pBsp->m_RootNode, vCam, tint, pObj->m_ColorA, 0);
+    g_pPortalXform = NULL;
     mr_SetBaseTexture(NULL);
     mr_ForgetBindings();
     mr_SetFogEye(g_Frame.m_Cam.m_Pos);
@@ -2184,18 +2229,16 @@ static void mr_DrawFrame(SceneDesc* pScene, MRContext* pContext, MainWorld* pWor
         mr_DrawPortals(pScene, pContext, pWorld);
 }
 
-// The screen box of a poly seen from the camera (pixels, the scissor's
-// x, y, w, h); false when it is not on the screen. A poly that crosses
-// the near plane takes the whole view.
-static bool mr_ScreenBox(const MRCamera& cam, const WorldPoly* pPoly, int* pBox)
+// The screen box of a poly (its points in the world) seen from the camera
+// (pixels, the scissor's x, y, w, h); false when it is not on the screen.
+// A poly that crosses the near plane takes the whole view.
+static bool mr_ScreenBox(const MRCamera& cam, const LTVector* pPoints, uint32_t nVerts, int* pBox)
 {
     float x0 = 1e30f, y0 = 1e30f, x1 = -1e30f, y1 = -1e30f;
-    uint32_t nVerts;
-    const WorldPolyVertex* pVerts = mr_PolyVerts(pPoly, &nVerts);
     bool bAll = false;
     for (uint32_t v = 0; v < nVerts && !bAll; v++)
     {
-        const LTVector& p = *pVerts[v].m_pPos;
+        const LTVector& p = pPoints[v];
         float d[3] = { p.x - cam.m_Pos.x, p.y - cam.m_Pos.y, p.z - cam.m_Pos.z };
         float c[3];
         for (int k = 0; k < 3; k++)
@@ -2235,27 +2278,50 @@ static bool mr_ScreenBox(const MRCamera& cam, const WorldPoly* pPoly, int* pBox)
 // mirror draws no mirrors.
 static void mr_DrawPortals(SceneDesc* pScene, MRContext* pContext, MainWorld* pWorld)
 {
-    WorldPoly* portals[MR_MAXPORTALS];
+    MRPortal portals[MR_MAXPORTALS];
     uint32_t nPortals = g_nPortals;
-    memcpy(portals, g_Portals, nPortals * sizeof(WorldPoly*));
+    memcpy(portals, g_Portals, nPortals * sizeof(MRPortal));
     g_nPortals = 0;
     MRCamera cam = g_Frame.m_Cam;
     for (uint32_t i = 0; i < nPortals; i++)
     {
-        WorldPoly* pPoly = portals[i];
+        WorldPoly* pPoly = portals[i].m_pPoly;
+        const LTMatrix* pXform = portals[i].m_pXform;
         if ((pPoly->m_pSurface->m_PortalId & 0x7fff) != PORTAL_MIRROR)
             continue;
-        const LTPlane& P = *pPoly->m_pPlane;
+
+        // The poly's points and plane in the world (a world model's under
+        // its matrix, as d3d.ren's TransformPlane).
+        uint32_t nVerts;
+        const WorldPolyVertex* pVerts = mr_PolyVerts(pPoly, &nVerts);
+        LTVector pts[64];
+        if (nVerts > 64)
+            nVerts = 64;
+        for (uint32_t v = 0; v < nVerts; v++)
+            pts[v] = pXform ? mr_Xform(*pXform, *pVerts[v].m_pPos) : *pVerts[v].m_pPos;
+        LTPlane P = *pPoly->m_pPlane;
+        if (pXform)
+        {
+            LTVector o = { 0, 0, 0 };
+            LTVector p0 = { P.m_Normal.x * P.m_Dist, P.m_Normal.y * P.m_Dist, P.m_Normal.z * P.m_Dist };
+            LTVector a = mr_Xform(*pXform, P.m_Normal), b = mr_Xform(*pXform, o);
+            LTVector n = { a.x - b.x, a.y - b.y, a.z - b.z };
+            float l = sqrtf(n.x * n.x + n.y * n.y + n.z * n.z);
+            if (l <= 0.0f)
+                continue;
+            n.x /= l; n.y /= l; n.z /= l;
+            p0 = mr_Xform(*pXform, p0);
+            P.m_Normal = n;
+            P.m_Dist = n.x * p0.x + n.y * p0.y + n.z * p0.z;
+        }
         const LTVector& N = P.m_Normal;
         if (N.x * cam.m_Pos.x + N.y * cam.m_Pos.y + N.z * cam.m_Pos.z - P.m_Dist < 0.0f)
             continue;
         int box[4];
-        if (!mr_ScreenBox(cam, pPoly, box))
+        if (!mr_ScreenBox(cam, pts, nVerts, box))
             continue;
 
         // The poly: the stencil marked, the depth at the far plane.
-        uint32_t nVerts;
-        const WorldPolyVertex* pVerts = mr_PolyVerts(pPoly, &nVerts);
         rd_PushAttrib(RD_ATTR_ALL);
         rd_Disable(RD_TEXTURE_2D);
         rd_Disable(RD_BLEND);
@@ -2267,7 +2333,7 @@ static void mr_DrawPortals(SceneDesc* pScene, MRContext* pContext, MainWorld* pW
         rd_DepthRange(1.0f, 1.0f);
         rd_Begin(RD_TRIANGLE_FAN);
         for (uint32_t v = 0; v < nVerts; v++)
-            rd_Vertex3fv(&pVerts[v].m_pPos->x);
+            rd_Vertex3fv(&pts[v].x);
         rd_End();
         rd_PopAttrib();
 
@@ -2319,7 +2385,14 @@ static void mr_DrawPortals(SceneDesc* pScene, MRContext* pContext, MainWorld* pW
                 mr_SetBaseTexture(pTex);
                 rd_TexEnv(RD_ENV_MODULATE);
                 static const uint8_t s_White[4] = { 255, 255, 255, 255 };
+                if (pXform)
+                {
+                    rd_PushMatrix();
+                    mr_MultMatrix(*pXform);
+                }
                 mr_DrawTexturePass(pPoly, pTex, NULL, NULL, s_White, false);
+                if (pXform)
+                    rd_PopMatrix();
                 mr_SetBaseTexture(NULL);
                 rd_PopAttrib();
             }
