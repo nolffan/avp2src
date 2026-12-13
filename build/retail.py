@@ -90,8 +90,17 @@ INSTALL_OPTIONAL = ["PrimalHunt"]
 # have different EULA.txt, readme.txt and license.txt), thus RETAIL.sha256
 # does not list them, and one list fits all editions. A file with variants
 # (build/retail-files.txt's A lines) must be one of them.
+#
+# PrimalHunt/FontData.fnt is not a text, but it is a cache: the font manager
+# keeps the character offsets of each bitmap font in it, and writes the file
+# again when it measures a font (lithbitmapfont.cpp). The modern build uses
+# a new version of the file (LTF_OFFSETS_VERSION 1.02), so the game replaces
+# the disc's file at its first start, and the retail game can also change it.
+# The game makes the file again if it is not there, thus the scripts copy
+# it, but they do not check it.
 INSTALL_UNCHECKED = ["AVP2/EULA.txt", "AVP2/readme.txt",
-                     "PrimalHunt/license.txt", "PrimalHunt/readme.txt"]
+                     "PrimalHunt/license.txt", "PrimalHunt/readme.txt",
+                     "PrimalHunt/FontData.fnt"]
 INSTALL_TAG = "AVP2"
 INSTALL_BAT_HEADER = r"""@echo off
 rem windows-install.bat -- install the game data from your AvP2 and Primal Hunt discs.

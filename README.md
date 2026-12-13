@@ -298,9 +298,10 @@ The archive has three checksum files, in the standard `sha256sum` format:
   discs.
 - The lists do not include the settings that the games write again, or the
   texts that no program reads (`AVP2/EULA.txt`, `AVP2/readme.txt`,
-  `PrimalHunt/license.txt`, `PrimalHunt/readme.txt`: `INSTALL_UNCHECKED`
-  in `build/retail.py`). These texts are different on the European and USA
-  discs. Thus, one list is correct for each edition.
+  `PrimalHunt/license.txt`, `PrimalHunt/readme.txt`), or Primal Hunt's font
+  cache, `PrimalHunt/FontData.fnt`, which the game writes again
+  (`INSTALL_UNCHECKED` in `build/retail.py`). The texts are different on the
+  European and USA discs. Thus, one list is correct for each edition.
 
 `build/mkinstall.py` checks `build/retail-ranges.txt` (the fixed ranges of
 the zeroed DLLs) against the directories of the archives: the entries

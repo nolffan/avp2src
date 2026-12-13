@@ -381,7 +381,8 @@ def main():
                 psize, psha = f.size, f.sha
                 note = ""
             if rel in unchecked:
-                note = "a text: not checked"
+                note = ("a text: not checked" if rel.lower().endswith(".txt") else
+                        "a cache that the game writes again: not checked")
             elif base in SETTINGS:
                 note = f"`--prepare` makes `{rel_dir}/{SETTINGS[base]}` from it"
             if rel in unchecked:

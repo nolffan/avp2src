@@ -348,7 +348,9 @@ result of the installer with disc images.
      Hunt* 1.0.2.2.
 
    The texts (`EULA.txt`, `readme.txt`, `license.txt`) are optional. No
-   program reads them, and `--verify` does not check them.
+   program reads them, and `--verify` does not check them. Primal Hunt's
+   `FontData.fnt` is also optional: it is a font cache, and the game makes
+   it again.
 3. Prepare the files. This writes zeros over the retail game DLLs inside
    `AVP2DLL.REZ` and `AVP2L.REZ` (the game uses the DLLs built from
    source), and it makes `autoexec.cfg` and `Profiles/Default.prf` from
@@ -422,7 +424,7 @@ Primal Hunt:
 | `console.PCX` | `PrimalHunt/console.PCX` |  |
 | `Profiles/Default.prf` | `PrimalHunt/Default.prf.retail` | `--prepare` makes `PrimalHunt/Profiles/Default.prf` from it |
 | `DIALOGUE.REZ` | `PrimalHunt/DIALOGUE.REZ` |  |
-| `FontData.fnt` | `PrimalHunt/FontData.fnt` |  |
+| `FontData.fnt` | `PrimalHunt/FontData.fnt` | a cache that the game writes again: not checked |
 | `license.txt` | `PrimalHunt/license.txt` | a text: not checked |
 | `MULTI.REZ` | `PrimalHunt/MULTI.REZ` |  |
 | `readme.txt` | `PrimalHunt/readme.txt` | a text: not checked |
@@ -480,8 +482,11 @@ On a Mac, use `shasum -a 256 -c` in place of `sha256sum -c`.
   games, because its installer needs the three discs.)
 - The lists do not include the settings that the games write again
   (`AVP2/autoexec.cfg`, `PrimalHunt/autoexec.cfg` and the profiles in
-  `Profiles/`), or the texts (`EULA.txt`, `readme.txt`, `license.txt`).
-  Thus, the lists are correct for each edition.
+  `Profiles/`), the texts (`EULA.txt`, `readme.txt`, `license.txt`), or
+  `PrimalHunt/FontData.fnt`. Primal Hunt keeps the measurements of its
+  fonts in that file, and it writes the file again when it measures a
+  font (at its first start in the modern build). Thus, the lists are
+  correct for each edition, and for a game that you played.
 
 If Primal Hunt is not installed, `linux-run-ph.sh`, `windows-run.bat ph`,
 `PrimalHunt.exe`, `PrimalHuntLauncher.exe` and `linux-server-ph.sh` tell
