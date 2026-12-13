@@ -9,14 +9,18 @@
 #
 # Needs only docker on the host, the submodules (`git submodule update
 # --init`): the compilers, ext/toolchains/ (ext/toolchains/README.md);
-# ext/tools/, the reconstruction tools; and, for the modern build only,
-# ext/openmiles/ (OpenMiles) and ext/ffmpeg/ (FFmpeg), its open middleware
-# (build/ext.sh) -- and your own images of the three discs, the two of
-# Aliens versus Predator 2 and the one of Primal Hunt (all three Europe or
-# all three USA), in isos/ (or AVP2SRC_ISOS=<dir>), from which
-# `make retail`, which every build runs first, installs Primal Hunt, and
-# AvP2 with its English 1.0.9.6 patch (on the Primal Hunt disc), once
-# (build/discs.py). Every step runs in a
+# ext/tools/, the reconstruction tools; ext/lithtools/, whose lithrez packs
+# the 1.0.9.6 patch's data (assets/) into AVP2/avp2src.rez; and, for the
+# modern build only, ext/openmiles/ (OpenMiles) and ext/ffmpeg/ (FFmpeg),
+# its open middleware (build/ext.sh) -- and your own images of the three
+# discs, the two of Aliens versus Predator 2 and the one of Primal Hunt
+# (all three Europe or all three USA; the Gold Edition's Primal Hunt disc
+# is the USA one), in isos/ (or AVP2SRC_ISOS=<dir>), from which
+# `make retail`, which every build runs first, installs AvP2 1.0, AvP2 with
+# its English 1.0.9.6 patch (on the Primal Hunt disc) and Primal Hunt, once
+# (build/discs.py). The game directory takes AvP2 1.0's files from it, and
+# the patch's data from assets/; the patched install is the reference of
+# the checks (make progress, make art-check). Every step runs in a
 # throwaway container of the image docker/Dockerfile describes, with this
 # checkout mounted at /repo, as you.
 
@@ -57,7 +61,7 @@ DOCKER_RUN = docker run --rm --init --name $(CONTAINER) \
 TOOLCHAIN_FILES = ext/toolchains/msvc-6.00-9044/BIN/cl.exe ext/toolchains/msvc-6.00-8966/BIN/cl.exe \
 	ext/toolchains/msvc-6.00-8168/BIN/cl.exe ext/toolchains/msvc-6.00-8168/BIN/link.exe
 
-.PHONY: all game debug modern modern-debug image retail retail-ranges check-tools check-toolchain check-ext \
+.PHONY: all game debug modern modern-debug image retail retail-ranges check-tools check-lithtools check-toolchain check-ext \
 	test reference art art-check progress progress-update progress-ci ci shell clean distclean help
 
 all: game
@@ -82,14 +86,15 @@ help:
 	@echo "make ci         what CI runs: make NODISCS=1 (the legacy release build without"
 	@echo "                the retail games: no game data), then make progress-ci"
 	@echo "make reference  extract the retail binaries and their function tables into out/reference/"
-	@echo "make retail     install Primal Hunt, and AvP2 with its 1.0.9.6 patch, from your"
-	@echo "                three disc images in isos/ (once; every build runs it), and check them"
+	@echo "make retail     install AvP2 1.0, AvP2 with its 1.0.9.6 patch, and Primal Hunt, from"
+	@echo "                your three disc images in isos/ (once; every build runs it), and check them"
 	@echo "make retail-ranges  write build/retail-ranges.txt from the retail games: the"
 	@echo "                zeroed game DLLs in their archives (for the install scripts)"
 	@echo "make art        write the retail art our launchers and Primal Hunt's server are"
 	@echo "                compiled with into assets/art/ again, from the retail binaries"
-	@echo "make art-check  check that assets/art/ is the retail art (every build with"
-	@echo "                the retail games also does this)"
+	@echo "make art-check  check that assets/art/ is the retail art, and assets/rez/ and"
+	@echo "                assets/game/ the 1.0.9.6 patch's data (every build with the"
+	@echo "                retail games also does this)"
 	@echo "make shell      a shell in the build container (build/*.sh, ext/tools/ work there)"
 	@echo "make image      (re)build the docker image $(IMAGE)"
 	@echo "make clean      remove out/ and every build output in the source tree"
@@ -102,15 +107,15 @@ help:
 	@echo "           IMAGE_BUILD=0 (use the docker image as it is, as CI does)"
 	@echo "           COMPLETE=1, COVERED=1, ACCEPT_LOSSES=1 (progress/README.md)"
 
-game: check-toolchain retail
+game: check-toolchain check-lithtools retail
 	$(DOCKER_RUN) bash build/all.sh
 
-debug: check-toolchain retail
+debug: check-toolchain check-lithtools retail
 	$(DOCKER_RUN) bash build/variant.sh $@
 
 # the modern build also builds OpenMiles and its Bink player from ext/
 # (build/ext.sh)
-modern modern-debug: check-toolchain check-ext retail
+modern modern-debug: check-toolchain check-lithtools check-ext retail
 	$(DOCKER_RUN) bash build/variant.sh $@
 
 # Each game in turn (build/playtest.sh), every one run even when one fails.
@@ -151,7 +156,7 @@ endif
 # (build/discs.py ranges): only needed when what the build zeroes in them
 # changes; every build with them checks the list
 retail-ranges: check-tools retail
-	$(DOCKER_RUN) bash -c 'source build/retail.sh && python3 build/discs.py ranges write "$$(dirname "$$(retail_dir)")"'
+	$(DOCKER_RUN) bash -c 'source build/retail.sh && python3 build/discs.py ranges write "$$(retail_root)"'
 
 reference: retail
 	$(DOCKER_RUN) bash build/reference.sh
@@ -159,15 +164,20 @@ reference: retail
 # The retail art the launchers and Primal Hunt's dedicated server are
 # compiled with, committed in assets/art/: written again from the retail
 # binaries' resources, or checked against them (build/art.py; every build
-# with the retail games checks it)
+# with the retail games checks it). art-check also checks assets/rez/ and
+# assets/game/, the 1.0.9.6 patch's data, against the retail patch
+# (build/assets.py; build/all.sh step 1b too).
 art: check-tools retail
-	$(DOCKER_RUN) bash -c 'source build/retail.sh && python3 build/art.py write "$$(dirname "$$(retail_dir)")"'
+	$(DOCKER_RUN) bash -c 'source build/retail.sh && python3 build/art.py write "$$(retail_root)"'
 
 art-check: check-tools retail
-	$(DOCKER_RUN) bash -c 'source build/retail.sh && python3 build/art.py check "$$(dirname "$$(retail_dir)")"'
+	$(DOCKER_RUN) bash -c 'source build/retail.sh && python3 build/art.py check "$$(retail_root)" && python3 build/assets.py check "$$(retail_root)"'
 
 check-tools:
 	@[ -f ext/tools/progress.py ] || { echo "error: ext/tools/ is empty -- the reconstruction tools are the ext/tools/ submodule: run git submodule update --init" >&2; exit 1; }
+
+check-lithtools:
+	@[ -f ext/lithtools/tools/lithrez/CMakeLists.txt ] || { echo "error: ext/lithtools/ is empty -- lithrez, which packs assets/rez/ into avp2src.rez, is the ext/lithtools submodule's: run git submodule update --init ext/lithtools" >&2; exit 1; }
 
 check-ext:
 	@for d in ext/openmiles ext/ffmpeg; do \

@@ -3,17 +3,20 @@
 # own path and the files dropped on it). Windows PowerShell 5.1; ASCII
 # only, as it reads a .ps1 without a byte-order mark as the ANSI code page.
 #
-# What linux-install.sh does: find the three disc images (the arguments,
-# or the files in the game folder or the one above it; a redump .bin, .cue
-# or .zip converted to a temporary .iso first), check their sizes and
-# SHA-256, then write each file
+# What linux-install.sh does: find the disc images (the arguments, or the
+# files in the game folder or the one above it; a redump .bin, .cue or .zip
+# converted to a temporary .iso first), check their sizes and SHA-256 (a
+# disc of an I line is found as the other: the Gold Edition's Primal Hunt
+# disc), then write each file
 # of the list at the end of the .bat from the retail file it names -- read
 # from byte ranges of the images, as they are or as InstallShield 6
 # cabinet data (16-bit length, raw deflate stream; .NET's DeflateStream
 # inflates them) -- by its records: C <length> its bytes, Z <length> zeros,
 # L <base64> ours; check its size and SHA-256, and move it into place. An
 # `alt` file has more than one variant (one F record each): the first whose
-# retail file the images have is written; any of them in place stays.
+# retail file the images have is written; any of them in place stays. The
+# files of an optional game (G <directory> <disc>...: the modern build's
+# Primal Hunt) are written only if one of its discs is found.
 param(
     [Parameter(Mandatory = $true)][string]$Self,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Images
@@ -55,27 +58,52 @@ $at = $text.IndexOf("`n" + $marker)
 if ($at -lt 0) { Fail 'the file list is missing from the .bat' }
 $lines = $text.Substring($at + 1 + $marker.Length) -split "`r?`n" | Where-Object { $_ -ne '' }
 
-# The images (D: a disc's .iso, U: the update), their redump .bin sizes (R)
-# and the sets the game installs from (S <name> <id>...).
+# The images (D: a disc's .iso), their redump .bin sizes (R), a disc found
+# as another (I <id> <as id>), the sets the games install from (S <name>
+# <id>...) and the optional games (G <directory> <id>...).
 $imgs = @{}
 $sets = @()
+$opts = @()
+$as = @{}
 foreach ($l in $lines) {
     $p = $l.Split(' ')
-    if ($p[0] -eq 'D' -or $p[0] -eq 'U') {
+    if ($p[0] -eq 'D') {
         $imgs[$p[1]] = @{ Size = [int64]$p[2]; Sha = $p[3]; Name = $l.Split(' ', 5)[4]; Raw = [int64]-1; Path = $null }
     } elseif ($p[0] -eq 'R') {
         $imgs[$p[1]].Raw = [int64]$p[2]
+    } elseif ($p[0] -eq 'I') {
+        $as[$p[1]] = $p[2]
     } elseif ($p[0] -eq 'S') {
         $sets += , @($p[1..($p.Count - 1)])
+    } elseif ($p[0] -eq 'G') {
+        $opts += , @($p[1..($p.Count - 1)])
     }
+}
+# Is the disc found (or one found as it)?
+function Test-Found($id) {
+    if ($imgs[$id].Path) { return $true }
+    foreach ($a in $as.Keys) {
+        if ($as[$a] -eq $id -and $imgs[$a].Path) { $imgs[$id].Path = $imgs[$a].Path; return $true }
+    }
+    return $false
 }
 function Test-Complete {
     foreach ($s in $sets) {
         $ok = $true
-        foreach ($id in $s[1..($s.Count - 1)]) { if (-not $imgs[$id].Path) { $ok = $false } }
+        foreach ($id in $s[1..($s.Count - 1)]) { if (-not (Test-Found $id)) { $ok = $false } }
         if ($ok) { return $true }
     }
     return $false
+}
+# Has the optional game a disc found?
+function Test-Optional($o) {
+    foreach ($id in $o[1..($o.Count - 1)]) { if (Test-Found $id) { return $true } }
+    return $false
+}
+function Test-AllFound {
+    if (-not (Test-Complete)) { return $false }
+    foreach ($o in $opts) { if (-not (Test-Optional $o)) { return $false } }
+    return $true
 }
 
 # A redump image: a .bin, or the one .bin of a .zip, of 2352-byte MODE1 or
@@ -151,14 +179,14 @@ if (-not $Images -or $Images.Count -eq 0) {
     # .iso first: one is used as it is, the others need converting.
     $Images = @()
     $up = Split-Path -Parent $here
-    foreach ($pat in '*.iso', '*.exe', '*.bin', '*.zip') {
+    foreach ($pat in '*.iso', '*.bin', '*.zip') {
         foreach ($dir in @($here, $up)) {
             if ($dir) { $Images += @(Get-ChildItem -LiteralPath $dir -Filter $pat -File | ForEach-Object { $_.FullName }) }
         }
     }
 }
 foreach ($img in $Images) {
-    if (Test-Complete) { break }
+    if (Test-AllFound) { break }
     if (-not (Test-Path -LiteralPath $img -PathType Leaf)) { Fail "$img`: no such file" }
     $label = Split-Path -Leaf $img
     $lower = $img.ToLowerInvariant()
@@ -195,12 +223,33 @@ if (-not (Test-Complete)) {
         Write-Host "  $($s[0]):"
         foreach ($id in $s[1..($s.Count - 1)]) {
             $d = $imgs[$id]
-            if ($d.Path) { Write-Host "    found:   $($d.Name)" }
-            else { Write-Host "    missing: $($d.Name) ($($d.Size) bytes, SHA-256 $($d.Sha))" }
+            if (Test-Found $id) { Write-Host "    found:   $($d.Name)" }
+            else {
+                Write-Host "    missing: $($d.Name) ($($d.Size) bytes, SHA-256 $($d.Sha))"
+                foreach ($a in $as.Keys) {
+                    if ($as[$a] -eq $id) { Write-Host "         or: $($imgs[$a].Name) ($($imgs[$a].Size) bytes, SHA-256 $($imgs[$a].Sha))" }
+                }
+            }
         }
     }
+    foreach ($o in $opts) {
+        Write-Host "  and, if you have it, for $($o[0])\ (optional), one of:"
+        foreach ($id in $o[1..($o.Count - 1)]) { Write-Host "    $($imgs[$id].Name)" }
+    }
     Write-Host '  (a disc as an .iso, or redump''s .bin/.cue or .zip of it)'
-    Fail 'drop the three disc images on windows-install.bat, or put them in this folder'
+    Fail 'drop the disc images on windows-install.bat, or put them in this folder'
+}
+# The optional games without a disc: their files are not written
+$skipped = @()
+foreach ($o in $opts) {
+    if (-not (Test-Optional $o)) {
+        $skipped += $o[0] + '/'
+        Write-Host "no disc for $($o[0])\ (optional): it is not installed. Run this again with its disc to install it."
+    }
+}
+function Test-Skipped($name) {
+    foreach ($d in $skipped) { if ($name.StartsWith($d)) { return $true } }
+    return $false
 }
 
 # Raw deflate data, inflated: $pre (a stored block holding a dictionary,
@@ -222,52 +271,7 @@ function Expand-Deflate($pre, $buf, $off, $count, $dst, $at) {
     return $total
 }
 
-# The update's payload (M <id> <of> <offset> <size> <sha>): the one folder of
-# the Microsoft cabinet in it, unpacked. MSZIP blocks are "CK" and a deflate
-# stream whose history is the previous block's last 32 KB: DeflateStream
-# takes no dictionary, so each gets it as a stored block first, and that
-# much of the output is dropped.
 $memory = @{}
-foreach ($l in $lines) {
-    $p = $l.Split(' ')
-    if ($p[0] -ne 'M' -or -not $imgs[$p[2]].Path) { continue }
-    $exe = [IO.File]::ReadAllBytes($imgs[$p[2]].Path)
-    $base = [int]$p[3]
-    $size = [int]$p[4]
-    $off = [BitConverter]::ToInt32($exe, $base + 36)
-    $nblocks = [int][BitConverter]::ToUInt16($exe, $base + 40)
-    $kind = [int][BitConverter]::ToUInt16($exe, $base + 42) -band 15
-    $payload = New-Object byte[] ($size + 65536)
-    $tmp = New-Object byte[] (32768 + 65536)
-    $len = 0
-    $pos = $base + $off
-    for ($b = 0; $b -lt $nblocks; $b++) {
-        $cb = [int][BitConverter]::ToUInt16($exe, $pos + 4)
-        $cu = [int][BitConverter]::ToUInt16($exe, $pos + 6)
-        if ($kind -eq 0) {
-            [Array]::Copy($exe, $pos + 8, $payload, $len, $cb)
-            $n = $cb
-        } else {
-            $w = [Math]::Min($len, 32768)
-            $pre = $null
-            if ($w -gt 0) {
-                $pre = New-Object byte[] (5 + $w)
-                $pre[1] = $w -band 255; $pre[2] = $w -shr 8
-                $pre[3] = (-bnot $w) -band 255; $pre[4] = ((-bnot $w) -shr 8) -band 255
-                [Array]::Copy($payload, $len - $w, $pre, 5, $w)
-            }
-            $n = (Expand-Deflate $pre $exe ($pos + 10) ($cb - 2) $tmp 0) - $w
-            [Array]::Copy($tmp, $w, $payload, $len, $n)
-        }
-        if ($n -ne $cu) { Fail "$(Split-Path -Leaf $imgs[$p[2]].Path): its cabinet did not unpack right" }
-        $len += $n
-        $pos += 8 + $cb
-    }
-    $sha = [Security.Cryptography.SHA256]::Create()
-    $sum = ([BitConverter]::ToString($sha.ComputeHash($payload, 0, $len)) -replace '-', '').ToLowerInvariant()
-    if ($len -ne $size -or $sum -ne $p[5]) { Fail "$(Split-Path -Leaf $imgs[$p[2]].Path): its cabinet did not unpack right" }
-    $memory[$p[1]] = New-Object IO.MemoryStream (, $payload)
-}
 
 # Each retail file (V <n> ...): the first way (W copy|is <id>:<offset>:<length>...)
 # whose images are all here.
@@ -358,6 +362,7 @@ try {
         switch ($p[0]) {
             'F' {
                 $name = $p[1]
+                if (Test-Skipped $name) { $skip = $true; continue }
                 $dest = Join-Path $here ($name.Replace('/', [IO.Path]::DirectorySeparatorChar))
                 $size = [int64]$p[2]
                 $sha = $p[3]
@@ -412,7 +417,7 @@ try {
         }
     }
     foreach ($name in $alts.Keys) {
-        if (-not $done.ContainsKey($name)) { Fail "$name`: none of the images found has it" }
+        if (-not $done.ContainsKey($name) -and -not (Test-Skipped $name)) { Fail "$name`: none of the images found has it" }
     }
 } finally {
     if ($out) { $out.Close() }
@@ -426,8 +431,8 @@ foreach ($g in 'AVP2', 'PrimalHunt') {
 
 # The registry, as the retail setups left it (linux-run-*.sh write the same
 # values in their Wine prefix): AvP2's launcher, AVP2\AVP2.exe, reads its key's
-# InstallDir and the 1.0.9.6 patch's "Update Command Line" (its archive,
-# AVP2P1.REZ, last in the rez stack); Primal Hunt's, PrimalHunt\PrimalHunt.exe,
+# InstallDir and the 1.0.9.6 patch's "Update Command Line" (here the
+# archive of its data, avp2src.rez, last in the rez stack); Primal Hunt's, PrimalHunt\PrimalHunt.exe,
 # refuses to start without AvP2's InstallDir (the archives it plays on) and
 # reads its own key's. Both are 32-bit programs, so they read HKLM\SOFTWARE
 # through the 32-bit view (SOFTWARE\WOW6432Node on 64-bit Windows). Writing
@@ -436,7 +441,7 @@ foreach ($g in 'AVP2', 'PrimalHunt') {
 # HKCU\Software\Classes\VirtualStore\MACHINE\SOFTWARE\[WOW6432Node\]... first,
 # and that per-user copy needs no administrator. Both get the same values.
 $keys = @(
-    @('Monolith Productions\Aliens vs. Predator 2\1.0', (Join-Path $here 'AVP2'), '-rez AVP2P1.REZ'),
+    @('Monolith Productions\Aliens vs. Predator 2\1.0', (Join-Path $here 'AVP2'), '-rez avp2src.rez'),
     @('Third Law Interactive\Aliens versus Predator 2: Primal Hunt\1.0', (Join-Path $here 'PrimalHunt'), $null)
 )
 function Set-GameKeys($base, $prefix) {
@@ -475,8 +480,13 @@ try {
 
 Write-Host ''
 Write-Host "done: $written files written, $kept already in place." -ForegroundColor Green
-Write-Host 'Start AvP2 with AVP2\AVP2.exe and Primal Hunt with PrimalHunt\PrimalHunt.exe,'
-Write-Host 'or either straight from its command file with windows-run.bat avp2 / windows-run.bat ph.'
+if ($skipped -contains 'PrimalHunt/') {
+    Write-Host 'Start AvP2 with AVP2\AVP2.exe, or straight from its command file with windows-run.bat avp2.'
+    Write-Host 'Primal Hunt is not installed: run windows-install.bat again with the image of its disc.'
+} else {
+    Write-Host 'Start AvP2 with AVP2\AVP2.exe and Primal Hunt with PrimalHunt\PrimalHunt.exe,'
+    Write-Host 'or either straight from its command file with windows-run.bat avp2 / windows-run.bat ph.'
+}
 if (Test-Path -LiteralPath (Join-Path (Join-Path $here 'AVP2') 'AVP2Launcher.exe')) {
     # the modern build (docs/MODERN.md M-8): those two start the game directly
     Write-Host 'Their launchers are AVP2\AVP2Launcher.exe and PrimalHunt\PrimalHuntLauncher.exe.'

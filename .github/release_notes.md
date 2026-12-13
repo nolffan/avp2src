@@ -13,26 +13,27 @@ The job fills in {{TAG}}, {{ARCHIVE}} and {{REPO}}, and removes this comment.
 
 **How to install and play:** [`INSTALL.md`](https://github.com/{{REPO}}/blob/{{TAG}}/docs/INSTALL.md) is the player guide. It gives all the steps for Linux, the Steam Deck, Windows and a Mac, the options of the scripts, the renderer and the controller.
 
-**No game data is included.** The archive includes an installer for each platform. The installer copies the data of the games from your own images of the two Aliens versus Predator 2 discs and the Primal Hunt disc. It reads the images, but it does not run them. It reads the AvP2 1.0.9.6 patch from the Primal Hunt disc.
+**No game data from the discs is included.** The archive includes an installer for each platform. The installer copies the data of the games from your own images of the two Aliens versus Predator 2 discs and, if you have it, the Primal Hunt disc. It reads the images, but it does not run them. The data of the AvP2 1.0.9.6 patch, which was released free to the public, is in the archive (`AVP2/avp2src.rez`): you need no patch.
 
-Supported images (the redump dumps of the three European discs, or of the three USA discs; a plain `.iso`, a raw `.bin`/`.cue`, or a `.zip` that holds one):
+Supported images (the redump dumps; a plain `.iso`, a raw `.bin`/`.cue`, or a `.zip` that holds one):
 
 | | Europe | USA |
 |---|---|---|
 | AvP2 disc 1 | `Aliens Versus Predator 2 (Europe) (Disc 1)`, redump ID 35861 | `Aliens Versus Predator 2 (USA) (Disc 1)`, redump ID 12832 |
 | AvP2 disc 2 | `Aliens Versus Predator 2 (Europe) (Disc 2)`, redump ID 35862 | `Aliens Versus Predator 2 (USA, Asia) (Disc 2)`, redump ID 12831 |
-| Primal Hunt | `Aliens Versus Predator 2 - Primal Hunt (Europe)`, redump ID 35760 | `Aliens Versus Predator 2 - Primal Hunt (USA)`, redump ID 21538 |
+| Primal Hunt (optional) | `Aliens Versus Predator 2 - Primal Hunt (Europe)`, redump ID 35760 | `Aliens Versus Predator 2 - Primal Hunt (USA)`, redump ID 21538 |
+| Primal Hunt (optional), Gold Edition | | `Aliens Versus Predator 2 - Primal Hunt (USA) (Alt)`, redump ID 62701 |
 
-All three discs must be from one release: you cannot mix them. The two releases give the same game, but for three texts (the AvP2 EULA and readme, and the Primal Hunt license). The installer copies the texts of your discs. These three texts are not in `SHA256SUMS`, because each release has different texts. The installer checks them when it writes them. The Primal Hunt disc of the Gold Edition (`Aliens Versus Predator 2 - Primal Hunt (USA) (Alt)`) is not supported: the installer does not accept its image.
+The two AvP2 discs must be from one release. The two AvP2 discs alone install and play AvP2. The Primal Hunt disc (from either release, or the Gold Edition) also installs Primal Hunt; you can add it later, with the installer again. The two releases give the same game, but for three texts (the AvP2 EULA and readme, and the Primal Hunt license). The installer copies the texts of your discs. These three texts are not in `SHA256SUMS`, because each release has different texts. The installer checks them when it writes them. `SHA256SUMS` checks an installation with or without Primal Hunt; `SHA256SUMS-PrimalHunt` checks the files from the Primal Hunt disc.
 
 ## Install
 
-**This is the full game, not a patch.** For a first installation, unpack it into a new, empty directory and run the installer. It holds the two games: `AVP2/` and `PrimalHunt/`. **To upgrade, unpack it over your installed game** (the same build, legacy or modern): put the files of its directory into your game's directory, e.g. `tar xzf <archive> --strip-components=1 -C <game directory>`. Do not run the installer again: the files from your discs, your saved games, your profiles and your settings stay. `sha256sum -c SHA256SUMS` in the game directory checks the installation.
+**This is the full game, not a patch.** For a first installation, unpack it into a new, empty directory and run the installer. It holds the two games: `AVP2/` and `PrimalHunt/`. **To upgrade, unpack it over your installed game** (the same build, legacy or modern): put the files of its directory into your game's directory, e.g. `tar xzf <archive> --strip-components=1 -C <game directory>`. Do not run the installer again: the files from your discs, your saved games, your profiles and your settings stay. `sha256sum -c SHA256SUMS` in the game directory checks the installation. (If your installation is of a release before this one, it has the 1.0.9.6 patch's `AVP2DLL.REZ` and `AVP2L.REZ`: the game works, but the check reports these two files. Run the installer again one time to replace them with the files of your AvP2 discs; the patch's data is now in `AVP2/avp2src.rez`.)
 
 ### Windows
 
 1. Unpack the archive. To upgrade, copy the files in its folder over the installed game instead, and skip step 2.
-2. Drop the three disc images onto `windows-install.bat`.
+2. Drop the disc images (the two AvP2 discs, and the Primal Hunt disc if you have it) onto `windows-install.bat`.
 3. Start `AVP2\AVP2.exe` or `PrimalHunt\PrimalHunt.exe`. Each starts its game directly. The launchers are `AVP2\AVP2Launcher.exe` and `PrimalHunt\PrimalHuntLauncher.exe`. `windows-run.bat avp2` and `windows-run.bat ph` also start the games.
 
 ### Linux
@@ -43,7 +44,7 @@ There is no native Linux build. The games are Windows programs, and they run und
 tar xzf avp2src-{{ARCHIVE}}.tar.gz
 cd avp2src-{{ARCHIVE}}
 ./linux-install.sh /path/to/avp2-disc1.zip /path/to/avp2-disc2.zip /path/to/primalhunt.zip
-./linux-run-avp2.sh      # or: ./linux-run-ph.sh for Primal Hunt
+./linux-run-avp2.sh      # or: ./linux-run-ph.sh for Primal Hunt (if it is installed)
 ```
 
 `./linux-run-avp2.sh --help` shows its options. The options include the launchers. The script uses its own Wine prefix, `~/.wine-avp2`.
@@ -53,7 +54,7 @@ cd avp2src-{{ARCHIVE}}
 The games run in CrossOver (or in another Wine for macOS).
 
 1. Unpack the archive.
-2. Put the three disc images in its folder.
+2. Put the disc images (the two AvP2 discs, and the Primal Hunt disc if you have it) in its folder.
 3. Double-click `mac-install.command`.
 4. In a CrossOver bottle, use Run Command to run `AVP2/AVP2.exe` or `PrimalHunt/PrimalHunt.exe`.
 

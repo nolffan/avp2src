@@ -8,14 +8,18 @@
 #
 # The images are the two discs of Aliens versus Predator 2 and the disc of
 # Primal Hunt -- all three of the European releases, or all three of the
-# USA ones -- in any order, each as any of
+# USA ones (the USA Primal Hunt disc, or the Gold Edition's) -- in any
+# order. In the modern build the Primal Hunt disc is optional: the two AvP2
+# discs (both European or both USA) install AvP2, and the Primal Hunt disc
+# of either set installs Primal Hunt too, now or in a later run. Each image
+# can be any of
 #
 #   .iso   a plain image (2048-byte sectors), e.g. your own rip
 #   .bin   a raw image (2352-byte sectors), e.g. a redump dump, or its .cue
 #   .zip   a .zip that holds the .bin (and its .cue)
 #
-# AvP2's English 1.0.9.6 patch is read from the Primal Hunt disc
-# (Updates/avp2_en_096.exe: read, not run).
+# The data of AvP2's English 1.0.9.6 patch is in this archive already
+# (AVP2/avp2src.rez).
 #
 # What linux-install.sh does: a .bin, .cue or .zip is first converted to a
 # temporary .iso in this folder (up to 0.6 GB a disc, removed at the end).
@@ -27,8 +31,8 @@
 # Nothing is installed or run from the discs, and nothing else is changed.
 # It can be run again: a file already in place is checked and kept.
 #
-# The setups store their files compressed, in InstallShield cabinets, and
-# the patch packs its own into a Microsoft cabinet. This needs only the
+# The setups store their files compressed, in InstallShield cabinets. This
+# needs only the
 # Perl every Mac has (/usr/bin/perl, with its own modules:
 # Compress::Raw::Zlib inflates). The list of files, after this script's
 # __END__, says for each one which bytes of which image it is made of
@@ -73,23 +77,46 @@ my @data;
         or fail('the file list is not one this script reads');
 }
 
-# The images: their sizes and checksums, and the sets the game installs
-# from (a name, then its images).
-my (%SIZE, %SHA, %NAME, %RAW, %HAVE, @SETS);
+# The images: their sizes and checksums, a disc found as another (I: the
+# Gold Edition's Primal Hunt disc), the sets the games install from (a
+# name, then its images) and the games that install only if one of their
+# discs is found too (G: the modern build's Primal Hunt; a directory, then
+# its images).
+my (%SIZE, %SHA, %NAME, %RAW, %HAVE, %AS, @SETS, @OPTS);
 for (@data) {
-    if (/^[DU] (\S+) (\d+) (\S+) (.*)\z/) { ($SIZE{$1}, $SHA{$1}, $NAME{$1}) = ($2, $3, $4); }
+    if (/^D (\S+) (\d+) (\S+) (.*)\z/) { ($SIZE{$1}, $SHA{$1}, $NAME{$1}) = ($2, $3, $4); }
     elsif (/^R (\S+) (\d+)\z/) { $RAW{$1} = $2; }
+    elsif (/^I (\S+) (\S+)\z/) { $AS{$1} = $2; }
     elsif (/^S (\S+) (.*)\z/) { push @SETS, [$1, split / /, $2]; }
+    elsif (/^G (\S+) (.*)\z/) { push @OPTS, [$1, split / /, $2]; }
+}
+
+# Is the disc found (or one found as it)?
+sub found {
+    my ($id) = @_;
+    return 1 if $HAVE{$id};
+    for my $a (keys %AS) {
+        if ($AS{$a} eq $id && $HAVE{$a}) { $HAVE{$id} = $HAVE{$a}; return 1; }
+    }
+    return 0;
 }
 
 # Is there a set every image of which is found?
 sub complete {
     SET: for my $s (@SETS) {
         my (undef, @ids) = @$s;
-        $HAVE{$_} or next SET for @ids;
+        found($_) or next SET for @ids;
         return 1;
     }
     return 0;
+}
+
+# Has the optional game a disc found? And is everything found?
+sub optional_found { my (undef, @ids) = @{$_[0]}; return scalar grep { found($_) } @ids; }
+sub all_found {
+    complete() or return 0;
+    optional_found($_) or return 0 for @OPTS;
+    return 1;
 }
 
 # A .zip's members from its central directory: (name, method, packed size,
@@ -217,7 +244,7 @@ sub take {
 my @candidates = @ARGV;
 if (!@candidates) {
     # .iso first: one is used as it is, the others need converting.
-    for my $ext ('iso', 'exe', 'bin', 'zip') {
+    for my $ext ('iso', 'bin', 'zip') {
         for my $dir ($HERE, dirname($HERE)) {
             opendir(my $dh, $dir) or next;
             push @candidates, map { "$dir/$_" } sort grep { /\.\Q$ext\E\z/i && -f "$dir/$_" } readdir $dh;
@@ -226,7 +253,7 @@ if (!@candidates) {
     }
 }
 for my $f (@candidates) {
-    last if complete();
+    last if all_found();
     -f $f or fail("$f: no such file");
     my $label = basename($f);
     if ($f =~ /\.cue\z/i) {
@@ -262,15 +289,31 @@ if (!complete()) {
         my ($name, @ids) = @$s;
         print STDERR "  $name:\n";
         for my $id (@ids) {
-            if ($HAVE{$id}) { print STDERR "    found:   $NAME{$id}\n"; }
-            else { print STDERR "    missing: $NAME{$id} ($SIZE{$id} bytes, SHA-256 $SHA{$id})\n"; }
+            if (found($id)) { print STDERR "    found:   $NAME{$id}\n"; next; }
+            print STDERR "    missing: $NAME{$id} ($SIZE{$id} bytes, SHA-256 $SHA{$id})\n";
+            for my $a (sort grep { $AS{$_} eq $id } keys %AS) {
+                print STDERR "         or: $NAME{$a} ($SIZE{$a} bytes, SHA-256 $SHA{$a})\n";
+            }
         }
+    }
+    for my $o (@OPTS) {
+        my ($dir, @ids) = @$o;
+        print STDERR "  and, if you have it, for $dir/ (optional), one of:\n";
+        print STDERR "    $NAME{$_}\n" for @ids;
     }
     print STDERR "  (a disc as an .iso, or redump's .bin/.cue or .zip of it)\n",
                  "\nPut them in this folder and run it again, or give them to it in Terminal:\n",
                  "./mac-install.command avp2-disc1.zip avp2-disc2.zip primalhunt.zip\n";
     exit 1;
 }
+# The optional games without a disc: their files are not written
+my @skipped;
+for my $o (@OPTS) {
+    next if optional_found($o);
+    push @skipped, "$o->[0]/";
+    print "no disc for $o->[0]/ (optional): it is not installed. Run this again with its disc to install it.\n";
+}
+sub skipped { my ($n) = @_; return scalar grep { index($n, $_) == 0 } @skipped; }
 
 # A raw deflate stream that goes on from `history` (the output before it):
 # inflated behind a stored block of that history, which its back-references
@@ -289,32 +332,7 @@ sub inflate_raw {
     return substr($out, length $history);
 }
 
-# The update's payload: the one folder of its Microsoft cabinet, unpacked
-# (MSZIP: "CK", then deflate with the previous block's output as history).
 my %memory;
-for (@data) {
-    my @p = split / /;
-    next unless $p[0] eq 'M' && $HAVE{$p[2]};
-    my ($id, $base, $size, $sha) = ($p[1], $p[3], $p[4], $p[5]);
-    my $exe = do {
-        open my $fh, '<:raw', $HAVE{$p[2]} or fail("$HAVE{$p[2]}: cannot read it");
-        local $/;
-        <$fh>;
-    };
-    my ($off, $nblocks, $kind) = unpack('V v v', substr($exe, $base + 36, 8));
-    my ($pos, $out, $window) = ($base + $off, '', '');
-    for (1 .. $nblocks) {
-        my (undef, $cb, $cu) = unpack('V v v', substr($exe, $pos, 8));
-        my $block = substr($exe, $pos + 8, $cb);
-        $pos += 8 + $cb;
-        my $piece = ($kind & 15) == 0 ? $block : inflate_raw($window, substr($block, 2));
-        $out .= $piece;
-        $window = length($piece) > 32768 ? substr($piece, -32768) : $piece;
-    }
-    length($out) == $size && Digest::SHA::sha256_hex($out) eq $sha
-        or fail(basename($HAVE{$p[2]}) . ': its cabinet did not unpack right');
-    $memory{$id} = $out;
-}
 
 # The ways to read each retail file: the first whose images are all here.
 my (%ways, $vid);
@@ -408,6 +426,7 @@ for (@data) {
     if ($tag eq 'F') {
         ($name, $size, $sha) = @p[1 .. 3];
         my ($flag, $v) = @p[4, 5];
+        if (skipped($name)) { $skip = 1; next; }
         $dest = "$HERE/$name";
         $part = "$dest.part";
         if ($flag eq 'alt') {
@@ -453,12 +472,14 @@ for (@data) {
 }
 close $_ for values %streams;
 for (sort keys %alts) {
-    $done{$_} or fail("$_: none of the images found has it");
+    $done{$_} or skipped($_) or fail("$_: none of the images found has it");
 }
 make_path("$HERE/AVP2/Save", "$HERE/PrimalHunt/Save");
 print "\ndone: $written files written, $kept already in place.\n",
       "Play by running AVP2/AVP2.exe (AvP2) or PrimalHunt/PrimalHunt.exe (Primal Hunt)\n",
       "in CrossOver (or another Wine); or, in each, lithtech.exe -cmdfile avp2cmds.txt.\n";
+print "Primal Hunt is not installed: run mac-install.command again with the image of its disc.\n"
+    if skipped('PrimalHunt/x');
 # the modern build (docs/MODERN.md M-8): those two start the game directly
 print "Their launchers are AVP2/AVP2Launcher.exe and PrimalHunt/PrimalHuntLauncher.exe.\n"
     if -f "$HERE/AVP2/AVP2Launcher.exe";

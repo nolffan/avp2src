@@ -1,19 +1,24 @@
 # AvP2's own layout, for ext/tools/retailextract.py with
 # RETAIL_LAYOUT=build/retail_avp2.py (build/retail.py is Primal Hunt's):
-# Aliens versus Predator 2 (Europe) with the English 1.0.9.6 patch, as
-# build/discs.py installs it from your own disc images
-# (out/retail/avp2-eu-1.0.9.6, build/retail.sh). Primal Hunt's
+# Aliens versus Predator 2 (Europe) 1.0, as build/discs.py installs it from
+# your own images of its two discs (out/retail/avp2-eu-1.0,
+# build/retail.sh), for the game directory's data; and (build/reference.sh)
+# the same with the English 1.0.9.6 patch (out/retail/avp2-eu-1.0.9.6), for
+# the binaries the checks compare against. Primal Hunt's
 # engine supersedes this one; what is AvP2's alone, and so still a target,
 # is its game -- the DLLs that play its campaigns -- and its launcher and
 # dedicated server. Its engine stays a second witness, not a target.
 
-# The archives, under their installed names. The patch replaced
-# AVP2DLL.REZ (cshell.dll, object.lto) and AVP2L.REZ (cres.dll, sres.dll)
-# whole, and added AVP2P1.REZ (data only), which its setup puts last in the
-# rez stack ("Update Command Line": -rez AVP2P1.REZ). Our copies of the two
-# with binaries have every PE entry zeroed.
+# The archives of the discs, under their installed names: the 1.0 ones.
+# The patch replaced AVP2DLL.REZ (cshell.dll, object.lto) and AVP2L.REZ
+# (cres.dll, sres.dll, and ten attribute files) whole, and added AVP2P1.REZ
+# (data only), which its setup puts last in the rez stack ("Update Command
+# Line": -rez AVP2P1.REZ). The game directory takes none of the patch's:
+# its data is committed in assets/rez/, which build/all.sh packs into
+# avp2src.rez, loaded where AVP2P1.REZ was (assets/README.md). Our copies
+# of the two archives with binaries have every PE entry zeroed.
 REZ = ["ALIEN.REZ", "AVP2.REZ", "AVP2DLL.REZ", "AVP2L.REZ", "MARINE.REZ",
-       "MULTI.REZ", "PREDATOR.REZ", "SOUNDS.REZ", "AVP2P1.REZ"]
+       "MULTI.REZ", "PREDATOR.REZ", "SOUNDS.REZ"]
 
 DATA_DIRS = ["Movies"]
 RETAIL_COPIES = [("autoexec.cfg", "autoexec.cfg.retail"), ("Profiles/Default.prf", "Default.prf.retail")]

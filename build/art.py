@@ -11,7 +11,8 @@ dedicated server of Primal Hunt (src/AVP2/AVP2Serv/ServerApp.rc with
 PRIMAL_HUNT: AVP2XServ.exe's splash bitmap). That art is the retail
 games'. It is committed, unchanged, in assets/art/ (assets/README.md):
 
-  assets/art/launcher/avp2/   AVP2.exe's art (avp2-eu-1.0.9.6)
+  assets/art/launcher/avp2/   AVP2.exe's art (avp2-eu-1.0: 1.0.9.6's is the
+                              same file)
   assets/art/launcher/ph/     PrimalHunt.exe's art (avp2-ph-eu)
   assets/art/avp2xserv/       AVP2XServ.exe's splash bitmap (avp2-ph-eu)
 
@@ -39,7 +40,7 @@ RSRC2RC = os.path.join(REPO, "ext", "tools", "rsrc2rc.py")
 # <assets/art/ directory>: (<retail image>, <rsrc2rc --name>, {<file rsrc2rc
 # writes>: <file in assets/art/>} or None for every file but the .rc)
 SETS = {
-    "launcher/avp2": ("avp2-eu-1.0.9.6/AVP2.exe", "launcher", None),
+    "launcher/avp2": ("avp2-eu-1.0/AVP2.exe", "launcher", None),
     "launcher/ph": ("avp2-ph-eu/PrimalHunt.exe", "launcher", None),
     "avp2xserv": ("avp2-ph-eu/AVP2XServ.exe", "retail", {"retail_142.bmp": "splash.bmp"}),
 }

@@ -90,9 +90,13 @@ if [ -n "$WIZARD" ] && [ -z "${DISPLAY:-}" ]; then
 fi
 [ -n "$WIZARD" ] || CONFIG="${CONFIG:-server}"
 
-for g in AVP2 $GAME; do
-    [ -f "$g/AVP2L.REZ" ] || { echo "@SCRIPT@: the games' data is not here yet -- run ./linux-install.sh first" >&2; exit 1; }
-done
+[ -f AVP2/AVP2L.REZ ] || { echo "@SCRIPT@: the games' data is not here yet -- run ./linux-install.sh first" >&2; exit 1; }
+# (the modern build installs Primal Hunt only from its disc, which is
+# optional: linux-install.sh)
+if [ "$GAME" = PrimalHunt ] && [ ! -f PrimalHunt/AVP2X.REZ ]; then
+    echo "@SCRIPT@: Primal Hunt is not installed (no data in PrimalHunt/) -- run ./linux-install.sh again with the image of the Primal Hunt disc" >&2
+    exit 1
+fi
 [ -f "$GAME/$EXE" ] || { echo "@SCRIPT@: no $GAME/$EXE" >&2; exit 1; }
 mkdir -p "$GAME/ServerData"
 
@@ -168,7 +172,7 @@ reg() { "$WINE" reg add "$@" /reg:32 /f >/dev/null 2>&1
 AVP2KEY='HKLM\Software\Monolith Productions\Aliens vs. Predator 2\1.0'
 PHKEY='HKLM\Software\Third Law Interactive\Aliens versus Predator 2: Primal Hunt\1.0'
 reg "$AVP2KEY" /v InstallDir /t REG_SZ /d "$("$WINE" winepath -w "$HERE/AVP2" 2>/dev/null)"
-reg "$AVP2KEY" /v 'Update Command Line' /t REG_SZ /d '-rez AVP2P1.REZ'
+reg "$AVP2KEY" /v 'Update Command Line' /t REG_SZ /d '-rez avp2src.rez'
 reg "$PHKEY" /v InstallDir /t REG_SZ /d "$("$WINE" winepath -w "$HERE/PrimalHunt" 2>/dev/null)"
 fi
 # The registry commands above run with no display, and they start a Wine

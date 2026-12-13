@@ -95,22 +95,23 @@ jobs:
       matrix:
         include:
           # submodules: the legacy builds need only ext/tools (the build's
-          # scripts) and ext/toolchains (the compilers, the DirectX 8.1 SDK);
-          # the modern builds also ext/openmiles and ext/ffmpeg, the open
+          # scripts), ext/toolchains (the compilers, the DirectX 8.1 SDK)
+          # and ext/lithtools (lithrez: assets/rez/ into avp2src.rez); the
+          # modern builds also ext/openmiles and ext/ffmpeg, the open
           # middleware build/ext.sh builds (OpenMiles, FFmpeg's Bink
           # decoders)
           - name: avp2-legacy-release
             target: all
-            submodules: ext/tools ext/toolchains
+            submodules: ext/tools ext/toolchains ext/lithtools
           - name: avp2-legacy-debug
             target: debug
-            submodules: ext/tools ext/toolchains
+            submodules: ext/tools ext/toolchains ext/lithtools
           - name: avp2-modern-release
             target: modern
-            submodules: ext/tools ext/toolchains ext/openmiles ext/ffmpeg
+            submodules: ext/tools ext/toolchains ext/lithtools ext/openmiles ext/ffmpeg
           - name: avp2-modern-debug
             target: modern-debug
-            submodules: ext/tools ext/toolchains ext/openmiles ext/ffmpeg
+            submodules: ext/tools ext/toolchains ext/lithtools ext/openmiles ext/ffmpeg
     name: ${{ matrix.name }}
     env:
       AVP2_ARCHIVES: public

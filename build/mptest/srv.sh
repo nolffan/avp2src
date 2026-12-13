@@ -21,7 +21,7 @@ cp "$GAME/autoexec.cfg.retail" "$RUN/autoexec.cfg"
 [ -n "${SRV_CUSTOM:-}" ] && rm -f "$RUN/custom" && ln -s "$SRV_CUSTOM" "$RUN/custom"
 mkdir -p "$RUN/Save" "$RUN/Profiles"
 # AvP2's server reads no custom/ directory unless customrez.txt names it
-[ -f "$GAME/AVP2Serv.exe" ] && [ ! -f "$GAME/customrez.txt" ] && printf '[Rez]\r\nRez0 = "custom"\r\n' > "$RUN/customrez.txt"
+[ -f "$GAME/AVP2Serv.exe" ] && [ ! -f "$GAME/customrez.txt" ] && printf '[Rez]\r\nRez0 = "custom"\r\nRez1 = "avp2src.rez"\r\n' > "$RUN/customrez.txt"
 if [ -f "$GAME/AVP2XServ.exe" ]; then EXE=AVP2XServ.exe; else EXE=AVP2Serv.exe; fi
 # Primal Hunt reads AvP2's archives from ../AVP2
 [ "$EXE" = AVP2XServ.exe ] && [ ! -e "$REPO/out/mp/run/AVP2" ] && ln -s "$(dirname "$GAME")/AVP2" "$REPO/out/mp/run/AVP2"

@@ -207,6 +207,19 @@ BOOL CLauncherApp::InitInstance()
 		m_csAvP2InstallDir = csM8AvP2;
 		bAvP2Installed = TRUE;
 	}
+
+	// The install scripts install Primal Hunt only from its disc, which is
+	// optional for this build (build/mkinstall.py): without its data, say
+	// so, not that a rez file is missing
+	CString csM8Ours;
+	if(M8ProgramDir(csM8Ours) && !M8FileExists(M8Path(csM8Ours, "AVP2X.REZ")))
+	{
+		MessageBox("Primal Hunt is not installed: its data is not in this folder.\n\n"
+			"Run the install script (windows-install.bat, linux-install.sh or "
+			"mac-install.command) again, with the image of the Primal Hunt disc.",
+			"Aliens versus Predator 2: Primal Hunt", MB_OK | MB_ICONSTOP);
+		return FALSE;
+	}
 #endif
 
 	if(!bAvP2Installed)
@@ -276,10 +289,12 @@ BOOL CLauncherApp::InitInstance()
 
 #ifdef AVP2SRC_MODERN
 #ifndef PRIMAL_HUNT
-		// M-8: the 1.0.9.6 patch's archive, which its installer names in
-		// the registry, from the game directory when the registry does not
-		if(m_csUpdateCmdLine.IsEmpty() && M8FileExists("AVP2P1.REZ"))
-			m_csUpdateCmdLine = "-rez AVP2P1.REZ";
+		// M-8: the 1.0.9.6 patch's data, where its installer named its
+		// archive (AVP2P1.REZ) in the registry, from the game directory
+		// when the registry does not: avp2src.rez, which the build packs
+		// from assets/ (build/all.sh step 1b)
+		if(m_csUpdateCmdLine.IsEmpty() && M8FileExists("avp2src.rez"))
+			m_csUpdateCmdLine = "-rez avp2src.rez";
 #endif
 #endif
 

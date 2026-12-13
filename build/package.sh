@@ -29,7 +29,11 @@
 #                               readme.txt, PrimalHunt/license.txt: the
 #                               scripts check the variant they write), so
 #                               `sha256sum -c SHA256SUMS` checks an install
-#                               from either set of discs.
+#                               from either set of discs. In the modern
+#                               build, whose scripts install Primal Hunt
+#                               only with its disc, its files from the disc
+#                               are in SHA256SUMS-PrimalHunt instead:
+#                               SHA256SUMS checks an install without it.
 #
 # AVP2_ARCHIVES (default "private public") says which to write; with
 # "public" alone (the CI build, .github/workflows/ci.yml) the private one is
@@ -147,6 +151,16 @@ for l in sorted(lines, key=lambda l: l[66:].lower()):
     sys.stdout.write(l + "\n")
 PY
 tar -C "$PARENT" -rf "$PARENT/$STAGE/public.tar" --transform="s|^$STAGE/|$NAME/|" "$STAGE/SHA256SUMS"
+# The modern build: the files of a game that its scripts install only with
+# its disc (Primal Hunt: build/mkinstall.py) are in SHA256SUMS-<directory>,
+# so that SHA256SUMS checks an install without it
+for f in "$PARENT/$STAGE"/disc-sums-*.txt; do
+    [ -e "$f" ] || continue
+    d="$(basename "$f" .txt)"
+    d="${d#disc-sums-}"
+    LC_ALL=C sort -f -k2 "$f" > "$PARENT/$STAGE/SHA256SUMS-$d"
+    tar -C "$PARENT" -rf "$PARENT/$STAGE/public.tar" --transform="s|^$STAGE/|$NAME/|" "$STAGE/SHA256SUMS-$d"
+done
 gzip -6 < "$PARENT/$STAGE/public.tar" > "$PUB.part"
 mv "$PUB.part" "$PUB"
 echo "   $PUB: $(du -h "$PUB" | cut -f1) (unpacks to $NAME/; its data from the discs)"

@@ -58,43 +58,50 @@ OPEN_RUNTIME = [
 # --- the public archive's install scripts (build/mkinstall.py) -------------
 # A game directory holds both games, each in a directory of its own as the
 # retail setups install them (build/all.sh): AVP2/, Aliens versus Predator 2
-# (Europe) with the English 1.0.9.6 patch, and PrimalHunt/, Primal Hunt
-# (Europe). Their data is copied out of the player's own disc images -- the
-# two discs of AvP2 (its InstallShield 6 cabinets span both: data1.cab,
-# data2.cab on disc 1, data3.cab on disc 2; the campaigns' archives lie on
-# disc 1 as they are) and Primal Hunt's one disc -- by
-# build/game-scripts/linux-install.sh, windows-install.ps1 and
-# mac-install.command with the list build/mkinstall.py writes. AvP2's
-# 1.0.9.6 patch is on Primal Hunt's disc (Updates/avp2_en_096.exe), so the
-# scripts read it from there and ask for the three discs alone. Where each
-# file is on which disc is build/retail-files.txt (build/discs.py, which
-# installs the retail games for the build from the same discs): the
-# European discs first, the USA ones as a second set. The two sets give the
-# same files, but for three texts (AvP2's EULA.txt and readme.txt, Primal
-# Hunt's license.txt): each set gives its own.
+# (Europe) 1.0 with the data of the English 1.0.9.6 patch (avp2src.rez,
+# from assets/), and PrimalHunt/, Primal Hunt (Europe). Their retail data is
+# copied out of the player's own disc images -- the two discs of AvP2 (its
+# InstallShield 6 cabinets span both: data1.cab, data2.cab on disc 1,
+# data3.cab on disc 2; the campaigns' archives lie on disc 1 as they are)
+# and Primal Hunt's one disc -- by build/game-scripts/linux-install.sh,
+# windows-install.ps1 and mac-install.command with the list
+# build/mkinstall.py writes. The patch's data ships in the archive, so no
+# script reads the patch. Where each file is on which disc is
+# build/retail-files.txt (build/discs.py, which installs the retail games
+# for the build from the same discs): the European discs first, the USA
+# ones as a second set (with the USA Primal Hunt disc or the Gold
+# Edition's). The two sets give the same files, but for three texts
+# (AvP2's EULA.txt and readme.txt, Primal Hunt's license.txt): each disc
+# gives its own. The legacy build's scripts need all three discs of one
+# set. The modern build's need the two AvP2 discs of one set, and install
+# Primal Hunt too if its disc (of either set) is given: Primal Hunt's files
+# come from its disc alone, and AvP2's archives that it plays on are the
+# same in both sets (INSTALL_OPTIONAL).
 # Each game's directory in the game directory, its release (its directory
 # in out/retail/ and in build/retail-files.txt) and its layout.
 INSTALL_GAMES = [
-    {"dir": "AVP2", "release": "avp2-eu-1.0.9.6", "layout": "build/retail_avp2.py"},
+    {"dir": "AVP2", "release": "avp2-eu-1.0", "layout": "build/retail_avp2.py"},
     {"dir": "PrimalHunt", "release": "avp2-ph-eu", "layout": "build/retail.py"},
 ]
+# The games the modern build's scripts install only if their disc is given
+INSTALL_OPTIONAL = ["PrimalHunt"]
 INSTALL_TAG = "AVP2"
 INSTALL_BAT_HEADER = r"""@echo off
 rem windows-install.bat -- install the game data from your AvP2 and Primal Hunt discs.
 rem
-rem   Drop the images of the two discs of Aliens versus Predator 2 and the
-rem   disc of Primal Hunt (all three European or all three USA) onto this
-rem   file -- or put them in this folder or the one above it and
-rem   double-click it. AvP2's 1.0.9.6 patch is read from the Primal Hunt
-rem   disc. An image is a plain .iso, a raw .bin (or its .cue), or a
-rem   .zip that holds the .bin; a .bin or .zip is first converted to a
-rem   temporary .iso in this folder (up to 0.6 GB a disc, removed at the end).
+rem   Drop the images of your discs onto this file -- or put them in this
+rem   folder or the one above it and double-click it.
+rem   @DISCS@
+rem   AvP2's 1.0.9.6 patch is in this folder already (AVP2\avp2src.rez).
+rem   An image is a plain .iso, a raw .bin (or its .cue), or a .zip that
+rem   holds the .bin; a .bin or .zip is first converted to a temporary .iso
+rem   in this folder (up to 0.6 GB a disc, removed at the end).
 rem
 rem It checks each file's SHA-256, copies the games' data out of them into
 rem this folder's AVP2 and PrimalHunt folders and checks every file it
 rem writes. Nothing is installed or run from them. In the legacy build it
 rem then registers both games as their setups did (the registry values the
-rem retail launchers read: each game's folder, AvP2's patch archive).
+rem retail launchers read: each game's folder, the patch's archive).
 setlocal
 set "AVP2_SELF=%~f0"
 set "AVP2_PS1=%TEMP%\avp2-install-%RANDOM%%RANDOM%.ps1"

@@ -89,6 +89,10 @@ tar -C "$REPO" -cf - --exclude='__pycache__' --exclude=.git build ext/tools | ta
 # the retail art the launchers and Primal Hunt's server are compiled with
 # (assets/art/: build/art.py)
 [ -L "$TREE/assets" ] || ln -s ../../assets "$TREE/assets"
+# lithtools (build/lithrez.sh: lithrez packs assets/rez/ into avp2src.rez),
+# built once into the checkout's out/lithrez/
+[ -L "$TREE/ext/lithtools" ] || ln -s ../../../ext/lithtools "$TREE/ext/lithtools"
+export AVP2_LITHREZ_OUT="$REPO/out/lithrez"
 # and the modern build's open-source middleware (build/ext.sh), built once
 # into out/ext/ for both modern variants
 case "$VARIANT" in modern*)

@@ -1,10 +1,12 @@
-## The retail games the build takes its data from: Aliens versus Predator 2
-## with its English 1.0.9.6 patch (avp2-eu-1.0.9.6), and Primal Hunt
-## 1.0.2.2 (avp2-ph-eu), as their setups install them from their three
-## discs. Two sets of discs are good: the Europe discs, and the USA discs.
-## The two releases install the same files, but for three texts (AvP2's
-## EULA.txt and readme.txt, Primal Hunt's license.txt). The release names
-## are those of the Europe set. This list holds no game data. It tells
+## The retail games the build takes its data from, as their setups install
+## them from their three discs: Aliens versus Predator 2 1.0 (avp2-eu-1.0),
+## from its two discs; the same with its English 1.0.9.6 patch
+## (avp2-eu-1.0.9.6), which is a file on the Primal Hunt disc; and Primal
+## Hunt 1.0.2.2 (avp2-ph-eu), from its disc. Two sets of discs are good: the
+## Europe discs, and the USA discs (with the USA Primal Hunt disc, or the
+## Gold Edition's). The two releases install the same files, but for three texts
+## (AvP2's EULA.txt and readme.txt, Primal Hunt's license.txt). The release
+## names are those of the Europe set. This list holds no game data. It tells
 ## build/discs.py which bytes of which disc make each file, and what each
 ## file must be (its size and SHA-256). build/mkinstall.py reads it too, for
 ## the install scripts of a public archive.
@@ -14,6 +16,11 @@
 ##   size (blocks of 2048 bytes). The image size, SHA-256 and name are those
 ##   of one known good image (the .iso of the redump dump). Another correct
 ##   copy of the disc can have another size and SHA-256: each file is checked.
+## I <id> <id of another disc>
+##   The first disc has every file of the second, at the same places: the
+##   ways that read the second read it too. Their images differ only
+##   outside the files (the Gold Edition's Primal Hunt disc: two reserved
+##   bytes of its primary volume descriptor).
 ## M <id> <disc> <offset> <size> <SHA-256> <path on the disc>
 ##   The 1.0.9.6 patch's payload: the one folder of the Microsoft cabinet at
 ##   that offset of the disc's image, unpacked; its size and SHA-256.
@@ -40,10 +47,128 @@ D	pheu	AVP2_EXP	149889	307279872	97f2073aa4d885f6d549ead0f2b2f40745864416cbfb542
 D	us1	AVP2_1	281821	577476608	4543f677a31b0f166a4d9d99ae8716c9b075fca53b69ad3c22abb539e61d3ec1	Aliens Versus Predator 2 (USA) (Disc 1)
 D	us2	AVP2_2	231079	473556992	cdd27848e8165324d48f9047b0bea14b135c91ebcb0193d4a1c49e5389ad91eb	Aliens Versus Predator 2 (USA, Asia) (Disc 2)
 D	phus	AVP2_EXP	150033	307267584	fe4f19ca3504ef7ac4cef6dfcb14d0a87e0019c54d23ee6e71eb9dc5620e6809	Aliens Versus Predator 2 - Primal Hunt (USA)
+D	phalt	AVP2_EXP	150033	307267584	acbe6de56ef4d24efc80a63d35ab9bb5313c4896120d7ccf97694591d0974fe9	Aliens Versus Predator 2 - Primal Hunt (USA) (Alt)
+I	phalt	phus
 M	pay	pheu	105171666	7853537	aaeb6cbc5ce2d148d1e73e0eae6c809267f4c81f9ec2a61c34c63dffd13a525a	Updates/avp2_en_096.exe
 M	pay	phus	105171666	7853537	aaeb6cbc5ce2d148d1e73e0eae6c809267f4c81f9ec2a61c34c63dffd13a525a	Updates/avp2_en_096.exe
 S	Europe	eu1 eu2 pheu
 S	USA	us1 us2 phus
+F	avp2-eu-1.0	ALIEN.REZ	152647526	7d23e9ef9c79d9b5a1ea32b09b742b410e5605fc0d814f0e3fe827cc4f502533	disc
+W	Europe	copy	eu1:51200:152647526
+W	USA	copy	us1:51200:152647526
+F	avp2-eu-1.0	autoexec.cfg	4572	a3634f5a626923348f3154880ca953aa12d64b02ca33a70de0f5b3e5a39d3b93	disc
+W	Europe	is	eu1:153670144:1588
+W	USA	is	us1:158796288:1588
+F	avp2-eu-1.0	Autorun.exe	45056	d1ad76f37586f37a77bce6f3acf6976e46c85fb94ef482b0261583f7db3d568d	disc
+W	Europe	is	eu1:161507921:16166
+W	USA	is	us1:163693771:16166
+F	avp2-eu-1.0	AutoRun.ico	7358	673b65a31f258ac81c44559c38ff02c1e839eba572bf79036fb8c625d094c275	disc
+W	Europe	is	eu1:153671732:5326
+W	USA	copy	us1:152698880:7358
+F	avp2-eu-1.0	AutoRun.inf	48	b2a30e1a1a50a6a0187f847e11e0581c8c4a652f064aed071f3b368caa3d8312	disc
+W	Europe	is	eu1:153677058:43
+W	USA	copy	us1:152707072:48
+F	avp2-eu-1.0	AVP2.exe	5343363	516ae2949d609aadc6a4c83160fb7bf380265d488f3b0d5f4f717bf8b36af404	disc
+W	Europe	is	eu1:153677101:2934925
+W	USA	copy	us1:152709120:5343363
+F	avp2-eu-1.0	AVP2.REZ	529599976	2f7a99daa71929bc3f64ce5f58c6be0ca07e17d4fa024d58c9826e241606010c	disc
+W	Europe	is	eu1:175077131:88957173 eu2:32453120:261353811
+W	USA	is	us1:177245814:86929802 us2:32453120:263381182
+F	avp2-eu-1.0	AVP2DLL.REZ	5234928	5e888a4c11ea27f0a1cce4e20645bef3e30b081576cb7ee2dde3e7c473364523	disc
+W	Europe	is	eu1:156612026:2311287
+W	USA	is	us1:158797876:2311287
+F	avp2-eu-1.0	AVP2L.REZ	2940709	73940632f6e8984b919ef2be34ed77f64df670903dff3dfc98a13151a7d1383a	disc
+W	Europe	is	eu1:161524087:384392
+W	USA	is	us1:163709937:384392
+F	avp2-eu-1.0	AVP2Serv.exe	1294336	93fa7cc5fca413914a2ec97681b64c17a28c971289c329472db3905ec9d41049	disc
+W	Europe	is	eu1:158923313:418407
+W	USA	is	us1:161109163:418407
+F	avp2-eu-1.0	AVP2Up.dll	249856	95bca7399e740b00023a2f43c64da55ca9621aac9fc6204e1c3422a775f7bb51	disc
+W	Europe	is	eu1:159341720:90234
+W	USA	is	us1:161527570:90234
+F	avp2-eu-1.0	binkw32.dll	262656	6b33d3f6a522f08be15bf57a9af39aa6bcaaea3233e37b8dd66447a8f8871b59	disc
+W	Europe	is	eu1:159431954:120771
+W	USA	is	us1:161617804:120771
+F	avp2-eu-1.0	childmodel.map	11844	20b56258c1824884f3dc78cb0303a002604710285221fce553810cdd6a6e2613	disc
+W	Europe	is	eu1:161908479:1013
+W	USA	is	us1:164094329:1013
+F	avp2-eu-1.0	console.PCX	17202	260e12251e7c0e536b827933bfbaf2220ee0fdaa28e38fced835de3ccd7f8284	disc
+W	Europe	is	eu1:159552725:13798
+W	USA	is	us1:161738575:13798
+F	avp2-eu-1.0	d3d.ren	724992	c1dc5490b78ec6cf8a573fcc2fb0a89ab550cb8799108eb1494ea8fd9db17ccd	disc
+W	Europe	is	eu1:159566523:294821
+W	USA	is	us1:161752373:294821
+F	avp2-eu-1.0	EULA.txt	13341	b2baccdcab63d9d66215896641a5b9166c32ce09115ec3347c7870a926828278	disc
+W	Europe	is	eu1:153145213:5220
+A	USA	13481	2db9da99941162d6a30b8a4649afeffef5eb13f239a810f541fe7eb8a4b90536
+W	USA	copy	us1:264175616:13481
+F	avp2-eu-1.0	Launch.dll	241722	0a66417229cfbc673f31a08603dbdcf53a0a4725a75ae3f001e68b468da66c89	disc
+W	Europe	is	eu1:159861344:100712
+W	USA	is	us1:162047194:100712
+F	avp2-eu-1.0	lithtech.exe	950272	599795e648481fa0009adbb453708ada57b4c20a9ea0b727b3991c2f1600e0c6	disc
+W	Europe	is	eu1:159962056:475541
+W	USA	is	us1:162147906:475541
+F	avp2-eu-1.0	ltmsg.dll	32768	8552415b8818018b23561b03fddc3550adea136e621123b9dcdec5bb0c2b6fa6	disc
+W	Europe	is	eu1:160437597:10683
+W	USA	is	us1:162623447:10683
+F	avp2-eu-1.0	MARINE.REZ	148540645	8f812962fb497e1cac6e1cf84878403c7ada6beaf5bc9dea22f7a360ba5012ae	disc
+W	Europe	copy	eu1:264374272:148540645
+W	USA	copy	us1:264531968:148540645
+F	avp2-eu-1.0	Movies/foxlogo.bik	5049968	472ba4db6fe7983d84e9a3fa48035ce30355a94ef5e67a9a18df413368d5d93f	disc
+W	Europe	is	eu1:170093838:4982684
+W	USA	is	us1:172262287:4982684
+F	avp2-eu-1.0	Movies/lithlogo.bik	3799320	9ebc2e8fc2a4d4730311d3d36412d3e8a8159020047f60d1a633ff402ad9cb7f	disc
+W	Europe	is	eu1:163933422:3741831
+W	USA	is	us1:166101871:3741831
+F	avp2-eu-1.0	Movies/ltlogo.bik	2539652	f4dab811ad6c2d8ffb675270354c5d0cc589576ac5ad2aa9e6a76b7c403c84b2	disc
+W	Europe	is	eu1:167675253:2418585
+W	USA	is	us1:169843702:2418585
+F	avp2-eu-1.0	Movies/sierralogo.bik	2049744	1673c8210a8c59d18ae4859c47586aa987ad26f3c8f5ab8a1fadd0b64ecb9c37	disc
+W	Europe	is	eu1:161926893:2006529
+W	USA	is	us1:164095342:2006529
+F	avp2-eu-1.0	MP3DEC.AS6	141312	751dce2c87ee38517120b6dcfda302cee203402f1f04738532d575ebde22875a	disc
+W	Europe	is	eu1:160448280:47918
+W	USA	is	us1:162634130:47918
+F	avp2-eu-1.0	MP3DEC.ASI	126464	0fce7cda7db80498029f1527d3033ae990afae8926fd315d53779ff8ca4998e0	disc
+W	Europe	is	eu1:160496198:57065
+W	USA	is	us1:162682048:57065
+F	avp2-eu-1.0	mss32.dll	347648	f09e6024ad35eb6b7b46982efb998df26d162391b26fcf56519a4c23fcbc7015	disc
+W	Europe	is	eu1:160553263:153148
+W	USA	is	us1:162739113:153148
+F	avp2-eu-1.0	MULTI.REZ	52722873	6564107f721c4ca4d4120a4668956ee17a3fd74e9d6a124be574b66ff6698878	disc
+W	Europe	copy	eu1:412915712:52722873
+W	USA	copy	us1:413073408:52722873
+F	avp2-eu-1.0	PREDATOR.REZ	110196968	a50fd34ee7f269b5a08c897ea980d7724acfa66353d5cda7c8c1ed3b3a43b88d	disc
+W	Europe	copy	eu1:465639424:110196968
+W	USA	copy	us1:465797120:110196968
+F	avp2-eu-1.0	Profiles/Default.prf	1950	25b6e73191173dce1078af69fc12b23417edbcaf60818fe067374382beb8b06c	disc
+W	Europe	is	eu1:175076522:609
+W	USA	is	us1:177244971:609
+F	avp2-eu-1.0	readme.txt	33802	8144eee5c5968e87ab3b7994671025a27b6400c2016d2e996190ba751f3479f8	disc
+W	Europe	is	eu1:161914712:12181
+A	USA	34775	6a9b21f4488f3fdbc444e37360495e099d86db4f9d03a301b317bbf90dd134f7
+W	USA	copy	us1:575995904:34775
+F	avp2-eu-1.0	server.dll	561152	22943e94378c45d5d5d9ce92d5ba7f1efcfe7626750eecc8ef5298c377711b52	disc
+W	Europe	is	eu1:160706411:286342
+W	USA	is	us1:162892261:286342
+F	avp2-eu-1.0	Sierra.inf	182	3929584d487c9283664a0e73da580545c92723fc95ce4bfe93e6791d10041ace	disc
+W	Europe	is	eu1:161507765:156
+W	USA	is	us1:163693615:156
+F	avp2-eu-1.0	SierraPt.dll	606208	7906f305052e4f0d9c5dc8039c9e880edcc1b08e007498f7b06e4323461f5e09	disc
+W	Europe	is	eu1:160992753:271351
+W	USA	is	us1:163178603:271351
+F	avp2-eu-1.0	SierraUp.cfg	385	e235ce9f2b04de908abd28baa7a195d58e8f81fec863c88bdf45a916ff991adc	disc
+W	Europe	is	eu1:161264104:213
+W	USA	is	us1:163449954:213
+F	avp2-eu-1.0	SierraUp.exe	462848	6e31358c3f1f23b5520201004cf3542a0db00061686e8d50105d8e0628a46588	disc
+W	Europe	is	eu1:161264317:206594
+W	USA	is	us1:163450167:206594
+F	avp2-eu-1.0	Smackw32.dll	83456	ab21e93c78f8ffdd88585b5bcf71d846eb11ca72f274e17beac240bcc3334438	disc
+W	Europe	is	eu1:161470911:36854
+W	USA	is	us1:163656761:36854
+F	avp2-eu-1.0	SOUNDS.REZ	198356809	fe4619fdaf786306fbaefba113f503bf65d860f367137a87dfe87f82d44a2531	disc
+W	Europe	is	eu2:293806931:176239855
+W	USA	is	us2:295834302:176239855
 F	avp2-eu-1.0.9.6	ALIEN.REZ	152647526	7d23e9ef9c79d9b5a1ea32b09b742b410e5605fc0d814f0e3fe827cc4f502533	disc
 W	Europe	copy	eu1:51200:152647526
 W	USA	copy	us1:51200:152647526

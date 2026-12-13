@@ -4,18 +4,23 @@
   build/mkinstall.py <gamedir> <outdir>
 
 A game directory holds two retail games, each in a directory of its own
-(build/all.sh): AVP2/, Aliens versus Predator 2 with the English 1.0.9.6
-patch, and PrimalHunt/, Primal Hunt. Their data -- the
+(build/all.sh): AVP2/, Aliens versus Predator 2 1.0 with the data of the
+English 1.0.9.6 patch (avp2src.rez, from assets/: it ships in the archive),
+and PrimalHunt/, Primal Hunt. Their data -- the
 .rez archives (with the retail game DLLs inside them zeroed), the movies,
 the loose files the games read, the shipped settings, and Bink, Smacker
 and Miles in the legacy builds -- came from the retail games (each
 MANIFEST.txt's `data` and `THIRD-PARTY` rows). The public archive
 (build/package.sh) leaves all of that out. Three scripts put it back from
 the player's own disc images -- the two discs of AvP2 and the disc of
-Primal Hunt, all three from the Europe set or all three from the USA set;
-AvP2's 1.0.9.6 patch is a file on the Primal Hunt disc -- as
-.iso images or as raw .bin/.cue images (or a .zip of one), which the
-scripts convert to the .iso first:
+Primal Hunt (the Europe set or the USA set; the Gold Edition's Primal Hunt
+disc is found as the USA one: the list's I line) -- as .iso images or as
+raw .bin/.cue images (or a .zip of one), which the scripts convert to the
+.iso first. A legacy build's scripts need all three discs of one set. A
+modern build's (its MANIFEST.txt has EXT rows: its open middleware) need
+the two AvP2 discs of one set, and install the games of
+build/retail.py's INSTALL_OPTIONAL (Primal Hunt) only if a disc that has
+their files is given, of either set (the list's G line):
 
   linux-install.sh       bash, coreutils and python3 (its zlib inflates)
   windows-install.bat    cmd running the PowerShell it carries (5.1, as every
@@ -28,10 +33,12 @@ None of them reads ISO 9660 or an InstallShield header. An image is
 recognised by its size and SHA-256 (those of the .iso: a .bin is converted,
 then checked), and then every byte the games need is known. This script
 writes it as a list (ext/tools/mkinstall.py's docstring has its format):
-the discs (D, R), the patch's payload (M), the sets of discs (S), each
-retail file the games need and the ways to read it (V, W), and each file
-of the game directory made from one (F, then C and Z: its bytes, and zeros
-over the retail game DLLs inside an archive; E).
+the discs (D, R, and I: a disc found as another), the patch's payload
+(M, if a file needs it), the sets of discs (S), the optional games (G
+<directory> <disc>...: the modern build), each retail file the games need
+and the ways to read it (V, W), and each file of the game directory made
+from one (F, then C and Z: its bytes, and zeros over the retail game DLLs
+inside an archive; E).
 
 This script needs neither the retail games nor a disc image. It reads two
 lists: build/retail-files.txt (where each retail file is on which disc,
@@ -64,7 +71,10 @@ paths the scripts write (the archive leaves them out), and
 <outdir>/disc-sums.txt, the SHA-256 of each of those but the `once` files,
 autoexec.cfg and Profiles/Default.prf, which the games rewrite, and the
 `alt` files, which have more than one variant (build/package.sh puts them
-in the archive's SHA256SUMS).
+in the archive's SHA256SUMS). In a modern build the files of an optional
+game are in <outdir>/disc-sums-<directory>.txt instead (build/package.sh:
+the archive's SHA256SUMS-<directory>), so that `sha256sum -c SHA256SUMS`
+passes without them.
 """
 import hashlib
 import os
@@ -130,12 +140,18 @@ def main():
     marker = f"__{tag}_INSTALL_DATA__"
     game, outdir = sys.argv[1].rstrip("/"), sys.argv[2]
     nodiscs = os.path.isfile(os.path.join(game, NODISCS_MARK))
+    # the modern build: its open middleware's EXT rows (build/all.sh)
+    modern = any(line.startswith("EXT ") for line in
+                 open(os.path.join(game, games[0]["dir"], "MANIFEST.txt")))
+    optional = set(ns.get("INSTALL_OPTIONAL", [])) if modern else set()
     lst = disclist.List()
     ranges = disclist.Ranges()
     retail = {(f.release, f.path.lower()): f for f in lst.files}
     set_names = [name for name, _ids in lst.sets]
 
     sources, vlines, records, sums, written = {}, [], [], [], []
+    opt_sums = {d: [] for d in optional}
+    opt_discs = {d: set() for d in optional}  # the discs an optional game's files are on
     nsources = 0
     lacking = {}                          # set -> the files it lacks
     for g in games:
@@ -169,6 +185,8 @@ def main():
                 vlines.append(f"V {n} {v.size} {v.sha} {rp}")
                 for sets, kind, rr in v.ways:
                     have.update(sets)
+                    if rel_dir in optional:
+                        opt_discs[rel_dir].update(i for i, _o, _k in rr)
                     vlines.append(f"W {kind} " + " ".join(f"{i}:{o}:{k}" for i, o, k in rr))
             for s in set_names:
                 if s not in have:
@@ -201,7 +219,7 @@ def main():
                          "(build/retail-files.txt, build/retail-ranges.txt)")
             src = sources[(release, rp)][0]
             records.append(f"F {rel} {size} {sha} - {src}")
-            sums.append(f"{sha}  {rel}")
+            (opt_sums[rel_dir] if rel_dir in optional else sums).append(f"{sha}  {rel}")
             records.extend(ops)
             records.append("E")
             written.append(rel)
@@ -222,18 +240,29 @@ def main():
             continue
         kept.append((name, ids))
     used = {i for _name, ids in kept for i in ids}
+    # a disc found as another (the Gold Edition's Primal Hunt disc)
+    aliases = {a: t for a, t in lst.aliases.items() if t in used}
+    # the payload of the patch, if a file needs it
+    needed = {r.split(":")[0] for v in vlines if v.startswith("W ") for r in v.split(" ")[2:]}
 
     data = [f"{tag}INSTALL 2"]
     for i, d in lst.discs.items():
-        if i in used:
+        if i in used or i in aliases:
             data.append(f"D {i} {d.size} {d.sha} {d.name}")
             # its raw .bin: one 2352-byte sector for each 2048 bytes of the .iso
             data.append(f"R {i} {d.size // SECTOR * RAW_SECTOR}")
+    for a, t in aliases.items():
+        data.append(f"I {a} {t}")
     for p in lst.payloads:
-        if p.disc in used:
+        if p.disc in used and p.id in needed:
             data.append(f"M {p.id} {p.disc} {p.off} {p.size} {p.sha}")
+    # The modern build: a set is the discs that the other games need; an
+    # optional game installs if one of its discs is found too
+    every_opt = set().union(*opt_discs.values()) if opt_discs else set()
     for name, ids in kept:
-        data.append(f"S {name} {' '.join(ids)}")
+        data.append(f"S {name} {' '.join(i for i in ids if i not in every_opt)}")
+    for d in sorted(optional):
+        data.append(f"G {d} {' '.join(sorted(opt_discs[d]))}")
     data += vlines + records
 
     os.makedirs(outdir, exist_ok=True)
@@ -253,7 +282,15 @@ def main():
     psm = f"#__{tag}_PS__"
     if not ps.isascii() or psm in ps or marker in ps:
         sys.exit("mkinstall: windows-install.ps1 must be ASCII, without the markers")
-    bat = bat_header.splitlines() + [psm] + ps.splitlines() + [psm, marker] + data
+    if optional:
+        discs_text = ("The images are the two discs of Aliens versus Predator 2 (both European\n"
+                      "rem   or both USA) and, if you have it, the disc of Primal Hunt (of either;\n"
+                      "rem   the Gold Edition's too): AvP2 installs without it.")
+    else:
+        discs_text = ("The images are the two discs of Aliens versus Predator 2 and the disc\n"
+                      "rem   of Primal Hunt: all three European, or all three USA (the USA Primal\n"
+                      "rem   Hunt disc or the Gold Edition's).")
+    bat = bat_header.replace("@DISCS@", discs_text).splitlines() + [psm] + ps.splitlines() + [psm, marker] + data
     with open(os.path.join(outdir, "windows-install.bat"), "w", newline="\r\n") as f:
         f.write("\n".join(bat) + "\n")
 
@@ -262,8 +299,12 @@ def main():
             f.write(rel + "\n")
     with open(os.path.join(outdir, "disc-sums.txt"), "w", newline="\n") as f:
         f.write("".join(line + "\n" for line in sums))
+    for d, lines in opt_sums.items():
+        with open(os.path.join(outdir, f"disc-sums-{d}.txt"), "w", newline="\n") as f:
+            f.write("".join(line + "\n" for line in lines))
     print(f"   install scripts: {len(written)} files from {len(sources)} retail files on the "
-          f"discs ({', '.join(n for n, _ in kept)})")
+          f"discs ({', '.join(n for n, _ in kept)})"
+          + (f"; {', '.join(sorted(optional))} only with its disc" if optional else ""))
 
 
 if __name__ == "__main__":

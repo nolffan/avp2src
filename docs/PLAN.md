@@ -62,8 +62,9 @@ anywhere (2026-11). We could not find any Primal Hunt game source.
 (`build/discs.py`, `build/retail.sh`) into `out/retail/`. They are the
 European releases. The USA discs are also good: they give the same files,
 but for three texts (the AvP2 `EULA.txt` and `readme.txt`, and the Primal
-Hunt `license.txt`). The directory names stay those of the European
-releases:
+Hunt `license.txt`). The Gold Edition's Primal Hunt disc (redump ID 62701)
+is the USA one, with two other bytes in its volume descriptor. The
+directory names stay those of the European releases:
 
 - `out/retail/avp2-ph-eu`: Primal Hunt (Europe) 1.0.2.2, "Typical".
   `build/retail.py` gives its layout, for the tools. The European and USA
@@ -86,7 +87,16 @@ releases:
   The patch put a new engine, renderer and dedicated server over the
   install. It replaced `AVP2DLL.REZ` and `AVP2L.REZ` whole. It added
   `AVP2P1.REZ` (data) last in the rez stack. The launcher, `ltmsg.dll`,
-  `Launch.dll` and `AVP2Up.dll` are those of the discs.
+  `Launch.dll` and `AVP2Up.dll` are those of the discs. Its binaries are
+  the reference of the checks.
+- `out/retail/avp2-eu-1.0`: AvP2 (Europe) 1.0, as its two discs install
+  it (the files that it shares with `avp2-eu-1.0.9.6` are hard links).
+  The game directory takes AvP2's data from it. The patch's data is
+  committed in `assets/rez/` and `assets/game/` (the patch was released
+  free to the public: `assets/README.md`), and the build packs it into
+  `AVP2/avp2src.rez`, which loads where `AVP2P1.REZ` did. Thus the modern
+  public archive installs AvP2 from its two discs alone, and Primal Hunt
+  only if its disc is given (the legacy archive needs all three).
 
 | Binary | Of | What | Size | Functions (own code, enumerated) |
 |---|---|---|---|---|

@@ -21,6 +21,8 @@ nothing.
 | `src/engine/ltmsg/` | `ltmsg.dll`. Its resource script is read out of the retail DLL by `ext/tools/rsrc2rc.py` (Monolith's strings). Its one-line source is nolfsrc's | The strings are Monolith's. The rest was written for this project |
 | `src/AVP2/AVP2Up/` | `AVP2Up.dll` and `AVP2XUp.dll`, the resources of the Sierra updater for AvP2 and Primal Hunt. Their resource scripts are read out of the retail DLLs by `ext/tools/rsrc2rc.py`. The icons and bitmaps in `res/` were extracted from the DLLs byte for byte. Those for AvP2 are **Monolith Productions**'. Those for Primal Hunt are **Third Law Interactive**'s. They are game data, as the retail DLLs ship them. The few lines of source of the DLL (an empty `DllMain`, and the `StdAfx` files of the Visual C++ wizard) were written for this project | The resources are Monolith's and Third Law's, as the data of the games. The rest was written for this project |
 | `assets/art/` | **Monolith Productions** and **Third Law Interactive**: the retail art that our launchers and the Primal Hunt dedicated server are compiled with, as the resources of the retail binaries hold it: the icons, cursor, bitmaps, sounds and animation of the AvP2 launcher (`AVP2.exe`, Monolith's) and of the Primal Hunt launcher (`PrimalHunt.exe`, Third Law's), and the splash bitmap of `AVP2XServ.exe` (Third Law's). About 12 MB. They are unchanged. They are committed so that every build, also one without the discs, compiles binaries that are complete. `make art` makes them from the retail binaries, and every build with the discs checks them (`assets/README.md`). Our binaries, and thus the public archives, carry them | Monolith's and Third Law's, as the data of the games: the games' end-user licences |
+| `assets/rez/`, `assets/game/` | **Monolith Productions** / Fox Interactive / Sierra: the data of AvP2's English 1.0.9.6 patch (`avp2_en_096.exe`), which was released free to the public: the 23 data entries of its archives that are new or not as in 1.0 (ten attribute files of `AVP2L.REZ`, and all of `AVP2P1.REZ`: two multiplayer worlds, models, a skin, sounds, a world's script), and its readme and change log. About 6.5 MB. They are unchanged. Its game DLLs, engine and dedicated server are not here: they are built from source. They are committed so that the modern public archive installs AvP2 from its two discs alone. The build packs `assets/rez/` into `AVP2/avp2src.rez`, and the public archives carry it. Every build with the discs checks them against the patch (`assets/README.md`) | Monolith's and its publishers', as the data of the game: the game's end-user licence |
+| `ext/lithtools` (submodule) | The LithTech development tools, rebuilt for these projects. Only its `lithrez` is built here (`build/lithrez.sh`), to pack `assets/rez/` | See `ext/lithtools/README.md` |
 | `src/avp2src/` | The project's own headers (debug logging, crash backtraces). They come from nolfsrc's headers | Written for this project. No licence is declared |
 | `src/modern/binkw32/` | The `binkw32.dll` of the modern build, a Bink player on FFmpeg. It is nolfsrc's (written for that project), taken unchanged, because AvP2's engine asks the same of it | Written for this project and nolfsrc. No licence is declared |
 | `build/`, `ext/tools/`, `docker/`, `progress/` (except the paths above), `Makefile`, the documentation | Written for this project | No licence is declared |
@@ -31,6 +33,8 @@ nothing.
 
 This repository holds this retail data, and no other:
 
+- `assets/rez/` and `assets/game/`: the data of AvP2's 1.0.9.6 patch, a
+  free public update (above; `assets/README.md`).
 - `assets/art/`: the retail art that our launchers and the Primal Hunt
   dedicated server are compiled with (above; `assets/README.md`).
 - The resources in `src/AVP2/AVP2Up/res/` (the Sierra updater's icons and
@@ -44,10 +48,12 @@ the discs only by their redump names. It does not fetch them.
 
 ## Not in this repository, taken from the retail games at build time
 
-The build takes these files from Primal Hunt, and from AvP2 with its
-1.0.9.6 patch. `make retail` installs them into `out/retail/` from your own
-images of the three discs (`build/discs.py`, with the list
-`build/retail-files.txt`, which holds no game data).
+The build takes these files from Primal Hunt, and from AvP2 1.0. `make
+retail` installs them into `out/retail/` from your own images of the three
+discs (`build/discs.py`, with the list `build/retail-files.txt`, which holds
+no game data). It also installs AvP2 with its 1.0.9.6 patch (the patch is
+on the Primal Hunt disc), whose binaries are the reference of the checks;
+the game directories take nothing from it.
 
 | What | Origin | Where it goes |
 |---|---|---|

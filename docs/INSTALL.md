@@ -10,7 +10,8 @@ Each release holds two games:
   AvP2 campaigns.
 - `PrimalHunt/`: *Aliens versus Predator 2: Primal Hunt* 1.0.2.2. This
   directory plays the Primal Hunt campaigns. It uses the AvP2 archives in
-  `../AVP2/`. Thus, keep the two directories together.
+  `../AVP2/`. Thus, keep the two directories together. Primal Hunt is
+  optional: without its disc, the installer installs AvP2 only.
 
 ## What to download
 
@@ -39,14 +40,18 @@ release.
 The legacy build is the games as they were in 2001 and 2002, with their
 bugs. We keep it for the archive. The releases do not include it. To get
 it, build it (README.md, "Building"). Each CI run on GitHub Actions also
-keeps the public archive of each build as an artifact, for some time.
+keeps the public archive of each build as an artifact, for some time. The
+installer of a legacy archive needs all three discs (the two AvP2 discs
+and the Primal Hunt disc). This guide is for the modern build.
 
-**No game data is included.** Each archive has an installer for each
-platform. The installer copies the data of the games from your own disc
+**No game data from the discs is included.** Each archive has an
+installer for each platform. The installer copies the data of the games from your own disc
 images, and it checks each file that it writes. The installer reads the
 images. It does not run a program from them. The programs built from
 source contain the retail art of the launchers and of the Primal Hunt
-dedicated server, as the retail programs do.
+dedicated server, as the retail programs do. The archive also contains the
+data of the last AvP2 patch, 1.0.9.6, which was released free to the
+public (`AVP2/avp2src.rez`, see [The versions](#the-versions)).
 
 **Each release is the full game, not a patch.** For a first
 installation, unpack the archive into a new, empty directory. Then run the
@@ -69,19 +74,36 @@ of our files, and the files from your discs stay. Your saved games
 (`Save/`), your profiles (`Profiles/`) and your settings also stay. Then
 check the directory (see [Checking the installation](#checking-the-installation)).
 
+An installation of a release before the data of the 1.0.9.6 patch was in
+the archive has the patch's `AVP2DLL.REZ`, `AVP2L.REZ` and `AVP2P1.REZ`,
+from the Primal Hunt disc. After the upgrade, the game works with them,
+but `sha256sum -c SHA256SUMS` reports `AVP2/AVP2DLL.REZ` and
+`AVP2/AVP2L.REZ`: the release expects the files of the AvP2 discs (1.0),
+and loads the data of the patch from `AVP2/avp2src.rez`. Run the
+installer again one time, with your disc images: it replaces the two
+files. You can then delete `AVP2/AVP2P1.REZ`, which the game does not use
+now.
+
 ## What you need
 
-- **Your images of the three discs**: the two discs of *Aliens versus
-  Predator 2* and the disc of *Primal Hunt*. All three must be from the
-  European release, or all three from the USA release. You cannot mix the
-  discs of the two releases. These are the images that the installer
-  expects (the redump dumps of the discs):
+- **Your images of the two AvP2 discs**: the two discs of *Aliens versus
+  Predator 2*. Both must be from the European release, or both from the
+  USA release.
+- **If you have it, your image of the Primal Hunt disc** (optional): the
+  disc of *Primal Hunt*, from the European release, from the USA
+  release, or from the Gold Edition. It can be from a different release
+  than the AvP2 discs. Without it, the installer installs AvP2 only. You
+  can run the installer again later with this image to add Primal Hunt.
+
+  These are the images that the installer expects (the redump dumps of the
+  discs):
 
   | Disc | Europe | USA |
   |---|---|---|
   | AvP2, disc 1 | `Aliens Versus Predator 2 (Europe) (Disc 1)`, redump ID 35861 | `Aliens Versus Predator 2 (USA) (Disc 1)`, redump ID 12832 |
   | AvP2, disc 2 | `Aliens Versus Predator 2 (Europe) (Disc 2)`, redump ID 35862 | `Aliens Versus Predator 2 (USA, Asia) (Disc 2)`, redump ID 12831 |
-  | Primal Hunt | `Aliens Versus Predator 2 - Primal Hunt (Europe)`, redump ID 35760 | `Aliens Versus Predator 2 - Primal Hunt (USA)`, redump ID 21538 |
+  | Primal Hunt (optional) | `Aliens Versus Predator 2 - Primal Hunt (Europe)`, redump ID 35760 | `Aliens Versus Predator 2 - Primal Hunt (USA)`, redump ID 21538 |
+  | Primal Hunt (optional), Gold Edition | | `Aliens Versus Predator 2 - Primal Hunt (USA) (Alt)`, redump ID 62701 |
 
   An image can be:
 
@@ -94,8 +116,8 @@ check the directory (see [Checking the installation](#checking-the-installation)
   disc. The installer removes the temporary file at the end.
 
   The installer identifies each image by its size and its SHA-256. Thus,
-  it accepts only these six images. Other regions and other copies of the
-  discs are not supported.
+  it accepts only these seven images. Other regions and other copies of
+  the discs are not supported.
 
 - **On Linux:** Wine with 32-bit support, or Proton (Steam). The installer
   needs `bash`, `python3`, `sha256sum`, `stat` and `sed`. A Steam Deck has
@@ -109,9 +131,13 @@ check the directory (see [Checking the installation](#checking-the-installation)
 ### The versions
 
 - The two AvP2 discs hold the first release of AvP2 (1.0).
-- The Primal Hunt disc also holds the AvP2 patches. The installer applies
-  the last official AvP2 patch, 1.0.9.6 (`Updates/avp2_en_096.exe` on
-  the Primal Hunt disc). It reads the patch, but it does not run it.
+- The last official AvP2 patch, 1.0.9.6, was released free to the public.
+  The archive contains its data (`AVP2/avp2src.rez`, and its
+  `readme1096.txt` and `changelog.txt`), and the programs built from
+  source are those of 1.0.9.6. Thus, you need no patch, and AvP2 is
+  1.0.9.6 also without the Primal Hunt disc. (The Primal Hunt disc has
+  the same patch, `Updates/avp2_en_096.exe`. The installer does not use
+  it.)
 - The Primal Hunt disc holds Primal Hunt 1.0.2.2. This is the last
   release of Primal Hunt. We know of no later patch.
 
@@ -124,14 +150,10 @@ are different: the AvP2 `EULA.txt` and `readme.txt`, and the Primal Hunt
 redump lists the two USA AvP2 discs above for the original USA release
 and for the Gold Edition. The Primal Hunt disc of the Gold Edition is a
 different dump: `Aliens Versus Predator 2 - Primal Hunt (USA) (Alt)`
-(its redump ID is not confirmed here). Its image has the same size as the
-USA image. Only two bytes are different, in the volume descriptor of the
-disc. The files on the disc are the same. But the installer of a release
-identifies an image by its SHA-256. Thus, **the installer does not accept
-this image, and the Gold Edition is not supported.** The installer then
-says "the size of an image, but not its contents (a bad copy?)". (A build
-from source with `make retail` accepts this disc, because it checks each
-file and not the image.)
+(redump ID 62701). Its image has the same size as the USA image. Only two
+bytes are different, in the volume descriptor of the disc. The files on
+the disc are the same. The installer accepts this image, and it installs
+the same files as from the USA Primal Hunt disc.
 
 ## Linux
 
@@ -142,12 +164,14 @@ file and not the image.)
    cd avp2src-v0.1.0-alpha
    ```
 
-2. Install the data of the games from your three disc images, in any
-   order:
+2. Install the data of the games from your disc images, in any order:
 
    ```sh
    ./linux-install.sh /path/to/avp2-disc1.zip /path/to/avp2-disc2.zip /path/to/primalhunt.zip
    ```
+
+   Without the Primal Hunt image, the installer installs AvP2 only, and it
+   tells you that Primal Hunt is not installed.
 
    If you do not give the images, the installer looks for them in the game
    directory and in the directory above it. You can run it again. It
@@ -157,7 +181,7 @@ file and not the image.)
 
    ```sh
    ./linux-run-avp2.sh     # Aliens versus Predator 2
-   ./linux-run-ph.sh       # Primal Hunt
+   ./linux-run-ph.sh       # Primal Hunt (if it is installed)
    ```
 
    Each script starts its game immediately, with your saved settings. The
@@ -212,8 +236,9 @@ it works.
    Windows 11 both open `.tar.gz`). To upgrade, copy the files of its
    folder over the installed game, and do not do step 2 (see
    [What to download](#what-to-download)).
-2. Drop the three disc images onto `windows-install.bat`. Or put them into
-   the game folder (or the folder above it) and double-click it.
+2. Drop the disc images (the two AvP2 discs, and the Primal Hunt disc if
+   you have it) onto `windows-install.bat`. Or put them into the game
+   folder (or the folder above it) and double-click it.
 3. Play:
    - `AVP2\AVP2.exe` starts Aliens versus Predator 2 immediately.
    - `PrimalHunt\PrimalHunt.exe` starts Primal Hunt immediately.
@@ -243,7 +268,8 @@ different Wine). You install their data in macOS, with
 
 1. Unpack the archive into a folder of its own: double-click it in
    Finder.
-2. Put the three disc images into the game folder. Then double-click
+2. Put the disc images (the two AvP2 discs, and the Primal Hunt disc if
+   you have it) into the game folder. Then double-click
    `mac-install.command`. It runs in a Terminal window, and it tells you
    when it is done.
 
@@ -287,6 +313,18 @@ installer writes. It does not list these files:
   it writes them.
 
 Thus, the check is correct for an installation from either set of discs.
+
+`SHA256SUMS` does not list the files that the installer copies from the
+Primal Hunt disc, because Primal Hunt is optional. To check Primal Hunt
+too, do this command:
+
+```sh
+sha256sum -c SHA256SUMS-PrimalHunt
+```
+
+If Primal Hunt is not installed, `linux-run-ph.sh`, `windows-run.bat ph`,
+`PrimalHunt.exe`, `PrimalHuntLauncher.exe` and `linux-server-ph.sh` tell
+you that Primal Hunt is not installed.
 
 ## First start
 

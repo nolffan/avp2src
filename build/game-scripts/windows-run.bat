@@ -29,6 +29,9 @@ set "GAME=AVP2"
 if /i "%~1"=="avp2" shift
 if /i "%~1"=="ph" (set "GAME=PrimalHunt" & shift)
 cd /d "%~dp0%GAME%" || exit /b 1
+if not exist ..\AVP2\AVP2L.REZ (echo The games' data is not here yet: run windows-install.bat first. & exit /b 1)
+rem (the modern build installs Primal Hunt only from its disc, which is optional)
+if "%GAME%"=="PrimalHunt" if not exist AVP2X.REZ (echo Primal Hunt is not installed: run windows-install.bat again with the image of the Primal Hunt disc. & exit /b 1)
 if not exist autoexec.cfg copy autoexec.cfg.retail autoexec.cfg >nul
 if not exist Profiles\Default.prf (mkdir Profiles 2>nul & copy Default.prf.retail Profiles\Default.prf >nul)
 if not exist Save mkdir Save

@@ -6,14 +6,16 @@
   build/discs.py find    [image ...]
   build/discs.py ranges  write|check <retaildir>
 
-The retail games are Aliens versus Predator 2 with its English 1.0.9.6
-patch, and its expansion Primal Hunt, on three discs: the two discs of
-AvP2 and the disc of Primal Hunt. The Europe discs and the USA discs are
-both good. The patch is a file on the Primal Hunt disc
-(Updates/avp2_en_096.exe). No part of the games is in this repository. build/retail-files.txt is the list of their files: for each
-file, its size, its SHA-256, and where its bytes are on which disc. This
-script uses that list and nothing else to install the games, as their own
-setups and the patch do. It runs nothing from the discs.
+The retail games are Aliens versus Predator 2 1.0, as its two discs
+install it; the same with its English 1.0.9.6 patch; and its expansion
+Primal Hunt, on three discs: the two discs of AvP2 and the disc of Primal
+Hunt. The patch is a file on the Primal Hunt disc (Updates/avp2_en_096.exe).
+The Europe discs and the USA discs are both good. No part of the
+games is in this repository. build/retail-files.txt is the list of their
+files: for each file, its size, its SHA-256, and where its bytes are on
+which disc. This script uses that list and nothing else to install the
+games, as their own setups and the patch do. It runs nothing from the
+discs.
 
 The disc images are the files you give on the command line. If you give no
 files, the script looks in $AVP2SRC_ISOS, or else in isos/ at the root of
@@ -30,16 +32,21 @@ A disc is recognised by the volume label and the volume size in its file
 system. The image does not have to be identical to a known image: every
 file that the install writes is checked against the list (its size and its
 SHA-256). Thus any correct copy of the discs works. The Europe discs
-come first, then the USA discs. All three discs must come from one set.
-The two sets install the same files, but for three texts: AvP2's EULA.txt
-and readme.txt, and Primal Hunt's license.txt. Each set installs its own
-texts (the A lines of the list).
+come first, then the USA discs. The two discs of AvP2 must come from one
+set, and so must the Primal Hunt disc. The Gold Edition's Primal Hunt
+disc is the USA one with two other bytes in its volume descriptor: it is
+found as the USA disc. The two sets install the same files, but for three
+texts: AvP2's EULA.txt and readme.txt, and Primal Hunt's license.txt. Each
+set installs its own texts (the A lines of the list).
 
 The list has these lines (the fields are separated by one TAB):
 
   D <id> <volume label> <volume blocks> <image size> <image SHA-256> <name>
       One disc. The image size, SHA-256 and name are those of the .iso of
       the redump dump; another correct copy can have another size.
+  I <id> <id of another disc>
+      The first disc has every file of the second at the same places (its
+      image differs only outside the files): it is found as the second.
   M <id> <disc> <offset> <size> <SHA-256> <path on the disc>
       The patch's payload: the one folder of the Microsoft cabinet at
       <offset> of the disc's image (inside the patch program), unpacked.
@@ -48,7 +55,8 @@ The list has these lines (the fields are separated by one TAB):
       A set of discs that the games install from (the first that is
       complete).
   F <release> <path> <size> <SHA-256> <origin>
-      One installed file of one release (avp2-eu-1.0.9.6, avp2-ph-eu): its
+      One installed file of one release (avp2-eu-1.0, avp2-eu-1.0.9.6,
+      avp2-ph-eu): its
       path in the install, its size and SHA-256, and where it comes from
       (disc: the discs; update: the patch). One or more W lines follow.
   W <sets> copy|is <id>:<offset>:<length> ...
@@ -65,12 +73,14 @@ The list has these lines (the fields are separated by one TAB):
 
 `install` writes every file of the list into <retaildir>/<release>/ (the
 build uses out/retail/). A file that is already correct stays. Each file
-is written to <name>.part, checked, and then renamed. Each release gets a
-MANIFEST.txt (<path><TAB><origin>, which ext/tools/retailextract.py
-reads). At the end the script writes <retaildir>/.retail-files, a copy of
-the list that it installed. `verify` checks every file of <retaildir>
-against the list (a file with variants can be any of them). Exit status 0
-if they are all there and correct, 1 if not. `find` shows which image is which disc. Exit status 3 if a disc image
+is written to <name>.part, checked, and then renamed; a file with the same
+bytes as one already written (the same file in two releases) is a hard
+link to it. Each release gets a MANIFEST.txt (<path><TAB><origin>, which
+ext/tools/retailextract.py reads). At the end the script writes
+<retaildir>/.retail-files, a copy of the list that it installed. `verify`
+checks every file of <retaildir> against the list (a file with variants
+can be any of them). Exit status 0 if they are all there and correct, 1 if
+not. `find` shows which image is which disc. Exit status 3 if a disc image
 is missing: the message tells you what to supply.
 
 `ranges` writes or checks build/retail-ranges.txt from the installed
@@ -159,6 +169,7 @@ class List:
     """build/retail-files.txt."""
     def __init__(self, path=LIST):
         self.discs, self.payloads, self.sets, self.files = {}, [], [], []
+        self.aliases = {}
         for line in open(path, encoding="utf-8"):
             line = line.rstrip("\n")
             if not line or line.startswith("#"):
@@ -166,6 +177,8 @@ class List:
             f = line.split("\t")
             if f[0] == "D":
                 self.discs[f[1]] = Disc(*f[1:7])
+            elif f[0] == "I":
+                self.aliases[f[1]] = f[2]
             elif f[0] == "M":
                 self.payloads.append(Payload(*f[1:7]))
             elif f[0] == "S":
@@ -338,15 +351,22 @@ def identify(lst, paths, quiet=False):
                 print(f"   {os.path.basename(p)}: not read ({e})")
             continue
         for d in lst.discs.values():
-            if d.id not in found and vol == (d.label, d.blocks):
+            # (a disc with the files of another is found as that one)
+            if d.id not in lst.aliases and d.id not in found and vol == (d.label, d.blocks):
                 found[d.id] = img
                 if not quiet:
-                    print(f"   {os.path.basename(p)}: {d.name}")
+                    print(f"   {os.path.basename(p)}: {disc_name(lst, d.id)}")
                 break
         else:
             if not quiet:
                 print(f"   {os.path.basename(p)}: not a disc of these releases")
     return found
+
+
+def disc_name(lst, ident):
+    """The disc's name, and the names of the discs found as it."""
+    names = [lst.discs[ident].name] + [lst.discs[a].name for a, t in lst.aliases.items() if t == ident]
+    return " or ".join(names)
 
 
 def choose_set(lst, found):
@@ -365,7 +385,7 @@ def missing_message(lst, found):
         for i in ids:
             d = lst.discs[i]
             state = "found:  " if i in found else "missing:"
-            lines.append(f"    {state} {d.name} (volume label \"{d.label}\")")
+            lines.append(f"    {state} {disc_name(lst, i)} (volume label \"{d.label}\")")
     lines += [
         "Put the images of the two discs of Aliens versus Predator 2 and of the disc",
         "of Primal Hunt in isos/ at the root of the repository (a hard link is good:",
@@ -449,13 +469,31 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def correct(path, v):
-    return os.path.isfile(path) and os.path.getsize(path) == v.size and \
-        sha256_file(path) == v.sha
+class Hashes:
+    """SHA-256 of files, once per file on the disk: the releases share
+    files as hard links (install), and each is hashed once."""
+    def __init__(self):
+        self.known = {}
+
+    def sha(self, path):
+        st = os.stat(path)
+        key = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+        if key not in self.known:
+            self.known[key] = sha256_file(path)
+        return self.known[key]
+
+    def correct(self, path, v):
+        return os.path.isfile(path) and os.path.getsize(path) == v.size and self.sha(path) == v.sha
+
+    def matches(self, f, path):
+        if not os.path.isfile(path):
+            return False
+        size = os.path.getsize(path)
+        return any(v.size == size and v.sha == self.sha(path) for v in f.variants if v.size == size)
 
 
-def write_manifests(lst, outdir, origins):
-    for rel in lst.releases:
+def write_manifests(lst, outdir, origins, releases):
+    for rel in releases:
         with open(os.path.join(outdir, rel, "MANIFEST.txt"), "w") as out:
             out.write(f"# {rel}: where each file came from (build/discs.py, "
                       "build/retail-files.txt)\n")
@@ -472,6 +510,7 @@ def install(outdir, args):
         return 3
     set_name, ids = chosen
     print(f"   installing from the {set_name} discs")
+    hashes = Hashes()
     os.makedirs(outdir, exist_ok=True)
     stamp = os.path.join(outdir, ".retail-files")
     if os.path.exists(stamp):
@@ -485,23 +524,39 @@ def install(outdir, args):
             print(f"error: {f.rel} is not on the {set_name} discs", file=sys.stderr)
             return 1
         todo.append((f, v, way))
-    written = kept = 0
+    written = linked = kept = 0
     origins = {}
+    same = {}                              # (size, SHA-256) -> a file written or kept
+    for f, v, _way in todo:
+        dest = os.path.join(outdir, f.release, f.path)
+        if hashes.correct(dest, v):
+            same.setdefault((v.size, v.sha), dest)
 
     def first(item):
         ident, off, _n = item[2][2][0]
-        return (ident in memory or ident not in found, ident, off)
+        return (ident not in found, ident, off)
     # forward through each image (a .zip is read once), the patch's files last
     for f, v, (_sets, kind, ranges) in sorted(todo, key=first):
         dest = os.path.join(outdir, f.release, f.path)
         if f.origin == "update":
             p = next(p for p in lst.payloads if p.disc in ids)
-            origins[f.rel] = f"{lst.discs[p.disc].name}:{p.dpath} (the 1.0.9.6 patch)"
+            origins[f.rel] = f"{disc_name(lst, p.disc)}:{p.dpath} (the 1.0.9.6 patch)"
         else:
             discs = sorted({i for i, _o, _n in ranges if i in lst.discs})
-            origins[f.rel] = " + ".join(lst.discs[i].name for i in discs)
-        if correct(dest, v):
+            origins[f.rel] = " + ".join(disc_name(lst, i) for i in discs)
+        if hashes.correct(dest, v):
+            same.setdefault((v.size, v.sha), dest)
             kept += 1
+            continue
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        part = dest + ".part"
+        twin = same.get((v.size, v.sha))
+        if twin and twin != dest:
+            if os.path.exists(part):
+                os.unlink(part)
+            os.link(twin, part)
+            os.replace(part, dest)
+            linked += 1
             continue
         for ident, _o, _n in ranges:
             if ident not in found and ident not in memory:
@@ -510,8 +565,6 @@ def install(outdir, args):
                     print(f"error: {f.rel}: no disc has {ident}", file=sys.stderr)
                     return 1
                 memory[ident] = unpack_payload(found[p.disc], p)
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        part = dest + ".part"
         h = hashlib.sha256()
         try:
             with open(part, "wb") as out:
@@ -529,22 +582,25 @@ def install(outdir, args):
                   f"{v.sha}): an image is not a correct copy of its disc", file=sys.stderr)
             return 1
         os.replace(part, dest)
+        same[(v.size, v.sha)] = dest
         written += 1
-    write_manifests(lst, outdir, origins)
+    write_manifests(lst, outdir, origins, lst.releases)
     with open(LIST, "rb") as src, open(stamp, "wb") as out:
         out.write(src.read())
-    print(f"   {written} files written, {kept} already correct -> {outdir}")
+    print(f"   {written} files written, {linked} linked to the same file of another release, "
+          f"{kept} already correct -> {outdir}")
     return 0
 
 
 def verify(outdir):
     lst = List()
+    hashes = Hashes()
     bad = []
     for f in lst.files:
         p = os.path.join(outdir, f.release, f.path)
         if not os.path.isfile(p):
             bad.append(f"missing  {f.rel}")
-        elif not f.matches(p):
+        elif not hashes.matches(f, p):
             bad.append(f"changed  {f.rel}")
     for line in bad:
         print(f"   {line}")

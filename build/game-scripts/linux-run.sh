@@ -48,11 +48,11 @@
 # The legacy build's launchers expect what the retail setups left behind,
 # and this script writes it into its Wine prefix: the registry values under
 # HKLM\Software\Monolith Productions\Aliens vs. Predator 2\1.0 (InstallDir:
-# AVP2/; "Update Command Line": the 1.0.9.6 patch's archive) and
+# AVP2/; "Update Command Line": the 1.0.9.6 patch's data, avp2src.rez) and
 # HKLM\Software\Third Law Interactive\Aliens versus Predator 2: Primal
 # Hunt\1.0 (InstallDir: PrimalHunt/). Primal Hunt's launcher will not start
 # without AvP2's InstallDir. The modern build needs none of them (its
-# launchers find AvP2 beside Primal Hunt and the 1.0.9.6 archive in AVP2/,
+# launchers find AvP2 beside Primal Hunt and avp2src.rez in AVP2/,
 # and keep their options in launcher.ini), and this script writes nothing to
 # the registry for it. On the first run each game's autoexec.cfg --
 # its settings, rewritten on every exit -- starts as the shipped one.
@@ -71,6 +71,13 @@ case "${1:-}" in
 esac
 GAME=@GAME@
 MODERN=@MODERN@
+[ -f AVP2/AVP2L.REZ ] || { echo "@SCRIPT@: the games' data is not here yet -- run ./linux-install.sh first" >&2; exit 1; }
+# (the modern build installs Primal Hunt only from its disc, which is
+# optional: linux-install.sh)
+if [ "$GAME" = PrimalHunt ] && [ ! -f PrimalHunt/AVP2X.REZ ]; then
+    echo "@SCRIPT@: Primal Hunt is not installed (no data in PrimalHunt/) -- run ./linux-install.sh again with the image of the Primal Hunt disc" >&2
+    exit 1
+fi
 # The window options (the header): engine arguments, ++ so that the engine
 # saves them in autoexec.cfg
 MODE=
@@ -106,7 +113,7 @@ export WINEPREFIX WINEDEBUG
 WINE="${WINE:-wine}"
 command -v "$WINE" >/dev/null 2>&1 || { echo "@SCRIPT@: '$WINE' not found -- install Wine (32-bit support needed)" >&2; exit 1; }
 for g in AVP2 PrimalHunt; do
-    [ -f "$g/AVP2L.REZ" ] || { echo "@SCRIPT@: the games' data is not here yet -- run ./linux-install.sh first" >&2; exit 1; }
+    [ -f "$g/autoexec.cfg.retail" ] || continue     # (Primal Hunt not installed)
     [ -f "$g/autoexec.cfg" ] || cp "$g/autoexec.cfg.retail" "$g/autoexec.cfg"
     mkdir -p "$g/Save" "$g/Profiles"
     [ -f "$g/Profiles/Default.prf" ] || cp "$g/Default.prf.retail" "$g/Profiles/Default.prf"
@@ -124,7 +131,7 @@ reg() { "$WINE" reg add "$@" /reg:32 /f >/dev/null 2>&1
 AVP2KEY='HKLM\Software\Monolith Productions\Aliens vs. Predator 2\1.0'
 PHKEY='HKLM\Software\Third Law Interactive\Aliens versus Predator 2: Primal Hunt\1.0'
 reg "$AVP2KEY" /v InstallDir /t REG_SZ /d "$("$WINE" winepath -w "$HERE/AVP2" 2>/dev/null)"
-reg "$AVP2KEY" /v 'Update Command Line' /t REG_SZ /d '-rez AVP2P1.REZ'
+reg "$AVP2KEY" /v 'Update Command Line' /t REG_SZ /d '-rez avp2src.rez'
 reg "$PHKEY" /v InstallDir /t REG_SZ /d "$("$WINE" winepath -w "$HERE/PrimalHunt" 2>/dev/null)"
 fi
 

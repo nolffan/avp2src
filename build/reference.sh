@@ -18,14 +18,14 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 source build/retail.sh
 python3 ext/tools/retailextract.py reference "$(retail_dir)" out/reference
 RETAIL_LAYOUT=build/retail_avp2.py \
-    python3 ext/tools/retailextract.py reference "$(retail_avp2_dir)" out/reference
+    python3 ext/tools/retailextract.py reference "$(retail_avp2_update_dir)" out/reference
 # ... and AvP2 1.0.9.6's own engine, which AvP2's game DLLs need (Primal
 # Hunt's has an ILTCommon slot more: docs/PLAN.md, package 10), under
 # out/reference/avp2/ beside Primal Hunt's of the same names
 mkdir -p out/reference/avp2
 for f in lithtech.exe server.dll d3d.ren ltmsg.dll; do
-    cp "$(retail_avp2_dir)/$f" out/reference/avp2/$f
-    echo "== $(basename "$(retail_avp2_dir)"):$f -> out/reference/avp2/$f"
+    cp "$(retail_avp2_update_dir)/$f" out/reference/avp2/$f
+    echo "== $(basename "$(retail_avp2_update_dir)"):$f -> out/reference/avp2/$f"
 done
 
 # The function table of each image (ext/tools/enumfuncs.py --csv): addr, size,

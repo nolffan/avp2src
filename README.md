@@ -91,6 +91,8 @@ The submodules are:
 
 - `ext/toolchains/`: the compilers.
 - `ext/tools/`: the reconstruction tools.
+- `ext/lithtools/`: the LithTech tools. The build uses its `lithrez` to
+  pack the data of the 1.0.9.6 patch (`assets/rez/`) into `avp2src.rez`.
 - `ext/openmiles/` and `ext/ffmpeg/`: the open-source audio and video
   libraries. Only the modern build uses them.
 
@@ -116,27 +118,37 @@ the two sets:
   `Aliens Versus Predator 2 - Primal Hunt (Europe)` (redump ID 35760).
 - USA: `Aliens Versus Predator 2 (USA) (Disc 1)` (redump ID 12832),
   `Aliens Versus Predator 2 (USA, Asia) (Disc 2)` (redump ID 12831) and
-  `Aliens Versus Predator 2 - Primal Hunt (USA)` (redump ID 21538).
+  `Aliens Versus Predator 2 - Primal Hunt (USA)` (redump ID 21538), or the
+  Gold Edition's Primal Hunt disc, `Aliens Versus Predator 2 - Primal Hunt
+  (USA) (Alt)` (redump ID 62701).
 
 You cannot mix the discs of the two sets. If all six images are
 available, the build uses the European set. Any correct copy of the discs
 is good: the build does not check the image as a whole. It finds each disc
 by its volume label and size, and it checks each file that it installs.
-The AvP2 1.0.9.6 patch is on the Primal Hunt disc. The two sets install
-the same files, but for three texts: the AvP2 `EULA.txt` and `readme.txt`,
-and the Primal Hunt `license.txt`. Each set installs its own texts.
+The two sets install the same files, but for three texts: the AvP2
+`EULA.txt` and `readme.txt`, and the Primal Hunt `license.txt`. Each set
+installs its own texts.
 
 The Gold Edition has the two USA AvP2 discs. Its Primal Hunt disc is the
-redump dump `Aliens Versus Predator 2 - Primal Hunt (USA) (Alt)`. This
-image is different from the USA image only in two bytes of the volume
-descriptor. `make retail` accepts it with the two USA AvP2 discs, and it
-installs the files of the USA set. The install scripts of a public
-archive do not accept it, because they identify each image by its
-SHA-256 (docs/INSTALL.md).
+redump dump `Aliens Versus Predator 2 - Primal Hunt (USA) (Alt)` (redump
+ID 62701). This image is different from the USA image only in two bytes
+of the volume descriptor, and every file on it is the same. `make retail`
+and the install scripts of the public archives accept it as the USA
+Primal Hunt disc.
 
-`make retail` (each build does it first) installs the two games from the
+`make retail` (each build does it first) installs three releases from the
 images into `out/retail/` one time, as their setups and the patch do
-(`build/discs.py`). `build/retail-files.txt` is the list of the installed
+(`build/discs.py`): AvP2 1.0 (`avp2-eu-1.0`, from the two AvP2 discs),
+AvP2 with its 1.0.9.6 patch (`avp2-eu-1.0.9.6`: the patch is on the Primal
+Hunt disc), and Primal Hunt (`avp2-ph-eu`). The files that two releases
+share are hard links, so the second release uses almost no disk. The game
+directory takes the AvP2 1.0 files. The data of the 1.0.9.6 patch is in
+this repository (`assets/rez/`, `assets/game/`: the patch was released
+free to the public; `assets/README.md`), and the build packs it into
+`AVP2/avp2src.rez`. The patched install is the reference of the checks
+(`make progress` compares our binaries with its binaries, and the build
+compares `assets/` with its archives). `build/retail-files.txt` is the list of the installed
 files: for each file, its size, its SHA-256, and where it is on which
 disc. It holds no game data. Without the images, `make` stops with a
 message that tells you what to supply.
@@ -189,8 +201,9 @@ directories, the same as the retail setups make:
 
 - `AVP2/`: Aliens versus Predator 2 1.0.9.6. It has its own engine,
   because the Primal Hunt engine cannot run the AvP2 game DLLs. It also
-  has its launcher, the dedicated server `AVP2Serv.exe`, and the game DLLs
-  in `custom/`.
+  has its launcher, the dedicated server `AVP2Serv.exe`, the game DLLs
+  in `custom/`, and `avp2src.rez`, the data of the 1.0.9.6 patch. The
+  archives of the discs (1.0) load first, and `avp2src.rez` loads last.
 - `PrimalHunt/`: Primal Hunt 1.0.2.2. It has its engine, its launcher,
   the dedicated server `AVP2XServ.exe`, and the game DLLs in `custom/`.
   It uses the AvP2 archives in `../AVP2/`.
@@ -199,8 +212,8 @@ This project builds all the binaries. The file `MANIFEST.txt` in each
 directory gives the source of each file. Only these files come from the
 retail games:
 
-- The `.rez` archives. The build sets the retail game DLLs in them to
-  zero.
+- The `.rez` archives of the discs (AvP2's are those of 1.0). The build
+  sets the retail game DLLs in them to zero.
 - The movies.
 - The other data files: `console.PCX`, `childmodel.map` and, for Primal
   Hunt, `FontData.fnt`.
@@ -227,18 +240,35 @@ Players: [`docs/INSTALL.md`](docs/INSTALL.md) tells how to install and
 play a release archive. The text below is for developers.
 
 The public archive has install scripts (`build/mkinstall.py`). The scripts
-copy the data from the player's own disc images: the two AvP2 discs and
-the Primal Hunt disc, all three European or all three USA. They accept a `.iso` file, or a raw
-`.bin`/`.cue` file, or a `.zip` file that holds one. They copy the AvP2
-1.0.9.6 patch from the Primal Hunt disc. They make sure that each file
-they write is correct. `build/mkinstall.py` needs no disc image and no
+copy the data from the player's own disc images. They accept a `.iso`
+file, or a raw `.bin`/`.cue` file, or a `.zip` file that holds one. The
+data of the 1.0.9.6 patch is in the archive (`AVP2/avp2src.rez`), so no
+script reads the patch. They make sure that each file they write is
+correct.
+
+- The legacy archives need the three discs: the two AvP2 discs and the
+  Primal Hunt disc, all three European or all three USA (the USA Primal
+  Hunt disc or the Gold Edition's).
+- The modern archives need only the two AvP2 discs, both European or both
+  USA. The Primal Hunt disc is optional: with it (of either set, or the
+  Gold Edition's), the scripts also install Primal Hunt. Without it, the
+  scripts install AvP2 only, and the Primal Hunt programs and scripts say
+  that Primal Hunt is not installed. To add Primal Hunt later, do the
+  install script again with the image of its disc. A Primal Hunt disc of
+  the other set is safe: Primal Hunt's files come from its disc only, and
+  the AvP2 archives that it uses are the same in the two sets.
+ `build/mkinstall.py` needs no disc image and no
 retail game: `build/retail-files.txt` and `build/retail-ranges.txt` give
 where each file is on the discs. The archive ships all our files (the
 binaries, the scripts, `MANIFEST.txt`) at their real paths. Its
 `SHA256SUMS` lists each file of the archive and each file that the scripts
 write, but the settings that the games write again (`autoexec.cfg` and
 `Profiles/Default.prf`). Thus `sha256sum -c SHA256SUMS` in the game
-directory checks an installation.
+directory checks an installation. In the modern archives, the files that
+the scripts copy from the Primal Hunt disc are in `SHA256SUMS-PrimalHunt`,
+not in `SHA256SUMS`: `sha256sum -c SHA256SUMS` checks an installation
+without Primal Hunt too, and `sha256sum -c SHA256SUMS-PrimalHunt` checks
+Primal Hunt.
 
 To install on Linux, do this command:
 
@@ -246,13 +276,15 @@ To install on Linux, do this command:
 avp2-modern-release/linux-install.sh avp2-1.zip avp2-2.zip ph.zip
 ```
 
+(The modern archive installs AvP2 alone without `ph.zip`.)
+
 To install on a Mac (for CrossOver), do this command:
 
 ```sh
 avp2-modern-release/mac-install.command avp2-1.zip avp2-2.zip ph.zip
 ```
 
-To install on Windows, drop the three images onto `windows-install.bat`.
+To install on Windows, drop the images onto `windows-install.bat`.
 This script also writes the registry values that the retail setups wrote.
 
 If you do not give the images, the scripts look for them in the game
@@ -272,7 +304,10 @@ directory into the folder of the installed game, and replace the files that
 are there. Do not run the install script again: the release replaces all
 of our files, and the files from your discs stay. Your saved games
 (`Save`), your profiles and your settings stay too. Then use `sha256sum -c
-SHA256SUMS` to check the directory.
+SHA256SUMS` to check the directory. (An installation of a release before
+`avp2src.rez` has the patch's `AVP2DLL.REZ` and `AVP2L.REZ`: the game works
+with them, but the check reports them. The install script, run again one
+time, writes the discs' 1.0 files. `AVP2/AVP2P1.REZ` is then not used.)
 
 ### Starting the games
 

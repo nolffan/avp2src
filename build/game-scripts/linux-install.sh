@@ -7,14 +7,18 @@
 #
 # The images are the two discs of Aliens versus Predator 2 and the disc of
 # its expansion Primal Hunt -- all three of the European releases, or all
-# three of the USA ones -- in any order, each as any of
+# three of the USA ones (the USA Primal Hunt disc, or the Gold Edition's) --
+# in any order. In the modern build the Primal Hunt disc is optional: the
+# two AvP2 discs (both European or both USA) install AvP2, and the Primal
+# Hunt disc of either set installs Primal Hunt too, now or in a later run.
+# Each image can be any of
 #
 #   .iso   a plain image (2048-byte sectors), e.g. your own rip
 #   .bin   a raw image (2352-byte sectors), e.g. a redump dump, or its .cue
 #   .zip   a .zip that holds the .bin (and its .cue)
 #
-# AvP2's English 1.0.9.6 patch, the last, is read from the Primal Hunt disc
-# (Updates/avp2_en_096.exe: read, not run). A .bin, .cue or .zip is first
+# The data of AvP2's English 1.0.9.6 patch, the last, is in this archive
+# already (AVP2/avp2src.rez). A .bin, .cue or .zip is first
 # converted to a temporary .iso in this directory (up to 0.6 GB a disc,
 # removed at the end). The script checks each file's SHA-256, then copies
 # the games' data out of them into AVP2/ and PrimalHunt/ here -- the .rez
@@ -27,8 +31,7 @@
 # ./linux-run-ph.sh.
 #
 # The games' setups store their files compressed, in InstallShield cabinets
-# (AvP2's span both its discs, and the patch packs its own into a Microsoft
-# cabinet): python3 (its zlib) unpacks them, with bash, sha256sum, stat and
+# (AvP2's span both its discs): python3 (its zlib) unpacks them, with bash, sha256sum, stat and
 # sed (GNU coreutils; a Steam Deck has them all). The list of files, at the
 # end of this script, says for each one which bytes of which image it is
 # made of (build/mkinstall.py).
@@ -43,27 +46,54 @@ done
 
 data() { sed -n '/^__AVP2_INSTALL_DATA__$/,$p' "$SELF" | tail -n +2; }
 
-# The images: their sizes and checksums, and the sets the game installs
-# from, from the list.
-declare -A SIZE SHA NAME RAW HAVE
+# The images: their sizes and checksums, the sets the games install from,
+# a disc found as another (I: the Gold Edition's Primal Hunt disc), and the
+# games that install only if one of their discs is found too (G: the modern
+# build's Primal Hunt), from the list.
+declare -A SIZE SHA NAME RAW HAVE AS
 SETS=()
+OPTS=()
 while read -r tag id size sha name; do
     case "$tag" in
-    D|U) SIZE[$id]=$size; SHA[$id]=$sha; NAME[$id]=$name ;;
-    R)   RAW[$id]=$size ;;
-    S)   SETS+=("$id $size $sha $name") ;;   # name, then its images
+    D) SIZE[$id]=$size; SHA[$id]=$sha; NAME[$id]=$name ;;
+    R) RAW[$id]=$size ;;
+    I) AS[$id]=$size ;;                     # found as that disc
+    S) SETS+=("$id $size $sha $name") ;;   # name, then its images
+    G) OPTS+=("$id $size $sha $name") ;;   # directory, then its images
     esac
 done < <(data)
+
+# found <id>: the image for a disc, also one found as it (I)
+found() {
+    local a
+    [ -n "${HAVE[$1]:-}" ] && return 0
+    for a in "${!AS[@]}"; do
+        if [ "${AS[$a]}" = "$1" ] && [ -n "${HAVE[$a]:-}" ]; then HAVE[$1]=${HAVE[$a]}; return 0; fi
+    done
+    return 1
+}
 
 # complete: is there a set every image of which is found?
 complete() {
     local s i ok
     for s in "${SETS[@]}"; do
         ok=1
-        for i in ${s#* }; do [ -n "${HAVE[$i]:-}" ] || ok=0; done
+        for i in ${s#* }; do found "$i" || ok=0; done
         [ $ok = 0 ] || return 0
     done
     return 1
+}
+
+# all_found: a complete set, and a disc of every optional game too
+all_found() {
+    local o i ok
+    complete || return 1
+    for o in "${OPTS[@]}"; do
+        ok=0
+        for i in ${o#* }; do found "$i" && ok=1; done
+        [ $ok = 1 ] || return 1
+    done
+    return 0
 }
 
 # Converted images, removed however the script ends.
@@ -143,12 +173,12 @@ CANDIDATES=("$@")
 if [ ${#CANDIDATES[@]} -eq 0 ]; then
     # .iso first: one is used as it is, the others need converting.
     shopt -s nullglob nocaseglob
-    CANDIDATES=("$HERE"/*.iso "$HERE"/../*.iso "$HERE"/*.exe "$HERE"/../*.exe
+    CANDIDATES=("$HERE"/*.iso "$HERE"/../*.iso
                 "$HERE"/*.bin "$HERE"/../*.bin "$HERE"/*.zip "$HERE"/../*.zip)
     shopt -u nullglob nocaseglob
 fi
 for f in "${CANDIDATES[@]}"; do
-    complete && break
+    all_found && break
     [ -f "$f" ] || { echo "$ME: $f: no such file" >&2; exit 1; }
     label=$(basename "$f")
     case "${f,,}" in
@@ -178,13 +208,26 @@ if ! complete; then
     for s in "${SETS[@]}"; do
         echo "  ${s%% *}:" >&2
         for id in ${s#* }; do
-            if [ -n "${HAVE[$id]:-}" ]; then echo "    found:   ${NAME[$id]}" >&2
+            if found "$id"; then echo "    found:   ${NAME[$id]}" >&2
             else echo "    missing: ${NAME[$id]} (${SIZE[$id]} bytes, SHA-256 ${SHA[$id]})" >&2; fi
+            for a in "${!AS[@]}"; do
+                [ "${AS[$a]}" != "$id" ] || found "$id" ||
+                    echo "         or: ${NAME[$a]} (${SIZE[$a]} bytes, SHA-256 ${SHA[$a]})" >&2
+            done
         done
+    done
+    for o in "${OPTS[@]}"; do
+        echo "  and, if you have it, for ${o%% *}/ (optional), one of:" >&2
+        for id in ${o#* }; do echo "    ${NAME[$id]}" >&2; done
     done
     echo "  (a disc as an .iso, or redump's .bin/.cue or .zip of it)" >&2
     exit 1
 fi
+for o in "${OPTS[@]}"; do
+    ok=0
+    for i in ${o#* }; do found "$i" && ok=1; done
+    [ $ok = 1 ] || echo "no disc for ${o%% *}/ (optional): it is not installed. Run this script again with its disc to install it."
+done
 
 # The files: python3 reads the list and the images, writes each file beside
 # its place, checks it and moves it there.
@@ -209,31 +252,7 @@ def sha256(path):
             h.update(b)
     return h.hexdigest()
 
-# The update's payload: the one folder of its Microsoft cabinet, unpacked.
 memory = {}
-for l in lines:
-    p = l.split(" ")
-    if p[0] == "M" and p[2] in have:
-        ident, base, size, sha = p[1], int(p[3]), int(p[4]), p[5]
-        exe = open(have[p[2]], "rb").read()
-        files_off, = struct.unpack_from("<I", exe, base + 16)
-        off, nblocks, kind = struct.unpack_from("<IHH", exe, base + 36)
-        pos, out, window = base + off, bytearray(), b""
-        for _ in range(nblocks):
-            _csum, cb, cu = struct.unpack_from("<IHH", exe, pos)
-            block = exe[pos + 8:pos + 8 + cb]
-            pos += 8 + cb
-            if kind & 15 == 0:
-                piece = block
-            else:            # MSZIP: "CK", deflate with the last 32 KB as history
-                z = zlib.decompressobj(-15, zdict=window) if window else zlib.decompressobj(-15)
-                piece = z.decompress(block[2:]) + z.flush()
-            out += piece
-            window = bytes(piece[-32768:])
-        if len(out) != size or hashlib.sha256(out).hexdigest() != sha:
-            fail(f"{os.path.basename(have[p[2]])}: its cabinet did not unpack right")
-        memory[ident] = bytes(out)
-
 files = {}
 def read_ranges(ranges):
     for ident, off, n in ranges:
@@ -284,6 +303,13 @@ class Reader:
             n -= len(b)
         return out
 
+# the optional games without a disc found: their files are not written
+skipped = set()
+for l in lines:
+    p = l.split(" ")
+    if p[0] == "G" and not any(i in have for i in p[2:]):
+        skipped.add(p[1] + "/")
+
 ways, vid = {}, None
 for l in lines:
     p = l.split(" ")
@@ -308,6 +334,9 @@ for l in lines:
     if tag == "F":
         name, size, sha, flag, vid = p[1], int(p[2]), p[3], p[4], p[5]
         dest = os.path.join(here, name)
+        if any(name.startswith(d) for d in skipped):
+            skip = True
+            continue
         if flag == "alt":
             alts.add(name)
             skip = name in done or (vid not in ways and not ok(dest, size, sha))
@@ -348,10 +377,14 @@ for l in lines:
         os.replace(part, dest)
         written += 1
 for name in sorted(alts - done):
-    fail(f"{name}: none of the images found has it")
+    if not any(name.startswith(d) for d in skipped):
+        fail(f"{name}: none of the images found has it")
 for g in ("AVP2", "PrimalHunt"):
     os.makedirs(os.path.join(here, g, "Save"), exist_ok=True)
+play = " Play with ./linux-run-avp2.sh or ./linux-run-ph.sh"
+if "PrimalHunt/" in skipped:
+    play = " Play with ./linux-run-avp2.sh. Primal Hunt is not installed: run this script again with the image of its disc"
 print(f"done: {written} files written, {kept} already in place."
-      + (" Play with ./linux-run-avp2.sh or ./linux-run-ph.sh" if os.path.exists(os.path.join(here, "linux-run-avp2.sh")) else ""))
+      + (play if os.path.exists(os.path.join(here, "linux-run-avp2.sh")) else ""))
 PY
 exit 0
