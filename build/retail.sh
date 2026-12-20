@@ -56,7 +56,7 @@ _retail_check() {  # <release> <file>...: prints its directory if installed
         [ -n "$d" ] && { echo "$d"; return 0; }
     fi
     echo "error: the retail game $rel is not installed in $root/$rel" >&2
-    echo "       run make retail (it needs your three disc images in isos/: see README.md, Building)" >&2
+    echo "       run make retail (it needs your three disc images in isos/: see docs/BUILDING.md)" >&2
     return 1
 }
 

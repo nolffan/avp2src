@@ -287,7 +287,7 @@ what each check compares against, as hashes, in `progress/hashes/`. It
 writes the files only when every check passes. `make progress-ci`
 (`build/progress.sh ci`) then checks the build against these files and
 needs no retail data. It compiles nothing; run `make` (or `make
-NODISCS=1`, without the retail games: the README, "Building") first.
+NODISCS=1`, without the retail games: docs/BUILDING.md) first.
 
 | File | What it records | What `make progress-ci` does with it |
 |---|---|---|

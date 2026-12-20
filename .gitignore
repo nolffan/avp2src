@@ -21,7 +21,7 @@ __pycache__/
 !src/**/*.log
 # the build worktrees (ext/tools/agentwt.sh)
 /.worktrees/
-# your own images of the three discs (build/discs.py; README.md, Building)
+# your own images of the three discs (build/discs.py; docs/BUILDING.md)
 /isos/
 src/engine/*/[Rr]elease/
 src/engine/*/AvP2Release/

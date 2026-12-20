@@ -1,8 +1,8 @@
 # Installing and playing
 
 This guide is for players. It tells you how to go from a release download
-to a game that runs. To build the games from source, see the "Building"
-section of [`README.md`](../README.md#building).
+to a game that runs. To build the games from source, see
+[`BUILDING.md`](BUILDING.md).
 
 Each release holds two games:
 
@@ -39,7 +39,7 @@ release.
 
 The legacy build is the games as they were in 2001 and 2002, with their
 bugs. We keep it for the archive. The releases do not include it. To get
-it, build it (README.md, "Building"). Each CI run on GitHub Actions also
+it, build it (docs/BUILDING.md). Each CI run on GitHub Actions also
 keeps the public archive of each build as an artifact, for some time. The
 installer of a legacy archive needs all three discs (the two AvP2 discs
 and the Primal Hunt disc). This guide is for the modern build.
@@ -640,7 +640,7 @@ Windows, start the server with a configuration, for example
 this port through the firewall. For the Internet list, also forward this
 UDP port on your router to the server computer.
 
-The section "A dedicated server" of [`README.md`](../README.md#a-dedicated-server)
+The section "A dedicated server" of [`BUILDING.md`](BUILDING.md#a-dedicated-server)
 gives the options of the scripts, the configurations and the ports.
 
 ## Reporting problems
