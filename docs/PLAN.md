@@ -409,8 +409,8 @@ Still to come: Third Law's class and weapon restrictions
 (`CServerOptions`, `MPGameInfo`: `progress/data-known.txt`).
 `PHCShell.dll`'s copy of `ServerOptions.cpp` shares them.
 
-Round of 2026-11 (six agents): we reconstructed these layout changes of
-Third Law's behind `PRIMAL_HUNT`:
+In 2026-11, we reconstructed these layout changes of Third Law's behind
+`PRIMAL_HUNT`:
 
 - GameBase's ten new virtual message handlers;
 - DamageStruct's position;
@@ -573,7 +573,7 @@ scores the objects (`partial_objs`).
     - the texture null test of `tm_FreeTexture`;
     - the two ILTCSBase slots in every view of CLTClient's own vtable.
 - Header changes that we found and must still make. Each one blocks a few
-  nears. The evidence is in the agents' notes beside the views:
+  nears. The evidence is in the notes beside the views:
   - `sb_Free` in `servermgr.h` needs AvP2's `if (pStruct && pBank)`
     guard;
   - the first test of `sm_SetObjectChangeFlag`;

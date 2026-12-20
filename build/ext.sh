@@ -57,8 +57,8 @@ mkdir -p "$OUT"
 # are what they were when it was last built.
 # A submodule counts by its checked-out commit, read without git (which the
 # image does not have); where its git directory is out of reach of the
-# container (an agent's worktree keeps it outside the checkout), by its
-# files' names, sizes and times instead.
+# container (a worktree of ext/tools/agentwt.sh keeps it outside the
+# checkout), by its files' names, sizes and times instead.
 gitrev() { local g="$1/.git" h
            [ -f "$g" ] && g="$1/$(sed -n 's/^gitdir: //p' "$g")"
            if [ -f "$g/HEAD" ]; then

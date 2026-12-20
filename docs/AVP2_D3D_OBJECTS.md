@@ -388,7 +388,7 @@ each pair with an 8168 build, not with the PH bytes.
 
 ## 7. Regenerating
 
-Do these steps from the worktree root. `out/plan/cache/` has the pickles.
+Do these steps from the root of the checkout. `out/plan/cache/` has the pickles.
 
 1. `ph-rows.tsv`/`a2-rows.tsv`: run `a2dump.py "d3d.ren" ...` in the build
    container. It needs the PH objects in `src/engine/d3d/Release/`.
