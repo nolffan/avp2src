@@ -30,7 +30,7 @@
 #           fails if a function, a resource, a constant, a string, a vtable
 #           or a call recorded there is no longer what it was. It compiles
 #           nothing and finds no new match (only `update` records one). A
-#           build without the retail game (build/all.sh, AVP2_NODISCS=1) is
+#           build without the retail game (build/all.sh, AVP2SRC_NODISCS=1) is
 #           checked whole: its art is the committed retail art (assets/art/)
 #   both    then ext/tools/datacheck.py: the text in our images' data against the
 #           retail images'; fails on a difference progress/data-known.txt
@@ -50,7 +50,7 @@ set -e
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # The release's prebuilt lithshared libraries, which our builds of them are
 # scored against (progress/targets.py, LIBS), as it came: progress/reference/.
-export AVP2_SOURCE="${AVP2_SOURCE:-progress/reference}"
+export AVP2SRC_SOURCE="${AVP2SRC_SOURCE:-progress/reference}"
 
 mode="${1:-check}"
 case "$mode" in

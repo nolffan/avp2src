@@ -31,13 +31,13 @@
 #                               The scripts' --verify, or `sha256sum -c
 #                               RETAIL.sha256`, checks them.
 #
-# AVP2_ARCHIVES (default "private public") says which to write; with
+# AVP2SRC_ARCHIVES (default "private public") says which to write; with
 # "public" alone (the CI build, .github/workflows/ci.yml) the private one is
 # not made.
 #
 # A game directory built without the retail games (NODISCS=1: it has
 # NOT-PLAYABLE.txt, and it is out/<name>-nodiscs/) has no private archive:
-# it is skipped, or an error if AVP2_ARCHIVES asks for it. Its public
+# it is skipped, or an error if AVP2SRC_ARCHIVES asks for it. Its public
 # archive is the same as one built with the retail games (NOT-PLAYABLE.txt
 # is left out of it).
 #
@@ -61,7 +61,7 @@ NAME="${2:-$DIR}"
 PARENT="$(dirname "$OUT")"
 PKG="$PARENT/$NAME-private.tar.gz"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ARCHIVES=" ${AVP2_ARCHIVES:-private public} "
+ARCHIVES=" ${AVP2SRC_ARCHIVES:-private public} "
 GAMES=(AVP2 PrimalHunt)
 NODISCS=
 [ -f "$OUT/NOT-PLAYABLE.txt" ] && NODISCS=1
@@ -100,8 +100,8 @@ EXCLUDE+=(--exclude='*.log' --exclude=run-cmds.txt --exclude='*.part')
 
 rm -f "$PARENT/$NAME.tar" "$PARENT/$NAME.tar.gz"
 if [[ $ARCHIVES == *" private "* ]] && [ -n "$NODISCS" ]; then
-    if [ -n "${AVP2_ARCHIVES:-}" ]; then
-        echo "   $PKG: $OUT was built without the retail games, but AVP2_ARCHIVES asks for it" >&2
+    if [ -n "${AVP2SRC_ARCHIVES:-}" ]; then
+        echo "   $PKG: $OUT was built without the retail games, but AVP2SRC_ARCHIVES asks for it" >&2
         exit 1
     fi
     echo "   $PKG: skipped (built without the retail games)"

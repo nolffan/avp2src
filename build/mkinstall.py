@@ -139,12 +139,12 @@ import discs as disclist  # noqa: E402  (build/discs.py)
 SCRIPTS = os.path.join(REPO, "build", "game-scripts")
 DOC = os.path.join(REPO, "docs", "INSTALL.md")
 # the retail games, as build/discs.py installs them (build/variant.sh sets
-# AVP2_RETAIL: its tree has no out/retail/)
-RETAILDIR = os.environ.get("AVP2_RETAIL") or os.path.join(REPO, "out", "retail")
+# AVP2SRC_RETAIL: its tree has no out/retail/)
+RETAILDIR = os.environ.get("AVP2SRC_RETAIL") or os.path.join(REPO, "out", "retail")
 SECTOR = 2048
 RAW_SECTOR = 2352
 CHUNK = 1 << 20
-NODISCS_MARK = "NOT-PLAYABLE.txt"   # build/all.sh, AVP2_NODISCS=1
+NODISCS_MARK = "NOT-PLAYABLE.txt"   # build/all.sh, AVP2SRC_NODISCS=1
 # the files the games rewrite: their shipped copies (<name>.retail) and the
 # live file each starts, which --prepare writes only if there is none
 SETTINGS = {"autoexec.cfg.retail": "autoexec.cfg",

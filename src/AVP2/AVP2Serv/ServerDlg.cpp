@@ -1636,7 +1636,7 @@ void CServerDlg::ParseCommandLine( CString* pConfig, MPGameInfo* pGameInfo )
 			// (MultiplayerMgr::Setup), which reads it from the environment
 			else if( stricmp( __argv[nArg], "-MasterServer" ) == 0 )
 			{
-				SetEnvironmentVariable( "AVP2_MASTERSERVER", __argv[nArg + 1] );
+				SetEnvironmentVariable( "AVP2SRC_MASTERSERVER", __argv[nArg + 1] );
 				nArg++;
 			}
 #endif

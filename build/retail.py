@@ -156,23 +156,23 @@ rem games as their setups did (the registry values the retail launchers
 rem read: each game's folder, the patch's archive). The modern build writes
 rem nothing to the registry: its programs need nothing there.
 setlocal
-set "AVP2_SELF=%~f0"
-set "AVP2_PS1=%TEMP%\avp2-install-%RANDOM%%RANDOM%.ps1"
-set "AVP2_MODE=install"
-if /i "%~1"=="--prepare" set "AVP2_MODE=prepare"
-if /i "%~1"=="--verify" set "AVP2_MODE=verify"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:AVP2_SELF); $m='#'+'__AVP2_PS__'; $a=$t.IndexOf($m); $b=$t.IndexOf($m,$a+1); [IO.File]::WriteAllText($env:AVP2_PS1,$t.Substring($a,$b-$a))"
+set "AVP2SRC_SELF=%~f0"
+set "AVP2SRC_PS1=%TEMP%\avp2-install-%RANDOM%%RANDOM%.ps1"
+set "AVP2SRC_MODE=install"
+if /i "%~1"=="--prepare" set "AVP2SRC_MODE=prepare"
+if /i "%~1"=="--verify" set "AVP2SRC_MODE=verify"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:AVP2SRC_SELF); $m='#'+'__AVP2_PS__'; $a=$t.IndexOf($m); $b=$t.IndexOf($m,$a+1); [IO.File]::WriteAllText($env:AVP2SRC_PS1,$t.Substring($a,$b-$a))"
 if errorlevel 1 goto failed
-if not "%AVP2_MODE%"=="install" goto mode
-powershell -NoProfile -ExecutionPolicy Bypass -File "%AVP2_PS1%" "%~f0" %*
+if not "%AVP2SRC_MODE%"=="install" goto mode
+powershell -NoProfile -ExecutionPolicy Bypass -File "%AVP2SRC_PS1%" "%~f0" %*
 goto ran
 :mode
-powershell -NoProfile -ExecutionPolicy Bypass -File "%AVP2_PS1%" "%~f0"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%AVP2SRC_PS1%" "%~f0"
 :ran
-set "AVP2_RC=%errorlevel%"
-del "%AVP2_PS1%" 2>nul
+set "AVP2SRC_RC=%errorlevel%"
+del "%AVP2SRC_PS1%" 2>nul
 pause
-exit /b %AVP2_RC%
+exit /b %AVP2SRC_RC%
 :failed
 echo Could not start PowerShell.
 pause

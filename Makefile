@@ -50,8 +50,8 @@ ISO_MOUNT := $(if $(AVP2SRC_ISOS),-v $(abspath $(AVP2SRC_ISOS)):/isos:ro -e AVP2
 
 DOCKER_RUN = docker run --rm --init --name $(CONTAINER) \
 	-u $(shell id -u):$(shell id -g) -e HOME=/tmp/home $(if $(JOBS),-e AVP2SRC_JOBS=$(JOBS)) \
-	$(if $(AVP2_ARCHIVES),-e AVP2_ARCHIVES="$(AVP2_ARCHIVES)") \
-	$(if $(filter 1,$(NODISCS)),-e AVP2_NODISCS=1) \
+	$(if $(AVP2SRC_ARCHIVES),-e AVP2SRC_ARCHIVES="$(AVP2SRC_ARCHIVES)") \
+	$(if $(filter 1,$(NODISCS)),-e AVP2SRC_NODISCS=1) \
 	-v $(CURDIR):/repo -w /repo $(ISO_MOUNT) $(IMAGE)
 
 # The VC6 revisions the Rich headers name (progress/COMPILERS.md): SP5's
@@ -101,7 +101,7 @@ help:
 	@echo "make distclean  clean, and remove the docker image too"
 	@echo
 	@echo "Variables: JOBS=<n> (parallel compiles; default one per CPU)"
-	@echo "           AVP2_ARCHIVES=\"private public\" (the archives build/package.sh writes)"
+	@echo "           AVP2SRC_ARCHIVES=\"private public\" (the archives build/package.sh writes)"
 	@echo "           AVP2SRC_ISOS=<dir> (your disc images, if not in isos/), NODISCS=1 (without"
 	@echo "           them: out/<name>-nodiscs/, which does not play, and out/<name>-public.tar.gz)"
 	@echo "           IMAGE_BUILD=0 (use the docker image as it is, as CI does)"

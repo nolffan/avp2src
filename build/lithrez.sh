@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # lithrez, the command line tool for LithTech .rez archives, built from the
 # lithtools submodule (ext/lithtools/tools/lithrez; C++17, CMake) into
-# out/lithrez/lithrez (or $AVP2_LITHREZ_OUT/lithrez: build/variant.sh gives
+# out/lithrez/lithrez (or $AVP2SRC_LITHREZ_OUT/lithrez: build/variant.sh gives
 # its trees the checkout's), without its Qt GUI and tests. build/all.sh
 # packs assets/rez/ into the game directory's AVP2/avp2src.rez with it
 # (step 1b). It is built again only when its sources are newer than the
@@ -10,7 +10,7 @@
 #   build/lithrez.sh
 set -e
 SRC=ext/lithtools/tools/lithrez
-OUT="${AVP2_LITHREZ_OUT:-out/lithrez}"
+OUT="${AVP2SRC_LITHREZ_OUT:-out/lithrez}"
 [ -f "$SRC/CMakeLists.txt" ] || {
     echo "error: ext/lithtools/ is empty -- it is a submodule: run git submodule update --init ext/lithtools" >&2
     exit 1

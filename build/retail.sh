@@ -23,9 +23,9 @@
 # RETAIL_RELEASE              the install directory of Primal Hunt
 # RETAIL_AVP2_RELEASE         the install directory of AvP2 1.0
 # RETAIL_AVP2_UPDATE_RELEASE  the install directory of AvP2 1.0.9.6
-# AVP2_RETAIL          where they are installed: out/retail/ by default
-#                      (build/variant.sh sets it to the checkout's, for its
-#                      tree)
+# AVP2SRC_RETAIL              where they are installed: out/retail/ by
+#                             default (build/variant.sh sets it to the
+#                             checkout's, for its tree)
 # retail_root          prints out/retail
 # retail_dir           prints out/retail/avp2-ph-eu, if it is installed
 # retail_avp2_dir      prints out/retail/avp2-eu-1.0, if it is installed
@@ -37,14 +37,14 @@
 #                 build does)
 # retail_verify   checks every installed file against build/retail-files.txt
 #                 (the Makefile runs it before every build;
-#                 AVP2_SKIP_RETAIL_CHECK=1 skips it)
+#                 AVP2SRC_SKIP_RETAIL_CHECK=1 skips it)
 RETAIL_RELEASE=avp2-ph-eu
 RETAIL_AVP2_RELEASE=avp2-eu-1.0
 RETAIL_AVP2_UPDATE_RELEASE=avp2-eu-1.0.9.6
 
 retail_repo() { (cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd); }
 
-retail_root() { echo "${AVP2_RETAIL:-$(retail_repo)/out/retail}"; }
+retail_root() { echo "${AVP2SRC_RETAIL:-$(retail_repo)/out/retail}"; }
 
 _retail_check() {  # <release> <file>...: prints its directory if installed
     local root d rel=$1 f
@@ -79,7 +79,7 @@ retail_verify() {
     local root
     root="$(retail_root)"
     retail_dir >/dev/null && retail_avp2_dir >/dev/null && retail_avp2_update_dir >/dev/null || return 1
-    [ "${AVP2_SKIP_RETAIL_CHECK:-0}" = 1 ] && return 0
+    [ "${AVP2SRC_SKIP_RETAIL_CHECK:-0}" = 1 ] && return 0
     # a stamp skips re-hashing 2 GB on every build while the files are unchanged
     local stamp key
     stamp="$(retail_repo)/out/.retail-verified"

@@ -171,11 +171,11 @@ LTBOOL MultiplayerMgr::Setup()
 #ifdef AVP2SRC_MODERN
 	// M-17: the master server the hosting game named (the client's, or the
 	// dedicated server's -MasterServer, in the process's environment:
-	// AVP2_MASTERSERVER), empty for master.openspy.net, "none" for none
+	// AVP2SRC_MASTERSERVER), empty for master.openspy.net, "none" for none
 	{
 		char szMaster[128];
 		szMaster[0] = '\0';
-		if (GetEnvironmentVariable("AVP2_MASTERSERVER", szMaster, sizeof(szMaster)) >= sizeof(szMaster))
+		if (GetEnvironmentVariable("AVP2SRC_MASTERSERVER", szMaster, sizeof(szMaster)) >= sizeof(szMaster))
 			szMaster[0] = '\0';
 		GameSpyServer_SetMasterServer(szMaster);
 

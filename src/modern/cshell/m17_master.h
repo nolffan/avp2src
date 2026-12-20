@@ -14,7 +14,7 @@
 //           (GameSpyClient_SetMasterServer). A hosted game's server --
 //           the object DLL in this process, or Avp2Serv.exe / AVP2XServ.exe
 //           started from here, which inherits the environment -- reads it
-//           from the environment variable AVP2_MASTERSERVER
+//           from the environment variable AVP2SRC_MASTERSERVER
 //           (MultiplayerMgr::Setup); a dedicated server started by hand
 //           takes it from its -MasterServer argument (ServerDlg.cpp).
 //
@@ -32,7 +32,7 @@
 #include <string.h>
 
 #define M17_MASTER_VAR			"MasterServer"
-#define M17_MASTER_ENV			"AVP2_MASTERSERVER"
+#define M17_MASTER_ENV			"AVP2SRC_MASTERSERVER"
 
 // In GameSpyClientMgr.lib (GameSpyClientMgr.cpp)
 void GameSpyClient_SetMasterServer(const char* sAddr);

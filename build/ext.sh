@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The modern build's open-source middleware, built from the submodules in
 # ext/ into out/ext/ (build/all.sh step 2 runs it for the modern builds,
-# AVP2SRC_MODERN; build/variant.sh points AVP2_EXT_OUT at the one out/ext/
+# AVP2SRC_MODERN; build/variant.sh points AVP2SRC_EXT_OUT at the one out/ext/
 # every variant shares):
 #
 #   out/ext/mss32.dll     OpenMiles (ext/openmiles), with the Miles 6.0 export
@@ -32,7 +32,7 @@
 set -e
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO"
-OUT="${AVP2_EXT_OUT:-$REPO/out/ext}"
+OUT="${AVP2SRC_EXT_OUT:-$REPO/out/ext}"
 TARGET=x86-windows-gnu
 export ZIG_GLOBAL_CACHE_DIR="$OUT/zig-cache" ZIG_LOCAL_CACHE_DIR="$OUT/zig-cache"
 

@@ -139,7 +139,7 @@ DEBUG_LIBS = ["StdLith", "RezMgr"]
 LIBS += [(n + "Debug", "src/LT2/lithshared/libs/Debug/%s.lib" % n) for n in DEBUG_LIBS]
 SHIPPED_LIB = "LT2/lithshared/libs/release/{}.lib"
 SHIPPED_AS = {n + "Debug": "../debug/%s.lib" % n for n in DEBUG_LIBS}
-SHIPPED_ENV = "AVP2_SOURCE"     # build/progress.sh: progress/reference
+SHIPPED_ENV = "AVP2SRC_SOURCE"     # build/progress.sh: progress/reference
 
 DRIVER_OBJS = {"sdkforce.obj"}
 

@@ -17,7 +17,7 @@
 # retail file the images have is written; any of them in place stays. The
 # files of an optional game (G <directory> <disc>...: the modern build's
 # Primal Hunt) are written only if one of its discs is found. Then it does
-# what --prepare and --verify do (the .bat gives the mode in AVP2_MODE):
+# what --prepare and --verify do (the .bat gives the mode in AVP2SRC_MODE):
 # --prepare writes zeros over the retail game DLLs inside the .rez archives
 # (P <path> <size> <SHA-256> <entry>...: it finds the entries by name in the
 # archive's own directory, thus it works on the archives of any edition)
@@ -70,9 +70,9 @@ $at = $text.IndexOf("`n" + $marker)
 if ($at -lt 0) { Fail 'the file list is missing from the .bat' }
 $lines = $text.Substring($at + 1 + $marker.Length) -split "`r?`n" | Where-Object { $_ -ne '' }
 
-# The mode: the .bat sets AVP2_MODE from its first argument (--prepare,
+# The mode: the .bat sets AVP2SRC_MODE from its first argument (--prepare,
 # --verify), so that PowerShell does not read the option as a parameter.
-$mode = $env:AVP2_MODE
+$mode = $env:AVP2SRC_MODE
 if (-not $mode) { $mode = 'install' }
 $latin = [Text.Encoding]::GetEncoding(28591)
 

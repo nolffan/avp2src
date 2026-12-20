@@ -101,7 +101,7 @@ export WINEDEBUG=-all
 
 cd "$REPO"
 source build/retail.sh
-# AVP2_NODISCS=1 (make NODISCS=1): without the retail games. Every binary is
+# AVP2SRC_NODISCS=1 (make NODISCS=1): without the retail games. Every binary is
 # compiled as always (the art is assets/art/'s), but steps 1 and 2 copy no
 # game data and no Bink, Smacker or Miles: they write only the MANIFEST.txt
 # rows (build/nodiscs.py, from build/retail-files.txt). The game directory
@@ -109,9 +109,9 @@ source build/retail.sh
 # Its public archive, out/<name>-public.tar.gz, is the one a build with the
 # retail games makes (build/package.sh).
 NODISCS=
-[ "${AVP2_NODISCS:-0}" = 1 ] && NODISCS=1
-NAME="$(basename "${AVP2_GAME_OUT:-out/avp2-legacy-release}")"
-OUT="${AVP2_GAME_OUT:-out/avp2-legacy-release${NODISCS:+-nodiscs}}"
+[ "${AVP2SRC_NODISCS:-0}" = 1 ] && NODISCS=1
+NAME="$(basename "${AVP2SRC_GAME_OUT:-out/avp2-legacy-release}")"
+OUT="${AVP2SRC_GAME_OUT:-out/avp2-legacy-release${NODISCS:+-nodiscs}}"
 if [ -n "$NODISCS" ]; then
     NAME="${NAME%-nodiscs}"
     RETAIL_PH= RETAIL_AVP2=
@@ -232,13 +232,13 @@ game_data() {
                 smackw32.dll|mp3dec.asi|mp3dec.as6) rm -f "$f"; echo "   (removed $(basename "$f"))" ;;
             esac
         done
-        RETAIL_LAYOUT=$layout python3 ext/tools/retailextract.py openruntime "${AVP2_EXT_OUT:-out/ext}" "$g"
+        RETAIL_LAYOUT=$layout python3 ext/tools/retailextract.py openruntime "${AVP2SRC_EXT_OUT:-out/ext}" "$g"
         # d3d9.ren is built for each game (build/ext.sh): Primal Hunt's is
         # out/ext/ph/; modern-debug's have the debug checks
-        local x="${AVP2_EXT_OUT:-out/ext}"
+        local x="${AVP2SRC_EXT_OUT:-out/ext}"
         [ "$name" = "Primal Hunt" ] && x="$x/ph"
         case "${AVP2SRC_CFLAGS:-}" in *AVP2SRC_DEBUG*) x="$x/debug" ;; esac
-        if [ "$x" != "${AVP2_EXT_OUT:-out/ext}" ]; then
+        if [ "$x" != "${AVP2SRC_EXT_OUT:-out/ext}" ]; then
             cp "$x/d3d9.ren" "$g/d3d9.ren.part" && mv "$g/d3d9.ren.part" "$g/d3d9.ren"
             echo "   d3d9.ren  <-  $x/d3d9.ren"
         fi
@@ -395,9 +395,9 @@ for f in "$OUT"/*; do
     esac
 done
 
-# (AVP2_PACKAGE=0 skips it: build/variant.sh packages its game directory
+# (AVP2SRC_PACKAGE=0 skips it: build/variant.sh packages its game directory
 # itself, once the symbols are in)
-if [ "${AVP2_PACKAGE:-1}" = 1 ]; then
+if [ "${AVP2SRC_PACKAGE:-1}" = 1 ]; then
     step "6. package: $OUT -> $(dirname "$OUT")/$NAME-private.tar.gz, -public.tar.gz"
     bash "$REPO/build/package.sh" "$OUT" "$NAME"
 fi

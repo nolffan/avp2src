@@ -4,7 +4,7 @@
 //
 // PURPOSE : A measuring aid for M-13 (docs/MODERN.md), in the modern debug
 //           build only (AVP2SRC_MODERN and AVP2SRC_DEBUG): when the
-//           environment variable AVP2_FIRELOG is set, each shot is written
+//           environment variable AVP2SRC_FIRELOG is set, each shot is written
 //           to a file in the game directory, "<seconds> <what> <weapon id>
 //           <result>":
 //
@@ -41,7 +41,7 @@ inline void M13_FireLog(const char* szFile, const char* szWhat, int nWeapon, int
 	if (s_nState == 0)
 	{
 		char szVal[8];
-		s_nState = GetEnvironmentVariable("AVP2_FIRELOG", szVal, sizeof(szVal)) ? 1 : -1;
+		s_nState = GetEnvironmentVariable("AVP2SRC_FIRELOG", szVal, sizeof(szVal)) ? 1 : -1;
 		if (s_nState > 0)
 		{
 			s_pFile = fopen(szFile, "w");

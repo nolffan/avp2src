@@ -84,7 +84,7 @@ engine (docs/PLAN.md, package 7).
   scoreboard is to show if they are the same libraries that were linked.
 * **The 1.0.9.6 engine is the Processor Pack's.** `lithtech.exe` and
   `server.dll` are mostly 9044 objects. 9044 is the compiler of the AvP2
-  "Talon" DEdit and ModelEdit (`ext/toolchains/COMPILERS.md`). The stray C
+  "Talon" DEdit and ModelEdit (`ext/lithtools/INVENTORY.md`). The stray C
   object of 8799 in `lithtech.exe` is the same one that the NOLF engine
   has, and there is no compiler for it here. The lithshared libraries of
   this engine are also 9044 builds. When lith, RezMgr and StdLith are
@@ -128,7 +128,7 @@ engine (docs/PLAN.md, package 7).
   analogy with the DirectX 8.1 rows of Primal Hunt, the `ddraw.lib` import
   objects and `dxguid.lib` of the DirectX 8.0 SDK. The 8.0 SDK is not
   here, so this is not confirmed.
-* The codegen knowledge of nolfsrc (its `guides/`, and the NOLF map in
-  `ext/toolchains/COMPILERS.md`: 8168, 8447, Intel 4.0) is the nearest
-  guide. The NOLF2 knowledge (8966) covers the libraries. Do not use
-  either of them without a check.
+* The codegen knowledge of nolfsrc (the guides in `ext/tools/guides/`,
+  and the NOLF map in nolfsrc's `progress/COMPILERS.md`: 8168, 8447,
+  Intel 4.0) is the nearest guide. The NOLF2 knowledge (8966) covers the
+  libraries. Do not use either of them without a check.

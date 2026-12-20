@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A game directory's MANIFEST.txt rows of the retail data, without the
-retail games (NODISCS=1: build/all.sh, AVP2_NODISCS=1).
+retail games (NODISCS=1: build/all.sh, AVP2SRC_NODISCS=1).
 
   RETAIL_LAYOUT=<layout> build/nodiscs.py resources  <release> <gamedir>
   RETAIL_LAYOUT=<layout> build/nodiscs.py thirdparty <release> <gamedir>
