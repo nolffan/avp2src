@@ -1,7 +1,7 @@
 //Microsoft Developer Studio generated resource script.
 //
 // AVP2Up.dll, AvP2's Sierra updater resources (AVP2XUp.rc is Primal
-// Hunt's). Read out of the retail DLL (tools/rsrc2rc.py), in the order
+// Hunt's). Read out of the retail DLL (ext/tools/rsrc2rc.py), in the order
 // its resource data lie in it (the version first, then the bitmaps from
 // 4302 down, the icon, the strings). Two pictures, each used three times.
 

@@ -38,7 +38,7 @@ class GameBase : public BaseClass
 		// defined in GameBase.cpp, not inline: an inline body is one more
 		// declaration unit in every file that includes this header, and that
 		// count (mod 64) flips VolumeBrush's class initializer (0x10139330)
-		// and CinematicTrigger's (0x100c4da0) -- tools/guides/09, "The
+		// and CinematicTrigger's (0x100c4da0) -- ext/tools/guides/09, "The
 		// declaration count is a symbol count"
 		virtual uint32		OnPrecreate(void *pData, uint32 nInfo);			// 0x100ed290
 		virtual uint32		OnInitialUpdate(uint32 nInfo);					// 0x100ed2e0

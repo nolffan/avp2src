@@ -78,13 +78,11 @@ TREE="$REPO/out/build-$VARIANT"
 echo "== $VARIANT tree: src/ build/ ext/tools/ -> out/build-$VARIANT/ (sources only; its outputs kept)"
 mkdir -p "$TREE"
 python3 ext/tools/releasesrc.py mirror "$REPO/src" "$TREE/src"
-rm -rf "$TREE/build" "$TREE/tools" "$TREE/ext/tools"; rm -f "$TREE/toolchains" "$TREE/rez"
+rm -rf "$TREE/build" "$TREE/tools" "$TREE/ext/tools"; rm -f "$TREE/toolchains"
 tar -C "$REPO" -cf - --exclude='__pycache__' --exclude=.git build ext/tools | tar -C "$TREE" -xf -
 # the compilers, and the prebuilt libraries build/build.mk takes from
 # progress/reference/ (the retail games are the checkout's: AVP2SRC_RETAIL)
 [ -L "$TREE/ext/toolchains" ] || ln -s ../../../ext/toolchains "$TREE/ext/toolchains"
-# (an older tree's link to the ext/rez submodule, which is gone)
-[ ! -L "$TREE/ext/rez" ] || rm -f "$TREE/ext/rez"
 [ -L "$TREE/progress" ] || ln -s ../../progress "$TREE/progress"
 # the retail art the launchers and Primal Hunt's server are compiled with
 # (assets/art/: build/art.py)

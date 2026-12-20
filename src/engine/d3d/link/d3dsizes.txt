@@ -1,4 +1,4 @@
-# sizeof(tag) as the d3d TUs compile it -- written by tools/d3ddata.py --probe.
+# sizeof(tag) as the d3d TUs compile it -- written by ext/tools/d3ddata.py --probe.
 # tag  size  TUs.  A size of 0/1 is an empty view class (layout not modelled);
 # a tag the TUs size differently is marked DISAGREE and not used.
 Bank10021f40 0x4 DISAGREE d3dr4c=0x1 d3dr5a=0x1 w16_1004fea4_qip=0x4 w27_10015e80_osoiqip=0x1 w27_10059c80_osoi=0x1 w43_10017c10_osoiqipni=0x0

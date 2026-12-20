@@ -431,7 +431,7 @@ int bsp_SphereInside(BSPNode** ppRoot, LTVector* pPoint, float fRadius)
 // The point's descent: 0x02 answers 0 and 0x01 answers 1, tested one at a
 // time; otherwise the child on the point's side (front for a distance
 // above -0.001f: server.dll .rdata 0x10074210, lithtech.exe 0x004d4ec0,
-// AvP2 1.0.9.6's lithtech.exe 0x004c6ea8 -- tools/fpconst.py).  Identical
+// AvP2 1.0.9.6's lithtech.exe 0x004c6ea8 -- ext/tools/fpconst.py).  Identical
 // in both images.
 int bsp_PointInside(BSPNode* pRoot, LTVector* pPoint)
 {

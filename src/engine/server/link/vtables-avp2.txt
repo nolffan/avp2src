@@ -1,5 +1,5 @@
 # AvP2 server.dll: full-length tables for the stand-in classes (build/vtables/mkvtables.py;
-# tools/mkvtabobj.py makes them an object linked ahead of ours). One slot
+# ext/tools/mkvtabobj.py makes them an object linked ahead of ours). One slot
 # per line: the symbol of ours the scoreboard places at the shipped slot's target.
 
 vtable ??_7?$CWorldPolyArray@PAVCWorldPolyRec@@@@6B@ 0x10069430  # compiled with 1 slots

@@ -1,7 +1,7 @@
 # src/engine/d3d/link/phviews.txt -- the renderers' view regions (the
 # ph/ objects', both Primal Hunt's d3d.ren and AvP2's): one shipped object
 # that the ph/ files reach under several names at several offsets, which
-# C++ cannot define. tools/mkviewobj.py turns this into <dir>/phviews.obj
+# C++ cannot define. ext/tools/mkviewobj.py turns this into <dir>/phviews.obj
 # at link time (build/build.mk, d3d-link and avp2-d3d-link), linked after
 # the objects. Addresses are Primal Hunt's (AvP2's are the same objects,
 # lower); each name's evidence is the shipped image's relocations, from

@@ -2,7 +2,7 @@
 //
 // AVP2XUp.dll, Primal Hunt's Sierra updater resources: AVP2Up.rc with
 // Third Law's art and version strings. Read out of the retail DLL
-// (tools/rsrc2rc.py), in the order its resource data lie in it (the
+// (ext/tools/rsrc2rc.py), in the order its resource data lie in it (the
 // version first, then the bitmaps, the icon, the strings).
 
 #define APSTUDIO_READONLY_SYMBOLS
