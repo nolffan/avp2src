@@ -40,9 +40,19 @@ gives the reason why it is not fixed. These fixes have an id (MODERN.md):
 - A joystick button is bound two times (M-7).
 - The turn of the mouse look changes with the frame rate (M-6).
 - A window is placed for a frame that it does not have (M-9).
-- The engine bugs (M-B01..M-B09, M-B111, M-B112).
+- Alt+Tab freezes the picture, in a window and a borderless window
+  (M-21).
+- With display scaling above 100%, the game shows in a box (M-27).
+- The console ends a command at some characters above 127 (M-28).
+- Hosting an Internet game without SierraUp.cfg crashes the server
+  (M-18).
+- The dedicated server prints the game's text as a format, and does not
+  terminate a long console line (M-20).
+- The engine bugs (M-B01..M-B09, M-B109, M-B111, M-B112,
+  M-B113..M-B129).
 - The renderer bugs (M-B20..M-B26, M-B28, M-B29).
-- The bugs in the client shells and in lithshared (M-B40..M-B63, M-B108).
+- The bugs in the client shells and in lithshared (M-B40..M-B63, M-B108,
+  M-B130, M-B131).
 - The bugs in the object DLLs and in the shared code (M-B70..M-B87).
 - The bugs in the launchers and in Launch.dll (M-B100..M-B107).
 - Text from the network that overruns its buffers (M-31).
@@ -50,10 +60,9 @@ gives the reason why it is not fixed. These fixes have an id (MODERN.md):
 
 The controller work found a flare crash. That crash was a reconstruction
 error, not a retail bug. Both builds have the fix (the message-object
-vtable of the client). Some entries say "Fixed in the modern build" and
-have no id. These are the engine fixes of nolfsrc. We imported them with
-the nolfsrc code, and we did not examine them here yet (MODERN.md, Where
-it stands).
+vtable of the client). The fixes M-B113..M-B131 came in with the engine
+and library code of nolfsrc. Each has an `AVP2SRC_MODERN` block in our
+source, at the function that its entry names.
 
 ## Format
 
@@ -272,7 +281,7 @@ the error code itself in `%eax`, and uses it as a `char*`. A message that
 the game prints from it can crash or show garbage.
 
 Fixed in the modern build: tcpdriver.cpp, an unlisted code gives
-"<unknown>".
+"<unknown>". MODERN.md M-B113.
 
 ### A world model whose cell grid fails to load leaks the model
 
@@ -287,7 +296,7 @@ jumps past the delete to 0x1000bdd2). Thus the model and all its arrays
 leak. Only a corrupt world file causes this failure.
 
 Fixed in the modern build: worldbsp.cpp, this failure also deletes the
-model.
+model. MODERN.md M-B114.
 
 ### The disconnect notice sends an uninitialised byte
 
@@ -300,7 +309,7 @@ The third byte is the value that was in the stack slot before: `push %ecx`
 reserves the slot, and nothing writes to it. The code sends the notice
 four times. This is harmless unless the receiver reads the third byte.
 
-Fixed in the modern build: tcpdriver.cpp, the third byte is set to zero.
+Fixed in the modern build: tcpdriver.cpp, the third byte is set to zero. MODERN.md M-B115.
 
 ### The 3D voice count can come from an uninitialised value
 
@@ -379,7 +388,7 @@ The code tests the node index of the socket against the node count with
 on node N, where N is the count, the code reads one matrix past the cache
 of the object.
 
-Fixed in the modern build: commonmodel.cpp, `>=`.
+Fixed in the modern build: commonmodel.cpp, `>=`. MODERN.md M-B116.
 
 ### GetNextWMPoly crashes on a world model without a BSP
 
@@ -389,7 +398,7 @@ The code calls `IsBusy` of the BSP before it tests the BSP pointer
 (0x004869a5). Thus a world model with no BSP crashes. It does not return
 LT_INVALIDDATA.
 
-Fixed in the modern build: smgr.cpp, the code tests the pointer first.
+Fixed in the modern build: smgr.cpp, the code tests the pointer first. MODERN.md M-B117.
 
 ### Four model-interface errors report the wrong function
 
@@ -411,7 +420,7 @@ The code opens the file and reads it, line by line, into the child-model
 table. The loop ends (server.dll 0x100417ff) with no `fclose`. Thus one
 handle leaks each time a world starts.
 
-Fixed in the modern build: smgr.cpp, the code closes the file.
+Fixed in the modern build: smgr.cpp, the code closes the file. MODERN.md M-B118.
 
 ### Removing an attachment reads its record after freeing it
 
@@ -423,7 +432,7 @@ after `am_RemoveAttachment` gives the record back to its bank. It works
 only because the free of the bank writes nothing but the first dword of
 the record.
 
-Fixed in the modern build: smgr.cpp, the code reads the id first.
+Fixed in the modern build: smgr.cpp, the code reads the id first. MODERN.md M-B119.
 
 ### Setting a model's animation time on the server is not sent to clients
 
@@ -459,7 +468,7 @@ The code copies the prefix and the suffix of a wildcard pattern into
 characters.
 
 Fixed in the modern build: smgr.cpp, the code skips a pattern that does
-not fit.
+not fit. MODERN.md M-B120.
 
 ### A world name of 255 characters or more is left unterminated
 
@@ -495,7 +504,7 @@ plane from the minimum of the box (`min.coord * +1`). It must take it from
 the maximum. Thus the intersection gives a plane on the far side of the
 box.
 
-Fixed in the modern build: worldisect.cpp, the maximum.
+Fixed in the modern build: worldisect.cpp, the maximum. MODERN.md M-B121.
 
 ### DirectMusic notifications leak on a segment that is not the newest
 
@@ -513,7 +522,7 @@ notification message. Also, for a queue entry of an unknown type, the
 walk never goes to the next entry.
 
 Fixed in the modern build: clientmusic.cpp, the code frees the message.
-(The walk for an unknown type does not change yet.)
+(The walk for an unknown type does not change yet.) MODERN.md M-B122.
 
 ### A second peer-authentication message uses a freed client
 
@@ -524,7 +533,7 @@ The handler deletes `g_pPeerAuthClient` and never clears it. Thus a
 second message 13 calls `HandleRecvMsg` on freed memory.
 
 Fixed in the modern build: clientmgr3.cpp, a null test, and the code
-clears the pointer after the delete.
+clears the pointer after the delete. MODERN.md M-B123.
 
 ### A trailing +command reads past the argument list
 
@@ -536,7 +545,7 @@ and including the count itself. The form for the command line of the
 process stops one before the count. Thus a `+name` at the end reads one
 entry past the end.
 
-Fixed in the modern build: clientmgr2.cpp, the limit.
+Fixed in the modern build: clientmgr2.cpp, the limit. MODERN.md M-B124.
 
 ### The model ray test's level of detail reads through a null pointer
 
@@ -567,7 +576,7 @@ server.dll 0x100275bc; src/engine/server/commonphysics.cpp).
 The code tests `-|vSep| > 0`, which is never true. Thus an object that
 must not slide never gets a separating correction.
 
-Fixed in the modern build: commonphysics.cpp, `fMag < 0.0f`.
+Fixed in the modern build: commonphysics.cpp, `fMag < 0.0f`. MODERN.md M-B125.
 
 The next three bugs are in `Model::LoadChildModels` (Primal Hunt
 server.dll 0x100225d0, lithtech.exe 0x0045b470; AvP2 1.0.9.6 server.dll
@@ -593,7 +602,7 @@ model. (The other steps, 1 to 29, come back as the `LTRESULT` that has
 that number. This only makes the "Error %d loading model" message
 confusing.)
 
-Fixed in the modern build: commonmodel.cpp, step 0 returns `LT_ERROR`.
+Fixed in the modern build: commonmodel.cpp, step 0 returns `LT_ERROR`. MODERN.md M-B126.
 
 ### A model table that cannot be allocated loads as a success
 
@@ -604,7 +613,7 @@ the pieces, nodes, child models or animations of the model. It also does
 not do the release that each other failure does.
 
 Fixed in the modern build: commonmodel.cpp, it fails as the other
-failures do.
+failures do. MODERN.md M-B127.
 
 ### The child-model records leak when a model fails to load
 
@@ -622,7 +631,7 @@ all the records (0x10022c7e..0x10022cb2). These are the problems:
 Only a malformed or truncated model file gets to these paths.
 
 Fixed in the modern build: commonmodel.cpp, the failure path deletes the
-records.
+records. MODERN.md M-B128.
 
 ### Linking two objects when the link bank cannot grow writes through null
 
@@ -1007,7 +1016,7 @@ buffer, with the light scale and light add passes of the vision mode
 built up on it, one time for each frame that the buffer comes back.
 
 Not fixed in our `d3d.ren`. The Direct3D 9 renderer (`d3d9.ren`, M-29)
-shows the area dark. The user will review this look in the game later.
+shows the area dark. This look is not yet examined in the game.
 
 ### A lightmap page leaks its allocation bitmap when there is no lightmap format
 
@@ -1151,7 +1160,7 @@ a right-justified or centre-justified column draws left-justified, from
 its right-justify x.
 
 Fixed in the modern build: ltguicolumntextctrl.cpp gives the
-justification of the column.
+justification of the column. MODERN.md M-B130.
 
 ### Setting an attribute that only an expansion tag holds does not take
 
@@ -1208,7 +1217,7 @@ CString and then discards it. The code copies only a found string into
 `szResult`. Thus the buffer of the caller keeps its old contents, not
 `defVal`.
 
-Fixed in the modern build: butemgr.cpp copies `defVal`.
+Fixed in the modern build: butemgr.cpp copies `defVal`. MODERN.md M-B131.
 
 ### DPRINTF=COM2 sends the debug output to COM1's setting
 
@@ -1237,7 +1246,7 @@ dereferences null. The three-identifier writer of NOLF (0x10029087) had
 the same difference between the two cases.
 
 Fixed in the modern build: servercommon.cpp, for a missing model file
-the writer sends 0xffff, as for a missing skin.
+the writer sends 0xffff, as for a missing skin. MODERN.md M-B129.
 
 ### Inserting into a restriction list smears one entry and drops another
 
