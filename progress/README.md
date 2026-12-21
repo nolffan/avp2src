@@ -33,22 +33,22 @@ these functions make.
 
 | Binary | | Byte-identical functions | Byte-identical code | | Unwritten | Unplaced |
 |---|---|--:|--:|---|--:|--:|
-| `lithtech.exe` | the engine | 3,910 / 4,384 | 570,511 / 747,458 bytes | `███████████████░░░░░` 76.3% | 20 | 7 |
-| `server.dll` | the server | 2,822 / 3,122 | 318,813 / 388,183 bytes | `████████████████░░░░` 82.1% | 6 | 10 |
-| `d3d.ren` | the Direct3D renderer | 1,138 / 1,291 | 132,663 / 240,249 bytes | `███████████░░░░░░░░░` 55.2% | 1 | 5 |
+| `lithtech.exe` | the engine | 3,989 / 4,384 | 575,003 / 747,519 bytes | `███████████████░░░░░` 76.9% | 3 | 36 |
+| `server.dll` | the server | 2,898 / 3,122 | 321,552 / 388,183 bytes | `████████████████░░░░` 82.8% | 1 | 37 |
+| `d3d.ren` | the Direct3D renderer | 1,139 / 1,291 | 132,676 / 240,249 bytes | `███████████░░░░░░░░░` 55.2% | 1 | 5 |
 | `cdaudio.dll` | the engine's CD-audio music driver | 80 / 81 | 5,890 / 6,194 bytes | `███████████████████░` 95.0% | 0 | 0 |
 | `Launch.dll` | the engine's command-line helper | 28 / 28 | 5,599 / 5,599 bytes | `████████████████████` 100.0% | 0 | 0 |
-| `PrimalHunt.exe` | Primal Hunt's launcher | 176 / 195 | 26,617 / 27,317 bytes | `███████████████████░` 97.4% | 2 | 0 |
-| `AVP2XServ.exe` | Primal Hunt's dedicated server | 301 / 330 | 57,712 / 61,852 bytes | `██████████████████░░` 93.3% | 1 | 0 |
-| `PHCShell.dll` | Primal Hunt's game: client | 5,181 / 5,837 | 1,267,994 / 1,343,911 bytes | `██████████████████░░` 94.3% | 39 | 0 |
-| `PHObject.lto` | Primal Hunt's game: server objects | 8,786 / 10,157 | 2,204,125 / 2,363,096 bytes | `██████████████████░░` 93.2% | 353 | 0 |
-| `AVP2.exe` | AvP2's launcher | 177 / 192 | 25,715 / 27,502 bytes | `██████████████████░░` 93.5% | 2 | 0 |
-| `AVP2Serv.exe` | AvP2's dedicated server | 293 / 320 | 58,593 / 58,920 bytes | `███████████████████░` 99.4% | 1 | 0 |
-| `CShell.dll` | AvP2's game: client | 5,817 / 6,530 | 1,422,415 / 1,455,467 bytes | `███████████████████░` 97.7% | 119 | 1 |
-| `Object.lto` | AvP2's game: server objects | 8,168 / 10,633 | 2,139,975 / 2,229,310 bytes | `███████████████████░` 95.9% | 344 | 0 |
-| `AvP2 lithtech.exe` | AvP2's engine | 3,620 / 4,017 | 535,652 / 702,209 bytes | `███████████████░░░░░` 76.2% | 10 | 3 |
-| `AvP2 server.dll` | AvP2's server | 2,552 / 2,850 | 284,371 / 351,844 bytes | `████████████████░░░░` 80.8% | 8 | 6 |
-| `AvP2 d3d.ren` | AvP2's Direct3D renderer | 1,122 / 1,273 | 131,436 / 236,573 bytes | `███████████░░░░░░░░░` 55.5% | 1 | 4 |
+| `PrimalHunt.exe` | Primal Hunt's launcher | 189 / 195 | 27,158 / 27,317 bytes | `███████████████████░` 99.4% | 0 | 0 |
+| `AVP2XServ.exe` | Primal Hunt's dedicated server | 302 / 330 | 57,854 / 61,852 bytes | `██████████████████░░` 93.5% | 0 | 0 |
+| `PHCShell.dll` | Primal Hunt's game: client | 5,294 / 5,836 | 1,274,352 / 1,343,911 bytes | `██████████████████░░` 94.8% | 6 | 24 |
+| `PHObject.lto` | Primal Hunt's game: server objects | 9,383 / 10,145 | 2,267,614 / 2,363,096 bytes | `███████████████████░` 95.9% | 17 | 4 |
+| `AVP2.exe` | AvP2's launcher | 185 / 192 | 26,044 / 27,502 bytes | `██████████████████░░` 94.6% | 0 | 0 |
+| `AVP2Serv.exe` | AvP2's dedicated server | 294 / 320 | 58,735 / 58,920 bytes | `███████████████████░` 99.6% | 0 | 0 |
+| `CShell.dll` | AvP2's game: client | 5,998 / 6,529 | 1,433,231 / 1,455,467 bytes | `███████████████████░` 98.4% | 11 | 22 |
+| `Object.lto` | AvP2's game: server objects | 8,722 / 10,620 | 2,199,362 / 2,229,310 bytes | `███████████████████░` 98.6% | 20 | 3 |
+| `AvP2 lithtech.exe` | AvP2's engine | 3,653 / 4,017 | 538,276 / 702,209 bytes | `███████████████░░░░░` 76.6% | 3 | 32 |
+| `AvP2 server.dll` | AvP2's server | 2,587 / 2,850 | 285,632 / 351,844 bytes | `████████████████░░░░` 81.1% | 1 | 37 |
+| `AvP2 d3d.ren` | AvP2's Direct3D renderer | 1,123 / 1,273 | 131,449 / 236,573 bytes | `███████████░░░░░░░░░` 55.5% | 1 | 4 |
 | libraries | the shared libraries | 4,683 / 4,707 | 657,507 / 673,940 bytes | `███████████████████░` 97.5% | 0 | 0 |
 | `ltmsg.dll` | the engine's messages, not in the total | 8 / 8 resources | 3,322 / 3,322 bytes | `████████████████████` 100.0% | 0 | -- |
 | `AVP2XUp.dll` | Primal Hunt's Sierra updater resources, not in the total | 14 / 14 resources | 585,762 / 585,762 bytes | `████████████████████` 100.0% | 0 | -- |
@@ -58,7 +58,7 @@ these functions make.
 | `CRes.dll` | AvP2's client resources, not in the total | 277 / 277 resources | 387,572 / 387,572 bytes | `████████████████████` 100.0% | 0 | -- |
 | `SRes.dll` | AvP2's server resources, not in the total | 1 / 1 resources | 156 / 156 bytes | `████████████████████` 100.0% | 0 | -- |
 | `AvP2 ltmsg.dll` | AvP2's engine messages, not in the total | 8 / 8 resources | 3,322 / 3,322 bytes | `████████████████████` 100.0% | 0 | -- |
-| **All** | | **48,854 / 55,947** | **9,845,588 / 10,919,624 bytes** | `██████████████████░░` **90.1%** | **907** | **36** |
+| **All** | | **50,547 / 55,920** | **9,997,934 / 10,919,685 bytes** | `██████████████████░░` **91.5%** | **64** | **204** |
 <!-- progress:end -->
 
 The file `progress/identical.txt` records each function in that table.
