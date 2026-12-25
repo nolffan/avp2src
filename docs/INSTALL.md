@@ -619,7 +619,7 @@ Each game directory (`AVP2/` and `PrimalHunt/`) has these files:
 ## Multiplayer
 
 GameSpy and WON closed their servers. The Internet list of the modern
-build uses the OpenSpy master server (`master.openspy.net`). The modern
+build uses the 333networks master server (`master.333networks.com`). The modern
 build needs no CD key. The console variable `MasterServer` names a
 different master server (`none` gives no Internet list).
 

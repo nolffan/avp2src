@@ -20,8 +20,8 @@
 #   -port N         the UDP port (overrides the PortID of the configuration)
 #   -name TEXT      the name of the server in the server lists
 #   -MasterServer HOST[:PORT]  (the modern build) the master server that
-#                   lists the server (default master.openspy.net; none: no
-#                   list)
+#                   lists the server (default master.333networks.com;
+#                   none: no list)
 # For example:
 #   ./@SCRIPT@ --config server -name "My server" -port 27888
 #

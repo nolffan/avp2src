@@ -31,7 +31,7 @@
 #ifdef AVP2SRC_MODERN
 //  THE MODERN BUILD (AVP2SRC_MODERN, M-P6-02) does report to a master: a
 //  heartbeat every minute to the address the game sets with
-//  SetGameSpyAddr (default master.openspy.net), and the answer to its
+//  SetGameSpyAddr (default master.333networks.com), and the answer to its
 //  \secure\ challenge; see gsmaster.h.
 #include "gsmaster.h"
 #endif

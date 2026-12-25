@@ -31,6 +31,7 @@
 // M-17 (docs/MODERN.md): the master server, in GameSpyMgr.lib
 void GameSpyServer_SetMasterServer(const char* sAddr);
 BOOL GameSpyServer_IsMasterOff();
+#include "../../lithshared/gamespy/gsmastername.h"
 #endif
 
 // -------------------------------------------------------------------- //
@@ -171,7 +172,8 @@ LTBOOL MultiplayerMgr::Setup()
 #ifdef AVP2SRC_MODERN
 	// M-17: the master server the hosting game named (the client's, or the
 	// dedicated server's -MasterServer, in the process's environment:
-	// AVP2SRC_MASTERSERVER), empty for master.openspy.net, "none" for none
+	// AVP2SRC_MASTERSERVER), empty for master.333networks.com, "none"
+	// for none
 	{
 		char szMaster[128];
 		szMaster[0] = '\0';
@@ -184,7 +186,7 @@ LTBOOL MultiplayerMgr::Setup()
 		else if (GameSpyServer_IsMasterOff())
 			g_pLTServer->CPrint("Master server: none (MasterServer none)");
 		else
-			g_pLTServer->CPrint("Master server: %s", szMaster[0] ? szMaster : "master.openspy.net");
+			g_pLTServer->CPrint("Master server: %s", GSM_MasterName(szMaster));
 	}
 #endif
 

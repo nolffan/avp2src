@@ -49,9 +49,9 @@ extern "C"
 // server (the protocol is gserverlist.c's, the GameSpy SDK's own), not from
 // WON's directory, which is gone. The game names the master
 // (GameSpyClient_SetMasterServer, from its MasterServer console variable):
-// "host" or "host:port", empty for master.openspy.net, "none" for no
+// "host" or "host:port", empty for master.333networks.com, "none" for no
 // Internet list at all.
-#define GSCM_DEFAULT_MASTER		"master.openspy.net"
+#include "../gsmastername.h"
 #define GSCM_LIST_PORT			28900
 static char s_szMasterServer[128] = "";
 
@@ -779,7 +779,7 @@ BOOL CGameSpyClientMgr::RefreshServers(BOOL bAsync)
 
 	char sHost[128];
 	int  nPort = GSCM_LIST_PORT;
-	strncpy(sHost, s_szMasterServer[0] ? s_szMasterServer : GSCM_DEFAULT_MASTER, sizeof(sHost) - 1);
+	strncpy(sHost, GSM_MasterName(s_szMasterServer), sizeof(sHost) - 1);
 	sHost[sizeof(sHost) - 1] = '\0';
 
 	char* pColon = strchr(sHost, ':');

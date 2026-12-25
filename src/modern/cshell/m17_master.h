@@ -8,7 +8,7 @@
 //           or host:port, saved in autoexec.cfg like every `+` variable):
 //           the GameSpy master the Internet server list is read from and a
 //           hosted Internet game reports to. Empty (the default) is
-//           master.openspy.net; `none` lists and reports nothing.
+//           master.333networks.com; `none` lists and reports nothing.
 //
 //           The browser's half is GameSpyClientMgr.lib's
 //           (GameSpyClient_SetMasterServer). A hosted game's server --

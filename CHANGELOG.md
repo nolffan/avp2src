@@ -14,6 +14,10 @@ the retail bugs.
 There is no numbered release yet. The `nightly` release on GitHub has
 the newest modern build.
 
+- Internet play uses the 333networks master server. OpenSpy, the master
+  server before, closed in December 2026. A setting that still names
+  `master.openspy.net` gets the new one (M-17).
+
 ## The modern build, compared with retail
 
 ### Graphics and display
@@ -71,7 +75,7 @@ the newest modern build.
 
 ### Multiplayer
 
-- Internet play through a GameSpy master server, by default OpenSpy
+- Internet play through a GameSpy master server, by default 333networks
   (`MasterServer`), without WON and without a CD key (M-17, M-18).
 - The other players move smoothly (M-19).
 - The console of a dedicated server shows the game's text as text, and

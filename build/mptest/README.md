@@ -12,7 +12,7 @@ is a server and two clients, each under Xvfb and Wine.
   `\secure\` challenge and the `\validate\` check, the list request, and
   the status queries.
 - `gsprobe.py` -- sends one validated list request to a master (for
-  example master.openspy.net). Use it to see if a game is registered and
+  example master.333networks.com). Use it to see if a game is registered and
   listed.
 - `measure.sh` -- starts a server, one client that runs in circles and one
   client that watches. It measures how smoothly the other player moves. It

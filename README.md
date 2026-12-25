@@ -131,7 +131,7 @@ This project uses the work of others:
   uses FFmpeg. Also **zlib**, and **Capstone**. The tools use Capstone to
   read the retail machine code.
 - **Wine** and **Proton**, which run the game on Linux and on the Steam
-  Deck. Also **OpenSpy** (<https://openspy.net>). Its master server
+  Deck. Also **333networks** (<https://333networks.com>). Its master server
   replaces the GameSpy master server for the Internet games of the modern
   build.
 - **redump**, for the verified dumps of the discs. The disc images are

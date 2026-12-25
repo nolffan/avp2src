@@ -78,10 +78,10 @@ static void RegisterCompletion(AsyncOpPtr theOp, CGameSpyMgr* pGameSpyMgr);
 // heartbeat (\heartbeat\<game port>\gamename\<game>, every
 // TIMER_HEARTBEAT, from the game port) to the master the game names
 // (GameSpyServer_SetMasterServer: "host" or "host:port", empty for
-// master.openspy.net, "none" for none), answers its \secure\ challenge
+// master.333networks.com, "none" for none), answers its \secure\ challenge
 // (OnSecureQuery, retail's) ahead of the rest of a query, says
 // \statechanged\2 when the game ends, and registers with WON no more.
-#define GSM_DEFAULT_MASTER		"master.openspy.net"
+#include "../gsmastername.h"
 #define GSM_HEARTBEAT_PORT		27900
 
 static char  s_szMasterServer[128] = "";
@@ -107,7 +107,7 @@ static BOOL ResolveMaster()
 	if (GameSpyServer_IsMasterOff()) return(FALSE);
 
 	char sHost[128];
-	strncpy(sHost, s_szMasterServer[0] ? s_szMasterServer : GSM_DEFAULT_MASTER, sizeof(sHost) - 1);
+	strncpy(sHost, GSM_MasterName(s_szMasterServer), sizeof(sHost) - 1);
 	sHost[sizeof(sHost) - 1] = '\0';
 
 	s_dwMasterPort = GSM_HEARTBEAT_PORT;
@@ -512,7 +512,7 @@ BOOL CGameSpyMgr::OnQuery(CGameSpyQueryInfo* pQueryInfo)
 #ifdef AVP2SRC_MODERN
 	CString sToken;
 	// M-17: a master's \secure\ is answered first, whatever comes before
-	// it in the query (OpenSpy's after a heartbeat: \status\\secure\...),
+	// it in the query (some masters send \status\\secure\... after a heartbeat),
 	// so that \validate\ is in the reply's first packet
 	sToken = GetFirstQueryToken(sQuery);
 
