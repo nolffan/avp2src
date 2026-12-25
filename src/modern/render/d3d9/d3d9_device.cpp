@@ -828,7 +828,8 @@ static void d9_Apply(void)
     int nRef = (int)floorf(s.m_fAlphaRef * 255.0f);
     d9_RS(D3DRS_ALPHAREF, nRef < 0 ? 0 : nRef > 255 ? 255 : nRef);
     d9_RS(D3DRS_ZENABLE, s.m_Caps[RD_DEPTH_TEST] ? D3DZB_TRUE : D3DZB_FALSE);
-    d9_RS(D3DRS_ZFUNC, s.m_eDepthFunc == RD_LESS ? D3DCMP_LESS : s.m_eDepthFunc == RD_ALWAYS ? D3DCMP_ALWAYS : D3DCMP_LESSEQUAL);
+    d9_RS(D3DRS_ZFUNC, s.m_eDepthFunc == RD_LESS ? D3DCMP_LESS : s.m_eDepthFunc == RD_ALWAYS ? D3DCMP_ALWAYS :
+          s.m_eDepthFunc == RD_EQUAL ? D3DCMP_EQUAL : D3DCMP_LESSEQUAL);
     d9_RS(D3DRS_ZWRITEENABLE, s.m_bDepthMask);
     d9_RS(D3DRS_COLORWRITEENABLE, s.m_bColorMask ? 0xf : 0);
     d9_RS(D3DRS_STENCILENABLE, s.m_nStencil != RD_STENCIL_OFF);

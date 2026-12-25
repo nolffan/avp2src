@@ -98,6 +98,7 @@ void mr_LoadCamera(const MRCamera* pCam);
 void mr_MultMatrix(const LTMatrix& M);
 void mr_RotationMatrix(const LTRotation& q, float m[3][3]);
 bool mr_SphereVisible(const LTVector& c, float r);
+void mr_SetPunchThrough(bool bOn);    // the chromakeyed world models: texture first
 bool mr_FlagsDraw(LTObject* pObj);     // visible here (the mirror flags too)
 bool mr_ShouldDraw(LTObject* pObj);
 void mr_ObjectFog(LTObject* pObj, bool bBegin);

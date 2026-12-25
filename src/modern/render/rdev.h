@@ -76,7 +76,7 @@ void rd_BlendFunc(RDBlend eSrc, RDBlend eDst);
 // The alpha test passes fragments whose alpha is greater than fRef.
 void rd_AlphaGreater(float fRef);
 
-enum RDDepthFunc { RD_LESS, RD_LEQUAL, RD_ALWAYS };
+enum RDDepthFunc { RD_LESS, RD_LEQUAL, RD_ALWAYS, RD_EQUAL };
 void rd_DepthFunc(RDDepthFunc eFunc);
 void rd_DepthMask(bool bWrite);
 // The stencil (8 bits, cleared with the depth): off, write 1 where drawn,

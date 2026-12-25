@@ -184,7 +184,9 @@ void mr_FlushObjects(void)
     rd_PushAttrib(RD_ATTR_COLOR);
     rd_Enable(RD_ALPHA_TEST);
     rd_AlphaGreater(0.5f);
+    mr_SetPunchThrough(true);
     mr_DrawSet(VS_WORLDMODELS_CHROMAKEY, mr_DrawSolidWorldModel);
+    mr_SetPunchThrough(false);
     rd_BlendFunc(RD_SRC_ALPHA, RD_ONE_MINUS_SRC_ALPHA);
     mr_DrawSet(VS_MODELS_CHROMAKEY, mr_DrawModel);
     rd_PopAttrib();

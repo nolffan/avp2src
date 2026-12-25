@@ -1035,6 +1035,48 @@ static void mr_SecondTexture(WorldPoly* pPoly, MRTexture** ppDetail, MRTexture**
         *ppDetail = mr_LinkedOf(pShared, false);
 }
 
+// Punch-through (d3d_EnablePunchThrough, d3d_SetWorldFlags): while the
+// chromakeyed world models are drawn, the alpha test is on, and each poly
+// is drawn texture first. The texture pass is opaque and writes the depth
+// only where its texels pass the test; then the light layer (the lightmap
+// or the vertex colours) multiplies it with the depth test EQUAL, and the
+// dynamic lights are added the same way (drawworld.cpp and
+// drawgouraud.cpp, their g_nWorldFlags arms). With the light layer first,
+// the light layer filled the whole poly and wrote its depth: a railing or
+// a cable showed a pale rectangle around it (GitHub issue #15).
+static bool g_bPunchThrough;
+
+void mr_SetPunchThrough(bool bOn)
+{
+    g_bPunchThrough = bOn;
+}
+
+// The punch-through texture pass: opaque, the texels the alpha test keeps,
+// with the fog towards white (the light layer over it brings the fog).
+static void mr_DrawPunchTexture(WorldPoly* pPoly, MRTexture* pTex)
+{
+    rd_PushAttrib(RD_ATTR_COLOR | RD_ATTR_FOG);
+    rd_Disable(RD_BLEND);
+    rd_FogColor(1, 1, 1);
+    mr_SetBaseTexture(pTex);
+    rd_TexEnv(RD_ENV_MODULATE);
+    static const uint8_t s_White[4] = { 255, 255, 255, 255 };
+    mr_DrawTexturePass(pPoly, pTex, NULL, NULL, s_White, false);
+    rd_PopAttrib();
+    mr_ForgetBindings();
+}
+
+// The state of the passes over it: multiplied (two times the product for a
+// lightmap under Saturate), the depth EQUAL and not written, no alpha test.
+static void mr_PunchLayerState(bool bSaturate)
+{
+    rd_Enable(RD_BLEND);
+    rd_BlendFunc(bSaturate ? RD_DST_COLOR : RD_ZERO, RD_SRC_COLOR);
+    rd_DepthFunc(RD_EQUAL);
+    rd_DepthMask(false);
+    rd_Disable(RD_ALPHA_TEST);
+}
+
 // A lightmapped or panning-sky poly: the light layer, then the texture
 // blended over it (two times the product under Saturate), then a
 // fullbright texture's bright texels over that. Force1Pass: one pass.
@@ -1064,6 +1106,19 @@ static void mr_DrawLitPoly(WorldPoly* pPoly, MRTexture* pTex, MRPolyKind eKind, 
         uint8_t rgba[4] = { wc[0], wc[1], wc[2], nAlpha };
         mr_DrawTexturePass(pPoly, pTex, NULL, NULL, rgba, true);
         mr_Unit1(0, RD_OP_MODULATE, 1.0f);
+        return;
+    }
+
+    if (g_bPunchThrough && pTex && !cvi(CV_LightmapsOnly) && !cvi(CV_LMFullBright))
+    {
+        mr_DrawPunchTexture(pPoly, pTex);
+        rd_PushAttrib(RD_ATTR_COLOR | RD_ATTR_DEPTH);
+        mr_PunchLayerState(cvi(CV_Saturate) && eKind == PK_LIGHTMAP);
+        mr_SetBaseTexture(pLayer);
+        rd_TexEnv(RD_ENV_MODULATE);
+        mr_DrawLightLayer(pPoly, eKind, nAlpha);
+        rd_PopAttrib();
+        mr_ForgetBindings();
         return;
     }
 
@@ -1226,6 +1281,29 @@ static void mr_DrawGouraudPoly(WorldPoly* pPoly, MRTexture* pTex, uint8_t nAlpha
     // A fullbright texture (DTX_FULLBRITE) is drawn over the vertex colours
     // as d3d_DrawLMPieces draws it: its bright texels (its alpha) added.
     bool bFullbrite = pTex && (pTex->m_DtxFlags & DTX_FULLBRITE) && !cvi(CV_LMFullBright);
+    if (g_bPunchThrough && pTex && (nLights || bFullbrite))
+    {
+        // The texture, the vertex colours over it, the lights added.
+        mr_DrawPunchTexture(pPoly, pTex);
+        rd_PushAttrib(RD_ATTR_COLOR | RD_ATTR_DEPTH);
+        mr_PunchLayerState(false);
+        mr_SetBaseTexture(NULL);
+        rd_Begin(RD_TRIANGLE_FAN);
+        for (uint32_t v = 0; v < nVerts; v++)
+        {
+            const LTVector& pos = *pVerts[v].m_pPos;
+            rd_Color4ub(G[0][pVerts[v].m_R], G[1][pVerts[v].m_G], G[2][pVerts[v].m_B], nAlpha);
+            mr_Fog(pos);
+            rd_Vertex3f(pos.x, pos.y, pos.z);
+        }
+        rd_End();
+        if (nLights)
+            mr_DrawPolyDynLights(pPoly, pVerts, nVerts, lights, nLights, cvi(CV_MultipassGouraud) ? 1.0f : 2.0f,
+                                 cvi(CV_Saturate) ? 2 : 1);
+        rd_PopAttrib();
+        mr_ForgetBindings();
+        return;
+    }
     if (!nLights && !bFullbrite)
     {
         mr_SetBaseTexture(pTex);
