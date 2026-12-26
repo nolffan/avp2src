@@ -26,7 +26,7 @@ nothing.
 | `src/avp2src/` | The project's own headers (debug logging, crash backtraces). They come from nolfsrc's headers | Written for this project. No licence is declared |
 | `src/modern/binkw32/` | The `binkw32.dll` of the modern build, a Bink player on FFmpeg. It is nolfsrc's (written for that project), taken unchanged, because AvP2's engine asks the same of it | Written for this project and nolfsrc. No licence is declared |
 | `build/`, `ext/tools/`, `docker/`, `progress/` (except the paths above), `Makefile`, the documentation | Written for this project | No licence is declared |
-| `ext/openmiles` (submodule) | **OpenMiles**, a clean-room reimplementation of the Miles Sound System. Upstream is at github.com/maci0/openmiles. The submodule is nolfsrc's fork, github.com/nolffan/openmiles (branch `miles6-fixes`). That branch is upstream's release with fixes. The fixes are GPL-3.0-only, the same as the code that they change. OpenMiles vendors miniaudio and TinySoundFont. `ext/patches/openmiles/` holds fixes for it that are not yet on that branch | GPL-3.0-only (its vendored libraries: MIT, MIT-0, zlib). See its `LICENSE` and `deps/README.md` |
+| `ext/openmiles` (submodule) | **OpenMiles**, a clean-room reimplementation of the Miles Sound System. Upstream is at github.com/maci0/openmiles. The submodule is nolfsrc's fork, github.com/nolffan/openmiles (branch `miles6-fixes`). That branch is upstream's `main` with fixes. The fixes are GPL-2.0-or-later, the same as the code that they change. OpenMiles vendors miniaudio and TinySoundFont. `ext/patches/openmiles/` holds fixes for it that are not yet on that branch | GPL-2.0-or-later (its vendored libraries: MIT, MIT-0, zlib). See its `LICENSE` and `deps/README.md` |
 | `ext/ffmpeg` (submodule) | **FFmpeg**. Upstream is at github.com/FFmpeg/FFmpeg | LGPL-2.1-or-later, as the modern build configures it (it enables no GPL or non-free parts). See its `LICENSE.md` |
 
 ## The retail data in this repository
@@ -79,7 +79,7 @@ The modern game directories (`out/avp2-modern-release/`,
 `out/avp2-modern-debug/`) have no RAD binaries. In their place, each game
 has these files:
 
-- `mss32.dll`, built from OpenMiles (GPL-3.0-only).
+- `mss32.dll`, built from OpenMiles (GPL-2.0-or-later).
 - `binkw32.dll`, our player (`src/modern/binkw32/`), statically linked
   with FFmpeg (LGPL-2.1-or-later).
 

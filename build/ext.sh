@@ -77,7 +77,7 @@ stamp()  { local s="$OUT/.$1.stamp"; shift; inputs "$@" | sha256sum > "$s"; }
 
 # --- OpenMiles -> out/ext/mss32.dll ------------------------------------------
 # Built from a copy (out/ext/openmiles-src/). ext/openmiles is the fork's
-# miles6-fixes branch (upstream's release with fixes as commits, as
+# miles6-fixes branch (upstream's main with fixes as commits, as
 # nolfsrc's); ext/patches/openmiles/*.patch are applied to the copy, in
 # order: fixes AvP2 needs that are not on the branch yet, each written to
 # go upstream as it is (docs/MODERN.md, M-X3).
@@ -93,7 +93,10 @@ else
         echo "   patch: $p"
         patch -s -p1 -d "$OUT/openmiles-src" < "$p"
     done
+    # OpenMiles (upstream, from 2026-12) refuses to build when the Zig cache
+    # variables are set; it takes its cache from --cache-dir only.
     ( cd "$OUT/openmiles-src" &&
+      env -u ZIG_GLOBAL_CACHE_DIR -u ZIG_LOCAL_CACHE_DIR \
       zig build -Dtarget=x86-windows -Doptimize=ReleaseFast -Dmss-version=6.0 \
           --prefix "$OUT/openmiles" --cache-dir "$OUT/zig-cache/openmiles" )
     dll="$(find "$OUT/openmiles" -iname 'mss32.dll' | head -1)"
