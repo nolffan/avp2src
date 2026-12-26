@@ -125,32 +125,32 @@ public:
 	uint32             m_dwType;             // 0x0d0
 	GUID               m_guidType;           // 0x0d4
 	uint32             m_ObjectType;         // 0x0e4
-	uint32             m_Unknown0e8;         // 0x0e8
+	uint32             m_nIndex;             // 0x0e8
 	int32              m_nValue;             // 0x0ec
 #ifdef PRIMAL_HUNT
 	// PH: five more dwords here, all zeroed by the constructor, and the
 	// field it sets to 1 is at +0x104 (0x0044492f..0x00444957; names ours).
-	uint32             m_Unknown0f0;         // 0x0f0
+	uint32             m_fPrevValue;         // 0x0f0
 	uint32             m_Unknown0f4;         // 0x0f4
-	uint32             m_Unknown0f8;         // 0x0f8
-	uint32             m_Unknown0fc;         // 0x0fc
-	uint32             m_Unknown100;         // 0x100
-	uint32             m_Unknown104;         // 0x104
+	uint32             m_dwTime;             // 0x0f8
+	uint32             m_dwPrevTime;         // 0x0fc
+	uint32             m_dwPrevTime2;        // 0x100
+	uint32             m_bPressed;           // 0x104
 #else
-	uint32             m_Unknown0f0;         // 0x0f0
+	uint32             m_fPrevValue;         // 0x0f0
 	uint8              m_pad_0f4[0x108 - 0x0f4];
 #endif
 	float              m_fScale;             // 0x108
-	float              m_fUnknown10c;        // 0x10c
-	float              m_fUnknown110;        // 0x110
-	float              m_fScale3;            // 0x114   applied third
-	float              m_fOffset3;           // 0x118
-	float              m_fScale1;            // 0x11c   applied first
-	float              m_fOffset1;           // 0x120
-	float              m_fScale2;            // 0x124   applied second
-	float              m_fOffset2;           // 0x128
-	float              m_fUnknown12c;        // 0x12c
-	float              m_fUnknown130;        // 0x130
+	float              m_fRangeScaleMin;     // 0x10c
+	float              m_fRangeScaleMax;     // 0x110
+	float              m_fRangeScaleMult;    // 0x114   applied third
+	float              m_fRangeScaleOffset;  // 0x118
+	float              m_fLowMult;           // 0x11c   applied first
+	float              m_fLowOffset;         // 0x120
+	float              m_fHighMult;          // 0x124   applied second
+	float              m_fHighOffset;        // 0x128
+	float              m_fRangeScalePreCenterOffset; // 0x12c
+	float              m_fCenter;            // 0x130
 	struct InputDeviceQ438* m_pDevice;       // 0x134
 	void*              m_pAction;            // 0x138
 	float              m_fMin;               // 0x13c
@@ -165,16 +165,16 @@ inline CDeviceObjectQ438::CDeviceObjectQ438()
 #ifdef PRIMAL_HUNT
 	// PH: 0x0044492f..0x00444964, in this order.
 	m_nValue     = 0;
-	m_Unknown0f0 = 0;
+	m_fPrevValue = 0;
 	m_Unknown0f4 = 0;
-	m_Unknown104 = 1;
-	m_Unknown0f8 = 0;
-	m_Unknown0fc = 0;
-	m_Unknown100 = 0;
+	m_bPressed = 1;
+	m_dwTime = 0;
+	m_dwPrevTime = 0;
+	m_dwPrevTime2 = 0;
 	m_fScale     = 1.0f;
 #else
 	m_nValue     = 0;
-	m_Unknown0f0 = 1;
+	m_fPrevValue = 1;
 #endif
 }
 
@@ -483,16 +483,16 @@ CDeviceObjectQ438* di_AddDeviceObjectQ438(InputDeviceQ438* pDevice,
 
 	pObject->m_pDevice     = pDevice;
 	pObject->m_fScale      = 1.0f;
-	pObject->m_fUnknown10c = 0.0f;
-	pObject->m_fUnknown110 = 0.0f;
-	pObject->m_fScale3     = 1.0f;
-	pObject->m_fOffset3    = 0.0f;
-	pObject->m_fScale2     = 1.0f;
-	pObject->m_fOffset2    = 0.0f;
-	pObject->m_fScale1     = 1.0f;
-	pObject->m_fOffset1    = 0.0f;
-	pObject->m_fUnknown12c = 0.0f;
-	pObject->m_fUnknown130 = 0.0f;
+	pObject->m_fRangeScaleMin = 0.0f;
+	pObject->m_fRangeScaleMax = 0.0f;
+	pObject->m_fRangeScaleMult     = 1.0f;
+	pObject->m_fRangeScaleOffset    = 0.0f;
+	pObject->m_fHighMult     = 1.0f;
+	pObject->m_fHighOffset    = 0.0f;
+	pObject->m_fLowMult     = 1.0f;
+	pObject->m_fLowOffset    = 0.0f;
+	pObject->m_fRangeScalePreCenterOffset = 0.0f;
+	pObject->m_fCenter = 0.0f;
 	pObject->m_fMin        = -2147483648.0f;
 	pObject->m_fMax        =  2147483648.0f;
 
@@ -1156,16 +1156,7 @@ LTBOOL cis_ClipWarpDestBottomQ438(int nUnused1Q438, int nUnused2Q438,
 // The surface, as this cluster reaches it.  Same offsets clientblit.cpp
 // proved: +0x0c render data, +0x18 pitch, +0x1c flags with bit 2 meaning
 // "the renderer has to optimize me again".
-class CSurfaceQ438
-{
-public:
-	uint8    m_pad_00[0x0c];
-	void*    m_pRenderData;                     // 0x00c
-	uint32   m_nWidth;                          // 0x010
-	uint32   m_nHeight;                         // 0x014
-	uint32   m_nPitch;                          // 0x018
-	uint32   m_nFlags;                          // 0x01c
-};
+#include "pixelformat.h"
 
 // The four render slots this cluster uses, with clientblit.cpp's names and
 // prototypes.  All four are plain function pointers reached through the
@@ -1175,20 +1166,9 @@ public:
 // eight bytes longer ahead of all four (+0xdc / +0xe0 / +0xec / +0xf0:
 // Primal Hunt 0x00446cf4, 0x00446fc0, 0x00446cd1, 0x00446fb0), as
 // ccclient.cpp's view records for +0xb4 on.
-class RenderStructWarpQ438
-{
-public:
-	uint8   m_pad_00[0xdc];
-	void*  (*LockSurface)(void* pRenderData);                       // 0x0dc
-	void   (*UnlockSurface)(void* pRenderData);                     // 0x0e0
-	uint8   m_pad_e4[0xec - 0xe4];
-	LTBOOL (*LockScreen)(int nLeft, int nTop, int nRight, int nBottom,
-	                     void** ppPixels, uint32* pPitch);          // 0x0ec
-	void   (*UnlockScreen)();                                       // 0x0f0
-};
 
-extern RenderStructWarpQ438* g_pRenderQ438;            // 0x004b17a4
-extern CSurfaceQ438          g_ScreenSurfaceQ438;      // 0x004b1620
+#include "renderstruct.h"
+extern CSurfaceQ40C          g_ScreenSurfaceQ438;      // 0x004b1620
 // The screen size (0x004b1630 / 0x004b1634) is the screen surface's own
 // m_nWidth / m_nHeight (+0x10 / +0x14), not a global of its own.
 
@@ -1242,19 +1222,19 @@ void            con_ConsolePrintQ438(char* pFormat, ...);   // 0x0042e6f0
 // clones.  Marking these two `inline` loses the out-of-line bodies, so the
 // clones call the separate inline copies below instead (measured: all
 // five identical that way).
-void* cis_LockSurfaceQ438(CSurfaceQ438* pSurface, uint32* pPitch,
+void* cis_LockSurfaceQ438(CSurfaceQ40C* pSurface, uint32* pPitch,
                           LTBOOL bWrite)
 {
 	void* pBits;
 
-	if (!g_pRenderQ438)
+	if (!g_pRender)
 		return LTNULL;
 
 	*pPitch = 0;
 
 	if (pSurface == &g_ScreenSurfaceQ438)
 	{
-		if (!g_pRenderQ438->LockScreen(0, 0, g_ScreenSurfaceQ438.m_nWidth,
+		if (!g_pRender->LockScreen(0, 0, g_ScreenSurfaceQ438.m_nWidth,
 		                               g_ScreenSurfaceQ438.m_nHeight, &pBits, pPitch))
 		{
 			return LTNULL;
@@ -1265,7 +1245,7 @@ void* cis_LockSurfaceQ438(CSurfaceQ438* pSurface, uint32* pPitch,
 
 	*pPitch = pSurface->m_nPitch;
 
-	pBits = g_pRenderQ438->LockSurface(pSurface->m_pRenderData);
+	pBits = g_pRender->LockSurface(pSurface->m_pRenderData);
 
 	if (bWrite && pBits && pSurface)
 		pSurface->m_nFlags |= 4;
@@ -1283,12 +1263,12 @@ void* cis_LockSurfaceQ438(CSurfaceQ438* pSurface, uint32* pPitch,
 //  translation units.
 // ----------------------------------------------------------------------- //
 
-void cis_UnlockSurfaceQ438(CSurfaceQ438* pSurface)
+void cis_UnlockSurfaceQ438(CSurfaceQ40C* pSurface)
 {
 	if (pSurface == &g_ScreenSurfaceQ438)
-		g_pRenderQ438->UnlockScreen();
+		g_pRender->UnlockScreen();
 	else
-		g_pRenderQ438->UnlockSurface(pSurface->m_pRenderData);
+		g_pRender->UnlockSurface(pSurface->m_pRenderData);
 }
 
 
@@ -1297,19 +1277,19 @@ void cis_UnlockSurfaceQ438(CSurfaceQ438* pSurface)
 // `neg/sbb/and`, but expanded inline the negative form comes out as
 // `je fail ; jmp ok` where 0x0043b45f..0x0043b463 has `jne ok ; jmp fail`
 // (one byte).
-inline void* cis_LockSurfaceInlQ438(CSurfaceQ438* pSurface, uint32* pPitch,
+inline void* cis_LockSurfaceInlQ438(CSurfaceQ40C* pSurface, uint32* pPitch,
                                     LTBOOL bWrite)
 {
 	void* pBits;
 
-	if (!g_pRenderQ438)
+	if (!g_pRender)
 		return LTNULL;
 
 	*pPitch = 0;
 
 	if (pSurface == &g_ScreenSurfaceQ438)
 	{
-		if (g_pRenderQ438->LockScreen(0, 0, g_ScreenSurfaceQ438.m_nWidth,
+		if (g_pRender->LockScreen(0, 0, g_ScreenSurfaceQ438.m_nWidth,
 		                              g_ScreenSurfaceQ438.m_nHeight, &pBits, pPitch))
 		{
 			return pBits;
@@ -1320,7 +1300,7 @@ inline void* cis_LockSurfaceInlQ438(CSurfaceQ438* pSurface, uint32* pPitch,
 
 	*pPitch = pSurface->m_nPitch;
 
-	pBits = g_pRenderQ438->LockSurface(pSurface->m_pRenderData);
+	pBits = g_pRender->LockSurface(pSurface->m_pRenderData);
 
 	if (bWrite && pBits && pSurface)
 		pSurface->m_nFlags |= 4;
@@ -1328,12 +1308,12 @@ inline void* cis_LockSurfaceInlQ438(CSurfaceQ438* pSurface, uint32* pPitch,
 	return pBits;
 }
 
-inline void cis_UnlockSurfaceInlQ438(CSurfaceQ438* pSurface)
+inline void cis_UnlockSurfaceInlQ438(CSurfaceQ40C* pSurface)
 {
 	if (pSurface == &g_ScreenSurfaceQ438)
-		g_pRenderQ438->UnlockScreen();
+		g_pRender->UnlockScreen();
 	else
-		g_pRenderQ438->UnlockSurface(pSurface->m_pRenderData);
+		g_pRender->UnlockSurface(pSurface->m_pRenderData);
 }
 
 
@@ -1341,13 +1321,7 @@ inline void cis_UnlockSurfaceInlQ438(CSurfaceQ438* pSurface)
 //  The edge record the two walkers step through, 12 bytes.
 // ----------------------------------------------------------------------- //
 
-struct SWarpEdgeQ438
-{
-	int16  x;                  // 0x00  `mov (%eax),%cx` / `movswl`
-	int16  m_pad02;            // 0x02  never touched
-	int32  u;                  // 0x04  16.16, the column
-	int32  v;                  // 0x08  16.16, the row
-};
+#include "warpedges.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -1358,7 +1332,7 @@ struct SWarpEdgeQ438
 //  same string in all three, so it names the family and not the function.
 // ----------------------------------------------------------------------- //
 
-LTRESULT cis_DrawWarp32Q438(CSurfaceQ438* pDest, CSurfaceQ438* pSrc,
+LTRESULT cis_DrawWarp32Q438(CSurfaceQ40C* pDest, CSurfaceQ40C* pSrc,
                             SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
                             uint32 nYStart, uint32 nYEnd,
                             uint32 nUnused6Q438, uint32 nUnused7Q438)
@@ -1460,8 +1434,8 @@ LTRESULT cis_DrawWarp32Q438(CSurfaceQ438* pDest, CSurfaceQ438* pSrc,
 //  in that order, and the EQUAL case jumps over the store.
 // ----------------------------------------------------------------------- //
 
-LTRESULT cis_DrawWarp32TransparentQ438(CSurfaceQ438* pDest,
-                                       CSurfaceQ438* pSrc,
+LTRESULT cis_DrawWarp32TransparentQ438(CSurfaceQ40C* pDest,
+                                       CSurfaceQ40C* pSrc,
                                        SWarpEdgeQ438* pLeft,
                                        SWarpEdgeQ438* pRight,
                                        uint32 nYStart, uint32 nYEnd,
@@ -1570,8 +1544,8 @@ LTRESULT cis_DrawWarp32TransparentQ438(CSurfaceQ438* pDest,
 //  the test and the store, where the transparent form stores %edx itself).
 // ----------------------------------------------------------------------- //
 
-LTRESULT cis_DrawWarp32SolidColorQ438(CSurfaceQ438* pDest,
-                                      CSurfaceQ438* pSrc,
+LTRESULT cis_DrawWarp32SolidColorQ438(CSurfaceQ40C* pDest,
+                                      CSurfaceQ40C* pSrc,
                                       SWarpEdgeQ438* pLeft,
                                       SWarpEdgeQ438* pRight,
                                       uint32 nYStart, uint32 nYEnd,
@@ -1675,8 +1649,8 @@ LTRESULT cis_DrawWarp32SolidColorQ438(CSurfaceQ438* pDest,
 // ----------------------------------------------------------------------- //
 //  0x0043aa20 / 0x0043ad40 / 0x0043aff0 -- the three warp entries: the SDK's
 //  WarpSurfaceToSurface, ...Transparent and ...SolidColor, the callbacks
-//  clientinterface.cpp hands to 0x0040e120 as sub_43aa20 / sub_43ad40 /
-//  sub_43aff0.  `cmp $0x2` / `cmp $0x3` on the screen bit depth at
+//  clientinterface.cpp hands to 0x0040e120 as cis_WarpSurfaceToSurface / cis_WarpSurfaceToSurfaceTransparent /
+//  cis_WarpSurfaceToSurfaceSolidColor.  `cmp $0x2` / `cmp $0x3` on the screen bit depth at
 //  0x004b175c; neither answers `mov $0x1,%eax` (LT_ERROR) with no message.
 //
 //  The 32-bit arm is the call to the clone above with two literal zeros.
@@ -1706,17 +1680,9 @@ LTRESULT cis_DrawWarp32SolidColorQ438(CSurfaceQ438* pDest,
 
 // 0x004b175c is +0x04 of the screen PFormat at 0x004b1758 (cissurf.cpp's
 // g_ScreenFormat), its bit-depth code -- a field, not a global of its own.
-class PFormatQ438
-{
-public:
-	void*  m_pVtable;                        // 0x00
-	uint32 m_nBitDepth;                      // 0x04  2 == 16-bit, 3 == 32-bit
-	uint8  m_pad_08[0x38 - 0x08];
-};
 
-extern PFormatQ438 g_ScreenFormatQ438;                 // 0x004b1758
 
-inline LTRESULT cis_DrawWarp16Q438(CSurfaceQ438* pDest, CSurfaceQ438* pSrc,
+inline LTRESULT cis_DrawWarp16Q438(CSurfaceQ40C* pDest, CSurfaceQ40C* pSrc,
 	SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
 	uint32 nYStart, uint32 nYEnd)
 {
@@ -1811,15 +1777,15 @@ inline LTRESULT cis_DrawWarp16Q438(CSurfaceQ438* pDest, CSurfaceQ438* pSrc,
 	return LT_OK;
 }
 
-LTRESULT cis_WarpSurfaceToSurfaceQ438(CSurfaceQ438* pDest, CSurfaceQ438* pSrc,
+LTRESULT cis_WarpSurfaceToSurfaceQ438(CSurfaceQ40C* pDest, CSurfaceQ40C* pSrc,
 	SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
 	uint32 nYStart, uint32 nYEnd)
 {
-	if (g_ScreenFormatQ438.m_nBitDepth == 2)
+	if (g_ScreenFormat.m_nBitDepth == 2)
 	{
 		return cis_DrawWarp16Q438(pDest, pSrc, pLeft, pRight, nYStart, nYEnd);
 	}
-	else if (g_ScreenFormatQ438.m_nBitDepth == 3)
+	else if (g_ScreenFormat.m_nBitDepth == 3)
 	{
 		return cis_DrawWarp32Q438(pDest, pSrc, pLeft, pRight, nYStart, nYEnd,
 			0, 0);
@@ -1829,7 +1795,7 @@ LTRESULT cis_WarpSurfaceToSurfaceQ438(CSurfaceQ438* pDest, CSurfaceQ438* pSrc,
 }
 
 
-inline LTRESULT cis_DrawWarp16TransparentQ438(CSurfaceQ438* pDest, CSurfaceQ438* pSrc,
+inline LTRESULT cis_DrawWarp16TransparentQ438(CSurfaceQ40C* pDest, CSurfaceQ40C* pSrc,
 	SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
 	uint32 nYStart, uint32 nYEnd)
 {
@@ -1925,15 +1891,15 @@ inline LTRESULT cis_DrawWarp16TransparentQ438(CSurfaceQ438* pDest, CSurfaceQ438*
 	return LT_OK;
 }
 
-LTRESULT cis_WarpSurfaceToSurfaceTransparentQ438(CSurfaceQ438* pDest, CSurfaceQ438* pSrc,
+LTRESULT cis_WarpSurfaceToSurfaceTransparentQ438(CSurfaceQ40C* pDest, CSurfaceQ40C* pSrc,
 	SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
 	uint32 nYStart, uint32 nYEnd)
 {
-	if (g_ScreenFormatQ438.m_nBitDepth == 2)
+	if (g_ScreenFormat.m_nBitDepth == 2)
 	{
 		return cis_DrawWarp16TransparentQ438(pDest, pSrc, pLeft, pRight, nYStart, nYEnd);
 	}
-	else if (g_ScreenFormatQ438.m_nBitDepth == 3)
+	else if (g_ScreenFormat.m_nBitDepth == 3)
 	{
 		return cis_DrawWarp32TransparentQ438(pDest, pSrc, pLeft, pRight, nYStart, nYEnd,
 			0, 0);
@@ -1943,7 +1909,7 @@ LTRESULT cis_WarpSurfaceToSurfaceTransparentQ438(CSurfaceQ438* pDest, CSurfaceQ4
 }
 
 
-inline LTRESULT cis_DrawWarp16SolidColorQ438(CSurfaceQ438* pDest, CSurfaceQ438* pSrc,
+inline LTRESULT cis_DrawWarp16SolidColorQ438(CSurfaceQ40C* pDest, CSurfaceQ40C* pSrc,
 	SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
 	uint32 nYStart, uint32 nYEnd)
 {
@@ -2050,15 +2016,15 @@ inline LTRESULT cis_DrawWarp16SolidColorQ438(CSurfaceQ438* pDest, CSurfaceQ438* 
 	return LT_OK;
 }
 
-LTRESULT cis_WarpSurfaceToSurfaceSolidColorQ438(CSurfaceQ438* pDest, CSurfaceQ438* pSrc,
+LTRESULT cis_WarpSurfaceToSurfaceSolidColorQ438(CSurfaceQ40C* pDest, CSurfaceQ40C* pSrc,
 	SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
 	uint32 nYStart, uint32 nYEnd)
 {
-	if (g_ScreenFormatQ438.m_nBitDepth == 2)
+	if (g_ScreenFormat.m_nBitDepth == 2)
 	{
 		return cis_DrawWarp16SolidColorQ438(pDest, pSrc, pLeft, pRight, nYStart, nYEnd);
 	}
-	else if (g_ScreenFormatQ438.m_nBitDepth == 3)
+	else if (g_ScreenFormat.m_nBitDepth == 3)
 	{
 		return cis_DrawWarp32SolidColorQ438(pDest, pSrc, pLeft, pRight, nYStart, nYEnd,
 			0, 0);

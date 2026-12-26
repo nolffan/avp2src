@@ -107,34 +107,7 @@
 // 0x0045f390, which calls Init(2, 0, 0xf800, 0x7e0, 0x1f): 565 RGB. So
 // argument one is the bit depth and two through five are the ALPHA, RED,
 // GREEN, BLUE masks - ltpvalue.h's CP_ALPHA..CP_BLUE order.
-class PFormat
-{
-public:
-	// NOT pure, and NO declared constructor: LockTexture builds one of these
-	// by value and the shipped code's whole constructor is the inline
-	// `movl $0x4a1ab4,...` an implicit one emits, so declaring either would
-	// add a call that is not there. The cost is that the emitted vtable
-	// references an Init this file does not define - a link-time alias to
-	// 0x0045f0e0, the same treatment the sub_* entries below need.
-	virtual void Init(uint32 nBitDepth, uint32 aMask, uint32 rMask,
-	                  uint32 gMask, uint32 bMask);          // +0x00 0x0045f0e0
-
-	void   InitPValue();                     // 0x0045f1b0 (name ours)
-	LTBOOL IsSame(PFormat* pOther);          // 0x0045f1e0 (name ours)
-	uint32 GetBytesPerPixel();               // 0x0045f230
-
-	// 0x004476b0, `mov 0x4(%ecx),%eax; ret` -- a linker-folded one-line
-	// getter shared with other classes' identical accessors. Convert
-	// (0x0045f3f1 / 0x0045f3fa) calls it out of line for both formats.
-	uint32 GetType();                        // 0x004476b0 (name ours)
-
-public:
-	uint32 m_nBitDepth;                      // 0x04
-	uint32 m_Masks[4];                       // 0x08  A, R, G, B
-	// Written by pf_InitPlane (0x0045f120): 0x0045f14b / 0x0045f14f.
-	uint32 m_nBits[4];                       // 0x18  bits per plane
-	uint32 m_nShifts[4];                     // 0x28  low bit index per plane
-};
+#include "pixelformat.h"
 
 // The bit depths this file compares against. Numeric in the shipped code and
 // numeric here: 2 is 565 (from 0x0045f390's Init call) and 3 is what
@@ -164,7 +137,7 @@ public:
 	PFormat* m_pSrcFormat;                   // 0x00 -> &m_SrcFormat
 	void*    m_pSrcData;                     // 0x04
 	int32    m_nSrcPitch;                    // 0x08  (-1)
-	uint32   m_Unknown0c;                    // 0x0c
+	uint32   m_pSrcPalette;                  // 0x0c
 	PFormat* m_pDestFormat;                  // 0x10 -> &m_DestFormat
 	void*    m_pDestData;                    // 0x14
 	int32    m_nDestPitch;                   // 0x18  (-1)
@@ -286,34 +259,9 @@ public:
 // clientmgr.h already has this class, field for field and with the same
 // three-store inline constructor; it is duplicated here only so this file
 // stands alone. Do not diverge from that copy.
-class CClientFileRef
-{
-public:
-	CClientFileRef() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
+#include "clientfileref.h"
 
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
-
-// The client manager, from the one field reached here. clientmgr.h's real
-// CClientMgr stops at 0x1538, so the frame code below is past its end and
-// this stand-in view carries it instead of extending that class.
-class CClientMgrTexView
-{
-public:
-	uint8  m_pad_00[0x1728];
-	// AVP2: the client manager's own pixel-format converter (NOLF's +0x1618,
-	// moved by the music manager's +0x110), which GetTextureHandle converts
-	// through (`mov 0x4(%edi),%ecx; add $0x1728,%ecx`, 0x004a52c4 and
-	// 0x004a5348) where NOLF's built one on its stack. It runs exactly up
-	// to the frame code: 0x1728 + 0xb94 = 0x22bc.
-	FMConvertMgr m_ConvertMgr;               // 0x1728
-	// AVP2: as Primal Hunt (PH addresses) -- 0x004a558c reads +0x22bc.
-	// Bumped once per Render; a texture's own copy equalling this is what
-	// WasTextureDrawnLastFrame answers LT_YES to.
-	uint16 m_nFrameCode;                     // 0x22bc
-};
+#include "clientmgrlayout.h"
 
 
 // ======================================================================= //
@@ -327,22 +275,20 @@ public:
 // result to null on failure with `neg/sbb/not/and`.
 // clienttexmgr.cpp defines it as cm_AddSharedTexture over its own views.
 class SharedTextureView;
-class CClientMgrTexBankView;
-class CClientFileRefView;
-SharedTextureView* cm_AddSharedTexture(CClientMgrTexBankView* pClientMgr,
-                                       CClientFileRefView* pRef);
-#define sub_41ff90(pClientMgr, pRef) \
-	((SharedTexture*)cm_AddSharedTexture((CClientMgrTexBankView*)(pClientMgr), \
-	                                     (CClientFileRefView*)(pRef)))
+SharedTextureView* cm_AddSharedTexture(CClientMgr* pClientMgr,
+                                       CClientFileRef* pRef);
+#define cm_AddSharedTexture(pClientMgr, pRef) \
+	((SharedTexture*)cm_AddSharedTexture((CClientMgr*)(pClientMgr), \
+	                                     (pRef)))
 
 // 0x00461e30 - bring a SharedTexture's data in and hand back the
 // TextureData. cdecl, three arguments, LTRESULT; the third is passed 0 here.
 // clientrender.cpp's definition: the third parameter is unsigned there.
-LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, unsigned int nUnknown);
+LTRESULT r_LoadTextureData(SharedTexture* pTexture, TextureData** ppData, unsigned int nUnknown);
 
 // 0x00461dc0 - the matching release. Unlinks the data, drops a global byte
 // count at 0x004b412c and a global object count at 0x004b4130, and frees.
-void sub_461dc0(TextureData* pData);
+void r_FreeTextureData(TextureData* pData);
 
 // 0x0042e8e0 - create a TextureData. Seven cdecl arguments; GetTextureHandle
 // passes (3, width, height, 1, 0, 0, bBumpmap), so argument one is a bit
@@ -352,18 +298,18 @@ void sub_461dc0(TextureData* pData);
 // two optional out-pointers (null here).
 TextureData* dtx_Alloc(uint32 bpp, uint32 width, uint32 height, uint32 nMipmaps,
                        uint32* pAllocSize, uint32* pTextureDataSize, LTBOOL bBumpmap);
-#define sub_42e8e0(nBitDepth, nWidth, nHeight, nMipmaps, n5, n6, bBumpmap) \
+#define dtx_Alloc(nBitDepth, nWidth, nHeight, nMipmaps, n5, n6, bBumpmap) \
 	dtx_Alloc((nBitDepth), (nWidth), (nHeight), (nMipmaps), \
 	          (uint32*)(n5), (uint32*)(n6), (bBumpmap))
 
 // 0x0042ee30 - free one TextureData outright (0x0042e830 then dfree).
 void dtx_Destroy(TextureData* pTexture);     // clientdsi.cpp
-#define sub_42ee30 dtx_Destroy
+#define dtx_Destroy dtx_Destroy
 
 // 0x004628e0 - tell the render DLL a texture's contents changed. Does
 // nothing unless the renderer at 0x004b439c is up, then calls through the
 // function pointer at 0x004b43cc.
-void sub_4628e0(SharedTexture* pTexture, int nUnknown);
+void rif_BindTexture(SharedTexture* pTexture, int nUnknown);
 
 
 // ======================================================================= //
@@ -376,7 +322,7 @@ void sub_4628e0(SharedTexture* pTexture, int nUnknown);
 class LTTexMod : public ILTTexMod
 {
 public:
-	LTTexMod(CClientMgrTexView* pClientMgr);
+	LTTexMod(CClientMgr* pClientMgr);
 
 	LTRESULT GetTextureHandle(char* pFilename, HTEXTURE& hTexture,
 	                          const uint32 flags);
@@ -388,14 +334,14 @@ public:
 	LTRESULT UnlockTexture(const HTEXTURE hTexture);
 
 public:
-	CClientMgrTexView* m_pClientMgr;         // 0x04 (vptr is 0x00)
+	CClientMgr* m_pClientMgr;         // 0x04 (vptr is 0x00)
 };
 
 
 // 0x00488260 - the constructor. Six instructions and a `ret $0x4`: the vptr
 // store the compiler adds, one field, and `mov %ecx,%eax` at the top because
 // a VC6 constructor returns `this`.
-LTTexMod::LTTexMod(CClientMgrTexView* pClientMgr)
+LTTexMod::LTTexMod(CClientMgr* pClientMgr)
 {
 	m_pClientMgr = pClientMgr;
 }
@@ -441,7 +387,7 @@ static LTBOOL tm_IsValidTextureHandle(const HTEXTURE hTexture)
 // name variable serving several sites is this function.
 //
 // THE FRAME (NOLF's; AvP2's and Primal Hunt's is `sub $0xa8`, with no
-// converter of its own - see CClientMgrTexView): `sub $0xc3c` and the four locals sit at esp0-0xb94 (0xb94
+// converter of its own - see CClientMgr): `sub $0xc3c` and the four locals sit at esp0-0xb94 (0xb94
 // bytes), esp0-0xc2c (0x98), esp0-0xc38 (0xc) and esp0-0xc3c (4). The two
 // constructor CALLS fix the converter before the request (0x0045f390 runs
 // before 0x0045f240). The frame order does NOT follow the reference's
@@ -499,10 +445,10 @@ LTRESULT LTTexMod::GetTextureHandle(char* pFilename, HTEXTURE& hTexture,
 	ref.m_nFileType = 0;
 	ref.m_pFilename = pFilename;
 
-	hTexture = sub_41ff90(m_pClientMgr, &ref);
+	hTexture = cm_AddSharedTexture(m_pClientMgr, &ref);
 	if (hTexture)
 	{
-		dResult = sub_461e30(hTexture, &pOrigData, 0);
+		dResult = r_LoadTextureData(hTexture, &pOrigData, 0);
 		if (dResult != LT_OK)
 			return dResult;
 
@@ -510,7 +456,7 @@ LTRESULT LTTexMod::GetTextureHandle(char* pFilename, HTEXTURE& hTexture,
 
 		// The working copy is always 32-bit, one mip level, and carries a
 		// bumpmap plane only if one was asked for.
-		pNewData = sub_42e8e0(TM_BITDEPTH_32, pOrigData->m_nBaseWidth,
+		pNewData = dtx_Alloc(TM_BITDEPTH_32, pOrigData->m_nBaseWidth,
 		                      pOrigData->m_nBaseHeight, 1, 0, 0, bBumpmap);
 		if (pNewData)
 		{
@@ -526,7 +472,7 @@ LTRESULT LTTexMod::GetTextureHandle(char* pFilename, HTEXTURE& hTexture,
 			request.m_nWidth  = pOrigData->m_nWidth;
 			request.m_nHeight = pOrigData->m_nHeight;
 
-			dResult = m_pClientMgr->m_ConvertMgr.Convert(&request);
+			dResult = ((FMConvertMgr*)m_pClientMgr->m_ConvertMgr)->Convert(&request);
 			if (dResult == LT_OK)
 			{
 				if (bBumpmap)
@@ -545,14 +491,14 @@ LTRESULT LTTexMod::GetTextureHandle(char* pFilename, HTEXTURE& hTexture,
 					request.m_nWidth  = pOrigData->m_nWidth;
 					request.m_nHeight = pOrigData->m_nHeight;
 
-					dBumpResult = m_pClientMgr->m_ConvertMgr.Convert(&request);
+					dBumpResult = ((FMConvertMgr*)m_pClientMgr->m_ConvertMgr)->Convert(&request);
 				}
 				else
 				{
 					dBumpResult = LT_OK;
 				}
 
-				sub_461dc0(pOrigData);
+				r_FreeTextureData(pOrigData);
 
 				if (dBumpResult == LT_OK)
 				{
@@ -566,11 +512,11 @@ LTRESULT LTTexMod::GetTextureHandle(char* pFilename, HTEXTURE& hTexture,
 				return dBumpResult;
 			}
 
-			sub_461dc0(pOrigData);
+			r_FreeTextureData(pOrigData);
 			return dResult;
 		}
 
-		sub_461dc0(pOrigData);
+		r_FreeTextureData(pOrigData);
 		RETURN_ERROR(2, pErrFnName, LT_OUTOFMEMORY);
 	}
 
@@ -606,7 +552,7 @@ LTRESULT LTTexMod::ReleaseTextureHandle(const HTEXTURE hTexture)
 	if (--hTexture->m_nRefCount == 0)
 	{
 		if (hTexture->m_pEngineData)
-			sub_42ee30(hTexture->m_pEngineData);
+			dtx_Destroy(hTexture->m_pEngineData);
 	}
 
 	return LT_OK;
@@ -759,7 +705,7 @@ LTRESULT LTTexMod::UnlockTexture(const HTEXTURE hTexture)
 	if (!tm_IsValidTextureHandle(hTexture))
 		RETURN_ERROR_NAMED(2, "LTTexMod::UnlockTexture", LT_INVALIDPARAMS);
 
-	sub_4628e0(hTexture, 1);
+	rif_BindTexture(hTexture, 1);
 
 	return LT_OK;
 }
@@ -800,18 +746,7 @@ LTRESULT LTTexMod::UnlockTexture(const HTEXTURE hTexture)
 // next field is at 0x14, so the struct is byte-packed inside a container
 // that is not - which is exactly what <pshpack1.h> around WAVEFORMATEX
 // produces. Declared here rather than included so the file stands alone.
-#pragma pack(push, 1)
-struct WaveFormatEx
-{
-	uint16 wFormatTag;                       // 0x00
-	uint16 nChannels;                        // 0x02
-	uint32 nSamplesPerSec;                   // 0x04
-	uint32 nAvgBytesPerSec;                  // 0x08
-	uint16 nBlockAlign;                      // 0x0c
-	uint16 wBitsPerSample;                   // 0x0e
-	uint16 cbSize;                           // 0x10
-};
-#pragma pack(pop)
+#include "soundtypes.h"
 
 // What the parser fills in: fourteen dwords, zeroed wholesale by
 // 0x0048c1b7's `rep stos` with a count of 0xe. It lives at CSoundData+0x08,
@@ -835,47 +770,15 @@ struct WaveFormatEx
 //   0x20  Load tests bit 0 of it (0x0047ca16, `testb $0x1,0x28(%ebp)`).
 //
 // Names below are ours except the WAVEFORMATEX members.
-struct WaveInfo
-{
-	WaveFormatEx m_Format;                   // 0x00  eighteen bytes + two pad
-	uint32       m_nDataOffset;              // 0x14
-	uint32       m_nDataSize;                // 0x18
-	uint32       m_nSampleCount;             // 0x1c
-	uint32       m_nLithFlags;               // 0x20  the 'lith'/'info' pair,
-	uint32       m_nLithUnknown24;           // 0x24  eight bytes read whole
-	uint32       m_bHasLoop;                 // 0x28
-	uint32       m_nLoopName;                // 0x2c  the cue point's dwName
-	uint32       m_nLoopStart;              	// 0x30  in samples
-	uint32       m_nLoopLength;              // 0x34  in samples, from 'ltxt'
-};
 
 // Twenty-four bytes of 'cue ' payload, block-scoped in that case. The
 // 'ltxt' case has its own twenty-byte WaveLabelText below; /O2 overlays the
 // two in one 0x18 frame (`sub $0x18` in 0x0048c270). Field names are RIFF's
 // for a cue point.
-struct WaveChunkData
-{
-	uint32 m_dwName;                         // 0x00
-	uint32 m_dwPosition;                     // 0x04
-	uint32 m_fccChunk;                       // 0x08
-	uint32 m_dwChunkStart;                   // 0x0c
-	uint32 m_dwBlockStart;                   // 0x10
-	uint32 m_dwSampleOffset;                 // 0x14
-};
 
 // RIFF's labelled-text chunk header, the first twenty bytes of 'ltxt'
 // (the 'ltxt' case's own block-scoped struct, as in server.dll's twin
 // 0x10039341, worldtree.cpp).
-struct WaveLabelText
-{
-	uint32 m_dwName;                         // 0x00
-	uint32 m_dwSampleLength;                 // 0x04
-	uint32 m_dwPurpose;                      // 0x08
-	uint16 m_wCountry;                       // 0x0c
-	uint16 m_wLanguage;                      // 0x0e
-	uint16 m_wDialect;                       // 0x10
-	uint16 m_wCodePage;                      // 0x12
-};
 
 
 // 0x0048c270 - one chunk, 713 bytes. Recursive: 0x0048c3e6 calls it for each
@@ -1157,9 +1060,9 @@ LTBOOL FMConvertRequest::IsValid()
 			return LTFALSE;
 	}
 
-	if (m_pSrcFormat->m_nBitDepth == 0 && !m_Unknown0c)
+	if (m_pSrcFormat->m_nBitDepth == 0 && !m_pSrcPalette)
 		return LTFALSE;
-	if (m_pSrcFormat->m_nBitDepth == 7 && !m_Unknown0c)
+	if (m_pSrcFormat->m_nBitDepth == 7 && !m_pSrcPalette)
 		return LTFALSE;
 
 	return LTTRUE;
@@ -1291,7 +1194,7 @@ FMConvertRequest::FMConvertRequest()
 {
 	m_pSrcFormat = &m_SrcFormat;
 	m_pDestFormat = &m_DestFormat;
-	m_Unknown0c = 0;
+	m_pSrcPalette = 0;
 	m_pSrcData = NULL;
 	m_nSrcPitch = -1;
 	m_pDestData = NULL;

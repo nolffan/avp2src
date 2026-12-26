@@ -16,6 +16,11 @@
 #include <stdlib.h>
 #include "ltbasedefs.h"
 #include "ph_decls.h"
+#include "d3ddeviceinfo.h"
+#include "pixelformat.h"
+#include "renderstruct.h"
+#include "renderstructinit.h"
+#include "visibleset.h"
 
 
 #define LTRENDER_VERSION    3421
@@ -25,115 +30,10 @@
 
 
 // The engine's RenderStruct, as far as this file reaches into it.
-typedef void* HLTPARAM;
 
-struct RenderStructInit
-{
-	int         m_RendererVersion;                          // +0x000
-	RMode       m_Mode;                                     // +0x004
-	void*       m_hWnd;                                     // +0x218
-};
-
-class PFormat;
 struct SharedTexture;
 struct SceneDesc;
-typedef struct RenderBlitRequest BlitRequest;   // d3d_surface.cpp's
 struct D3DRenderData;   // a surface's data (d3d_surface.cpp): an HLTBUFFER to the engine
-typedef D3DRenderData* HLTBUFFER;
-
-struct RenderStruct
-{
-	uint8       m_Reserved00[0x14];
-	void      (*ConsolePrint)(char* pMsg, ...);             // +0x14
-	HLTPARAM  (*GetParameter)(char* pName);                 // +0x18
-	float     (*GetParameterValueFloat)(HLTPARAM hParam);   // +0x1c
-	char*     (*GetParameterValueString)(HLTPARAM hParam);  // +0x20
-	uint8       m_Reserved24[0x3c - 0x24];
-	uint32      m_Width;                                    // +0x3c
-	uint32      m_Height;                                   // +0x40
-	uint8       m_Reserved44[0x70 - 0x44];
-
-	// Filled in by the renderer (RenderDLLSetup).
-	int         (*Init)(RenderStructInit* pInit);           // +0x70
-	void        (*Term)();                                  // +0x74
-	void        (*BindTexture)(SharedTexture* pTexture, LTBOOL bTextureChanged);  // +0x78
-	void        (*UnbindTexture)(SharedTexture* pTexture);  // +0x7c
-	void        (*RebindWorld)(void* pWorld);               // +0x80
-	void*       (*CreateWorld)(void** pWorldData);          // +0x84
-	void        (*DestroyWorld)(void* pWorld);              // +0x88
-	void        (*Clear)(LTRect* pRect, uint32 flags, LTVector* pClearColor);  // +0x8c
-	LTBOOL      (*Start3D)();                               // +0x90
-	LTBOOL      (*End3D)();                                 // +0x94
-	LTBOOL      (*IsIn3D)();                                // +0x98
-	LTBOOL      (*StartOptimized2D)();                      // +0x9c
-	void        (*EndOptimized2D)();                        // +0xa0
-	LTBOOL      (*IsInOptimized2D)();                       // +0xa4
-	LTBOOL      (*SetOptimized2DBlend)(LTSurfaceBlend blend);   // +0xa8
-	LTBOOL      (*GetOptimized2DBlend)(LTSurfaceBlend* pBlend); // +0xac
-	LTBOOL      (*SetOptimized2DColor)(uint32 color);       // +0xb0
-	LTBOOL      (*GetOptimized2DColor)(uint32* pColor);     // +0xb4
-	LTBOOL      (*RenderScene)(SceneDesc* pScene);          // +0xb8
-	void        (*RenderCommand)(int argc, char** argv);    // +0xbc
-	void*       (*GetHook)(char* pName);                    // +0xc0
-	void        (*SwapBuffers)(uint32 flags);               // +0xc4
-	uint32      (*GetInfoFlags)();                          // +0xc8
-	void        (*GetScreenFormat)(PFormat* pFormat);       // +0xcc
-	HLTBUFFER   (*CreateSurface)(int width, int height);    // +0xd0
-	void        (*DeleteSurface)(HLTBUFFER hSurf);          // +0xd4
-	void        (*GetSurfaceInfo)(HLTBUFFER hSurf, uint32* pWidth, uint32* pHeight, long* pPitch);  // +0xd8
-	void*       (*LockSurface)(HLTBUFFER hSurf);            // +0xdc
-	void        (*UnlockSurface)(HLTBUFFER hSurf);          // +0xe0
-	LTBOOL      (*OptimizeSurface)(HLTBUFFER hSurf, uint32 transparentColor);  // +0xe4
-	void        (*UnoptimizeSurface)(HLTBUFFER hSurf);      // +0xe8
-	LTBOOL      (*LockScreen)(int left, int top, int right, int bottom, void** pData, long* pPitch);  // +0xec
-	void        (*UnlockScreen)();                          // +0xf0
-	void        (*BlitToScreen)(BlitRequest* pRequest);     // +0xf4
-	LTBOOL      (*WarpToScreen)(BlitRequest* pRequest);     // +0xf8
-	void        (*MakeScreenShot)(const char* pFilename);   // +0xfc
-	void        (*ReadConsoleVariables)();                  // +0x100
-	void        (*BlitFromScreen)(BlitRequest* pRequest);   // +0x104
-};
-
-// One DirectDraw driver, as the device enumeration lists it.
-struct D3DDeviceInfo
-{
-	uint8       m_Reserved00[0x20];
-	GUID*       m_pDriverGUID;                              // +0x20
-	char        m_Name[100];                                // +0x24
-	char        m_Desc[100];                                // +0x88
-};
-
-// A pixel format (lttexmod.cpp's).
-// pixelformat.cpp's (TU41)
-enum BPPIdent
-{
-	BPP_8P=0,
-	BPP_8,
-	BPP_16,
-	BPP_32,
-	BPP_S3TC_DXT1,
-	BPP_S3TC_DXT3,
-	BPP_S3TC_DXT5,
-	BPP_32P,
-	NUM_BIT_TYPES
-};
-
-class PFormat
-{
-public:
-	virtual void Init(BPPIdent Type, uint32 aMask, uint32 rMask,
-	                  uint32 gMask, uint32 bMask);
-
-	uint32      m_nType;
-	uint32      m_Masks[4];
-	uint32      m_nBits[4];
-	uint32      m_nShifts[4];
-};
-
-struct VisibleSet
-{
-	LTBOOL      Init();                                     // 0x10039aa0
-};
 
 
 extern RenderStruct* g_pStruct;                             // 0x1005df08 (common_stuff.cpp)

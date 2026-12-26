@@ -113,17 +113,7 @@
 //  class; the name is repeated here because this is a separate scratch TU.
 // ----------------------------------------------------------------------- //
 
-// CClientMgr as far as this reaches it.  cltcursor.cpp already proves the
-// field: 0x0040fbdb in CClientMgr::Init files the CLTCursor it makes at
-// CClientMgr+0x1614.
-class CClientMgrCursorView3
-{
-public:
-	uint8      m_pad_00[0x1614];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 longer below here (0x00406a33 reads +0x1724).
-	uint8 m_padExtra[0x110];
-	ILTCursor* m_pCursor;                                  // 0x1614
-};
+#include "clientmgrlayout.h"
 
 class CClientCursorProxy3
 {
@@ -133,7 +123,7 @@ public:
 
 public:
 	uint8                  m_pad_00[0x04];                 // 0x000  the vptr
-	CClientMgrCursorView3* m_pClientMgr;                   // 0x004
+	CClientMgr* m_pClientMgr;                   // 0x004
 };
 
 // WHAT PINS IT
@@ -178,12 +168,7 @@ LTRESULT CClientCursorProxy3::LoadCursorBitmapResource(const char* pName,
 // reader agrees: CLTClient::EndMessage2 (0x00407590) does
 // `mov 0x1c(%esi),%cl` on that same pointer and passes the byte on as the
 // message id.
-class CLTMessageView
-{
-public:
-	uint8  m_pad_00[0x1c];
-	uint32 m_MessageID;                                    // 0x1c
-};
+#include "messageview.h"
 
 class CLTMessageEntryView
 {
@@ -192,16 +177,6 @@ public:
 	CLTMessageView m_Message;                              // 0x08
 };
 
-// 0x004113e0 -- __thiscall on the sub-object at CLTClient+0x3c0, no
-// arguments, returns the container or NULL.  (It builds a 0x1000-byte
-// buffer, seeds the container's +0x0c from mgr+0x4bc -- the object-IO hook
-// servermsg.h calls m_pObjectIO at LMessageImpl+0x04 -- and sets bit 0 of
-// +0x40.)
-class CClientMessageMgrView
-{
-public:
-	CLTMessageEntryView* Alloc();                          // 0x004113e0
-};
 
 class CLTClientView3
 {
@@ -224,7 +199,7 @@ public:
 	// A POINTER, not an embedded object: the shipped code is
 	// `mov 0x3c0(%ecx),%ecx`, which loads the member.  An embedded object
 	// would be `lea 0x3c0(%ecx),%ecx`.
-	CClientMessageMgrView* m_pMessageMgr;                  // 0x3c0
+	CClientMgr* m_pMessageMgr;                  // 0x3c0
 };
 
 // WHAT PINS IT (0x00407560)
@@ -250,7 +225,7 @@ public:
 //     another uint8 parameter and never widened.
 HMESSAGEWRITE CLTClientView3::StartMessage(uint8 messageID)
 {
-	CLTMessageEntryView* pEntry = m_pMessageMgr->Alloc();
+	CLTMessageEntryView* pEntry = (CLTMessageEntryView*)m_pMessageMgr->StartMessage();
 
 	if (pEntry)
 	{
@@ -315,27 +290,11 @@ LTRESULT CLTClientView3::ResetModelAnimation(HLOCALOBJ hObj)
 //
 // ======================================================================= //
 
-class CSurfaceView3
-{
-public:
-	uint8  m_pad_00[0x0c];
-	void*  m_pRenderData;                                  // 0x0c
-};
-
-class RenderStructUnlockView
-{
-public:
-	uint8 m_pad_00[0xd8];
-	void  (*UnlockSurface)(void* pRenderData);             // 0xd8
-	uint8 m_pad_dc[0xe8 - 0xdc];
-	void  (*UnlockScreen)();                               // 0xe8
-};
+#include "pixelformat.h"
 
 // cissurf.cpp defines both with its own class names; these one-line views
 // carry those names so the references link against the definitions.
-class RenderStructQ40C : public RenderStructUnlockView {};
-class CSurfaceQ40C : public CSurfaceView3 {};
-extern RenderStructQ40C* g_pRender;                        // 0x004b17a4
+#include "renderstruct.h"
 extern CSurfaceQ40C      g_ScreenSurface;                  // 0x004b1620
 
 // WHAT PINS IT
@@ -356,7 +315,7 @@ extern CSurfaceQ40C      g_ScreenSurface;                  // 0x004b1620
 // AVP2: not built. diblit.cpp's cis_UnlockSurfaceQ438 is this same function
 // (byte-identical at Primal Hunt's 0x00446fa0 and AvP2's 0x00443050, with its
 // callers); this copy has no caller in either image's link.
-void r_UnlockSurface(CSurfaceView3* pSurface)              // 0x0043afc0
+void r_UnlockSurface(CSurfaceQ40C* pSurface)              // 0x0043afc0
 {
 	if (pSurface == &g_ScreenSurface)
 		g_pRender->UnlockScreen();
@@ -481,7 +440,8 @@ public:
 //     SDK header, not two hand-written pairs.
 //   * `lea 0x44(%eax),%ecx` for the first and `add $0x50,%eax` for the
 //     second: two separate lvalues, first +0x44 then +0x50.
-void sub_00460d80(SUnknown460D80* p, float fValue)
+// 0x00460d80
+void pred_Init(SUnknown460D80* p, float fValue)
 {
 	p->m_fUnknown28 = fValue;
 	p->m_Unknown2c  = p->m_pOwner78->m_Unknown125c;
@@ -540,7 +500,8 @@ extern ILTStream* fs_OpenFile(CFileMgr* pFileMgr, char* pName);
 // accessor-call, `add $imm32,%eax`, fs_OpenFile run ending in one cleanup),
 // and nothing of ours calls it.
 #if 0
-void sub_00463cf0(HOBJECT hObj, void* pArg)
+// 0x00463cf0
+void OpenFileCallback(HOBJECT hObj, void* pArg)
 {
 	fs_OpenFile((CFileMgr*)&sub_0042fcd0(hObj)->m_Unknown0a2c, (char*)pArg);
 }
@@ -562,7 +523,8 @@ void sub_00463cf0(HOBJECT hObj, void* pArg)
 //
 // ======================================================================= //
 
-extern "C" int sub_463d20(void* p1, void* p2)
+// 0x00463d20
+extern "C" int ReturnTrue(void* p1, void* p2)
 {
 	return 1;
 }
@@ -586,7 +548,7 @@ extern CServerMgr* g_pServerMgr;                           // 0x004b48c8
 
 // 0x00476790, __cdecl (owner, pName, nValue) -- it offsets the owner by
 // 0x1a4 and hands the name to a lookup at 0x00422120.
-extern void sub_00476790(void* pOwner, char* pName, int nValue);
+extern void sm_SetPortalFlags(void* pOwner, char* pName, int nValue);
 
 // WHAT PINS IT
 //   * bare `ret`, `add $0x10,%esp` -> __cdecl.  Two parameters read
@@ -610,7 +572,7 @@ void PortalCommand(int argc, char** argv)                  // 0x00466870
 	if (argc < 2)
 		return;
 
-	sub_00476790(g_pServerMgr, argv[0], atoi(argv[1]));
+	sm_SetPortalFlags(g_pServerMgr, argv[0], atoi(argv[1]));
 }
 
 
@@ -665,7 +627,8 @@ extern int dsi_SetupMessage(char* pBuf, int nBufSize, int nMessageCode,
 // a second time from NOLF's image: that one is byte-identical in both engines
 // (Primal Hunt's 0x0048e980, AvP2's 0x004864d0) with every caller; this copy
 // has none.
-void sub_00476370(SLoadErrorSink* pSink, int nMessageCode, ...)
+// 0x00476370
+void sm_SetupErrorCopy(SLoadErrorSink* pSink, int nMessageCode, ...)
 {
 	va_list marker;
 
@@ -740,7 +703,8 @@ public:
 //     statements, in that order.  The call's answer is discarded.
 //   * `xor %eax,%eax` is the ONLY exit value and it is shared by both
 //     paths: `return LT_OK;` as the last statement.
-LTRESULT sub_0048a590(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
+// 0x0048a590
+LTRESULT vid_PolyHookNotify(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
                       uint32 nUnknown, uint32* pOut)
 {
 	CVideoInstView3* pDestInst = pDest->m_pInst;
@@ -757,7 +721,7 @@ LTRESULT sub_0048a590(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
 
 // 0x0048a5c0 -- the same 41 bytes with `call *0x24(%edx)` for
 // `call *0x20(%edx)`.  Everything above applies unchanged.
-LTRESULT sub_0048a5c0(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
+LTRESULT vid_TextureHookNotify(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
                       uint32 nUnknown, uint32* pOut)
 {
 	CVideoInstView3* pDestInst = pDest->m_pInst;
@@ -799,13 +763,13 @@ LTRESULT sub_0048a5c0(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
 //  0x004a38a4..0x004a38c8.
 // ----------------------------------------------------------------------- //
 
-class CUnknown4A147C
+class CVideoInstBase
 {
 public:
 	// Inline and EMPTY: its whole expansion in the derived destructor is
 	// the single `movl $0x4a147c,(%esi)` at the very end.  Anything in its
 	// body would appear AFTER that store, and nothing does.
-	virtual ~CUnknown4A147C() {}
+	virtual ~CVideoInstBase() {}
 	virtual void _v04();
 	virtual void _v08() = 0;
 	virtual void _v0c() = 0;
@@ -823,7 +787,7 @@ public:
 // Slot 1 of the base table, its one non-pure virtual: a bare `ret` (AvP2
 // 0x004a4ad0, where the shipped link folded it with WON's SetCanonical;
 // NOLF's 0x00491b40).
-void CUnknown4A147C::_v04()
+void CVideoInstBase::_v04()
 {
 }
 
@@ -845,13 +809,13 @@ public:
 // (0x004a7ca0) drops the exception state from 2 to 1 (`movb $0x1`) just
 // before the call (0x00430560 there), which is what a member's destruction
 // does and a call in the body does not.
-class CUnknown45A350
+class CNotifierListDtor
 {
 public:
-	~CUnknown45A350();                                     // 0x0045a360
+	~CNotifierListDtor();                                  // 0x0045a360
 };
 
-class CClass4A38A4 : public CUnknown4A147C
+class CClass4A38A4 : public CVideoInstBase
 {
 public:
 	virtual ~CClass4A38A4();                               // 0x0048ac40
@@ -860,7 +824,7 @@ public:
 public:
 	CUnknownPair48AC m_Pair10;                             // 0x10
 	uint8           m_pad_18[0x68 - 0x18];
-	CUnknown45A350  m_Unknown68;                           // 0x68
+	CNotifierListDtor  m_Unknown68;                        // 0x68
 };
 
 // WHAT PINS IT
@@ -992,25 +956,25 @@ public:
 	CRITICAL_SECTION m_CS;                                 // 0x00, 0x18 bytes
 };
 
-class CUnknown4A2648
+class CThreadQueueList
 {
 public:
 	// Inline: its whole expansion is the vptr store plus its two fields.
-	virtual ~CUnknown4A2648() { m_pUnknown08 = NULL; m_pUnknown04 = NULL; }
+	virtual ~CThreadQueueList() { m_pUnknown08 = NULL; m_pUnknown04 = NULL; }
 
 public:
 	void* m_pUnknown04;                                    // +0x04
 	void* m_pUnknown08;                                    // +0x08
 };
 
-class CUnknown4441E0 : public CCritSecBase
+class CThreadQueueView : public CCritSecBase
 {
 public:
-	~CUnknown4441E0();                                     // 0x004441e0
+	~CThreadQueueView();                                   // 0x004441e0
 	void Clear();                                          // 0x00444270
 
 public:
-	CUnknown4A2648 m_Queue;                                // 0x18
+	CThreadQueueList m_Queue;                              // 0x18
 	HANDLE         m_hHandle;                              // 0x24
 };
 
@@ -1031,10 +995,10 @@ public:
 //
 // A duplicate: this is lthread.cpp's LThreadQueue::~LThreadQueue (Primal
 // Hunt 0x004509a0, AvP2 1.0.9.6 0x0044c5b0, both identical), and nothing of
-// ours calls this one.  (With it goes the only use of CUnknown4A2648's
+// ours calls this one.  (With it goes the only use of CThreadQueueList's
 // destructor, whose ??_G no image has.)
 #if 0
-CUnknown4441E0::~CUnknown4441E0()
+CThreadQueueView::~CThreadQueueView()
 {
 	Clear();
 	CloseHandle(m_hHandle);
@@ -1185,10 +1149,10 @@ LTRESULT CNetMgr::FreeSessionList(NetSession* pListHead)
 //
 // ======================================================================= //
 
-class CUnknown428370
+class CNameBuffer
 {
 public:
-	void CopyBuffer(CUnknown428370* pOther);               // 0x00428370
+	void CopyBuffer(CNameBuffer* pOther);                  // 0x00428370
 
 public:
 	uint32 m_Unknown00;                                    // 0x00
@@ -1218,7 +1182,7 @@ public:
 // callers (the loop at Primal Hunt 0x0043159f, AvP2 1.0.9.6 0x0042e10f), and nothing
 // of ours calls this one.
 #if 0
-void CUnknown428370::CopyBuffer(CUnknown428370* pOther)
+void CNameBuffer::CopyBuffer(CNameBuffer* pOther)
 {
 	uint32 i;
 

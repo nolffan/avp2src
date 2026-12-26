@@ -203,7 +203,7 @@ public:
 	class BaseClass* m_pBaseClass;           // +0x20  the game object (m_hObject at
 	                                         //        its +8 points back here)
 	class CClassInfo* m_pClass;              // +0x24  the class manager's record
-	void*  m_Unknown28;                      // +0x28  freed by removal when set
+	void*  m_pObjectID;                      // +0x28  freed by removal when set
 	class ServerMessage* m_pSFXMessage;      // +0x2c  the object's special-effect
 	                                         //        message; nonzero keeps the
 	                                         //        object out of the inactive sweep
@@ -239,15 +239,7 @@ public:
 
 // One attachment of a child object to a parent. Only the list link is reached
 // from here; the objects themselves come back from GetAttachmentObjects.
-class Attachment
-{
-public:
-	LTransform  m_Offset;                    // 0x00  position + rotation offset
-	uint16      m_nParentID;                 // 0x1c
-	uint16      m_nChildID;                  // 0x1e
-	int         m_iNode;                     // 0x20  socket/node index; -1 = none
-	Attachment* m_pNext;                     // 0x24
-};
+#include "attachments.h"
 
 class LTObject
 {
@@ -282,10 +274,11 @@ public:
 	uint8      m_pad_004[0x054 - 0x004];
 	int        m_Unknown54;                  // 0x054  nonzero excludes the object
 	                                         //        from SFX broadcasts
-	int        m_Unknown58;                  // 0x058  -1 gates SetDeactivationTime's
+	int        m_nFrameCode;                 // 0x058  -1 gates SetDeactivationTime's
 	                                         //        container bump
-	uint8      m_pad_05c[0x06c - 0x05c];
-	LTLink     m_Link6c;                     // 0x06c  in whatever list the flag
+	uint8      m_pad_05c[0x060 - 0x05c];
+	LTLink     m_Link60;                     // 0x060
+	LTLink     m_WTLink;                     // 0x06c  in whatever list the flag
 	                                         //        below says it is in
 	// 0x078 — not a flag but the world-tree NODE the object is in, which is
 	// why it reads as "nonzero while linked": 0x1000d826 stores the node

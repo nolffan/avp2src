@@ -521,7 +521,7 @@ LTRESULT CLTDirectMusicMgr::TermLevel()
 
 	ClearPendingList();
 	Stop(LTDMEnactDefault);
-	Unknown4426c0();
+	TermReverb();
 
 	m_SecondaryDefs.StopAll(this, 0);
 	m_MotifDefs.StopAll(this, 0);
@@ -546,12 +546,12 @@ LTRESULT CLTDirectMusicMgr::TermLevel()
 	}
 
 	{
-		CDMUnknown58* pNode = m_Unknown58List.m_pHead;
+		CDMStyleNode* pNode = m_StyleList.m_pHead;
 
 		while (pNode)
 		{
 			pNode->m_pDMObject->Release();
-			m_Unknown58List.Remove(pNode);
+			m_StyleList.Remove(pNode);
 
 			if (pNode)
 			{
@@ -561,33 +561,33 @@ LTRESULT CLTDirectMusicMgr::TermLevel()
 				g_Unknown58Bank.Free(pNode);
 			}
 
-			pNode = m_Unknown58List.m_pHead;
+			pNode = m_StyleList.m_pHead;
 		}
 	}
 
 	{
-		CDMUnknown60* pNode = m_Unknown60List.m_pHead;
+		CDMDLSBankNode* pNode = m_DLSBankList.m_pHead;
 
 		while (pNode)
 		{
 			pNode->m_pDMObject->Release();
-			m_Unknown60List.Remove(pNode);
+			m_DLSBankList.Remove(pNode);
 			g_Unknown60Bank.Free(pNode);
 
-			pNode = m_Unknown60List.m_pHead;
+			pNode = m_DLSBankList.m_pHead;
 		}
 	}
 
-	if (m_pUnknownC4)
+	if (m_sWorkingDir1)
 	{
-		operator delete(m_pUnknownC4);
-		m_pUnknownC4 = LTNULL;
+		operator delete(m_sWorkingDir1);
+		m_sWorkingDir1 = LTNULL;
 	}
 
-	if (m_pUnknownC8)
+	if (m_sWorkingDir2)
 	{
-		operator delete(m_pUnknownC8);
-		m_pUnknownC8 = LTNULL;
+		operator delete(m_sWorkingDir2);
+		m_sWorkingDir2 = LTNULL;
 	}
 
 	if (m_aIntensities)
@@ -642,8 +642,8 @@ LTRESULT CLTDirectMusicMgr::TermLevel()
 class CDMIntensityQ528 : public CDMIntensity
 {
 public:
-	void SetUnknown00(int n) { m_nUnknown00 = n; }
-	void SetUnknown04(int n) { m_nUnknown04 = n; }
+	void SetLoops(int n) { m_nLoops = n; }
+	void SetNextIntensity(int n) { m_nNextIntensity = n; }
 };
 
 class CDMTransitionQ528 : public CDMTransition
@@ -816,8 +816,8 @@ LTRESULT CLTDirectMusicMgr::InitLevel(const char* sWorkingDirectory, const char*
 	// plain field store folds into a scale-1 SIB store.
 	for (i = 0; i <= m_nNumIntensities; i++)
 	{
-		((CDMIntensityQ528*)&m_aIntensities[i])->SetUnknown00(0);
-		((CDMIntensityQ528*)&m_aIntensities[i])->SetUnknown04(0);
+		((CDMIntensityQ528*)&m_aIntensities[i])->SetLoops(0);
+		((CDMIntensityQ528*)&m_aIntensities[i])->SetNextIntensity(0);
 	}
 
 	m_nNumTransitions = (m_nNumIntensities + 1) * (m_nNumIntensities + 1);
@@ -1071,14 +1071,14 @@ LTRESULT CLTDirectMusicMgr::ChangeIntensity(const int nNewIntensity,
 		pSegment = pSegment->m_pNext;
 	}
 
-	pPending = new CDMPendingAllocQ440(DMPENDING_INTENSITY00);
-	pPending->m_nValue = m_aIntensities[nNewIntensity].m_nUnknown00;
+	pPending = new CDMPendingAllocQ440(DMPENDING_LOOPS);
+	pPending->m_nValue = m_aIntensities[nNewIntensity].m_nLoops;
 	m_PendingList.AddTail(pPending);
 
-	if (m_aIntensities[nNewIntensity].m_nUnknown04 > 0)
+	if (m_aIntensities[nNewIntensity].m_nNextIntensity > 0)
 	{
-		pPending = new CDMPendingNode(DMPENDING_INTENSITY04);
-		pPending->m_nValue = m_aIntensities[nNewIntensity].m_nUnknown04;
+		pPending = new CDMPendingNode(DMPENDING_NEXTINTENSITY);
+		pPending->m_nValue = m_aIntensities[nNewIntensity].m_nNextIntensity;
 		m_PendingList.AddTail(pPending);
 	}
 
@@ -1220,7 +1220,7 @@ void __cdecl dm_NotificationThread(void* pParam)
 						{
 							pNode = pNode->m_pNext;
 						}
-						else if (pNode->m_nType == DMPENDING_INTENSITY00)
+						else if (pNode->m_nType == DMPENDING_LOOPS)
 						{
 							if (pNode->m_nValue == 0)
 								pNode = pNode->m_pNext;
@@ -1235,7 +1235,7 @@ void __cdecl dm_NotificationThread(void* pParam)
 									pNode = g_pDirectMusicMgr->m_PendingList.m_pHead;
 							}
 						}
-						else if (pNode->m_nType == DMPENDING_INTENSITY04)
+						else if (pNode->m_nType == DMPENDING_NEXTINTENSITY)
 						{
 							g_pDirectMusicMgr->ChangeIntensity(pNode->m_nValue, LTDMEnactInvalid);
 							pNode = g_pDirectMusicMgr->m_PendingList.m_pHead;

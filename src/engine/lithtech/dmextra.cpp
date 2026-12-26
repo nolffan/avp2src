@@ -73,8 +73,7 @@
 // it says "(new here)".
 // --------------------------------------------------------------------- //
 
-struct DMGUID { uint32 m_Data[4]; };                 // clientmusic.h
-struct DMCRITICAL_SECTION { uint8 m_Data[24]; };     // clientmusic.h
+#include "musictypes.h"
 
 // clientmusic.h.
 extern const DMGUID GUID_PerfMasterVolume;
@@ -93,18 +92,6 @@ extern const DMGUID CLSID_DirectMusicCollection;
 extern "C" const DMGUID GUID_NULL;             // uuid.lib
 
 // clientmusic.h's DMUS_PORTPARAMS8 (dwSize 0x24, dwValidParams 0xf).
-struct DMUS_PORTPARAMS8
-{
-	uint32 dwSize;                           // 0x000
-	uint32 dwValidParams;                    // 0x004
-	uint32 dwVoices;                         // 0x008
-	uint32 dwChannelGroups;                  // 0x00c
-	uint32 dwAudioChannels;                  // 0x010
-	uint32 dwSampleRate;                     // 0x014
-	uint32 dwEffectFlags;                    // 0x018
-	int    fShare;                           // 0x01c
-	uint32 dwFeatures;                       // 0x020
-};
 
 // (new here) KSPROPERTY out of ks.h - a 16-byte set GUID, an id and a flags
 // word, 0x18 bytes, which is the PropertyLength all three reverb calls pass.
@@ -126,13 +113,7 @@ struct KSPROPERTY
 // which fills 0x0ec from REVERBINGAIN, 0x0f0 from REVERBMIX, 0x0f4 from
 // REVERBTIME and 0x0f8 from REVERBHIGHFREQRTRATIO and then copies those
 // sixteen bytes straight into this argument.
-struct DMUS_WAVES_REVERB_PARAMS
-{
-	float fInGain;                           // 0x000
-	float fReverbMix;                        // 0x004
-	float fReverbTime;                       // 0x008
-	float fHighFreqRTRatio;                  // 0x00c
-};
+#include "musicbanks.h"
 
 // (new here) DMUS_EFFECT_REVERB.  0x004423e0 writes 1 into the Effects
 // property and 0x00442490 reads it back and clears bit 0, so the bit this
@@ -141,12 +122,6 @@ struct DMUS_WAVES_REVERB_PARAMS
 
 // The COM shapes, only as deep as this file reaches.  Slot numbering is
 // justified in the file header.
-struct IDirectMusicSegmentState                      // clientmusic.h
-{
-	virtual long __stdcall QueryInterface(const DMGUID& riid, void** ppv)=0;
-	virtual uint32 __stdcall AddRef()=0;
-	virtual uint32 __stdcall Release()=0;                            // 0x08
-};
 
 // (new here) the interface the port hands out for its property sets.
 struct IKsControl
@@ -391,42 +366,7 @@ struct DMUS_OBJECTDESC
 // The chunk every bank's grow allocates: twelve bytes, its own links and the
 // record array it owns.  0x00442b50's `push $0xc` is the size and its
 // 0x00442b9f/0x00442ba6 stores are the links (names ours).
-class CDMChunkQ440
-{
-public:
-	CDMChunkQ440* m_pNext;                   // 0x000
-	CDMChunkQ440* m_pPrev;                   // 0x004
-	void*         m_pRecords;                // 0x008
-};
 
-class CDMChunkListQ440
-{
-public:
-	CDMChunkQ440* m_pHead;                   // 0x000
-	CDMChunkQ440* m_pTail;                   // 0x004
-
-	// 0x00442cc0 out of line, inline at 0x00442b9c.  Same shape either way.
-	void AddHead(CDMChunkQ440* pChunk);
-	// 0x00442c90, defined in dmgrow.cpp.  Term calls it at four of its five
-	// bank blocks and the shipped image expands it at the fifth.
-	void Remove(CDMChunkQ440* pChunk);
-
-	// The same body, in class: Term's style-def block (0x0043fc1f..
-	// 0x0043fc4a) is the one site the shipped image expands.  Stand-in
-	// twin, name ours.
-	void RemoveInlineQ440(CDMChunkQ440* pChunk)
-	{
-		if (pChunk->m_pPrev)
-			pChunk->m_pPrev->m_pNext = pChunk->m_pNext;
-		else
-			m_pHead = pChunk->m_pNext;
-
-		if (pChunk->m_pNext)
-			pChunk->m_pNext->m_pPrev = pChunk->m_pPrev;
-		else
-			m_pTail = pChunk->m_pPrev;
-	}
-};
 
 // clientmusic.h's CDMBank, with the 0x10 bytes it left as padding filled in
 // from what the grows read: 0x04 is the number of records a grow makes
@@ -546,7 +486,7 @@ public:
 	LTBOOL SetName(const char* sName);
 };
 
-// clientmusic.h's CDMUnknown58 - the record the STYLE reader makes.  Its bank
+// clientmusic.h's CDMStyleNode - the record the STYLE reader makes.  Its bank
 // grows by 0x50 and initialises only 0x08, 0x0c and 0x4c (0x00442c17), so it
 // is CDMSegment without the stop-enact word, and SetName's single body serves
 // both (the linker folds the two instantiations).
@@ -561,24 +501,9 @@ public:
 };
 
 // clientmusic.h's CDMBand (0x10 bytes - its bank strides by 0x10).
-class CDMBand
-{
-public:
-	CDMBand* m_pNext;                        // 0x000
-	CDMBand* m_pPrev;                        // 0x004
-	IDirectMusicBand* m_pDMBand;             // 0x008
-	IDirectMusicSegmentState* m_pDMBandSegment; // 0x00c
-};
 
-// clientmusic.h's CDMUnknown60 - 12 bytes, and the one the DLSBANK reader
+// clientmusic.h's CDMDLSBankNode - 12 bytes, and the one the DLSBANK reader
 // makes (0x00441520): its grow is inlined there and strides by 0x0c.
-class CDMUnknown60
-{
-public:
-	CDMUnknown60* m_pNext;                   // 0x000
-	CDMUnknown60* m_pPrev;                   // 0x004
-	IDirectMusicSegmentState* m_pDMObject;   // 0x008
-};
 
 class CDMSegmentDefList
 {
@@ -611,13 +536,13 @@ public:
 	void AddHead(CDMBand* pNode);                                   // 0x0048de30
 };
 
-class CDMUnknown60List
+class CDMDLSBankNodeList
 {
 public:
-	CDMUnknown60* m_pHead;
-	CDMUnknown60* m_pTail;
+	CDMDLSBankNode* m_pHead;
+	CDMDLSBankNode* m_pTail;
 
-	void AddHead(CDMUnknown60* pNode);                              // 0x0048de30
+	void AddHead(CDMDLSBankNode* pNode);                            // 0x0048de30
 };
 
 // The four banks the file reaches, with the record type each one grows.
@@ -667,7 +592,7 @@ public:
 
 // The style records' bank grows by 0x50 (0x00442bd0, dmgrow.cpp); the style
 // reader allocates from it with the out-of-line pop after the grow.
-class CDMRec50BankQ440 : public CDMBank
+class CDMStyleNodeBankQ440 : public CDMBank
 {
 public:
 	int Grow();                                                     // 0x00442bd0
@@ -690,7 +615,7 @@ public:
 
 extern CDMPendingBankQ440 g_PendingBank;     // 0x004b3fc8  free list 0x004b3fd8
 extern CDMBank g_SegmentBank;                // 0x004b3f50  free list 0x004b3f60
-extern CDMRec50BankQ440 g_Unknown58Bank;     // 0x004b3f68  free list 0x004b3f78
+extern CDMStyleNodeBankQ440 g_Unknown58Bank; // 0x004b3f68  free list 0x004b3f78
 extern CDMBank g_Unknown60Bank;              // 0x004b3f80  free list 0x004b3f90
 // The playing-node bank (grow 0x00442aa0); only Init reaches it here.
 extern CDMPlayingBankQ440 g_PlayingBank;     // 0x004b3f98  free list 0x004b3fa8
@@ -836,14 +761,6 @@ struct IDirectMusicLoader
 	                                 void** ppv)=0;                 // 0x0c
 };
 
-class CDMSearchDir
-{
-public:
-	CDMSearchDir* m_pNext;                   // 0x000
-	CDMSearchDir* m_pPrev;                   // 0x004
-	DMGUID        m_guidClass;               // 0x008
-	uint16        m_wzPath[0x104];           // 0x018
-};
 
 class CDMSearchDirList
 {
@@ -898,17 +815,9 @@ public:
 class CDMFileMgr;
 class CDMFileRecord;
 
-// src/LT2/sdk/inc's CClientFileRef shape (demodtx.cpp's CClientFileRefQ42C).
+// src/LT2/sdk/inc's CClientFileRef shape.
 // Its constructor is the first three stores at 0x0042d589.
-class CDMFileRefQ440
-{
-public:
-	CDMFileRefQ440() { m_nType = 0; m_pFilename = LTNULL; m_nID = 0; }
-
-	uint32 m_nType;                          // 0x000
-	char*  m_pFilename;                      // 0x004
-	uint16 m_nID;                            // 0x008
-};
+#include "clientfileref.h"
 
 class CDMFileRecordListQ440
 {
@@ -949,7 +858,7 @@ public:
 	void*          m_pStream;                // 0x008
 	CDMFileMgr*    m_pOwner;                 // 0x00c
 	uint32         m_nRefs;                  // 0x010
-	CDMFileRefQ440 m_Ref;                    // 0x014
+	CClientFileRef m_Ref;                    // 0x014
 	uint32         m_nOffset;                // 0x020
 };
 
@@ -1099,8 +1008,8 @@ public:
 class CDMIntensity
 {
 public:
-	int m_nUnknown00;                        // 0x000
-	int m_nUnknown04;                        // 0x004
+	int m_nLoops;                            // 0x000
+	int m_nNextIntensity;                    // 0x004
 	CDMSegmentList m_Segments;               // 0x008
 };
 
@@ -1145,9 +1054,7 @@ extern const DMGUID GUID_DMUS_PROP_WavesReverb   = { 0x04cb5622, 0x11d232e5, 0xa
 extern const DMGUID CLSID_DirectMusicCollection  = { 0x480ff4b0, 0x11d128b2, 0xc000f7be, 0xef8fbf4f };  // 0x004a3a3c {480FF4B0-28B2-11D1-BEF7-00C04FBF8FEF}
 
 // dmloader.cpp's 0x00443ff0 (clientmusic.h's declaration).
-struct IDirectMusicLoader8 : public IDirectMusicLoader
-{
-};
+struct IDirectMusicLoader8;
 
 long __stdcall dm_SetSearchDirectory(IDirectMusicLoader8* pLoader, const DMGUID& rguidClass,
                                      const char* sPath, int bClear);
@@ -1163,6 +1070,11 @@ long __stdcall dm_SetSearchDirectory(IDirectMusicLoader8* pLoader, const DMGUID&
 class CLTDirectMusicMgr : public ILTDirectMusicMgr
 {
 public:
+	int GetCurIntensity();                                          // 0x0044eb90
+	int GetNumIntensities();                                        // 0x0044eba0
+	int GetInitialIntensity();                                      // 0x0044ebb0
+	int GetInitialVolume();                                         // 0x0044ebc0
+	int GetVolumeOffset();                                          // 0x0044ebd0
 	// The two enact-type converters, the only interface slots defined here:
 	// vtable 0x004a24fc slot 60 is 0x00442790 and slot 61 is 0x004426e0,
 	// which is where iltdirectmusic.h's declaration order puts them.
@@ -1222,8 +1134,8 @@ public:
 	CDMSegmentDefList m_SecondaryDefs;       // 0x040
 	CDMSegmentDefList m_MotifDefs;           // 0x048
 	CDMBandList       m_BandList;            // 0x050
-	CDMStyleDefListQ440 m_StyleDefs;         // 0x058  (clientmusic.h: m_Unknown58List)
-	CDMUnknown60List  m_DLSBankList;         // 0x060  (clientmusic.h: m_Unknown60List)
+	CDMStyleDefListQ440 m_StyleDefs;         // 0x058
+	CDMDLSBankNodeList  m_DLSBankList;       // 0x060
 	// Sixteen bytes more of lists ahead of the lock than clientmusic.h
 	// has: TermLevel (0x0044c3a0) stops three playing lists, at 0x7c, 0x84
 	// and 0x8c, and takes the lock at 0x94, as AvP2 1.0.9.6's does.  Every
@@ -1245,8 +1157,8 @@ public:
 	CDMIntensity*  m_aIntensities;           // 0x0cc
 	int            m_nNumTransitions;        // 0x0d0
 	CDMTransition* m_aTransitions;           // 0x0d4
-	char*  m_pUnknownC4;                     // 0x0d8  (clientmusic.h: 0xc4)
-	char*  m_pUnknownC8;                     // 0x0dc  (clientmusic.h: 0xc8)
+	char*  m_sWorkingDir1;                   // 0x0d8  (clientmusic.h: 0xc4)
+	char*  m_sWorkingDir2;                   // 0x0dc  (clientmusic.h: 0xc8)
 	// Init copies GUID_NOTIFICATION_SEGMENT here and registers it, then
 	// hands the performance a fresh event (0x0043f9a7, 0x0043f9e9).
 	DMGUID m_guidNotifyTypeQ440;             // 0x0e0
@@ -1260,9 +1172,9 @@ public:
 	// 0x0044261f when the key says ON, tested at 0x00442693 (name ours).
 	LTBOOL m_bReverbOnQ440;                  // 0x0fc
 
-	// 0x004426c0: clientmusic.h's Unknown4426c0 (TermLevel calls it at
+	// 0x004426c0: clientmusic.h's TermReverb (TermLevel calls it at
 	// clientmusic.cpp's TermLevel); the name is kept so the two views agree.
-	int    Unknown4426c0();
+	int    TermReverb();
 };
 
 
@@ -1651,30 +1563,30 @@ void CLTDirectMusicMgr::SetWorkingDirectory(const char* sWorkingDirectory, int n
 {
 	if (nDirType == 1)
 	{
-		if (m_pUnknownC4)
+		if (m_sWorkingDir1)
 		{
-			delete m_pUnknownC4;
-			m_pUnknownC4 = LTNULL;
+			delete m_sWorkingDir1;
+			m_sWorkingDir1 = LTNULL;
 		}
 
 		if (sWorkingDirectory)
 		{
-			m_pUnknownC4 = new char[strlen(sWorkingDirectory) + 1];
-			strcpy(m_pUnknownC4, sWorkingDirectory);
+			m_sWorkingDir1 = new char[strlen(sWorkingDirectory) + 1];
+			strcpy(m_sWorkingDir1, sWorkingDirectory);
 		}
 	}
 	else if (nDirType == 2)
 	{
-		if (m_pUnknownC8)
+		if (m_sWorkingDir2)
 		{
-			delete m_pUnknownC8;
-			m_pUnknownC8 = LTNULL;
+			delete m_sWorkingDir2;
+			m_sWorkingDir2 = LTNULL;
 		}
 
 		if (sWorkingDirectory)
 		{
-			m_pUnknownC8 = new char[strlen(sWorkingDirectory) + 1];
-			strcpy(m_pUnknownC8, sWorkingDirectory);
+			m_sWorkingDir2 = new char[strlen(sWorkingDirectory) + 1];
+			strcpy(m_sWorkingDir2, sWorkingDirectory);
 		}
 	}
 
@@ -1844,7 +1756,7 @@ LTBOOL CLTDirectMusicMgr::DisableReverbQ440()
 // and answer 1 when there was nothing to do.  TermLevel's one call.  The
 // `jmp 0x00442490` at 0x004426ca is VC6's tail call -- the result of
 // DisableReverbQ440 is returned, not discarded.
-int CLTDirectMusicMgr::Unknown4426c0()
+int CLTDirectMusicMgr::TermReverb()
 {
 	if (m_bReverbOnQ440)                     // 0x004426c0
 		return DisableReverbQ440();          // 0x004426ca
@@ -1988,7 +1900,7 @@ LTBOOL CLTDirectMusicMgr::LoadSegmentQ440(const char* sSegmentName)
 // (0x0044156b..0x004415cb) while every other bank's is out of line, and
 // because its records carry no leading count word - the array allocation at
 // 0x0044157b is exactly nCount * 0x0c (names ours).
-class CDMUnknown60BankQ440
+class CDMDLSBankNodeBankQ440
 {
 public:
 	int    m_bInitialized;                   // 0x000
@@ -2003,8 +1915,8 @@ public:
 		if (!pChunk)
 			return 0;
 
-		CDMUnknown60* pRecords =
-			(CDMUnknown60*)::operator new(m_nGrowCount * sizeof(CDMUnknown60));
+		CDMDLSBankNode* pRecords =
+			(CDMDLSBankNode*)::operator new(m_nGrowCount * sizeof(CDMDLSBankNode));
 
 		pChunk->m_pRecords = pRecords;
 
@@ -2049,7 +1961,7 @@ public:
 	}
 };
 
-extern CDMUnknown60BankQ440 g_DLSBankBankQ440;   // 0x004b3f80
+extern CDMDLSBankNodeBankQ440 g_DLSBankBankQ440; // 0x004b3f80
 
 // 0x00441520 (name ours): the DLSBANK reader's per-line work.  It widens the
 // name, and does nothing at all when the widened name is empty; otherwise it
@@ -2068,7 +1980,7 @@ LTBOOL CLTDirectMusicMgr::LoadDLSBankQ440(const char* sDLSBankName)
 
 	if (wcscmp(wzName, s_wzEmptyQ440) != 0)
 	{
-		CDMUnknown60* pNode = (CDMUnknown60*)g_DLSBankBankQ440.Alloc();
+		CDMDLSBankNode* pNode = (CDMDLSBankNode*)g_DLSBankBankQ440.Alloc();
 
 		if (!pNode)
 			return LTFALSE;
@@ -2347,8 +2259,8 @@ LTBOOL CLTDirectMusicMgr::ReadIntensities(CControlFileMgr* pControlFile)
 								pWord = pWord->m_pNext;
 							}
 
-							m_aIntensities[nVals[0]].m_nUnknown00 = nVals[1];
-							m_aIntensities[nVals[0]].m_nUnknown04 = nVals[2];
+							m_aIntensities[nVals[0]].m_nLoops = nVals[1];
+							m_aIntensities[nVals[0]].m_nNextIntensity = nVals[2];
 
 							// Its own copy of the loop step: shipped reloads
 							// pKey into ecx here and jumps to the shared call
@@ -2660,44 +2572,28 @@ LTDMEnactTypes CLTDirectMusicMgr::StringToEnactType(const char* sName)
 // instructions.
 // --------------------------------------------------------------------- //
 
-class CDMMgrGettersQ522
-{
-public:
-	uint8 m_pad_00[0xac];
-	int   m_nCurIntensity;                   // 0x0ac
-	int   m_nNumIntensities;                 // 0x0b0
-	int   m_nInitialIntensity;               // 0x0b4
-	int   m_nInitialVolume;                  // 0x0b8
-	int   m_nVolumeOffset;                   // 0x0bc
 
-	int GetCurIntensity();                                          // 0x0044eb90
-	int GetNumIntensities();                                        // 0x0044eba0
-	int GetInitialIntensity();                                      // 0x0044ebb0
-	int GetInitialVolume();                                         // 0x0044ebc0
-	int GetVolumeOffset();                                          // 0x0044ebd0
-};
-
-int CDMMgrGettersQ522::GetCurIntensity()
+int CLTDirectMusicMgr::GetCurIntensity()
 {
 	return m_nCurIntensity;
 }
 
-int CDMMgrGettersQ522::GetNumIntensities()
+int CLTDirectMusicMgr::GetNumIntensities()
 {
 	return m_nNumIntensities;
 }
 
-int CDMMgrGettersQ522::GetInitialIntensity()
+int CLTDirectMusicMgr::GetInitialIntensity()
 {
 	return m_nInitialIntensity;
 }
 
-int CDMMgrGettersQ522::GetInitialVolume()
+int CLTDirectMusicMgr::GetInitialVolume()
 {
 	return m_nInitialVolume;
 }
 
-int CDMMgrGettersQ522::GetVolumeOffset()
+int CLTDirectMusicMgr::GetVolumeOffset()
 {
 	return m_nVolumeOffset;
 }
@@ -2745,26 +2641,6 @@ struct CDMBankNodeQ522
 // iterator) an exception frame, state 0 with `this` as the object
 // (0x0044ec40..0x0044ec5f), while 0x0044ebe0, which calls only operator
 // delete, has none.
-struct CDMBankListQ522
-{
-	CDMBankNodeQ522* m_pHead;                // 0x000
-	CDMBankNodeQ522* m_pTail;                // 0x004
-
-	~CDMBankListQ522() {}
-};
-
-template<class T>
-class CDMRecordBankQ522
-{
-public:
-	int              m_bInitialized;         // 0x000
-	uint32           m_nGrowCount;           // 0x004
-	CDMBankListQ522  m_Chunks;               // 0x008
-	void*            m_pFree;                // 0x010
-
-	CDMRecordBankQ522();
-	~CDMRecordBankQ522();
-};
 
 // 0x0044ee50: head, tail, then the flag (`mov %ecx,0x8(%eax) ; mov
 // %ecx,0xc(%eax) ; mov %ecx,(%eax)`).

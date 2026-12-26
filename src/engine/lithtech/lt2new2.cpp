@@ -108,29 +108,8 @@
 // ======================================================================= //
 
 // CClientMgr, as far as this reaches it.
-class CClientMgrCursorView
-{
-public:
-	uint8      m_pad_00[0x1724];
-	ILTCursor* m_pCursor;                    // 0x1724  (NOLF's 0x1614)
-};
+#include "cursortypes.h"
 
-class CClientCursorProxy
-{
-public:
-	uint8                 m_pad_00[0x04];    // 0x000  the vptr
-	CClientMgrCursorView* m_pClientMgr;      // 0x004
-
-	LTRESULT SetCursorMode(CursorMode cMode);                          // 0x00405dc0
-	LTRESULT GetCursorMode(CursorMode& cMode);                         // 0x00405df0
-	LTRESULT IsCursorModeAvailable(CursorMode cMode);                  // 0x00405e20
-	LTRESULT LoadCursorBitmapResource(const char* pName,
-	                                  HLTCURSOR& hCursor);             // 0x00405e50
-	LTRESULT FreeCursor(const HLTCURSOR hCursor);                      // 0x00405e80
-	LTRESULT SetCursor(HLTCURSOR hCursor);                             // 0x00405eb0
-	LTRESULT IsValidCursor(HLTCURSOR hCursor);                         // 0x00405ee0
-	LTRESULT RefreshCursor();                                          // 0x00405f10
-};
 
 // WHAT PINS ALL FIVE (one decode, five bodies)
 //   * `ret $0x4` and %ecx read as a base on the first instruction -> a
@@ -214,22 +193,17 @@ LTRESULT CClientCursorProxy::IsValidCursor(HLTCURSOR hCursor)
 //  WHAT PINS THE MEMBER.  OpenFile at slot 42 reaches the file manager as
 //  `mov 0x3c0(%ecx),%ecx; mov 0x1534(%ecx),%edx` -- CLTClient's own back
 //  pointer at +0x3c0 (NOT +0x04; that is the cursor proxy's) and
-//  CClientMgr::m_pFileMgr at +0x1534, which clientmgr2.cpp's CClientMgrTail
+//  CClientMgr::m_pFileMgr at +0x1534, which clientmgr2.cpp's CClientMgr
 //  already names.  0x004066f0 reads exactly the same pair.
 // ======================================================================= //
 
-class CClientMgrFileView
-{
-public:
-	uint8  m_pad_00[0x1644];
-	class CFileMgrView* m_pFileMgr;          // 0x1644  (NOLF's 0x1534)
-};
+#include "clientmgrlayout.h"
 
 // 0x00404950 -- walk the file manager's tree list for the source name and
 // copy it out to the destination.  cdecl, three arguments, answers an
 // LTRESULT (`mov $0x1,%eax` for a null manager, `mov $0x3d,%eax` == 61 when
 // no tree has the file).  Not reconstructed here; only its shape matters.
-extern LTRESULT sub_00404950(class CFileMgrView* pFileMgr,
+extern LTRESULT clu_fm_CopyFile(class CFileMgrView* pFileMgr,
                              const char* pszSourceFile,
                              const char* pszDestFile);
 
@@ -237,7 +211,7 @@ class CLTClientFiles
 {
 public:
 	uint8               m_pad_00[0x3d0];
-	CClientMgrFileView* m_pClientMgr;        // 0x3d0  (NOLF's 0x3c0)
+	CClientMgr* m_pClientMgr;        // 0x3d0  (NOLF's 0x3c0)
 
 	LTRESULT CopyFile(const char* pszSourceFile, const char* pszDestFile);
 #ifdef PRIMAL_HUNT
@@ -260,7 +234,7 @@ public:
 LTRESULT CLTClientFiles::CopyFile(const char* pszSourceFile,
                                   const char* pszDestFile)
 {
-	return sub_00404950(m_pClientMgr->m_pFileMgr, pszSourceFile, pszDestFile);
+	return clu_fm_CopyFile((CFileMgrView*)m_pClientMgr->m_pFileMgr, pszSourceFile, pszDestFile);
 }
 
 #ifdef PRIMAL_HUNT
@@ -285,13 +259,13 @@ extern LTRESULT clu_fm_FileExistsQ511(class CluFileMgr* pMgr, char* pszFilename)
 LTRESULT CLTClientFiles::GetFileInfo(const char* pszFilename,
                                      struct LTFileInfo* pInfo)
 {
-	return fs_GetFileInfo((class CFileMgr*)m_pClientMgr->m_pFileMgr, pszFilename, pInfo);
+	return fs_GetFileInfo((class CFileMgr*)((CFileMgrView*)m_pClientMgr->m_pFileMgr), pszFilename, pInfo);
 }
 
 // 0x00407320, 29 bytes: ret $0x4, pushes arg1, m_pFileMgr.
 LTRESULT CLTClientFiles::DoesFileExist(const char* pszFilename)
 {
-	return clu_fm_FileExistsQ511((class CluFileMgr*)m_pClientMgr->m_pFileMgr, (char*)pszFilename);
+	return clu_fm_FileExistsQ511((class CluFileMgr*)((CFileMgrView*)m_pClientMgr->m_pFileMgr), (char*)pszFilename);
 }
 #endif
 
@@ -374,7 +348,7 @@ LTRESULT CNetMgrSessionView::GetSessionList(NetSession*& pListHead,
 //
 //  Both are pinned by our commonmodel.obj's matches in
 //  lithtech.exe: Model::FindAnimInModel at 0x00446eb0,
-//  Model::GetTotalAnimCount at 0x00447130, Model::sub_10017add at
+//  Model::GetTotalAnimCount at 0x00447130, Model::SetFadeRange at
 //  0x00447670, Model::SetFilename at 0x004476c0, Model::FreeFilename at
 //  0x00447720 and Model::FindSocket at 0x00447860.  0x00447180 and
 //  0x00447750 are two of the holes in that run, and both read fields
@@ -431,7 +405,7 @@ public:
 // CHILD models and adds each one's whole table; this walks THIS model's
 // table and counts only the entries whose animation belongs to this model
 // -- i.e. the animations the model owns as opposed to the ones a child
-// contributed.  Model::sub_100170f2 frees exactly that subset.  Name ours.
+// contributed.  Model::TermAnims frees exactly that subset.  Name ours.
 uint32 CModelAnimsView::CountOwnAnims()
 {
 	uint32 nCount = 0;
@@ -447,12 +421,12 @@ uint32 CModelAnimsView::CountOwnAnims()
 }
 
 
-// RETIRED (#if 0): this is commonmodel.cpp's Model::sub_10017b69, which is
+// RETIRED (#if 0): this is commonmodel.cpp's Model::CompareNodeTree, which is
 // identical at Primal Hunt 0x00454ad0 (the roots at +0x2c4, not NOLF's
 // +0x2c0) and at AvP2's; nothing calls this copy.
 #if 0
 // commonmodel.h:978 already declares this, as a friend of
-// Model::CModelSub20C, at server.dll's 0x10016304; commonmodel.cpp:1526
+// Model::CModelNode, at server.dll's 0x10016304; commonmodel.cpp:1526
 // defines it.  In lithtech.exe it is 0x004451c0, and 0x00447750 is its only
 // caller.
 class CModelSub20CView;
@@ -528,17 +502,6 @@ public:
 	float m_Unknown08;                       // 0x08
 };
 
-class CClientMgrRateView
-{
-public:
-	// AVP2: 0x110 bytes past NOLF's (clientmgr3.cpp's CCmgClientMgr).
-	uint8            m_pad_0000[0x12f4];
-	CRateTrackerView m_FrameRate;            // 0x12f4
-	uint8            m_pad_1300[0x1368 - 0x1300];
-	float            m_FrameTime;            // 0x1368
-
-	void CountFrame();                       // 0x0041fe30 (name ours)
-};
 
 // 0x0041fe30, 35 bytes.
 //
@@ -563,11 +526,11 @@ public:
 //     m_FrameRate.Update(m_FrameTime);`) the load is scheduled first and the
 //     store sinks two instructions -- size-exact, one block.  Naming the
 //     sub-object once in a pointer local puts the store where shipped has it.
-void CClientMgrRateView::CountFrame()
+void CClientMgr::CountFrame()
 {
-	CRateTrackerView *pRate = &m_FrameRate;
+	CRateTrackerView *pRate = (CRateTrackerView*)m_RateTracker;
 	pRate->m_Value += 1.0f;
-	pRate->Update(m_FrameTime);
+	pRate->Update(m_fFrameTime);
 }
 
 
@@ -589,13 +552,7 @@ void CClientMgrRateView::CountFrame()
 //  clientmgr.h:454 already names CSurface::m_pRenderData.
 // ======================================================================= //
 
-class CRenderStructFreeView
-{
-public:
-	// AVP2's RenderStruct has two more dwords ahead of this than NOLF's.
-	uint8 m_pad_00[0xd4];
-	void  (*FreeSurfaceData)(void* pRenderData);   // 0x0d4
-};
+#include "pixelformat.h"
 
 class CSurfaceRenderView
 {
@@ -604,7 +561,7 @@ public:
 	void* m_pRenderData;                     // 0x00c
 };
 
-extern CRenderStructFreeView* g_pRender;     // 0x004b17a4
+#include "renderstruct.h"
 
 // 0x0040c5a0, 36 bytes.
 //
@@ -627,7 +584,7 @@ void surf_FreeRenderData(CSurfaceRenderView* pSurface)
 {
 	if (pSurface->m_pRenderData)
 	{
-		g_pRender->FreeSurfaceData(pSurface->m_pRenderData);
+		g_pRender->DestroySurface(pSurface->m_pRenderData);
 		pSurface->m_pRenderData = LTNULL;
 	}
 }
@@ -846,7 +803,7 @@ public:
 	char* m_pName;                           // 0x1c
 };
 
-extern ILTStream* sub_00420ec0(void* pTree, char* pName, uint32 nFlags);
+extern ILTStream* fs_OpenStreamInTree(void* pTree, char* pName, uint32 nFlags);
 
 // 0x00404890, 34 bytes.
 //
@@ -864,12 +821,12 @@ extern ILTStream* sub_00420ec0(void* pTree, char* pName, uint32 nFlags);
 //     pointer and this returns it untouched.
 //   * push order is $0, then +0x1c, then +0x10 -> the callee takes
 //     (tree, name, flags) and the flags are a literal zero.
-ILTStream* sub_00404890(CFileMgrView* pFileMgr, CFileRecView* pRec)
+ILTStream* fm_OpenRec(CFileMgrView* pFileMgr, CFileRecView* pRec)
 {
 	if (!pFileMgr)
 		return LTNULL;
 
-	return sub_00420ec0(pRec->m_pTree, pRec->m_pName, 0);
+	return fs_OpenStreamInTree(pRec->m_pTree, pRec->m_pName, 0);
 }
 
 
@@ -889,21 +846,15 @@ ILTStream* sub_00404890(CFileMgrView* pFileMgr, CFileRecView* pRec)
 //  two-pointer list of its allocated BLOCKS at +0x08/+0x0c, head first.
 // ======================================================================= //
 
-class CDMBlockView
-{
-public:
-	CDMBlockView* m_pNext;                   // 0x00
-	CDMBlockView* m_pPrev;                   // 0x04
-	void*         m_pRecords;                // 0x08
-};
+#include "musicbanks.h"
 
 class CDMBlockListView
 {
 public:
-	CDMBlockView* m_pHead;                   // 0x00
-	CDMBlockView* m_pTail;                   // 0x04
+	CDMChunkQ440* m_pHead;                   // 0x00
+	CDMChunkQ440* m_pTail;                   // 0x04
 
-	void AddHead(CDMBlockView* pNode);       // 0x00442cc0
+	void AddHead(CDMChunkQ440* pNode);       // 0x00442cc0
 };
 
 // 0x00442cc0, 37 bytes.
@@ -925,7 +876,7 @@ public:
 //   * the head test's two arms are `mov %eax,0x4(%edx)` and
 //     `mov %eax,0x4(%ecx)` -- prev-of-old-head on one side, m_pTail on the
 //     other, which is the standard "empty list also sets the tail" shape.
-void CDMBlockListView::AddHead(CDMBlockView* pNode)
+void CDMBlockListView::AddHead(CDMChunkQ440* pNode)
 {
 	pNode->m_pNext = m_pHead;
 	pNode->m_pPrev = LTNULL;
@@ -1130,20 +1081,6 @@ LTRESULT CLTTransformRot::GetRot(LTransform& transform, LTRotation& rot)
 //  object ends exactly at the top of the frame.
 // ======================================================================= //
 
-class PFormat
-{
-public:
-	// Declared, never defined -- lttexmod.cpp takes the same approach and
-	// says why: PFormat has no user constructor, so the vptr store VC6
-	// emits inline is the whole of its construction, and declaring a
-	// constructor would add a call that is not in the bytes.
-	virtual void Init(uint32 nBitDepth, uint32 aMask, uint32 rMask,
-	                  uint32 gMask, uint32 bMask);          // 0x0045f0e0
-
-	uint32 m_nBitDepth;                      // 0x04
-	uint32 m_Masks[4];                       // 0x08
-	uint8  m_pad_18[0x38 - 0x18];            // 0x18
-};
 
 class CPFormatQuadView
 {
@@ -1202,7 +1139,7 @@ CPFormatHolderView::CPFormatHolderView()
 //
 //  BELONGS IN: src/engine/lithtech/worldtree.cpp (the 0x0048cxxx..
 //  0x0048dxxx world-tree TU; its CWTNodeN48D is the node here, its
-//  CWTObjectN48D the object, and 0x0048d070 above -- that file's slot 2 --
+//  CWTObjN48C the object, and 0x0048d070 above -- that file's slot 2 --
 //  is the one caller outside the recursion).  Written here, outside that
 //  file; the view names carry Q48D so the two merge.
 //
@@ -1349,13 +1286,7 @@ void wt_FindInBoxQ48D(CWTNode2View* pNode, CWTBoxQueryView* pQuery)
 //  EXTENT: 0x0048a510..0x0048a588, 121 bytes, not the CSV's 36.
 // ======================================================================= //
 
-struct CEngineVersionQ42E
-{
-	void GetString(char* pStr, uint32 nStrLen);   // 0x0048a4b0
-
-	uint32 m_nMajor;                         // 0x00
-	uint32 m_nMinor;                         // 0x04
-};
+#include "engineversion.h"
 
 // 0x0048a4b0, 85 bytes -- the pair as "major.minor" (LithTech's
 // LTVersionInfo::GetString; clientwin.cpp calls it on CClientMgr+0x11d0 as
@@ -1419,27 +1350,12 @@ LTRESULT ver_GetModuleVersionQ42E(void* hModule, CEngineVersionQ42E* pVersion)
 // ======================================================================= //
 
 // clientmgr.h's CClientFileRef, its in-class constructor included.
-class CClientFileRefQ442
-{
-public:
-	CClientFileRefQ442() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
+#include "clientfileref.h"
 
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
+#include "clientmgrlayout.h"
 
-class CClientMgrQ442
-{
-public:
-	uint8 m_pad_0000[0x1644];
-	void* m_pFileMgr;                        // 0x1644  (NOLF's 0x1534)
-};
-
-extern CClientMgrQ442* g_pClientMgrQ442;     // 0x004b17e0
-
-// 0x004048c0 -- clientworldinfo.cpp's sub_4048c0.
-ILTStream* sub_4048c0Q442(void* pFileMgr, CClientFileRefQ442* pRef);
+// 0x004048c0 -- clientworldinfo.cpp's clu_fm_OpenFile.
+ILTStream* clu_fm_OpenFileQ442(void* pFileMgr, CClientFileRef* pRef);
 
 void* dalloc(unsigned long size);            // 0x004290b0
 void  dfree(void* ptr);                      // 0x004290c0
@@ -1466,14 +1382,14 @@ public:
 //   * `ret $4`, %ecx kept in %ebx: thiscall, one argument, the name.
 //   * CClientFileRef's three zero stores, then dalloc(strlen+1) and an
 //     inline strcpy of the name into it: the reference owns a copy.
-//   * sub_4048c0(g_pClientMgr->m_pFileMgr, &ref); each failure dfrees the
+//   * clu_fm_OpenFile(g_pClientMgr->m_pFileMgr, &ref); each failure dfrees the
 //     name copy (and Releases the stream, slot 1) and returns 0.
 //   * GetLen (slot 7) is called three times into ONE local, before each
 //     use: dalloc(len) into +0x2c, Read (slot 2) of len bytes into it, and
 //     the end pointer +0x34 = data + len - 1.  +0x30 = +0x2c.
 int CDMControlFileMgr::FileOpen(const char* sName)
 {
-	CClientFileRefQ442 ref;
+	CClientFileRef ref;
 	ILTStream*         pStream;
 	uint32             nLen;
 
@@ -1481,7 +1397,7 @@ int CDMControlFileMgr::FileOpen(const char* sName)
 	ref.m_pFilename = (char*)dalloc(strlen(sName) + 1);
 	strcpy(ref.m_pFilename, sName);
 
-	pStream = sub_4048c0Q442(g_pClientMgrQ442->m_pFileMgr, &ref);
+	pStream = clu_fm_OpenFileQ442(g_pClientMgr->m_pFileMgr, &ref);
 	if (!pStream)
 	{
 		dfree(ref.m_pFilename);
@@ -1568,22 +1484,12 @@ public:
 	int    m_nPitch;                         // 0x018  ints
 };
 
-class RenderStructQ40CA
-{
-public:
-	// AVP2's RenderStruct has two more dwords ahead of these than NOLF's.
-	uint8  m_pad_00[0xdc];
-	void*  (*LockSurface)(void* pRenderData);                       // 0x0dc
-	void   (*UnlockSurface)(void* pRenderData);                     // 0x0e0
-};
-
 class CBlitterQ40CA
 {
 public:
 	void ConvertColor(void* pFormat, HLTCOLOR hColor, uint32* pOut); // 0x0045f5e0
 };
 
-extern RenderStructQ40CA* g_pRenderQ40CA;    // 0x004b17a4 (g_pRender)
 extern uint8              g_ScreenFormatQ40CA[];   // 0x004b1758
 CBlitterQ40CA* cis_GetBlitterQ40CA();        // 0x0040c120
 
@@ -1635,10 +1541,10 @@ LTRESULT ci_GetBorderSizeQ40CA(HSURFACE hSurface, HLTCOLOR hColor, LTRect* pRect
 	if (!pSurface || !pRect || !pSurface->m_pRenderData)
 		QA_RETURN_ERROR(1, "GetBorderSize", LT_INVALIDPARAMS)
 
-	if (!g_pRenderQ40CA)
+	if (!g_pRender)
 		QA_RETURN_ERROR(1, "GetBorderSize", LT_NOTINITIALIZED)
 
-	pData = (uint8*)g_pRenderQ40CA->LockSurface(pSurface->m_pRenderData);
+	pData = (uint8*)g_pRender->LockSurface(pSurface->m_pRenderData);
 	if (!pData)
 		QA_RETURN_ERROR(1, "GetBorderSize", LT_ERROR)
 
@@ -1677,7 +1583,7 @@ LTRESULT ci_GetBorderSizeQ40CA(HSURFACE hSurface, HLTCOLOR hColor, LTRect* pRect
 		pRect->bottom++;
 	}
 
-	g_pRenderQ40CA->UnlockSurface(pSurface->m_pRenderData);
+	g_pRender->UnlockSurface(pSurface->m_pRenderData);
 	return LT_OK;
 }
 
@@ -1699,7 +1605,7 @@ LTRESULT ci_GetBorderSizeQ40CA(HSURFACE hSurface, HLTCOLOR hColor, LTRect* pRect
 //    0x0041fe30  CClientMgr::CountFrame        (CRateTracker tick)
 //    0x0040c5a0  surf_FreeRenderData           (g_pRender +0xcc)
 //    0x00414df0  CObjectBank<0x54-elem>::Free  (client-shell TU)
-//    0x00404890  sub_00404890                  (client file manager)
+//    0x00404890  fm_OpenRec                  (client file manager)
 //    0x00442cc0  CDMBank block list AddHead    (dmloader.cpp)
 //    0x0048db00  CObjVisitor::Visit            ** declared ..\server\objtypes.h **
 //    0x0048d070  CClass4A38D8::Slot10
@@ -1718,7 +1624,7 @@ LTRESULT ci_GetBorderSizeQ40CA(HSURFACE hSurface, HLTCOLOR hColor, LTRect* pRect
 //    0x00442e60  CDMControlFileMgr::FileGetChar (block 21)
 //    0x00442e90  CDMControlFileMgr::FileEOF    (block 21)
 //    0x0040ca50  ci_GetBorderSize -- cissurf.cpp's (block 22)
-//  Not here: 0x00446f20 is ..\server\commonmodel.cpp's Model::sub_10017517
+//  Not here: 0x00446f20 is ..\server\commonmodel.cpp's Model::CalcNodeOffsets
 //  (near: /O2 expands Mat_InverseTransformation where shipped calls
 //  0x00446fc0 -- a known dead end), and 0x00470c70 is
 //  ..\server\smgr.cpp's si_CreateObjectProps.

@@ -52,7 +52,7 @@ int CCacheRecView::Init(void* hFile, ICacheSource* pSource, void* pParam)
 		{
 			m_bWanted = 0;
 			m_n14 = 0;
-			m_f10 = (float)info.m_nDataSize / info.m_nBytesPerSec + 0.1f;
+			m_fDuration = (float)info.m_nDataSize / info.m_nBytesPerSec + 0.1f;
 
 			return 1;
 		}
@@ -69,6 +69,6 @@ int CCacheRecView::Init(void* hFile, ICacheSource* pSource, void* pParam)
 // +0x10 first (0x0047d302).
 void CCacheRecView::Reset()
 {
-	m_f10 = 0.0f;
+	m_fDuration = 0.0f;
 	m_n14 = 0;
 }

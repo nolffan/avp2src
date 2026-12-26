@@ -42,8 +42,8 @@ LTRESULT LMessageImpl::Release()
 // result rather than comparing the two words (name ours).
 //
 // (Historical, now identical:) NEAR: 34 of 34 bytes, eleven of eleven instructions, four bytes different
-// and all of them the same fact — the shipped build loads m_Unknown38 first
-// (into ecx) and m_Unknown34 second (into edx), so its `sub`/`test` name the
+// and all of them the same fact — the shipped build loads m_Pos first
+// (into ecx) and m_DataLen second (into edx), so its `sub`/`test` name the
 // opposite pair from ours. Our VC6 always puts the minuend in the
 // first-loaded register, and nine source shapes fail to move it: the two
 // members inline, each through a uint16 local, each through an int local,
@@ -66,8 +66,8 @@ inline void lmsg_AfterRead(LMessageImpl* pMsg)
 	// same load order falls out of sm_ReadClientCommands in smgr.cpp.
 	// Writing the store to any other field also flips the order, so it is
 	// the pOwner store aliasing the +0x38 read that forces +0x34 first.
-	if (pOwner->m_Unknown34 - pOwner->m_Unknown38 <= 0 && (pOwner->m_MsgFlags & 1))
-		pMsg->m_pOwner->m_Unknown38 = 1;
+	if (pOwner->m_DataLen - pOwner->m_Pos <= 0 && (pOwner->m_MsgFlags & 1))
+		pMsg->m_pOwner->m_Pos = 1;
 }
 
 
@@ -92,7 +92,7 @@ LTRESULT LMessageImpl::WriteRaw(void* pData, uint32 len)
 // and was never part of the payload.
 LTRESULT LMessageImpl::ResetPos()
 {
-	m_pOwner->m_Unknown38 = 1;
+	m_pOwner->m_Pos = 1;
 
 	return LT_OK;
 }
@@ -119,11 +119,7 @@ LTRESULT LMessageImpl::GetStatus(uint32& flags)
 // half at 0x10031041), lithtech.exe 0x0044a050 (0x0046f380), each right
 // after GetStatus. servermsg.h declares neither half, so both are views
 // here (names ours).
-class CServerMessageStrQ528
-{
-public:
-	const char* ReadString();                // 0x10031041 / 0x0046f380
-};
+#include "messageviews.h"
 
 class CLMessageStrQ528 : public LMessageImpl
 {

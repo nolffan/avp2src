@@ -16,23 +16,12 @@
 #include "ltbasedefs.h"
 
 #include <string.h>
+#include "consolevar.h"
+#include "lmdrawdesc.h"
+#include "ltobject.h"
+#include "tables.h"
+#include "worldpoly.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
 
 // The lightmap allocator (vtable: +0x04 Alloc, +0x08 Free).
 class CLMAllocator
@@ -41,38 +30,6 @@ public:
 	virtual void	Reserved();
 	virtual void*	Alloc(uint32 width, uint32 height);
 	virtual void	Free(void *pData);
-};
-
-// pixelformat.cpp's PFormat, as far as it is used here.
-enum BPPIdent
-{
-	BPP_8P=0,
-	BPP_8,
-	BPP_16,
-	BPP_32
-};
-
-class PFormat
-{
-public:
-	virtual void	Init(BPPIdent Type, uint32 aMask, uint32 rMask, uint32 gMask, uint32 bMask);
-	BPPIdent		GetType();
-
-	uint32			m_eType;
-	uint32			m_Masks[4];
-	uint32			m_nBits[4];
-	uint32			m_FirstBits[4];
-};
-
-// The lightmap being drawn into.
-struct LMDrawDesc
-{
-	void		*m_pData;		// +0x00
-	uint32		m_Pitch;		// +0x04, bytes
-	uint32		m_Reserved;
-	PFormat		m_Format;		// +0x0c
-	uint32		m_Width;		// +0x44
-	uint32		m_Height;		// +0x48
 };
 
 struct LMPlane
@@ -87,51 +44,11 @@ struct LMPoly
 	LMPlane		*m_pPlane;		// +0x28
 };
 
-// The light object (its +0x38 slot answers the radius).
-class LMLightObject
-{
-public:
-	virtual void	Slot00();
-	virtual void	Slot04();
-	virtual void	Slot08();
-	virtual void	Slot0c();
-	virtual void	Slot10();
-	virtual void	Slot14();
-	virtual void	Slot18();
-	virtual void	Slot1c();
-	virtual void	Slot20();
-	virtual void	Slot24();
-	virtual void	Slot28();
-	virtual void	Slot2c();
-	virtual void	Slot30();
-	virtual void	Slot34();
-	virtual float	GetRadius(LMLightObject *pObj);
-
-	uint8		m_Pad[0x94 - 4];
-	uint8		m_ColorR;		// +0x94
-	uint8		m_ColorG;		// +0x95
-	uint8		m_ColorB;		// +0x96
-};
-
-struct LMDynamicLight
-{
-	LMDynamicLight	*m_pNext;
-	LMLightObject	*m_pObject;	// +0x04
-	LTVector		m_Pos;		// +0x08
-};
-
 struct LMColor
 {
 	uint8	b, g, r, a;
 };
 
-// d3d_tables.cpp's a * b / 255 table.
-class CMulTable
-{
-public:
-	uint8	m_Table[256][256];
-};
-extern CMulTable g_MulTable;
 
 
 CLMAllocator	*g_pLMAllocator;		// 0x1007c1e4
@@ -267,7 +184,7 @@ void d3d_FillDynamicLM32(uint32 *pData, LMDrawDesc *pDesc, float fDistSqr, LMCol
 
 // 0x100333c0 (the plane before the position: that order puts the
 // distance in pLight's dead slot and the colour in pPoly's)
-LTBOOL d3d_DrawDynamicLM(LMDrawDesc *pDesc, LMPoly *pPoly, LMDynamicLight *pLight, float fScale)
+LTBOOL d3d_DrawDynamicLM(LMDrawDesc *pDesc, LMPoly *pPoly, LightLink *pLight, float fScale)
 {
 	void *pData;
 	LTVector vPos;
@@ -279,9 +196,9 @@ LTBOOL d3d_DrawDynamicLM(LMDrawDesc *pDesc, LMPoly *pPoly, LMDynamicLight *pLigh
 		return LTFALSE;
 
 	pPlane = pPoly->m_pPlane;
-	vPos = pLight->m_Pos;
+	vPos = pLight->m_vPos;
 	fDist = (vPos.x * pPlane->m_Normal.x + vPos.y * pPlane->m_Normal.y + vPos.z * pPlane->m_Normal.z) - pPlane->m_Dist;
-	fT = fDist / pLight->m_pObject->GetRadius(pLight->m_pObject);
+	fT = fDist / pLight->m_pLight->GetRadius(pLight->m_pLight);
 
 	fMax = 1.0f - 1.0f / (float)pDesc->m_Width;
 	if(fT > fMax)
@@ -289,9 +206,9 @@ LTBOOL d3d_DrawDynamicLM(LMDrawDesc *pDesc, LMPoly *pPoly, LMDynamicLight *pLigh
 
 	fDist = fT * fT;
 
-	color.r = LTMAX(pLight->m_pObject->m_ColorR, 127) - 127;
-	color.g = LTMAX(pLight->m_pObject->m_ColorG, 127) - 127;
-	color.b = LTMAX(pLight->m_pObject->m_ColorB, 127) - 127;
+	color.r = LTMAX(pLight->m_pLight->m_ColorR, 127) - 127;
+	color.g = LTMAX(pLight->m_pLight->m_ColorG, 127) - 127;
+	color.b = LTMAX(pLight->m_pLight->m_ColorB, 127) - 127;
 
 	if(fScale != 1.0f)
 	{

@@ -85,24 +85,24 @@ void mat_SetupRotationAboutAxis(LTMatrix* pMat, LTVector vAxis, float amount);
 // 0x100135xx block that also holds the LTMatrix/LTVector method bodies), and
 // none of them is named by anything in the image. All that is recoverable
 // from this side is the argument count, the argument order and, for
-// sub_10015ce2, the fact that the wrapper hands its two arguments over the
+// quat_ConvertFromMatrix, the fact that the wrapper hands its two arguments over the
 // other way round — so they are named by address rather than by guess.
 
 // 0x10015ce2 — the matrix-to-quaternion arithmetic. Takes the rotation first;
 // quat_FromMatrix, which takes the matrix first, swaps them on the way in.
-void sub_10015ce2(LTRotation* pRot, LTMatrix* pMat);
+void quat_ConvertFromMatrix(LTRotation* pRot, LTMatrix* pMat);
 
 // 0x10015e17 — the three axis vectors of a quaternion.
-void sub_10015e17(LTRotation* pRot, LTVector* pRight, LTVector* pUp,
+void quat_GetVectorsImp(LTRotation* pRot, LTVector* pRight, LTVector* pUp,
                   LTVector* pForward);
 
 // 0x10015e69 — the interpolation itself.
-void sub_10015e69(LTRotation* pDest, LTRotation* pRot1, LTRotation* pRot2,
+void quat_SlerpImp(LTRotation* pDest, LTRotation* pRot1, LTRotation* pRot2,
                   float t);
 
 // 0x1001149a — given a forward direction and an up hint (which may be null),
 // produce the orthogonal up. 413 bytes of it, in the math module.
-void sub_1001149a(LTVector* pForward, LTVector* pUp, LTVector* pUpOut);
+void vec_MakeUp(LTVector* pForward, LTVector* pUp, LTVector* pUpOut);
 
 // The server object: own vptr at +0, the math implementation embedded at +4.
 class CLTServerMath

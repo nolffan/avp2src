@@ -115,8 +115,8 @@ void dsi_ServerError(char* pFormat, ...);
 		return code; \
 	}
 
-class CUnknown210;
-class CUnknown6A8Obj;
+class CObjectTree;
+class CObjectMoverSlot;
 class CCmgMusicMgrQ404;
 class ICommonMathQ404;
 
@@ -134,28 +134,39 @@ public:
 typedef CClientObject* HOBJECT;
 typedef CClientObject* HLOCALOBJ;
 
-// clientmgr.h / clientmgr3.cpp, cut to what this file reads.
+// clientmgrlayout.h's class, cut to what this file reads: the header cannot
+// come in beside this file's own base types.
+class WorldPolyQ4055;
+class CClientMsgQ411;
+
 class CClientMgr
 {
 public:
-	uint8              m_pad_00[0x6c];
-	// AVP2: the sound manager at 0x784 and the music manager at 0x22c0
-	// (clientmgr.h's layout; AvP2 1.0.9.6 0x00404bb1/0x00404bb7, NOLF's
-	// were 0x21b0 and 0x774).
-	uint8              m_World[0x784 - 0x6c];              // 0x06c
-	uint8              m_SoundMgr[4];                      // 0x784
-	// `mov 0x22c0(%edi)` is the only CClientMgr field past m_SoundMgr this
-	// file reads, so everything between is padding.
-	uint8              m_pad_788[0x22c0 - 0x788];
+	CClientMsgQ411* StartMessage();                       // 0x004131e0
+	inline WorldPolyQ4055* FindPoly(uint32 hPoly);
+
+	uint8              m_pad_0000[0x6c];
+	uint8              m_WorldTree[0xfc - 0x6c];           // 0x006c
+	uint8              m_ShadeState[0x18c - 0xfc];         // 0x00fc
+	void**             m_pWorldModels;                     // 0x018c
+	uint32             m_nWorldModels;                     // 0x0190
+	uint8              m_pad_0194[0x76c - 0x194];
+	LTVector           m_vGlobalLightScale;                // 0x076c
+	uint8              m_pad_0778[0x784 - 0x778];
+	uint8              m_SoundMgr[0x161c - 0x784];         // 0x0784
+	void*              m_pConnection;                      // 0x161c
+	uint8              m_pad_1620[0x22c0 - 0x1620];
 	CCmgMusicMgrQ404*  m_pMusicMgr;                        // 0x22c0
 };
 
+extern CClientMgr* g_pClientMgr;                          // 0x004b17e0
+
 struct WMMoveState
 {
-	CUnknown210*    m_pContainer;            // 0x00
-	CUnknown6A8Obj* m_pUnknown04;            // 0x04
+	CObjectTree*    m_pContainer;            // 0x00
+	CObjectMoverSlot* m_pMover;              // 0x04
 	HOBJECT         m_pObj;                  // 0x08
-	uint32          m_nUnknown0C;            // 0x0c
+	uint32          m_nPriority;            // 0x0c
 	uint32          m_pPushList;             // 0x10
 	uint32          m_nPushCount;            // 0x14
 	uint8           m_pad_18[0x64 - 0x18];
@@ -164,15 +175,6 @@ struct WMMoveState
 
 void sub_451000(WMMoveState* pState, LTVector vPos, uint32 nFlags);
 void wm_RotateWorldModel(WMMoveState* pState, LTRotation* pRotation, int bUnknown);
-
-class CClientFileRef
-{
-public:
-	CClientFileRef() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
 
 // AVP2: the SDK's layout (src/LT2/sdk/inc/ltbasedefs.h): the filename at
 // +0x80 behind m_Flags2 and four skins from +0x100 (Primal Hunt 0x00405cf0,
@@ -194,25 +196,8 @@ public:
 	uint32 m_bResetAnimations;                                 // 0x388 (PH 0x408)
 };
 
-// AVP2: four skins, and a flag after the create struct that the request's
-// constructor sets (`movl $0x1,0x50(%esp)`, AvP2 0x004054ba; Primal Hunt
-// 0x00405cb7). PH: one more file ahead of the struct -- the model's extra
-// texture -- so the struct is at +0x48 and the flag at +0x4c (the same
-// record src/engine/lithtech/cmodelload.cpp's CClientCreateRequestQ474 reads).
-class CClientCreateRequest
-{
-public:
-	CClientCreateRequest() { m_pStruct = LTNULL; m_bResetAnimations = LTTRUE; }
-
-	CClientFileRef      m_ObjectFile;                        // 0x00
-	CClientFileRef      m_SkinFiles[MAX_MODEL_TEXTURES];     // 0x0c
-#ifdef PRIMAL_HUNT
-	CClientFileRef      m_ExtraFile;                         // 0x3c
-#endif
-	ObjectCreateStruct* m_pStruct;                           // 0x3c (PH 0x48)
-	uint32              m_bResetAnimations;                  // 0x40 (PH 0x4c)
-};
-
+#define CLIENTCREATE_CONSTRUCTOR
+#include "clientcreate.h"
 
 // BLOCK A (CPhysicsLT::MovePushObjects / RotatePushObjects) is integrated:
 // both now live in src/engine/lithtech/clientphysics.cpp.
@@ -362,15 +347,10 @@ LTRESULT ClientCommonLT::SetObjectFilenames(HOBJECT pObj, ObjectCreateStruct* pS
 // Primal Hunt's ClientCommonLT table 0x004d4848 (NOLF's slot 14 was the
 // shared stub 0x00434a10).  The client twin of servercommon.cpp's
 // ServerCommonLT::CreateMessage: the manager's StartMessage (0x004131e0,
-// clientmgr2.cpp's CClientMgrView::StartMessage) and the writer eight bytes
+// clientmgr2.cpp's CClientMgr::StartMessage) and the writer eight bytes
 // into the message handed back -- an address, so no null test.
 class CClientMsgQ411;
 
-class CClientMgrView
-{
-public:
-	CClientMsgQ411* StartMessage();          // 0x004131e0
-};
 
 class CClientMsgWriteViewQ512
 {
@@ -381,7 +361,7 @@ public:
 
 LTRESULT ClientCommonLT::CreateMessage(ILTMessage*& pMsg)
 {
-	CClientMsgQ411* pNew = ((CClientMgrView*)m_pClientMgr)->StartMessage();
+	CClientMsgQ411* pNew = m_pClientMgr->StartMessage();
 
 	pMsg = (ILTMessage*)((CClientMsgWriteViewQ512*)pNew)->m_Write;
 
@@ -424,29 +404,9 @@ public:
 // AVP2: the texture a surface draws with, as far as GetPolyTextureName
 // reads it: a record at +0x24 whose +0x1c is the name (Primal Hunt
 // 0x00405f35, 0x00405f52; names ours).
-class CTextureNameRecQ512
-{
-public:
-	uint8 m_pad_00[0x1c];
-	char* m_pName;                           // 0x1c
-};
+#include "texturetypes.h"
 
-class CTextureQ512
-{
-public:
-	uint8                m_pad_00[0x24];
-	CTextureNameRecQ512* m_pNameRec;         // 0x24
-};
 
-class CSurfaceQ4055
-{
-public:
-	uint8         m_pad_00[0x2c];
-	CTextureQ512* m_pTexture;                // 0x2c  (Primal Hunt 0x00405eec)
-	uint32        m_Flags;                   // 0x30  (0x00406160)
-	// AVP2: 0x34 (NOLF's was 0x3c; Primal Hunt's 0x00405e4c).
-	uint16        m_nTextureFlags;           // 0x34
-};
 
 struct LTPlaneQ512;
 
@@ -465,7 +425,7 @@ public:
 	uint8          m_pad_00[0x28];
 	LTPlaneQ512*   m_pPlane;                 // 0x28  (Primal Hunt 0x00406035)
 	// AVP2: 0x2c (NOLF's was 0x28; Primal Hunt's 0x00405e45).
-	CSurfaceQ4055* m_pSurface;               // 0x2c
+	WorldSurfaceAvP2* m_pSurface;               // 0x2c
 	uint8          m_pad_30[0x50 - 0x30];
 	// The vertex count is the first word alone while the vertices are the
 	// ones inline at +0x58, and both words together once they live
@@ -484,25 +444,14 @@ public:
 	}
 };
 
-class CClientMgrPolyViewQ4055
-{
-public:
-	uint8            m_pad_00[0x18c];
-	CFileTreeQ4055** m_pFileTrees;           // 0x18c
-	uint32           m_nFileTrees;           // 0x190
-	uint8            m_pad_194[0x161c - 0x194];
-	void*            m_pCurShell;            // 0x161c  (NOLF's 0x150c)
 
-	inline WorldPolyQ4055* FindPoly(uint32 hPoly);
-};
-
-inline WorldPolyQ4055* CClientMgrPolyViewQ4055::FindPoly(uint32 hPoly)
+inline WorldPolyQ4055* CClientMgr::FindPoly(uint32 hPoly)
 {
 	uint32 iWorld = hPoly >> 16;
-	if (iWorld >= m_nFileTrees)
+	if (iWorld >= m_nWorldModels)
 		return LTNULL;
 
-	CFileTreeQ4055* pTree = m_pFileTrees[iWorld];
+	CFileTreeQ4055* pTree = ((CFileTreeQ4055**)m_pWorldModels)[iWorld];
 	if (!pTree)
 		return LTNULL;
 
@@ -511,12 +460,12 @@ inline WorldPolyQ4055* CClientMgrPolyViewQ4055::FindPoly(uint32 hPoly)
 
 LTRESULT ClientCommonLT::GetPolyTextureFlags(uint32 hPoly, uint32* pFlags)
 {
-	if (!((CClientMgrPolyViewQ4055*)m_pClientMgr)->m_pCurShell)
+	if (!m_pClientMgr->m_pConnection)
 		RETURN_ERROR(2, "CommonLT::GetPolyTextureFlags", LT_NOTINITIALIZED);
 
 	*pFlags = 0;
 
-	WorldPolyQ4055* pPoly = ((CClientMgrPolyViewQ4055*)m_pClientMgr)->FindPoly(hPoly);
+	WorldPolyQ4055* pPoly = m_pClientMgr->FindPoly(hPoly);
 	if (pPoly)
 	{
 		*pFlags = pPoly->m_pSurface->m_nTextureFlags;
@@ -544,20 +493,20 @@ extern "C" int _snprintf(char* pBuffer, unsigned int nCount, const char* pFormat
 // local, the flat `||` spelling and the nested one all CSE the same way.
 LTRESULT ClientCommonLT::GetPolyTextureName(uint32 hPoly, char* pName, uint32 nMaxLen)
 {
-	WorldPolyQ4055* pPoly = ((CClientMgrPolyViewQ4055*)m_pClientMgr)->FindPoly(hPoly);
+	WorldPolyQ4055* pPoly = m_pClientMgr->FindPoly(hPoly);
 
 	if (pPoly && pName && nMaxLen)
 	{
-		CSurfaceQ4055* pSurface = pPoly->m_pSurface;
+		WorldSurfaceAvP2* pSurface = pPoly->m_pSurface;
 
 		if (pSurface)
 		{
 			if (!pSurface->m_pTexture)
 				RETURN_ERROR(2, "CommonLT::GetPolyTextureName", LT_ERROR);
 
-			if (pSurface->m_pTexture->m_pNameRec)
+			if (pSurface->m_pTexture->m_pTexRef)
 			{
-				_snprintf(pName, nMaxLen, "%s", pSurface->m_pTexture->m_pNameRec->m_pName);
+				_snprintf(pName, nMaxLen, "%s", pSurface->m_pTexture->m_pTexRef->m_pName);
 				return LT_OK;
 			}
 		}
@@ -585,10 +534,10 @@ LTRESULT ClientCommonLT::GetPolyInfo(uint32 hPoly, LTPlaneQ512** ppPlane,
                                      uint32 nVertexListMaxSize,
                                      uint32* pnNumVertices)
 {
-	if (!((CClientMgrPolyViewQ4055*)m_pClientMgr)->m_pCurShell)
+	if (!m_pClientMgr->m_pConnection)
 		RETURN_ERROR(2, "CommonLT::GetPolyInfo", LT_NOTINITIALIZED);
 
-	WorldPolyQ4055* pPoly = ((CClientMgrPolyViewQ4055*)m_pClientMgr)->FindPoly(hPoly);
+	WorldPolyQ4055* pPoly = m_pClientMgr->FindPoly(hPoly);
 	if (pPoly)
 	{
 		if (ppPlane)
@@ -617,13 +566,13 @@ LTRESULT ClientCommonLT::GetPolyInfo(uint32 hPoly, LTPlaneQ512** ppPlane,
 // surface's +0x30 flags.
 LTRESULT ClientCommonLT::GetPolySurfaceFlags(uint32 hPoly, uint32& dwSurfFlags)
 {
-	if (!((CClientMgrPolyViewQ4055*)m_pClientMgr)->m_pCurShell)
+	if (!m_pClientMgr->m_pConnection)
 		RETURN_ERROR(2, "CommonLT::GetPolySurfaceFlags", LT_NOTINITIALIZED);
 
-	WorldPolyQ4055* pPoly = ((CClientMgrPolyViewQ4055*)m_pClientMgr)->FindPoly(hPoly);
+	WorldPolyQ4055* pPoly = m_pClientMgr->FindPoly(hPoly);
 	if (pPoly && pPoly->m_pSurface)
 	{
-		dwSurfFlags = pPoly->m_pSurface->m_Flags;
+		dwSurfFlags = pPoly->m_pSurface->m_nFlags;
 		return LT_OK;
 	}
 
@@ -648,12 +597,6 @@ LTRESULT ClientCommonLT::GetPolySurfaceFlags(uint32 hPoly, uint32& dwSurfFlags)
 
 class CClientWorldQ4056;
 
-class CClientMgrWorldViewQ4056
-{
-public:
-	uint8 m_pad_00[0x6c];
-	uint8 m_World[4];                        // 0x06c  CClientMgr::m_World
-};
 
 // 0x004356d0 -- servercommon.cpp's world_IsPointInside, lithtech's copy.
 LTBOOL world_IsPointInsideQ4056(CClientWorldQ4056* pWorld, LTVector* pPoint);
@@ -661,7 +604,7 @@ LTBOOL world_IsPointInsideQ4056(CClientWorldQ4056* pWorld, LTVector* pPoint);
 LTRESULT ClientCommonLT::GetPointStatus(LTVector* pPoint)
 {
 	CClientWorldQ4056* pWorld =
-		(CClientWorldQ4056*)((CClientMgrWorldViewQ4056*)m_pClientMgr)->m_World;
+		(CClientWorldQ4056*)m_pClientMgr->m_WorldTree;
 
 	if (!pWorld)
 		return LT_NOTINWORLD;
@@ -670,18 +613,6 @@ LTRESULT ClientCommonLT::GetPointStatus(LTVector* pPoint)
 }
 
 
-// The two CClientMgr fields GetPointShade reads.  +0xfc is the world's
-// shade state (inside m_World, which starts at +0x6c) and +0x150c is the
-// shell object clientmgr.h already documents as what IsConnected() tests.
-// A view rather than an edit to the CClientMgr shim above, whose layout is
-// known to be wrong past 0x774.
-class CClientMgrShadeViewQ404
-{
-public:
-	uint8  m_pad_00[0xfc];
-	uint8  m_ShadeState[0x161c - 0xfc];      // 0x0fc
-	void*  m_pCurShell;                      // 0x161c  (NOLF's 0x150c)
-};
 
 // 0x00405780 -- the client's w_GetPointShade (BLOCK E; the server twin is
 // servermgr.h's 0x1002cf33).
@@ -705,10 +636,10 @@ LTRESULT ClientCommonLT::GetPointShade(LTVector* pPoint, LTVector* pColor)
 	if (!pPoint || !pColor)
 		RETURN_ERROR(1, "CLTClient::GetPointShade", LT_INVALIDPARAMS);
 
-	if (!((CClientMgrShadeViewQ404*)m_pClientMgr)->m_pCurShell)
+	if (!m_pClientMgr->m_pConnection)
 		return LT_NOTINWORLD;
 
-	w_GetPointShadeQ404(((CClientMgrShadeViewQ404*)m_pClientMgr)->m_ShadeState,
+	w_GetPointShadeQ404(m_pClientMgr->m_ShadeState,
 	                    pPoint, color);
 
 	pColor->x = color[2];
@@ -917,17 +848,17 @@ public:
 Q404_SIMPLE_IMPL(LVideoMgrQ404);             // +0x394, vtbl 0x004a1758
 Q404_SIMPLE_IMPL(ClientModelLTQ404);         // +0x39c, vtbl 0x004a16ec
 Q404_SIMPLE_IMPL(ClientLightAnimLTQ404);     // +0x3a8, vtbl 0x004a16b8
-Q404_SIMPLE_IMPL(CUnknown3b8Q404);           // +0x3b8, vtbl 0x004a1698
+Q404_SIMPLE_IMPL(LTCursorQ404);              // +0x3b8, vtbl 0x004a1698
 
 // +0x3a4: a vptr and nothing else -- no store follows 0x004a16c8.
 class ILTTransformQ404 { public: virtual void _t00(); };
 
 // +0x3b0: eight bytes, but its constructor is 0x00488260 and lives in
 // another translation unit, so it stays a call.
-class CUnknown3b0Q404
+class LTTexModQ404
 {
 public:
-	CUnknown3b0Q404(CClientMgr* pClientMgr); // 0x00488260
+	LTTexModQ404(CClientMgr* pClientMgr);    // 0x00488260
 	virtual void _u00();
 	CClientMgr* m_pClientMgr;
 };
@@ -987,8 +918,8 @@ public:
 	// the client manager at 0x3d0, as cltnew.cpp's CLTClient has it.
 	uint8                  m_pad_20[0x370 - 0x20];
 	LVideoMgrQ404*         m_pVideoMgr;      // 0x370
-	CUnknown3b0Q404*       m_p364;           // 0x374
-	CUnknown3b8Q404*       m_p368;           // 0x378
+	LTTexModQ404*       m_pTexMod;           // 0x374
+	LTCursorQ404*       m_pCursorLT;         // 0x378
 	CCmgMusicMgrQ404*      m_pMusicMgr;      // 0x37c
 	ClientCommonLTQ404     m_CommonLT;       // 0x380
 	CPhysicsLTQ404         m_PhysicsLT;      // 0x394
@@ -996,8 +927,8 @@ public:
 	ClientModelLTQ404      m_ModelLT;        // 0x3ac
 	ILTTransformQ404       m_TransformLT;    // 0x3b4
 	ClientLightAnimLTQ404  m_LightAnimLT;    // 0x3b8
-	CUnknown3b0Q404        m_Unknown3b0;     // 0x3c0
-	CUnknown3b8Q404        m_Unknown3b8;     // 0x3c8
+	LTTexModQ404        m_TexMod;            // 0x3c0
+	LTCursorQ404        m_CursorLT;          // 0x3c8
 	CClientMgr*            m_pClientMgr;     // 0x3d0
 	uint32                 m_hVideo;         // 0x3d4
 };                                           //      = 0x3d8
@@ -1020,8 +951,8 @@ inline CLTClientQ404::CLTClientQ404(CClientMgr* pClientMgr)
 	  m_VideoMgr(pClientMgr),
 	  m_ModelLT(pClientMgr),
 	  m_LightAnimLT(pClientMgr),
-	  m_Unknown3b0(pClientMgr),
-	  m_Unknown3b8(pClientMgr)
+	  m_TexMod(pClientMgr),
+	  m_CursorLT(pClientMgr)
 {
 	// 0x00404c4c / 0x00404c5a -- the common implementation is handed the two
 	// interfaces ILTCommon itself declares, which is why ILTCommon's own
@@ -1037,9 +968,9 @@ inline CLTClientQ404::CLTClientQ404(CClientMgr* pClientMgr)
 	m_pModelLT     = &m_ModelLT;                       // 0x00404c99
 	m_pTransformLT = &m_TransformLT;                   // 0x00404ca2
 	m_pLightAnimLT = &m_LightAnimLT;                   // 0x00404cab
-	m_p364         = &m_Unknown3b0;                    // 0x00404cb4
+	m_pTexMod         = &m_TexMod;                    // 0x00404cb4
 	m_pSoundMgr    = &pClientMgr->m_SoundMgr;          // 0x00404cc1
-	m_p368         = &m_Unknown3b8;                    // 0x00404cc4
+	m_pCursorLT         = &m_CursorLT;                    // 0x00404cc4
 	m_hVideo       = 0;                                // 0x00404cca
 
 	clt_InstallEntryPointsQ404(this);                  // 0x00404cd4
@@ -1048,20 +979,20 @@ inline CLTClientQ404::CLTClientQ404(CClientMgr* pClientMgr)
 }
 
 
-// PH: 0x004051d0, 14 bytes -- what CluClientMgrView::Init (clientmgr3.cpp)
+// PH: 0x004051d0, 14 bytes -- what CClientMgr::Init (clientmgr3.cpp)
 // calls for its +0x4c4 client interface: a __cdecl forwarder onto the
 // creator below (0x004051e0), out of line, where AvP2 1.0.9.6's Init calls
 // the creator itself (its link binds the name onto clt_CreateClientQ404,
 // link/aliases-avp2.rsp). Its two types are the caller's names for the
 // client manager and the interface.
 #ifdef PRIMAL_HUNT
-class CCmgSub4C0;
+class CCmgClientInterface;
 class CCmgClientMgr;
 CLTClientQ404* clt_CreateClientQ404(CClientMgr* pClientMgr);
 
-CCmgSub4C0* cmg_CreateClientDE(CCmgClientMgr* pClientMgr)
+CCmgClientInterface* cmg_CreateClientDE(CCmgClientMgr* pClientMgr)
 {
-	return (CCmgSub4C0*)clt_CreateClientQ404((CClientMgr*)pClientMgr);
+	return (CCmgClientInterface*)clt_CreateClientQ404((CClientMgr*)pClientMgr);
 }
 #endif
 
@@ -1167,19 +1098,12 @@ CLTClientQ404* clt_CreateClientQ404(CClientMgr* pClientMgr)
 //  float stores may alias it.
 // ======================================================================= //
 
-class CClientMgrLightViewQ404
-{
-public:
-	uint8    m_pad_00[0x76c];
-	LTVector m_vGlobalLightScale;            // 0x76c  (NOLF's 0x768)
-};
-extern CClientMgrLightViewQ404* g_pClientMgrLightQ404;   // == g_pClientMgr, 0x004b17e0
 
 // 0x0040a970, 253 bytes.
 void ci_SetGlobalLightScaleQ404(LTVector* pScale)
 {
-	g_pClientMgrLightQ404->m_vGlobalLightScale = *pScale;
-	VEC_CLAMP(g_pClientMgrLightQ404->m_vGlobalLightScale, 0.0f, 2.0f);
+	g_pClientMgr->m_vGlobalLightScale = *pScale;
+	VEC_CLAMP(g_pClientMgr->m_vGlobalLightScale, 0.0f, 2.0f);
 }
 
 // 0x0040aa70, 327 bytes.  `operator+` and not `+=`: *pOffset is copied into
@@ -1187,9 +1111,9 @@ void ci_SetGlobalLightScaleQ404(LTVector* pScale)
 // temporary (0x0c..0x14) before the three dword stores into the member.
 void ci_OffsetGlobalLightScaleQ404(LTVector* pOffset)
 {
-	g_pClientMgrLightQ404->m_vGlobalLightScale =
-		g_pClientMgrLightQ404->m_vGlobalLightScale + *pOffset;
-	VEC_CLAMP(g_pClientMgrLightQ404->m_vGlobalLightScale, 0.0f, 2.0f);
+	g_pClientMgr->m_vGlobalLightScale =
+		g_pClientMgr->m_vGlobalLightScale + *pOffset;
+	VEC_CLAMP(g_pClientMgr->m_vGlobalLightScale, 0.0f, 2.0f);
 }
 
 

@@ -14,6 +14,10 @@
 #include "ltbasedefs.h"
 #include <math.h>
 #include <d3d.h>
+#include "colors.h"
+#include "consolevar.h"
+#include "ltobject.h"
+#include "viewparams.h"
 
 
 #define MAX_FOGVOLUMES      4
@@ -22,54 +26,6 @@
 #define FOGFLAG_SETCOLOR    0x1
 #define FOGFLAG_DENSITY     0x2
 
-
-// What a fog volume reads of an object (the engine's LTObject).
-class LTObject
-{
-public:
-	virtual void    Slot00();
-	virtual void    Slot04();
-	virtual void    Slot08();
-	virtual void    GetBBox(LTVector* pMin, LTVector* pMax);    // +0x0c
-
-	uint8       m_pad_004[0x90 - 0x04];
-	uint32      m_FogFlags;                                 // +0x90
-	uint8       m_FogR;                                     // +0x94
-	uint8       m_FogG;                                     // +0x95
-	uint8       m_FogB;                                     // +0x96
-	uint8       m_FogAlpha;                                 // +0x97
-};
-
-struct FogColor
-{
-	uint8   r, g, b;
-};
-
-// The view (common_draw.cpp's): its frustum planes and the camera
-// position.
-struct ViewParams
-{
-	uint8       m_pad_000[0x3d0];
-	LTPlane     m_ClipPlanes[6];                            // +0x3d0
-	uint8       m_pad_430[0x4b4 - 0x430];
-	LTVector    m_Pos;                                      // +0x4b4
-};
-
-// A console variable (common_stuff.cpp's registrar, 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32       m_nValue;                                   // +0x00
-	float       m_fValue;                                   // +0x04
-	float       m_fDefault;                                 // +0x08
-	int32*      m_pnValue;                                  // +0x0c
-	float*      m_pfValue;                                  // +0x10
-	const char* m_pName;                                    // +0x14
-	void*       m_hParam;                                   // +0x18
-	CD3DConVar* m_pNext;                                    // +0x1c
-};
 
 extern ViewParams           g_ViewParams;                   // 0x1005b790
 extern CD3DConVar           g_CV_VFogDensity;               // 0x1005e098 (d3d_draw.cpp)
@@ -436,9 +392,9 @@ void __fastcall d3d_CalcFogVolume(const LTVector* pPos, uint32* pSpecular)
 
 	fFog = LTCLAMP(fFog, 0.0f, 1.0f);
 
-	if (pObject->m_FogAlpha < 0xFF)
+	if (pObject->m_ColorA < 0xFF)
 	{
-		fVal = (1.0f - (float)pObject->m_FogAlpha * (1.0f / 255.0f)) * 255.0f;
+		fVal = (1.0f - (float)pObject->m_ColorA * (1.0f / 255.0f)) * 255.0f;
 		fVal += fFog * 255.0f;
 		nVal = RoundFloatToInt(fVal);
 		if (nVal > 255)
@@ -470,7 +426,7 @@ LTBOOL d3d_ProcessPortalObject(LTObject* pObject)
 	LTBOOL bVisible;
 	int i;
 
-	if (!pObject || g_nFogVolumes >= MAX_FOGVOLUMES || !pObject->m_FogAlpha)
+	if (!pObject || g_nFogVolumes >= MAX_FOGVOLUMES || !pObject->m_ColorA)
 		return LTFALSE;
 
 	{
@@ -513,12 +469,12 @@ LTBOOL d3d_ProcessPortalObject(LTObject* pObject)
 
 	if (pObject->m_FogFlags & FOGFLAG_SETCOLOR)
 	{
-		g_FogColor.r = pObject->m_FogR;
-		g_FogColor.g = pObject->m_FogG;
-		g_FogColor.b = pObject->m_FogB;
-		g_LastFogR = pObject->m_FogR;
-		g_LastFogG = pObject->m_FogG;
-		g_LastFogB = pObject->m_FogB;
+		g_FogColor.r = pObject->m_ColorR;
+		g_FogColor.g = pObject->m_ColorG;
+		g_FogColor.b = pObject->m_ColorB;
+		g_LastFogR = pObject->m_ColorR;
+		g_LastFogG = pObject->m_ColorG;
+		g_LastFogB = pObject->m_ColorB;
 		g_pD3DDevice->SetRenderState(D3DRENDERSTATE_FOGCOLOR,
 			RGB_MAKE(g_FogColor.r, g_FogColor.g, g_FogColor.b));
 	}

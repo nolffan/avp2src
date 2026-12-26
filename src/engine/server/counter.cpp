@@ -145,13 +145,10 @@ uint32 CBaseCounter::ReadRaw()
 // place: `Read` and this forwarder are two different relocation targets, and
 // the oracle masks both to the same bytes. Update and DebugPrint had been
 // calling Read directly and matching anyway.
-class CBaseCounterReadView : public CBaseCounter
-{
-public:
-	uint32 sub_10005fab();
-};
+#include "counterread.h"
 
-uint32 CBaseCounterReadView::sub_10005fab()
+// 0x10005fab
+uint32 CBaseCounterReadView::GetElapsed()
 {
 	return Read();
 }
@@ -213,7 +210,7 @@ LTBOOL CRateController::Update()
 		return LTFALSE;
 
 	fInterval = 1.0f / m_Rate;
-	fTotal = ((CBaseCounterReadView*)&m_Counter)->sub_10005fab() * 0.001f + m_Accum;
+	fTotal = ((CBaseCounterReadView*)&m_Counter)->GetElapsed() * 0.001f + m_Accum;
 
 	if (fTotal > fInterval)
 	{
@@ -284,11 +281,11 @@ void CClassMgr::Term()
 	if (m_pServerShell)
 		m_pDeleteShell(m_pServerShell);
 
-	if (m_pUnknown08)
-		cb_FreeSoundTable(m_pUnknown08);
+	if (m_pShellModule)
+		cb_FreeSoundTable(m_pShellModule);
 
-	if (m_pUnknown00)
-		cb_FreeModule(m_pUnknown00);
+	if (m_pClassModule)
+		cb_FreeModule(m_pClassModule);
 
 	if (m_hModule)
 	{
@@ -296,8 +293,8 @@ void CClassMgr::Term()
 		m_hModule = LTNULL;
 	}
 
-	m_pUnknown08 = LTNULL;
-	m_pUnknown00 = LTNULL;
+	m_pShellModule = LTNULL;
+	m_pClassModule = LTNULL;
 	m_pServerShell = LTNULL;
 }
 
@@ -322,7 +319,7 @@ void cb_Term()
 //       whatever it is, it reports an LTRESULT-shaped failure of its own.
 //   0x10001977 (341 bytes) — run after that succeeds; result unused.
 //   0x10001741 (55 bytes)  — a linear search: the record at CClassMgr's
-//       m_pUnknown00 carries a `ClassDef**` at its +0x0c and an `int` count
+//       m_pClassModule carries a `ClassDef**` at its +0x0c and an `int` count
 //       at its +0x10, and this walks it comparing 0x1003e1f0(entry->
 //       m_ClassName, pName) against zero, returning the matching ClassDef or
 //       LTNULL. So m_Unknown18 holds the ClassDef for "BaseClass".
@@ -330,9 +327,9 @@ void cb_Term()
 //   0x10001b54 (131 bytes) — the last stage, and cb_LoadModule's return
 //       value: this is a tail call in everything but the epilogue.
 int  cb_LoadServerObjects(CClassMgr* pClassMgr);  // 0x1000e121
-int  sub_10001977(CClassMgr* pClassMgr);
+int  cb_InitExtraClassData(CClassMgr* pClassMgr);
 
-// The module record CClassMgr::m_pUnknown00 points at. Two of its five words
+// The module record CClassMgr::m_pClassModule points at. Two of its five words
 // are reached from outside, each through an eight-byte cdecl accessor of its
 // own (0x10001739 and 0x10001731) as well as directly by the lookup, which is
 // what says they are fields of a record and not two loose globals; the third
@@ -362,7 +359,7 @@ void w_NullLoadHook(int nParam);
 // The Get<name>Functions / Get<name>Version pair is the generic plug-in
 // protocol 0x10034ec6 implements: the name is formatted into the export, so
 // "ServerShell" resolves GetServerShellFunctions and GetServerShellVersion.
-typedef ClassDef** (*ObjectDLLSetupFn)(int* pnClasses, class CUnknown928Obj* pObj,
+typedef ClassDef** (*ObjectDLLSetupFn)(int* pnClasses, class CServerInterfaceView* pObj,
                                        int* pnVersion);
 typedef void (*GetModuleFunctionsFn)(void** ppCreate, void** ppDelete);
 typedef int  (*GetModuleVersionFn)();
@@ -399,7 +396,7 @@ public:
 // VC6 strength-reduces into the `&m_pClasses[i]` it keeps in a register.
 // The one thing that *is* a named local is the property: the shipped code
 // computes its address once and both reads and the store go through it.
-void sub_100016be(CClassModuleView* pModule)
+void cb_CheckPropTypes(CClassModuleView* pModule)
 {
 	int i;
 	int j;
@@ -446,8 +443,8 @@ static bool cnt_PropTypesValid(CClassModuleView* pModule)
 // 0x00401760.. -- so its cl 9044 build cannot see what they do to the pRef it
 // hands them, and reloads it from its slot after every call (0x0048a661,
 // 0x0048a69d, 0x0048a6de).
-int      sub_10001583(char* pFilename, CModuleRef** ppRef);
-void*    sub_10001624(CModuleRef* pRef, char* pName);
+int      cb_LoadDLL(char* pFilename, CModuleRef** ppRef);
+void*    cb_GetProcAddress(CModuleRef* pRef, char* pName);
 LTRESULT bm_SetInstanceHandle(CModuleRef* pRef);
 
 // 0x10034ec6 — the generic plug-in load, and the one cb_LoadServerObjects
@@ -466,7 +463,7 @@ LTRESULT bm_SetInstanceHandle(CModuleRef* pRef);
 //
 // The record it leaves behind is twelve bytes and the module reference is
 // its first field, which is what cb_FreeSoundTable then releases.
-int sub_10034ec6(char* pFilename, char* pFnName, void** ppRec,
+int cb_LoadShellModule(char* pFilename, char* pFnName, void** ppRec,
                  int nWantVersion, int* pnVersion)
 {
 	char                 sExport[100];
@@ -478,14 +475,14 @@ int sub_10034ec6(char* pFilename, char* pFnName, void** ppRec,
 	CModuleFuncs*        pRec;
 	int                  nVersion;
 
-	if (!sub_10001583(pFilename, &pRef))
+	if (!cb_LoadDLL(pFilename, &pRef))
 		return 0;
 
 	bm_SetInstanceHandle(pRef);
 
 	sprintf(sExport, "Get%sFunctions", pFnName);
 
-	pfnFuncs = (GetModuleFunctionsFn)sub_10001624(pRef, sExport);
+	pfnFuncs = (GetModuleFunctionsFn)cb_GetProcAddress(pRef, sExport);
 
 	if (!pfnFuncs)
 	{
@@ -496,7 +493,7 @@ int sub_10034ec6(char* pFilename, char* pFnName, void** ppRec,
 
 	sprintf(sExport, "Get%sVersion", pFnName);
 
-	pfnVersion = (GetModuleVersionFn)sub_10001624(pRef, sExport);
+	pfnVersion = (GetModuleVersionFn)cb_GetProcAddress(pRef, sExport);
 
 	if (!pfnVersion)
 	{
@@ -531,7 +528,7 @@ int sub_10034ec6(char* pFilename, char* pFnName, void** ppRec,
 
 // 0x10034f9b — hand the two entry points back out of the record above. Both
 // out-parameters are unconditional; there is no null check on either.
-void sub_10034f9b(CModuleFuncs* pRec, void** ppCreate, void** ppDelete)
+void cb_GetShellFunctions(CModuleFuncs* pRec, void** ppCreate, void** ppDelete)
 {
 	*ppCreate = pRec->m_pfnCreate;
 	*ppDelete = pRec->m_pfnDelete;
@@ -557,17 +554,17 @@ void sub_10034f9b(CModuleFuncs* pRec, void** ppCreate, void** ppDelete)
 // — so the release, the `mov %esi,%eax` and the jump to the epilogue are
 // written once. A status local plus one exit sinks all three cold blocks
 // past the success path instead and misses by three blocks at the same size.
-int sub_10001635(char* pFilename, class CUnknown928Obj* pObj,
+int cb_LoadObjectDLL(char* pFilename, class CServerInterfaceView* pObj,
                  CClassMgr* pClassMgr, int* pnVersion)
 {
 	CModuleRef*       pRef;
 	ObjectDLLSetupFn  pfnSetup;
 	CClassModuleView* pModule;
 
-	if (!sub_10001583(pFilename, &pRef))
+	if (!cb_LoadDLL(pFilename, &pRef))
 		return 0;
 
-	pfnSetup = (ObjectDLLSetupFn)sub_10001624(pRef, "ObjectDLLSetup");
+	pfnSetup = (ObjectDLLSetupFn)cb_GetProcAddress(pRef, "ObjectDLLSetup");
 
 	if (!pfnSetup)
 	{
@@ -600,10 +597,10 @@ int sub_10001635(char* pFilename, class CUnknown928Obj* pObj,
 		return 1;
 	}
 #endif
-	sub_100016be(pModule);
+	cb_CheckPropTypes(pModule);
 	w_NullLoadHook((int)pModule);
 
-	pClassMgr->m_pUnknown00 = pModule;
+	pClassMgr->m_pClassModule = pModule;
 
 	return -1;
 }
@@ -612,7 +609,7 @@ ClassDef** cb_GetModuleClasses(void* pModule);   // 0x10001739 (name ours)
 int        cb_GetModuleClassCount(void* pModule);  // 0x10001731 (name ours)
 
 
-ClassDef*  sub_10001741(void* pModule, char* pName);  // defined last
+ClassDef*  cb_FindModuleClass(void* pModule, char* pName);  // defined last
 
 // The shell *creator*. servermgr.h leaves CClassMgr+0x0c inside the pad in
 // front of m_pDeleteShell because nothing else in the reconstruction reaches
@@ -622,7 +619,7 @@ class CClassMgrCreateView
 {
 public:
 	uint8 m_pad_00[0x0c];
-	class IServerShell* (*m_pCreateShell)(class CUnknown928Obj* pArg);
+	class IServerShell* (*m_pCreateShell)(class CServerInterfaceView* pArg);
 };
 
 // cb_LoadModule's callees: retail defines it ahead of all of them (AvP2
@@ -630,10 +627,10 @@ public:
 // 0x10001b24 and 0x10001b54), and builds cb_LoadServerObjects in another unit
 // (0x00434570), so AvP2's cl 9044 sees none of them from its callers.
 int  cb_LoadServerObjects(CClassMgr* pClassMgr);
-int  sub_10001977(CClassMgr* pClassMgr);
-void sub_10001ae6(CClassMgr* pClassMgr);
-int  sub_10001b54(CClassMgr* pClassMgr);
-void sub_10001b24(ClassDef* pDef, int nOffset);
+int  cb_InitExtraClassData(CClassMgr* pClassMgr);
+void cb_InheritClassFunctions(CClassMgr* pClassMgr);
+int  cb_CreateStaticObjects(CClassMgr* pClassMgr);
+void cb_InheritClassSlot(ClassDef* pDef, int nOffset);
 
 // 0x10001894 — bring the class module up: load it, find the root class the
 // engine needs from it, and build the game's server shell.
@@ -641,7 +638,7 @@ void sub_10001b24(ClassDef* pDef, int nOffset);
 // Three things the bytes say that are worth writing down.
 //
 // The lookup goes the long way round. The module record it searches is
-// `pClassMgr->m_pUnknown00`, but the shipped code does not read it off the
+// `pClassMgr->m_pClassModule`, but the shipped code does not read it off the
 // manager it was handed — it goes out through m_pServerMgr and back in
 // through CServerMgr+0x80c, which *is* this same CClassMgr. Two loads for a
 // field one load away, and reproducing it is the difference between matching
@@ -669,23 +666,23 @@ int cb_LoadModule(CClassMgr* pClassMgr)
 	if (nStatus != 0)
 		return nStatus;
 
-	sub_10001977(pClassMgr);
+	cb_InitExtraClassData(pClassMgr);
 
-	void* pModule = pClassMgr->m_pServerMgr->m_ClassMgr.m_pUnknown00;
+	void* pModule = pClassMgr->m_pServerMgr->m_ClassMgr.m_pClassModule;
 
-	pClassMgr->m_Unknown18 = (uint32)sub_10001741(pModule, "BaseClass");
+	pClassMgr->m_pBaseClass = (uint32)cb_FindModuleClass(pModule, "BaseClass");
 
-	if (!pClassMgr->m_Unknown18)
+	if (!pClassMgr->m_pBaseClass)
 	{
 		pClassMgr->m_pServerMgr->SetupError(LT_MISSINGCLASS, "%s", "BaseClass");
 
 		RETURN_ERROR_SYM_DESC(1, "LoadServerBinaries", LT_MISSINGCLASS, "BaseClass")
 	}
 
-	sub_10001ae6(pClassMgr);
+	cb_InheritClassFunctions(pClassMgr);
 
 	pClassMgr->m_pServerShell = ((CClassMgrCreateView*)pClassMgr)->m_pCreateShell(
-		pClassMgr->m_pServerMgr->m_pUnknown928);
+		pClassMgr->m_pServerMgr->m_pServerInterface);
 
 	if (!pClassMgr->m_pServerShell)
 	{
@@ -694,7 +691,7 @@ int cb_LoadModule(CClassMgr* pClassMgr)
 		RETURN_ERROR_SYM(1, "LoadServerBinaries", 1)
 	}
 
-	return sub_10001b54(pClassMgr);
+	return cb_CreateStaticObjects(pClassMgr);
 }
 
 
@@ -726,7 +723,7 @@ public:
 
 // 0x10001acc — the record's constructor, which clears the seven profile
 // counters and nothing else. It is reached only as the per-element body of
-// the array `new` in sub_10001977 (which then memsets the whole block over
+// the array `new` in cb_InitExtraClassData (which then memsets the whole block over
 // the top of it, so none of this survives).
 //
 // `inline`, out of class: server.dll (/O1) still emits it and calls it, but
@@ -779,10 +776,10 @@ inline CClassStatsView::CClassStatsView()
 // VC6 strength-reduces each. The manager's fields are re-read from memory at
 // every use: the stats table, the hash and the slot number are all memory
 // operands inside the loop.
-int sub_10001977(CClassMgr* pClassMgr)
+int cb_InitExtraClassData(CClassMgr* pClassMgr)
 {
-	ClassDef** ppClasses = cb_GetModuleClasses(pClassMgr->m_pUnknown00);
-	int        nClasses  = cb_GetModuleClassCount(pClassMgr->m_pUnknown00);
+	ClassDef** ppClasses = cb_GetModuleClasses(pClassMgr->m_pClassModule);
+	int        nClasses  = cb_GetModuleClassCount(pClassMgr->m_pClassModule);
 
 	if (nClasses > 0)
 	{
@@ -847,18 +844,18 @@ int sub_10001977(CClassMgr* pClassMgr)
 // The table and the count come out of the module record through their own
 // accessors, and the record is read off the manager twice — the shipped code
 // pushes `(%edi)` at both calls rather than caching it.
-void sub_10001ae6(CClassMgr* pClassMgr)
+void cb_InheritClassFunctions(CClassMgr* pClassMgr)
 {
-	ClassDef** ppClasses = cb_GetModuleClasses(pClassMgr->m_pUnknown00);
-	int        nClasses  = cb_GetModuleClassCount(pClassMgr->m_pUnknown00);
+	ClassDef** ppClasses = cb_GetModuleClasses(pClassMgr->m_pClassModule);
+	int        nClasses  = cb_GetModuleClassCount(pClassMgr->m_pClassModule);
 	int        i;
 
 	for (i = 0; i < nClasses; i++)
 	{
 		ClassDef* pClass = ppClasses[i];
 
-		sub_10001b24(pClass, 0x0c);
-		sub_10001b24(pClass, 0x10);
+		cb_InheritClassSlot(pClass, 0x0c);
+		cb_InheritClassSlot(pClass, 0x10);
 	}
 }
 
@@ -874,13 +871,13 @@ void sub_10001ae6(CClassMgr* pClassMgr)
 // has nothing to inherit; the recursion fills the parent's slot first so
 // that a chain resolves in one pass. The parent is re-read after the
 // recursive call because the call could have written it (name ours).
-void sub_10001b24(ClassDef* pDef, int nOffset)
+void cb_InheritClassSlot(ClassDef* pDef, int nOffset)
 {
 	void** ppSlot = (void**)((uint8*)pDef + nOffset);
 
 	if (!*ppSlot && pDef->m_ParentClass)
 	{
-		sub_10001b24(pDef->m_ParentClass, nOffset);
+		cb_InheritClassSlot(pDef->m_ParentClass, nOffset);
 
 		*ppSlot = *(void**)((uint8*)pDef->m_ParentClass + nOffset);
 	}
@@ -904,7 +901,7 @@ void sub_10001b24(ClassDef* pDef, int nOffset)
 // manager's server pointer is likewise pushed straight out of memory at both
 // calls. Nothing looks at what the creation returned, and the function
 // itself always reports zero.
-int sub_10001b54(CClassMgr* pClassMgr)
+int cb_CreateStaticObjects(CClassMgr* pClassMgr)
 {
 	ObjectCreateStruct ocs;
 	int i;
@@ -957,8 +954,8 @@ public:
 	void* m_pTree;                           // 0x0c
 };
 
-void* sub_10006fa5(void* hTree);
-int   sub_100070b6(void* hTree, char* pFilename, char* pOutPath,
+void* fs_GetTreeType(void* hTree);
+int   fs_GetFilePath(void* hTree, char* pFilename, char* pOutPath,
                    uint32 nOutLen);
 
 
@@ -988,7 +985,7 @@ int   sub_100070b6(void* hTree, char* pFilename, char* pOutPath,
 // rule: every test an explicit `else`, every arm ending in its own return.
 // Written as a run of guarded early returns instead, VC6 hosts the zero at
 // the last one (the strncpy arm) -- same size, one block out.
-int sub_1000e05b(CServerMgr* pMgr, char* pTempPath, char* pFilename,
+int cb_ExtractFile(CServerMgr* pMgr, char* pTempPath, char* pFilename,
                  char* pOutPath, uint32 nOutLen)
 {
 	char      sUnique[MAX_PATH];
@@ -998,17 +995,17 @@ int sub_1000e05b(CServerMgr* pMgr, char* pTempPath, char* pFilename,
 	int       nRetry;
 
 	if (fs_FindFileInTrees(pFileMgr, pFilename, &pTreeRec, LTNULL) &&
-	    sub_10006fa5(((CFileTreeRecView*)pTreeRec)->m_pTree) == (void*)1)
+	    fs_GetTreeType(((CFileTreeRecView*)pTreeRec)->m_pTree) == (void*)1)
 	{
 #ifdef AVP2SRC_MODERN
 		// fixed: the object-DLL temp name, one copy unterminated, two
 		// unbounded (RETAIL_BUGS.md). A path that does not fit the caller's
 		// buffer fails like a copy that did not work.
-		if (!sub_100070b6(((CFileTreeRecView*)pTreeRec)->m_pTree, pFilename,
+		if (!fs_GetFilePath(((CFileTreeRecView*)pTreeRec)->m_pTree, pFilename,
 		                  pOutPath, nOutLen))
 			return 1;
 #else
-		sub_100070b6(((CFileTreeRecView*)pTreeRec)->m_pTree, pFilename,
+		fs_GetFilePath(((CFileTreeRecView*)pTreeRec)->m_pTree, pFilename,
 		             pOutPath, nOutLen);
 #endif
 
@@ -1142,17 +1139,17 @@ int cb_LoadServerObjects(CClassMgr* pClassMgr)
 	if (!GetTempPath(sizeof(sTempPath), sTempPath))
 		strcpy(sTempPath, ".\\");
 
-	if (sub_1000e05b(pMgr, sTempPath, "object.lto", sFilename,
+	if (cb_ExtractFile(pMgr, sTempPath, "object.lto", sFilename,
 	                 sizeof(sFilename)) == 0)
 	{
-		nStatus = sub_10001635(sFilename, pMgr->m_pUnknown928, pClassMgr,
+		nStatus = cb_LoadObjectDLL(sFilename, pMgr->m_pServerInterface, pClassMgr,
 		                       &nVersion);
 
 		if (nStatus == -1)
 		{
-			ppShellModule = &pClassMgr->m_pUnknown08;
+			ppShellModule = &pClassMgr->m_pShellModule;
 
-			nResult = sub_10034ec6(sFilename, "ServerShell", ppShellModule, 2,
+			nResult = cb_LoadShellModule(sFilename, "ServerShell", ppShellModule, 2,
 			                       &nVersion);
 
 			if (nResult == 0)
@@ -1180,14 +1177,14 @@ int cb_LoadServerObjects(CClassMgr* pClassMgr)
 				                      LT_INVALIDSHELLDLLVERSION, "object.lto")
 			}
 
-			sub_10034f9b((CModuleFuncs*)*ppShellModule,
+			cb_GetShellFunctions((CModuleFuncs*)*ppShellModule,
 			             (void**)&((CClassMgrCreateView*)pClassMgr)->m_pCreateShell,
 			             (void**)&pClassMgr->m_pDeleteShell);
 
-			if (sub_1000e05b(pMgr, sTempPath, "sres.dll", sFilename,
+			if (cb_ExtractFile(pMgr, sTempPath, "sres.dll", sFilename,
 			                 sizeof(sFilename)) == 0)
 			{
-				if (sub_10001583(sFilename,
+				if (cb_LoadDLL(sFilename,
 				                 (CModuleRef**)&pClassMgr->m_hModule) == -1)
 					return 0;
 			}
@@ -1300,7 +1297,7 @@ void CCounterBlockQ423::Clear()
 // record is always freed and the library only unloaded on the last one. The
 // allocation is twelve bytes for two fields, so a word of the record is never
 // touched anywhere in the image.
-int sub_10001583(char* pFilename, CModuleRef** ppRef)
+int cb_LoadDLL(char* pFilename, CModuleRef** ppRef)
 {
 	HMODULE     hModule;
 	CModuleRef* pRef;
@@ -1353,7 +1350,7 @@ LTRESULT bm_SetInstanceHandle(CModuleRef* pRef)
 
 // 0x100015b2 is cb_ReleaseModule, above. 0x10001624 — resolve one export off
 // a module reference; a tail call, so it leaves no frame (name ours).
-void* sub_10001624(CModuleRef* pRef, char* pName)
+void* cb_GetProcAddress(CModuleRef* pRef, char* pName)
 {
 	return GetProcAddress((HMODULE)pRef->m_hModule, pName);
 }
@@ -1361,7 +1358,7 @@ void* sub_10001624(CModuleRef* pRef, char* pName)
 // 0x10001739 and 0x10001731 — the module record's class table and count,
 // each behind a cdecl accessor of its own (names ours). Defined after their
 // callers: AvP2's 0x10001ae6 (lithtech.exe 0x00402c30) re-reads
-// m_pUnknown00 after the first of them, which its cl 9044 does only for a
+// m_pClassModule after the first of them, which its cl 9044 does only for a
 // callee it has not seen.
 ClassDef** cb_GetModuleClasses(void* pModule)
 {
@@ -1384,7 +1381,7 @@ int cb_GetModuleClassCount(void* pModule)
 // live — `pMod->m_pClasses[i]` written twice, once in the comparison and once
 // in the `return`. Defined last, beside the two accessors: AvP2's
 // cb_LoadModule (lithtech.exe 0x004029b0) re-reads m_pServerMgr after it.
-ClassDef* sub_10001741(void* pModule, char* pName)
+ClassDef* cb_FindModuleClass(void* pModule, char* pName)
 {
 	CClassModuleView* pMod = (CClassModuleView*)pModule;
 	int i;

@@ -70,17 +70,7 @@ extern int g_CV_DebugStrings;
 // two 16-bit counts at +0x10 and +0x12 are the CHARACTER count and the BYTE
 // count, and sb_GetStringDataAndLen (0x00484a50) hands back the one at
 // +0x12. The getter below hands back the other.
-class CStringRec
-{
-public:
-	CStringRec* m_pNext;                     // 0x00
-	CStringRec* m_pPrev;                     // 0x04
-	CStringRec* m_pSelf;                     // 0x08
-	uint32      m_RefCount;                  // 0x0c
-	uint16      m_nChars;                    // 0x10
-	uint16      m_Len;                       // 0x12
-	char        m_Data[1];                   // 0x14
-};
+#include "stringrecord.h"
 
 
 // ======================================================================= //
@@ -735,10 +725,10 @@ ILTStream* growstream_OpenFile(char* pFilename)
 //                +0x28 = (1000 / msPerFrame) * nFrames. On failure it calls
 //                0x00483c60 (name below) and returns 0.
 //    0x00483c60    81 bytes.  Frees one of those records. ALREADY DECLARED
-//                in src/engine/lithtech/clientmgr2.cpp as sub_483c60 and
-//                called from cm_ClearList1100, so that file is its home.
+//                in src/engine/lithtech/clientmgr2.cpp as spr_Destroy and
+//                called from cm_DestroySprites, so that file is its home.
 //    0x00483cc0    58 bytes.  ALREADY DECLARED in
-//                src/engine/lithtech/clientmgr.h as sub_483cc0.
+//                src/engine/lithtech/clientmgr.h as spr_InitTracker.
 //    0x00483d00   113 bytes.  Advances a sprite instance's frame from a
 //                frame time: the two `div`s against +0x2c and +0x24 of the
 //                animation record are the ms-per-frame and frame-count
@@ -791,24 +781,15 @@ ILTStream* growstream_OpenFile(char* pFilename)
 //  head, the grow through 0x00490c20 and the RE-READ, the unlink, then
 //  placement-new's redundant null test and the constructor. The element
 //  classes carry only what the three bodies reach (names ours).
-struct StructBankL10
-{
-	uint32 m_StructSize;                     // +0x00
-	uint32 m_AlignedStructSize;              // +0x04
-	uint32 m_CacheSize;                      // +0x08
-	uint32 m_nPages;                         // +0x0c
-	uint32 m_nTotalObjects;                  // +0x10
-	void*  m_pPageHead;                      // +0x14
-	void*  m_FreeListHead;                   // +0x18
-};                                           // 0x1c
+#include "soundtypes.h"
 
 // 0x00490c20 — struct_bank.h's page grower, __cdecl.
-int sb_AllocateNewStructPageL10(StructBankL10* pBank, unsigned long nAllocations);
+int sb_AllocateNewStructPageL10(StructBankQ47C* pBank, unsigned long nAllocations);
 // 0x00490b50 / 0x00490bd0 — struct_bank.h's sb_Init and sb_Term2, __cdecl.
-void sb_InitL10(StructBankL10* pBank, unsigned long structSize, unsigned long cacheSize);
-void sb_Term2L10(StructBankL10* pBank, int bCheckObjects);
+void sb_InitL10(StructBankQ47C* pBank, unsigned long structSize, unsigned long cacheSize);
+void sb_Term2L10(StructBankQ47C* pBank, int bCheckObjects);
 
-inline void* sb_AllocateL10(StructBankL10* pBank)
+inline void* sb_AllocateL10(StructBankQ47C* pBank)
 {
 	void* pRet;
 
@@ -898,7 +879,7 @@ public:
 	}
 
 public:
-	StructBankL10 m_Bank;                    // +0x04
+	StructBankQ47C m_Bank;                    // +0x04
 	CS            m_CS;                      // +0x20
 };
 

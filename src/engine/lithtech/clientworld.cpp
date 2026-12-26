@@ -88,7 +88,7 @@
 //  0x0042d920  dsi_FreeMessageModule — dsi.cpp.  FreeLibrary and clear, same
 //              global.  (enumerated, 27 bytes)
 //  0x0042ee70  con_ICompare        — console.cpp.  Not enumerated, but
-//              sub_00423c90 below is written against it: character by
+//              w_FindByName below is written against it: character by
 //              character, each side folded into a SECOND char (`mov %cl,%dl;
 //              sub $0x20,%dl`), answering 1 on a shared NUL.  That is
 //              servermgr.h's con_ICompare.
@@ -302,7 +302,7 @@ extern CRec18View* g_pRec18Sentinel2;        // 0x004a987c, reached by index -2
 // index off an ILTStream (slot 8, Read) and hand the answer straight into a
 // record at +0x64 or into a two-element local array, so the sentinels are
 // what the world file stores when it means "the default one".
-CRec18View* sub_00423c00(CRec18View* pArray, uint32 nCount, int32 iIndex)
+CRec18View* w_GetNode(CRec18View* pArray, uint32 nCount, int32 iIndex)
 {
 	if (iIndex == -1)
 		return g_pRec18Sentinel1;
@@ -319,7 +319,7 @@ CRec18View* sub_00423c00(CRec18View* pArray, uint32 nCount, int32 iIndex)
 
 // ---- find-by-name in a singly-linked list ------------------------------ //
 
-// Only the two fields sub_00423c90 touches are named.  The name is stored
+// Only the two fields w_FindByName touches are named.  The name is stored
 // INLINE at +0x10, not as a pointer: the shipped code takes its address with
 // `lea 0x10(%esi),%eax` (names ours).
 class CNamedNodeView
@@ -341,7 +341,7 @@ LTBOOL con_ICompare(char* p1, char* p2);
 // rotation of a `while (p)` and not a `do`.  con_ICompare's FIRST argument is
 // the node's own name — its `lea` is pushed last.  Its only caller is
 // 0x004233c9, below this run.
-CNamedNodeView* sub_00423c90(CNamedNodeView* pList, char* pName)
+CNamedNodeView* w_FindByName(CNamedNodeView* pList, char* pName)
 {
 	while (pList)
 	{
@@ -392,27 +392,27 @@ void CHost184View::ReleaseSub184()
 }
 
 
-// ---- hand a list's contents to the sub-object at +0x6c ----------------- //
+// ---- put a list's contents into the light tree at +0x6c ---------------- //
 
-// The sub-object's one reached method: a thiscall with two arguments, the
-// second always the literal 1 (name ours).
-class CSub6cView
+// The tree's one reached method, worldtree2.cpp's AddObject: a thiscall with
+// two arguments, the second (the list index) always the literal 1.
+class CLightTreeAdd
 {
 public:
-	void Discard(void* pData, int nFlag);    // 0x0048cde0
+	void AddObject(void* pObj, int nList);   // 0x0048cde0
 };
 
 class CListOwner6cView
 {
 public:
-	void DiscardList(LTLink* pHead);         // 0x00424ef0 (name ours)
+	void AddList(LTLink* pHead);             // 0x00424ef0 (name ours)
 
 public:
 	uint8      m_pad_000[0x6c];
-	CSub6cView m_Sub06c;                     // +0x6c
+	CLightTreeAdd m_LightTree;               // +0x6c
 };
 
-// 0x00424ef0 — hand every element of an LTList to the sub-object at +0x6c.
+// 0x00424ef0 — put every element of an LTList into the tree at +0x6c.
 // thiscall, one argument, `ret $4`.  Callers 0x004244b2 and 0x00424b77.
 //
 // Read off the bytes: the walk starts at +0x04 of the argument and takes each
@@ -422,13 +422,13 @@ public:
 // LTList: that class puts m_nElements at +0x00 and m_Head at +0x04, so an
 // LTList* would have read the first next from +0x08 and compared against
 // pList+4.  Neither is in the shipped bytes.
-void CListOwner6cView::DiscardList(LTLink* pHead)
+void CListOwner6cView::AddList(LTLink* pHead)
 {
 	LTLink* pCur = pHead->m_pNext;
 
 	while (pCur != pHead)
 	{
-		m_Sub06c.Discard(pCur->m_pData, 1);
+		m_LightTree.AddObject(pCur->m_pData, 1);
 
 		pCur = pCur->m_pNext;
 	}
@@ -512,7 +512,7 @@ void CResolver2cView::FlagResolved(CKeyArray2cView* pArray)
 //     `pool_free(0x004b4e88, m_p06c, m_n070 + m_n074)` is what says +0x6c is
 //     the pointer and +0x70/+0x74 the counts.
 //   * the constructor seeds +0x64 from the SAME global 0x004a987c that
-//     sub_00423c00 hands back for index -2, so +0x64 holds one of those
+//     w_GetNode hands back for index -2, so +0x64 holds one of those
 //     0x18-byte records and starts out as the default one.
 //   * 0x00428e30 walks an array of these with a stride of 0xc0, which is
 //     where the 0xc0 below comes from and where every offset fits.
@@ -523,10 +523,10 @@ void CResolver2cView::FlagResolved(CKeyArray2cView* pArray)
 //     this run and none of them names it, so the slots are numbered.
 class CObj7cView;
 
-class CObj425C00View
+class CWorldSimpleView
 {
 public:
-	~CObj425C00View();                       // 0x00425cf0
+	~CWorldSimpleView();                     // 0x00425cf0
 
 	virtual void   _v00()=0;
 	virtual void   _v04()=0;
@@ -571,9 +571,9 @@ public:
 
 // The +0x80 sub-object's one reached method: a thiscall taking an LTVector BY
 // VALUE, which is why it cleans 0xc bytes of its own.  server/worldbsp.cpp
-// has it as CWorldSub108::GetPointStatus.
+// has it as CWorldCellGrid::GetPointStatus.
 class CSubRecord;
-class CWorldSub108
+class CWorldCellGrid
 {
 public:
 	CSubRecord* GetPointStatus(LTVector vValue);          // 0x00425b60
@@ -596,7 +596,7 @@ float wb_MaxDistSqr(CWorldPart** pPoints, uint32 nPoints, LTVector* pOut); // 0x
 // (Primal Hunt 0x0042f830, identical; AvP2 1.0.9.6 0x0042c820), and nothing
 // of ours calls this one.
 #if 0
-void CObj425C00View::RecalcBounds()
+void CWorldSimpleView::RecalcBounds()
 {
 	m_f0bc = wb_MaxDistSqr((CWorldPart**)m_p054, m_n058, &m_v0b0);
 }
@@ -609,27 +609,27 @@ void CObj425C00View::RecalcBounds()
 // and NO cleanup after the call — the callee pops those twelve bytes, and the
 // `ret $0xc` is this function's own parameter.  A by-value struct passed
 // straight on is COPIED, not aliased, which is what the three stores are.
-void CObj425C00View::_v10(LTVector vValue)
+void CWorldSimpleView::_v10(LTVector vValue)
 {
-	((CWorldSub108*)m_Sub080)->GetPointStatus(vValue);
+	((CWorldCellGrid*)m_Sub080)->GetPointStatus(vValue);
 }
 
 // 0x004261c0 — vtable slot 5.  `mov 0x6c(%ecx),%eax; ret`, four bytes.
-void* CObj425C00View::_v14()
+void* CWorldSimpleView::_v14()
 {
 	return m_p06c;
 }
 
 // 0x004261d0 — vtable slot 6.  Two loads and no null test:
 // `mov 0x7c(%ecx),%eax; mov 0x48(%eax),%eax`.
-uint32 CObj425C00View::_v18()
+uint32 CWorldSimpleView::_v18()
 {
 	return m_p07c->m_n048;
 }
 
 // 0x004261e0 — vtable slot 8.  `flds 0xbc(%ecx)`.  What settles float over
 // double is that RecalcBounds STORES the same offset with `fstps`.
-float CObj425C00View::_v20()
+float CWorldSimpleView::_v20()
 {
 	return m_f0bc;
 }
@@ -657,9 +657,9 @@ public:
 //     the destructor PROPER and not the deleting form, and the stride is 0xc0.
 //   * the free is virtual, through slot 2 of the first argument, and is handed
 //     the ORIGINAL pointer: the walk uses its own register.
-void sub_00428e30(CObjAllocView* pAlloc, CObj425C00View* pArray, uint32 nCount)
+void w_DeleteObjectArray(CObjAllocView* pAlloc, CWorldSimpleView* pArray, uint32 nCount)
 {
-	CObj425C00View* pCur;
+	CWorldSimpleView* pCur;
 
 	if (pArray)
 	{
@@ -667,7 +667,7 @@ void sub_00428e30(CObjAllocView* pAlloc, CObj425C00View* pArray, uint32 nCount)
 
 		while (nCount)
 		{
-			pCur->~CObj425C00View();
+			pCur->~CWorldSimpleView();
 
 			pCur++;
 			nCount--;
@@ -725,7 +725,7 @@ public:
 //     the caller's dword is not narrowed for it.
 //   * the compare is UNSIGNED (`jae`) against +0xa4, and the failing arm sits
 //     AFTER the element return, past its `ret`.  That is the positive
-//     spelling, and the opposite layout to sub_00423c00 above.
+//     spelling, and the opposite layout to w_GetNode above.
 void* CObj4a2078View::_v0c(uint32 hHandle)
 {
 	uint16 nIndex = (uint16)hHandle;
@@ -832,14 +832,7 @@ public:
 	virtual void _v58(void* pA, void* pB)=0;                  // 0x58
 };
 
-class CClientMgr61cView
-{
-public:
-	uint8               m_pad_000[0x61c];
-	// AVP2: as Primal Hunt (PH addresses) -- four more bytes in the world below here (0x004362b5 reads +0x620).
-	uint8 m_padExtra[4];
-	CClientHost61cView* m_p61c;              // +0x61c
-};
+#include "clientmgrlayout.h"
 
 // 0x0042e670 -- clientdsi.cpp's getter for the dword at 0x004b11e8; a
 // plain cdecl function, which IsRunning tail-jumps to with ecx untouched.
@@ -855,11 +848,11 @@ public:
 
 public:
 	uint8              m_pad_000[0x04];
-	uint32             m_n004;               // +0x04
+	uint32             m_fElapsed;           // +0x04
 	uint8              m_pad_008[0x0c - 0x08];
-	CClientMgr61cView* m_pClientMgr;         // +0x0c
-	uint32             m_n010;               // +0x10
-	uint32             m_n014;               // +0x14
+	CClientMgr* m_pClientMgr;         // +0x0c
+	uint32             m_pStream;            // +0x10
+	uint32             m_pMemStream;         // +0x14
 	uint32             m_nMode018;           // +0x18
 };
 
@@ -879,10 +872,10 @@ public:
 CDemoMgrView::CDemoMgrView()
 {
 	m_pClientMgr = LTNULL;
-	m_n010       = 0;
+	m_pStream       = 0;
 	m_nMode018   = 0;
-	m_n004       = 0;
-	m_n014       = 0;
+	m_fElapsed       = 0;
+	m_pMemStream       = 0;
 }
 
 // 0x0042bfd0 — thiscall, no arguments, twenty-one bytes.
@@ -917,8 +910,8 @@ void CDemoMgrView::SeedAndStart()
 
 	if (m_pClientMgr)
 	{
-		if (m_pClientMgr->m_p61c)
-			m_pClientMgr->m_p61c->_v54();
+		if (m_pClientMgr->m_pClientShell)
+			((CClientHost61cView*)m_pClientMgr->m_pClientShell)->_v54();
 	}
 }
 
@@ -933,8 +926,8 @@ void CDemoMgrView::Forward58(void* pA, void* pB)
 {
 	if (m_pClientMgr)
 	{
-		if (m_pClientMgr->m_p61c)
-			m_pClientMgr->m_p61c->_v58(pA, pB);
+		if (m_pClientMgr->m_pClientShell)
+			((CClientHost61cView*)m_pClientMgr->m_pClientShell)->_v58(pA, pB);
 	}
 }
 
@@ -1113,7 +1106,7 @@ LTBOOL CLockedOwnerView::PurgeOne()
 // Read off the bytes: the call is a TAIL JUMP through the import
 // (`jmp *0x4a1060`), so DebugBreak is the last statement and there is nothing
 // after the `if`.
-void sub_0042d760(uint32 /*nErrorCode*/)
+void dsi_OnReturnError(uint32 /*nErrorCode*/)
 {
 	if (g_CluClientGlob.m_bBreakOnError)
 		DebugBreak();

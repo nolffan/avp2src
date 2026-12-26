@@ -91,19 +91,19 @@ public:
 	// Cleared for every object of every type the first time the manager's
 	// counter comes off -1 (0x1002461c), and touched nowhere else in this
 	// file. A per-object cache stamp of some kind; name ours.
-	uint32   m_Unknown58;                    // 0x058
+	uint32   m_nFrameCode;                   // 0x058
 	// Not the attachment list — that is at 0x098. Whatever this points at
 	// keeps the spare-attachment free list at its own +0x64, which is the
 	// only thing the destructor asks of it (servermgr.h models that side of
 	// it as CAttachMgrView). Name ours.
 	class CAttachMgrView* m_pAttachMgr;      // 0x05c
 	LTLink   m_Link60;                       // 0x060
-	LTLink   m_Link6c;                       // 0x06c  m_pData is the object
+	LTLink   m_WTLink;                       // 0x06c  m_pData is the object
 	uint32   m_bLinked6c;                    // 0x078  nonzero while linked
 	// The link the object hangs by in its manager's per-type list.
 	// om_CreateObject (0x1002585f) dl_AddHeads it into
-	// CUnknown390::m_Lists[type] with the object as its data.
-	LTLink   m_Link7c;                       // 0x07c
+	// CObjectMgr::m_Lists[type] with the object as its data.
+	LTLink   m_TypeLink;                     // 0x07c
 	uint32   m_Flags;                        // 0x088
 	uint32   m_Flags2;                       // 0x08c
 	uint32   m_UserFlags;                    // 0x090
@@ -201,7 +201,7 @@ public:
 	// 0x10024d41 — what the destructor releases before the base runs. Called
 	// on `this` at offset zero and nothing in the image names it, so it keeps
 	// its address.
-	void sub_10024d41();
+	void TermLinks();
 
 	void InitFields();                       // 0x10024b96
 
@@ -285,9 +285,9 @@ public:
 	virtual float _v2c();
 	virtual float _v38();
 
-	void*  m_pUnknown1a8;                    // 0x1b0
-	void*  m_pUnknown1ac;                    // 0x1b4
-	float  m_fUnknown1b0;                    // 0x1b8
+	void*  m_Fn;                             // 0x1b0
+	void*  m_pFnUserData;                    // 0x1b4
+	float  m_fRadius;                 // 0x1b8
 };
 
 // A camera opens at ninety degrees both ways.
@@ -297,11 +297,14 @@ public:
 	virtual ~CObjCamera();                        // 0x1002521e
 	CObjCamera();                            // 0x100251be
 
-	uint8    m_pad_1b0[0x1c0 - 0x1b0];
-	float    m_fFovY;                        // 0x1c0
-	float    m_fFovX;                        // 0x1c4
-	uint32   m_Unknown1c0;                   // 0x1c8
-	LTVector m_v1c4;                         // 0x1cc
+	uint32   m_RectLeft;                     // 0x1b0
+	uint32   m_RectTop;                      // 0x1b4
+	uint32   m_RectRight;                    // 0x1b8
+	uint32   m_RectBottom;                   // 0x1bc
+	float    m_fFovX;                        // 0x1c0  SetCameraFOV's first
+	float    m_fFovY;                        // 0x1c4
+	uint32   m_bFullScreen;                  // 0x1c8
+	LTVector m_LightAdd;                     // 0x1cc
 };
 
 // A line system keeps two cursors into its own storage, both starting at the
@@ -330,7 +333,7 @@ public:
 	virtual void _v20(class CAttachMgrView* pAttachMgr,
 	                  struct ObjectCreateStruct* pStruct);
 
-	void*    m_pUnknown1a8;                  // 0x1b0
+	void*    m_pLineBank;                    // 0x1b0
 	void*    m_pUnknown1ac;                  // 0x1b4
 	uint8    m_Storage[0x1ec - 0x1b0];       // 0x1b8
 	void*    m_pCursorA;                     // 0x1f4

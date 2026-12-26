@@ -12,7 +12,7 @@
 //  return type or a global's type (C2556, C2371); a parameter type that
 //  differs would only declare an overload, so declare parameters from here.
 //
-//  Only the types' names: each file keeps its own view of their layouts.
+//  Only the types' names: their layouts are in the headers beside this one.
 //  Include it after "ltbasedefs.h".
 // *********************************************************************** //
 

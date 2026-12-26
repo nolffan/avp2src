@@ -28,69 +28,29 @@
 
 #include "ltbasedefs.h"
 #include <math.h>
+#include "colors.h"
+#include "consolevar.h"
+#include "lightanimation.h"
+#include "ltobject.h"
+#include "rendertexture.h"
+#include "sharedtexture.h"
+#include "tables.h"
+#include "texpair.h"
+#include "tlvertex.h"
+#include "viewparams.h"
+#include "worldpoly.h"
+#include "clipvert.h"
+#include "objectdrawlist.h"
+#include "renderstatelist.h"
+#include "sceneworld.h"
+#include "stateset.h"
+#include "visibleset.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
 
 
 // ---------------------------------------------------------------------- //
 //  The structures, as this file reads them.
 // ---------------------------------------------------------------------- //
-// A texture in video memory, one for each stage it is bound to.
-class RTexture
-{
-public:
-	virtual void	Slot00();
-
-	uint8					m_pad_04[0x0c - 0x04];
-	LPDIRECTDRAWSURFACE7	m_pSurface;                 // +0x0c
-	uint8					m_pad_10[0x30 - 0x10];
-	RTexture*				m_pNext;                    // +0x30
-	uint8					m_pad_34[0x44 - 0x34];
-	uint16					m_LOD;                      // +0x44
-};
-
-class CRenderStateList
-{
-public:
-	void		Restore();                              // 0x10022a86
-	void		Apply(CRenderStateList* pList, uint32 iStage);  // 0x10022a97
-};
-
-struct SharedTexture
-{
-	uint8				m_pad_00[0x0c];
-	RTexture*			m_pRenderData;                  // +0x0c
-	uint8				m_pad_10[0x28 - 0x10];
-	SharedTexture*		m_pLinkedTexture;               // +0x28 (detail or env map)
-	uint32				m_LinkType;                     // +0x2c (0 detail, else env map)
-	uint16				m_FrameCode;                    // +0x30
-	uint8				m_pad_32[0x34 - 0x32];
-	CRenderStateList*	m_pStateList;                   // +0x34
-};
-
-struct WorldSurface
-{
-	uint8		m_pad_00[0x2c];
-	SharedTexture*	m_pTexture;                         // +0x2c
-	uint32		m_Flags;                                // +0x30
-	uint8		m_pad_34[0x3a - 0x34];
-	uint16		m_iLMAnim;                              // +0x3a
-};
 
 #define PHSURF_INVISIBLE		0x4
 #define PHSURF_TRANSLUCENT		0x8
@@ -99,73 +59,7 @@ struct WorldSurface
 #define PHSURF_NOSORT			0x80000
 #define LMANIM_NONE				0x7fff
 
-// A polygon vertex: its colour, or the dynamic light cleared as a whole.
-struct LitVertex
-{
-	LTVector*	m_pVec;                                 // +0x00
-	float		m_U, m_V;                               // +0x04
-	uint8		m_Reserved0c[0x14 - 0x0c];
-	union
-	{
-		uint8	m_Color[4];                             // +0x14 (b, g, r, a)
-		uint32	m_DynLight;
-	};
-};
-
-// A polygon's reference to a light animation and its first vertex there.
-struct LightAnimRef
-{
-	uint16		m_iLight;                               // +0x00
-	uint16		m_iVert;                                // +0x02
-};
-
-struct WorldPoly
-{
-	uint8			m_pad_00[0x0c];
-	LightAnimRef*	m_pLightIndices;                    // +0x0c
-	uint32			m_nLightIndices;                    // +0x10
-	uint16			m_Flags;                            // +0x14
-	uint8			m_pad_16[0x18 - 0x16];
-	LTVector		m_vCenter;                          // +0x18
-	float			m_fRadius;                          // +0x24
-	LTPlane*		m_pPlane;                           // +0x28
-	WorldSurface*	m_pSurface;                         // +0x2c
-	struct DynLightNode*	m_pLights;                  // +0x30
-	uint8			m_pad_34[0x46 - 0x34];
-	uint16			m_FrameCode;                        // +0x46
-	uint8			m_pad_48[0x50 - 0x48];
-	LitVertex*		m_pFixedVerts;                      // +0x50
-	uint16			m_nVerts;                           // +0x54
-	uint16			m_nFixedVerts;                      // +0x56
-	LitVertex		m_Verts[1];                         // +0x58
-};
-
 #define WPF_DYNAMICLIGHT		0x4000
-
-// A dynamic light on a polygon's list (the light and where it is).
-struct LightObject
-{
-	uint8		m_pad_000[0x94];
-	uint8		m_ColorR, m_ColorG, m_ColorB, m_ColorA;     // +0x094
-	uint8		m_pad_098[0x1b0 - 0x98];
-	float		m_LightRadius;                          // +0x1b0
-};
-
-struct DynLightNode
-{
-	DynLightNode*	m_pNext;                            // +0x00
-	LightObject*	m_pLight;                           // +0x04
-	LTVector		m_Pos;                              // +0x08
-};
-
-// A node of a world model's BSP: its splitting polygon and its sides.
-struct WorldNode
-{
-	WorldPoly*	m_pPoly;                                // +0x00
-	WorldNode*	m_Sides[2];                             // +0x04
-	uint8		m_pad_0c[0x16 - 0x0c];
-	uint8		m_Flags;                                // +0x16
-};
 
 #define NF_IN		1
 #define NF_OUT		2
@@ -173,231 +67,20 @@ struct WorldNode
 #define MAX_WMPOLY_VERTS	128
 #define MAX_WMNODE_STACK	1024
 
-// A light animation's frame: a colour for each of its vertices.
-struct LightAnimFrame
-{
-	uint8		m_Reserved00[0x08];
-	uint8*		m_R;                                    // +0x08
-	uint8*		m_G;                                    // +0x0c
-	uint8*		m_B;                                    // +0x10
-	uint8		m_nVerts;                               // +0x14
-	uint8		m_Reserved15[3];
-};
-
-// The world's light animations (its m_Lights).
-struct LightAnim
-{
-	uint8		m_Reserved00[0x24];
-	uint8**		m_Frames;                               // +0x24
-	uint8		m_Reserved28[0x30 - 0x28];
-	uint16		m_nVerts;                               // +0x30
-	uint16		m_Reserved32;
-	int32		m_iFrames[2];                           // +0x34
-	uint8		m_Blend;                                // +0x3c
-	uint8		m_Reserved3d[0x40 - 0x3d];
-	float		m_fBrightness;                          // +0x40
-	uint8		m_Reserved44[0x60 - 0x44];
-};
-
-struct LightTable;
-
-struct SceneWorld
-{
-	uint8		m_pad_00[0x08];
-	LightAnim*	m_Lights;                               // +0x08
-	uint32		m_nLights;                              // +0x0c
-	uint8		m_pad_10[0xfc - 0x10];
-	uint8		m_LightTable[1];                        // +0xfc (the light grid)
-};
-
-// A colour's bytes.
-struct ColorBytes
-{
-	uint8		b, g, r, a;
-};
 
 #define COLORBYTES(c)	(*(ColorBytes*)&(c))
-
-// The 40-byte clip vertex (FVF 0x2c4) of ph/d3d_clip.h, and its clipper,
-// whose one copy is drawmodel_clip.cpp's (0x10008779).
-union VColor
-{
-	uint32		m_n;
-	uint8		m_b[4];
-};
-
-struct ClipVert2
-{
-	LTVector	m_vPos;                                 // +0x00
-	float		m_fRHW;                                 // +0x0c
-	VColor		m_Diffuse;                              // +0x10
-	VColor		m_Specular;                             // +0x14
-	float		m_fU;                                   // +0x18
-	float		m_fV;                                   // +0x1c
-	float		m_fU2;                                  // +0x20
-	float		m_fV2;                                  // +0x24
-};
 
 template<class V>
 LTBOOL ClipPoly(uint32 nClipFlags, V** ppVerts, int32* pnVerts);
 
-// A transformed vertex, as the shared helpers take it.
-struct TLVertex
-{
-	LTVector	m_Vec;                                  // +0x00
-	float		m_RHW;                                  // +0x0c
-	uint32		m_Color;                                // +0x10
-	uint32		m_Specular;                             // +0x14
-	float		m_TU, m_TV;                             // +0x18
-};
-struct RenderPoly;
-
-class CMulTable
-{
-public:
-	CMulTable();
-
-	uint8		m_Table[256][256];
-};
-
-extern CMulTable	g_MulTable;                         // 0x10087c00
-// d3d_tables.cpp's saturating add: an identity table, then 256 bytes of
-// 0xFF, so a sum of two bytes indexes it (into m_Full) clamped.
-class CIdentTable
-{
-public:
-			CIdentTable();
-
-	uint8	m_Ident[256];
-	uint8	m_Full[256];
-};
-
-extern CIdentTable	g_IdentTable;                       // 0x10097c00 (d3d_tables.cpp)
-
-class WorldBsp
-{
-public:
-	virtual uint32	GetBspType();                       // +0x00
-	virtual WorldNode*	GetRootNode();                  // +0x04
-	virtual void	Slot08();
-	virtual void	Slot0c();
-	virtual void	Slot10();
-	virtual void	Slot14();
-	virtual void	Slot18();
-	virtual void	Slot1c();
-	virtual void	Slot20();
-	virtual void	Slot24();
-	virtual float	GetBoundRadius();                   // +0x28
-
-	uint8		m_pad_04[0x54 - 0x04];
-	WorldPoly**	m_TerrainPolies;                        // +0x54
-	uint32		m_nTerrainPolies;                       // +0x58
-	uint8		m_pad_5c[0xa0 - 0x5c];
-	WorldPoly**	m_Polies;                               // +0xa0
-	uint32		m_nPolies;                              // +0xa4
-};
-
-class LTObject
-{
-public:
-	virtual void	Slot00();
-	virtual void	Slot04();
-	virtual void	Slot08();
-	virtual void	Slot0c();
-	virtual void	Slot10();
-	virtual void	Slot14();
-	virtual void	Slot18();
-	virtual void	Slot1c();
-	virtual void	Slot20();
-	virtual void	Slot24();
-	virtual void	Slot28();
-	virtual void	Slot2c();
-	virtual void	Slot30();
-	virtual void	Slot34();
-	virtual LTBOOL	IsMainWorldModel();                 // +0x38
-
-	uint8		m_pad_004[0x88 - 0x04];
-	uint32		m_Flags;                                // +0x088
-	uint32		m_Flags2;                               // +0x08c
-	uint8		m_pad_090[0x94 - 0x90];
-	uint8		m_ColorR, m_ColorG, m_ColorB, m_ColorA;     // +0x094
-	uint8		m_pad_098[0x194 - 0x98];
-	LTVector	m_Pos;                                  // +0x194
-	uint8		m_pad_1a0[0x1b0 - 0x1a0];
-	WorldBsp*	m_pWorldBsp;                            // +0x1b0
-	uint8		m_pad_1b4[0x1f8 - 0x1b4];
-	LTMatrix	m_Transform;                            // +0x1f8
-	LTMatrix	m_BackTransform;                        // +0x238
-};
 
 #define PHFLAG_FOGDISABLE		0x80
 #define PHFLAG2_CHROMAKEY		0x2
 #define PHFLAG2_ADDITIVE		0x4
 #define PHFLAG2_PORTALOBJECT	0x8000
 
-struct ViewParams
-{
-	uint8		m_pad_000[0x15c];
-	LTMatrix	m_mWorldToCamera;                       // +0x15c
-	LTMatrix	m_mProjection;                          // +0x19c
-	LTMatrix	m_mFullTransform;                       // +0x1dc
-	uint8		m_pad_21c[0x3d0 - 0x21c];
-	LTPlane		m_ClipPlanes[6];                        // +0x3d0
-	uint8		m_pad_430[0x4b4 - 0x430];
-	LTVector	m_vLightPos;                            // +0x4b4
-	uint8		m_pad_4c0[0x4d4 - 0x4c0];
-	uint32		m_bDrawHidden;                          // +0x4d4
-	uint8		m_pad_4d8[0x4e4 - 0x4d8];
-	LTVector	m_vCameraPos;                           // +0x4e4
-
-	void	SetCameraPos(LTVector vPos);                // 0x1000ff40 (d3d_viewparams.cpp)
-};
-
-typedef void (*DrawObjectFn)(ViewParams* pContext, LTObject* pObject);
 
 extern void		AddDebugMessage(int32 debugLevel, const char* pMsg, ...);  // 0x10013b13
-
-class BaseObjectSet
-{
-public:
-
-				BaseObjectSet()
-				{
-					m_Link.m_pData = this;
-					m_nObjects = 0;
-					m_pObjects = NULL;
-					m_pSetName = "";
-					m_nMaxObjects = 0;
-				}
-
-	LTBOOL		IsEmpty()	{return m_nObjects == 0;}
-
-	void		ClearSet()
-	{
-		m_nObjects = 0;
-	}
-
-	void		Add(LTObject *pObject)
-	{
-		if(m_nObjects < m_nMaxObjects)
-		{
-			m_pObjects[m_nObjects] = pObject;
-			m_nObjects++;
-		}
-		else
-		{
-			AddDebugMessage(1, "Set '%s' overflowed", m_pSetName);
-		}
-	}
-
-	void		Draw(ViewParams* pContext, DrawObjectFn fn);  // 0x100397e0
-
-	LTObject	**m_pObjects;                           // +0x00
-	uint32		m_nObjects;                             // +0x04
-	LTLink		m_Link;                                 // +0x08
-	uint32		m_nMaxObjects;                          // +0x14
-	const char	*m_pSetName;                            // +0x18
-};
 
 template<int maxObjects>
 class ObjectSet : public BaseObjectSet
@@ -413,56 +96,6 @@ public:
 	LTObject	*m_ObjectArray[maxObjects];
 };
 
-class AllocSet : public BaseObjectSet
-{
-public:
-	LTObject	**m_pArray;                             // +0x1c
-};
-
-struct LMAnimEntry
-{
-	WorldPoly*	m_pPoly;                                // +0x00
-	LTMatrix*	m_pTransform;                           // +0x04
-};
-
-#define MAX_LMANIM_POLIES	32
-
-struct VisibleSet
-{
-	void		AddLMAnimPoly(WorldPoly *pPoly, LTMatrix *pTransform)
-	{
-		uint32 i;
-		LMAnimEntry *pEntry;
-
-		if(m_nLMAnimPolies >= MAX_LMANIM_POLIES)
-			return;
-
-		for(i=0; i < m_nLMAnimPolies; i++)
-		{
-			if(m_LMAnimPolies[i].m_pPoly == pPoly)
-				return;
-		}
-
-		pEntry = &m_LMAnimPolies[m_nLMAnimPolies];
-		pEntry->m_pPoly = pPoly;
-		pEntry->m_pTransform = pTransform;
-		m_nLMAnimPolies++;
-	}
-
-	uint8			m_pad_000[0x40];
-	LMAnimEntry		m_LMAnimPolies[MAX_LMANIM_POLIES];  // +0x040
-	uint32			m_nLMAnimPolies;                    // +0x140
-	uint8			m_pad_144[0x1e4 - 0x144];
-	AllocSet		m_SolidWorldModels;                 // +0x1e4
-	AllocSet		m_TranslucentWorldModels;           // +0x204
-	AllocSet		m_ChromakeyWorldModels;             // +0x224
-};
-
-class ObjectDrawList
-{
-public:
-	void	Add(LTObject* pObject, DrawObjectFn fn);    // 0x10029980
-};
 
 extern LPDIRECT3DDEVICE7	g_pD3DDevice;               // 0x100638c8
 extern ObjectDrawList*		g_pObjectDrawList;          // 0x100713cc
@@ -496,23 +129,17 @@ extern LTBOOL		g_100638c4;                         // 0x100638c4 (d3d_init.cpp)
 extern uint32		g_iCurTextureStage;                 // 0x100638c0
 extern uint16		g_CurTextureFrameCode;              // 0x1005d250
 extern RTexture*	g_pCurTextures[];                   // 0x10067270
-// A texture stage's texel size (d3d_texture.cpp's, one per stage).
-struct TexPair
-{
-	float	u, v;
-};
 
 extern TexPair		g_TexelSize[];                      // 0x100672a8 (d3d_texture.cpp)
 extern CRenderStateList	g_SavedStates;                  // 0x10069728 (d3d_savedstates.cpp)
 extern void			(__fastcall *g_pfnCalcFog)(const LTVector* pPos, uint32* pSpecular);  // 0x1005e1c4 (d3d_draw.cpp)
 
 extern void		dd_ConsolePrint(const char* pMsg, ...); // 0x10013ade
-struct LightTable;
 extern void		d3d_GetLightGridColor(LightTable* pTable, LTVector* pPos, uint8* pColor);  // 0x1000c818 (drawmodel.cpp)
 extern void		d3d_CalcEnvMapUV(const LTVector* pEye, const LTVector* pPos,
 					const LTVector* pNormal, float* pU, float* pV);     // 0x100115fe (common_draw.cpp)
 extern void		d3d_ProjectTLVert(TLVertex* pVert, ViewParams* pParams);   // 0x1002739d
-extern LTBOOL	d3d_DrawPolyFlat(RenderPoly* pPoly);   // 0x10014b80
+extern LTBOOL	d3d_DrawPolyFlat(WorldPoly* pPoly);   // 0x10014b80
 extern int		d3d_SetTexture(SharedTexture* pTexture, uint32 iStage, uint32 flags);  // 0x100079e4
 extern void		d3d_SetDetailTextureOp();               // 0x1000a1ea
 extern void		d3d_UnsetDetailTextureOp();             // 0x1000a20e
@@ -522,33 +149,11 @@ extern RTexture*	d3d_GetStageTexture(RTexture* pTexture, uint8 iStage);  // 0x10
 
 // The polygon draw functions the surface selects.
 // The world-poly drawers d3d_draw.cpp and drawlightmaps.cpp set up.
-struct RenderPoly;
-extern void (*g_pfnDrawGouraudPoly)(RenderPoly *pPoly);     // 0x1005e280 (d3d_draw.cpp)
-extern void (*g_pfnDrawLightmapPoly)(RenderPoly *pPoly);    // 0x1005fd9c (d3d_draw.cpp)
-extern void (*g_pfnDrawTexturedPoly)(RenderPoly *pPoly);    // 0x1005e6bc (d3d_draw.cpp)
-extern void (*g_pfnDrawDeferredPoly)(RenderPoly *pPoly);    // 0x1005e770 (d3d_draw.cpp)
+extern void (*g_pfnDrawGouraudPoly)(WorldPoly *pPoly);     // 0x1005e280 (d3d_draw.cpp)
+extern void (*g_pfnDrawLightmapPoly)(WorldPoly *pPoly);    // 0x1005fd9c (d3d_draw.cpp)
+extern void (*g_pfnDrawTexturedPoly)(WorldPoly *pPoly);    // 0x1005e6bc (d3d_draw.cpp)
+extern void (*g_pfnDrawDeferredPoly)(WorldPoly *pPoly);    // 0x1005e770 (d3d_draw.cpp)
 
-
-// This can be used to set a state, and it will automatically restore the
-// state's value in its destructor.
-class StateSet
-{
-public:
-	StateSet(D3DRENDERSTATETYPE state, uint32 val)
-	{
-		m_State = state;
-		g_pD3DDevice->GetRenderState(state, (unsigned long *)&m_OldVal);
-		g_pD3DDevice->SetRenderState(state, val);
-	}
-
-	~StateSet()
-	{
-		g_pD3DDevice->SetRenderState(m_State, m_OldVal);
-	}
-
-	D3DRENDERSTATETYPE	m_State;
-	uint32				m_OldVal;
-};
 
 
 // d3d_texture.cpp's d3d_SetTexture, as a header inline: bind a shared
@@ -626,8 +231,8 @@ inline void d3d_TransformToCamera(TLVertex* pVert, LTMatrix* pMat)
 // The surface flags of a world model (its first polygon's).
 inline uint32 d3d_GetWorldModelFlags(LTObject *pObject)
 {
-	if (pObject->m_pWorldBsp && pObject->IsMainWorldModel() && pObject->m_pWorldBsp->m_nPolies > 0)
-		return pObject->m_pWorldBsp->m_Polies[0]->m_pSurface->m_Flags;
+	if (((WorldModelInstance*)pObject)->m_pWorldBsp && ((WorldModelInstance*)pObject)->IsMainWorldModel() && ((WorldModelInstance*)pObject)->m_pWorldBsp->m_nPolies > 0)
+		return ((WorldModelInstance*)pObject)->m_pWorldBsp->m_Polies[0]->m_pSurface->m_Flags;
 
 	return 0;
 }
@@ -681,7 +286,7 @@ void d3d_ProcessWorldModel(LTObject *pObject)
 }
 
 
-extern LTBOOL	d3d_AddLightAnim(LitVertex* pVerts, uint32 nVerts, LightAnim* pAnim, LightAnimRef* pRef);  // 0x10019040 (d3d_draw.cpp)
+extern LTBOOL	d3d_AddLightAnim(SPolyVertex* pVerts, uint32 nVerts, LightAnim* pAnim, LightAnimRef* pRef);  // 0x10019040 (d3d_draw.cpp)
 
 static void d3d_AnimateWorldPolyLights(SceneWorld *pWorld, WorldPoly *pPoly);
 
@@ -690,15 +295,15 @@ static void d3d_AnimateWorldPolyLights(SceneWorld *pWorld, WorldPoly *pPoly);
 // animated light that touches it added.
 inline void d3d_LightWorldPoly(SceneWorld *pWorld, WorldPoly *pPoly)
 {
-	LitVertex *pVerts;
+	SPolyVertex *pVerts;
 	LightAnim *pLight;
 	uint32 nVerts, i;
 	uint32 iLight;
 
 	if (g_CV_FixTJunc)
 	{
-		pVerts = pPoly->m_pFixedVerts;
-		nVerts = pPoly->m_nFixedVerts;
+		pVerts = pPoly->m_pTJuncVerts;
+		nVerts = pPoly->m_nTJuncVerts;
 	}
 	else
 	{
@@ -725,7 +330,7 @@ inline void d3d_LightWorldPoly(SceneWorld *pWorld, WorldPoly *pPoly)
 // A polygon of a world model, drawn by its surface's draw function.
 inline void d3d_DrawWorldModelPoly(WorldPoly *pPoly, LTBOOL bAnimated)
 {
-	WorldSurface *pSurface;
+	Surface *pSurface;
 	uint32 flags;
 
 	g_nWorldPoliesDrawn++;
@@ -739,27 +344,27 @@ inline void d3d_DrawWorldModelPoly(WorldPoly *pPoly, LTBOOL bAnimated)
 	{
 		if (flags & PHSURF_SKY)
 		{
-			g_pfnDrawTexturedPoly((RenderPoly*)pPoly);
+			g_pfnDrawTexturedPoly((WorldPoly*)pPoly);
 			return;
 		}
 
-		if (pPoly->m_Flags & WPF_DYNAMICLIGHT)
+		if (pPoly->m_PageFlags & WPF_DYNAMICLIGHT)
 		{
 			if (bAnimated)
 				d3d_AnimateWorldPolyLights(g_pSceneWorld, pPoly);
 			else
 				d3d_LightWorldPoly(g_pSceneWorld, pPoly);
-			pPoly->m_Flags &= ~WPF_DYNAMICLIGHT;
+			pPoly->m_PageFlags &= ~WPF_DYNAMICLIGHT;
 		}
 
 		if (flags & PHSURF_FLASH)
-			g_pfnDrawLightmapPoly((RenderPoly*)pPoly);
+			g_pfnDrawLightmapPoly((WorldPoly*)pPoly);
 		else
-			g_pfnDrawGouraudPoly((RenderPoly*)pPoly);
+			g_pfnDrawGouraudPoly((WorldPoly*)pPoly);
 	}
 	else
 	{
-		g_pfnDrawDeferredPoly((RenderPoly*)pPoly);
+		g_pfnDrawDeferredPoly((WorldPoly*)pPoly);
 	}
 }
 
@@ -778,7 +383,7 @@ void d3d_DrawWorldModelPolies(LTObject *pObject, WorldPoly **ppPolies, uint32 nP
 {
 	VisibleSet *pVisibleSet;
 	WorldPoly *pPoly;
-	WorldSurface *pSurface;
+	Surface *pSurface;
 	uint16 frameCode;
 
 	g_ClipFlags = nClipFlags;
@@ -802,7 +407,7 @@ void d3d_DrawWorldModelPolies(LTObject *pObject, WorldPoly **ppPolies, uint32 nP
 			if (g_bAnimateLightmaps && pSurface->m_iLMAnim != LMANIM_NONE)
 			{
 				if (pSurface->m_Flags & PHSURF_INVISIBLE)
-					pVisibleSet->AddLMAnimPoly(pPoly, &pObject->m_Transform);
+					pVisibleSet->AddLMAnimPoly(pPoly, &((WorldModelInstance*)pObject)->m_Transform);
 			}
 			else
 			{
@@ -833,7 +438,7 @@ void d3d_DrawWorldModelPolies(LTObject *pObject, WorldPoly **ppPolies, uint32 nP
 //  this file's own copy of d3d_draw.cpp's d3d_AddLightAnim (0x10019040),
 //  for the animated-lightmap path.
 // ---------------------------------------------------------------------- //
-static inline LTBOOL d3d_AddLightAnimFrame(LitVertex* pVerts, uint32 nVerts, LightAnim* pAnim, LightAnimRef* pRef)
+static inline LTBOOL d3d_AddLightAnimFrame(SPolyVertex* pVerts, uint32 nVerts, LightAnim* pAnim, LightAnimRef* pRef)
 {
 	LightAnimFrame *pFrame1, *pFrame2;
 	uint8 blend, invBlend;
@@ -841,12 +446,12 @@ static inline LTBOOL d3d_AddLightAnimFrame(LitVertex* pVerts, uint32 nVerts, Lig
 	uint32 i;
 
 	iVert = pRef->m_iVert;
-	if (iVert >= pAnim->m_nVerts)
+	if (iVert >= pAnim->m_nPolies)
 		return FALSE;
 
 	blend = pAnim->m_Blend;
-	pFrame1 = (LightAnimFrame*)(pAnim->m_Frames[pAnim->m_iFrames[0]] + iVert * sizeof(LightAnimFrame));
-	pFrame2 = (LightAnimFrame*)(pAnim->m_Frames[pAnim->m_iFrames[1]] + iVert * sizeof(LightAnimFrame));
+	pFrame1 = (LightAnimFrame*)(((uint8 **)pAnim->m_Frames)[pAnim->m_iFrames[0]] + iVert * sizeof(LightAnimFrame));
+	pFrame2 = (LightAnimFrame*)(((uint8 **)pAnim->m_Frames)[pAnim->m_iFrames[1]] + iVert * sizeof(LightAnimFrame));
 
 	if (blend == 0)
 		pFrame2 = pFrame1;
@@ -886,15 +491,15 @@ static inline LTBOOL d3d_AddLightAnimFrame(LitVertex* pVerts, uint32 nVerts, Lig
 // ---------------------------------------------------------------------- //
 static void d3d_AnimateWorldPolyLights(SceneWorld *pWorld, WorldPoly *pPoly)
 {
-	LitVertex *pVerts;
+	SPolyVertex *pVerts;
 	LightAnim *pLight;
 	uint32 nVerts, i;
 	uint32 iLight;
 
 	if (g_CV_FixTJunc)
 	{
-		pVerts = pPoly->m_pFixedVerts;
-		nVerts = pPoly->m_nFixedVerts;
+		pVerts = pPoly->m_pTJuncVerts;
+		nVerts = pPoly->m_nTJuncVerts;
 	}
 	else
 	{
@@ -951,7 +556,7 @@ void d3d_DrawWorldModel(ViewParams *pContext, LTObject *pObject)
 	uint32 nClipFlags;
 	int i;
 
-	fRadius = pObject->m_pWorldBsp->GetBoundRadius();
+	fRadius = ((WorldModelInstance*)pObject)->m_pWorldBsp->GetBoundRadius();
 	nClipFlags = 0x3f;
 
 	pPlane = g_ViewParams.m_ClipPlanes;
@@ -980,25 +585,25 @@ void d3d_DrawWorldModel(ViewParams *pContext, LTObject *pObject)
 	mSaveWorldToCamera = pContext->m_mWorldToCamera;
 	mSaveFullTransform = pContext->m_mFullTransform;
 
-	MatMul(&pContext->m_mWorldToCamera, &mSaveWorldToCamera, &pObject->m_Transform);
+	MatMul(&pContext->m_mWorldToCamera, &mSaveWorldToCamera, &((WorldModelInstance*)pObject)->m_Transform);
 	MatMul(&pContext->m_mFullTransform, &pContext->m_mProjection, &pContext->m_mWorldToCamera);
 
 	vSaveCameraPos = pContext->m_vCameraPos;
-	MatVMul_H(&vCameraPos, &pObject->m_BackTransform, &vSaveCameraPos);
+	MatVMul_H(&vCameraPos, &((WorldModelInstance*)pObject)->m_BackTransform, &vSaveCameraPos);
 	pContext->SetCameraPos(vCameraPos);
 	d3d_SetDrawMode(0);
 
-	MatVMul_H(&vLightPos, &pObject->m_BackTransform, &pContext->m_vLightPos);
+	MatVMul_H(&vLightPos, &((WorldModelInstance*)pObject)->m_BackTransform, &pContext->m_Pos);
 
-	if (pObject->m_pWorldBsp->GetBspType() == 0)
+	if (((WorldModelInstance*)pObject)->m_pWorldBsp->GetBspType() == 0)
 	{
-		d3d_DrawWorldModelPolies(pObject, pObject->m_pWorldBsp->m_Polies,
-			pObject->m_pWorldBsp->m_nPolies, &vLightPos, nClipFlags);
+		d3d_DrawWorldModelPolies(pObject, ((WorldModelInstance*)pObject)->m_pWorldBsp->m_Polies,
+			((WorldModelInstance*)pObject)->m_pWorldBsp->m_nPolies, &vLightPos, nClipFlags);
 	}
-	else if (pObject->m_pWorldBsp->GetBspType() == 1)
+	else if (((WorldModelInstance*)pObject)->m_pWorldBsp->GetBspType() == 1)
 	{
-		d3d_DrawWorldModelPolies(pObject, pObject->m_pWorldBsp->m_TerrainPolies,
-			pObject->m_pWorldBsp->m_nTerrainPolies, &vLightPos, nClipFlags);
+		d3d_DrawWorldModelPolies(pObject, ((WorldModelInstance*)pObject)->m_pWorldBsp->m_TerrainPolies,
+			((WorldModelInstance*)pObject)->m_pWorldBsp->m_nTerrainPolies, &vLightPos, nClipFlags);
 	}
 
 	d3d_FlushDeferredPolies(FALSE);
@@ -1086,14 +691,14 @@ static void d3d_DrawTranslucentWorldModelPoly(WorldPoly *pPoly);
 // ---------------------------------------------------------------------- //
 void d3d_DrawTranslucentWorldModel(ViewParams *pContext, LTObject *pObject)
 {
-	WorldNode *nodeStack[MAX_WMNODE_STACK];
-	WorldNode *sideStack[MAX_WMNODE_STACK];
+	Node *nodeStack[MAX_WMNODE_STACK];
+	Node *sideStack[MAX_WMNODE_STACK];
 	LTMatrix mSaveWorldToCamera, mSaveFullTransform;
 	LTVector vSaveCameraPos, vPos;
 	LTMatrix *pTransform;
-	WorldNode *pNode;
+	Node *pNode;
 	WorldPoly *pPoly;
-	WorldSurface *pSurface;
+	Surface *pSurface;
 	unsigned long nOldFog;
 	int iStack, side;
 
@@ -1111,11 +716,11 @@ void d3d_DrawTranslucentWorldModel(ViewParams *pContext, LTObject *pObject)
 	vSaveCameraPos = pContext->m_vCameraPos;
 	pContext->SetCameraPos(LTVector(0.0f, 0.0f, 0.0f));
 
-	pTransform = &pObject->m_Transform;
+	pTransform = &((WorldModelInstance*)pObject)->m_Transform;
 	MatMul(&pContext->m_mWorldToCamera, &mSaveWorldToCamera, pTransform);
 	MatMul(&pContext->m_mFullTransform, &pContext->m_mProjection, &pContext->m_mWorldToCamera);
 
-	pNode = pObject->m_pWorldBsp->GetRootNode();
+	pNode = ((WorldModelInstance*)pObject)->m_pWorldBsp->GetRootNode();
 	iStack = 0;
 	for (;;)
 	{
@@ -1128,7 +733,7 @@ void d3d_DrawTranslucentWorldModel(ViewParams *pContext, LTObject *pObject)
 		{
 			do
 			{
-				vPos = g_ViewParams.m_vLightPos;
+				vPos = g_ViewParams.m_Pos;
 				side = (pNode->m_pPoly->m_pPlane->m_Normal.Dot(vPos) - pNode->m_pPoly->m_pPlane->m_Dist >= 0.0f) ? 1 : 0;
 
 				nodeStack[iStack] = pNode;
@@ -1183,10 +788,10 @@ static void d3d_DrawTranslucentWorldModelPoly(WorldPoly *pPoly)
 {
 	ClipVert2 verts[MAX_WMPOLY_VERTS];
 	ClipVert2 *pVerts, *pVert;
-	LitVertex *pPolyVerts, *pPolyVert;
+	SPolyVertex *pPolyVerts, *pPolyVert;
 	SharedTexture *pTexture;
-	DynLightNode *pNode;
-	LightObject *pLight;
+	LightLink *pNode;
+	DynamicLight *pLight;
 	LTVector vLightPos, vDelta;
 	ColorBytes color;
 	LTBOOL bEnvMap;
@@ -1204,13 +809,13 @@ static void d3d_DrawTranslucentWorldModelPoly(WorldPoly *pPoly)
 
 	pPoly->m_FrameCode = g_CurFrameCode + 1;
 
-	if (pPoly->m_Flags & WPF_DYNAMICLIGHT)
+	if (pPoly->m_PageFlags & WPF_DYNAMICLIGHT)
 	{
 		d3d_LightWorldPoly(g_pSceneWorld, pPoly);
-		pPoly->m_Flags &= ~WPF_DYNAMICLIGHT;
+		pPoly->m_PageFlags &= ~WPF_DYNAMICLIGHT;
 	}
 
-	d3d_GetLightGridColor((LightTable*)g_pSceneWorld->m_LightTable, &pPoly->m_vCenter, (uint8*)&color);
+	d3d_GetLightGridColor(&g_pSceneWorld->m_LightTable, &pPoly->m_vCenter, (uint8*)&color);
 
 	pTexture = pPoly->m_pSurface->m_pTexture;
 	if (pTexture)
@@ -1218,8 +823,8 @@ static void d3d_DrawTranslucentWorldModelPoly(WorldPoly *pPoly)
 
 	if (g_CV_FixTJunc)
 	{
-		pPolyVerts = pPoly->m_pFixedVerts;
-		nVerts = pPoly->m_nFixedVerts;
+		pPolyVerts = pPoly->m_pTJuncVerts;
+		nVerts = pPoly->m_nTJuncVerts;
 	}
 	else
 	{
@@ -1262,7 +867,7 @@ static void d3d_DrawTranslucentWorldModelPoly(WorldPoly *pPoly)
 		pVert->m_fV = pPolyVert->m_V;
 
 		if (bEnvMap)
-			d3d_CalcEnvMapUV(&g_ViewParams.m_vLightPos, &pVert->m_vPos, &pPoly->m_pPlane->m_Normal,
+			d3d_CalcEnvMapUV(&g_ViewParams.m_Pos, &pVert->m_vPos, &pPoly->m_pPlane->m_Normal,
 				&pVert->m_fU2, &pVert->m_fV2);
 
 		pVert++;
@@ -1273,7 +878,7 @@ static void d3d_DrawTranslucentWorldModelPoly(WorldPoly *pPoly)
 	for (pNode = pPoly->m_pLights; pNode; pNode = pNode->m_pNext)
 	{
 		pLight = pNode->m_pLight;
-		vLightPos = pNode->m_Pos;
+		vLightPos = pNode->m_vPos;
 		g_nSkyLightsApplied++;
 
 		fLightR = (float)pLight->m_ColorR;
@@ -1344,7 +949,7 @@ static void d3d_DrawTranslucentWorldModelPoly(WorldPoly *pPoly)
 			if (!d3d_BindTexture(pTexture, g_iCurTextureStage, 0))
 			{
 				d3d_UnsetDetailTextureOp();
-				d3d_DrawPolyFlat((RenderPoly*)pPoly);
+				d3d_DrawPolyFlat((WorldPoly*)pPoly);
 				return;
 			}
 
@@ -1385,8 +990,6 @@ static void d3d_DrawTranslucentWorldModelPoly(WorldPoly *pPoly)
 
 	d3d_UnsetDetailTextureOp();
 }
-
-
 
 
 // ---------------------------------------------------------------------- //

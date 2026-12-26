@@ -49,20 +49,18 @@
 // The outer pair IS the engine's global operator new / operator delete
 // (dalloc.cpp; 0x004290b0 / 0x004290c0 are one-line forwards to the inner
 // pair), so the clu_ spellings are those two called by name.
-#define clu_dalloc(nSize)  operator new(nSize)               // 0x004290b0
-#define clu_dfree(pData)   operator delete(pData)            // 0x004290c0
-void* clu_sub_428fd0(unsigned long nSize);                   // 0x00428fd0
-void  clu_sub_429080(void* pData);                           // 0x00429080
+void* clu_dalloc(unsigned long nSize);                   // 0x00428fd0
+void  clu_dfree(void* pData);                           // 0x00429080
 
 // 0x00402ec0 -- the command-line lookup worker.  ltnew2.cpp pins the
 // prototype: __cdecl (pName, argc, argv), argc second, argv third, and it
 // answers the NEXT entry after a hit, g_LTEmptyString when the hit is last,
 // or NULL when there is no hit.
-char* clu_sub_402ec0(char* pName, int argc, char** argv);    // 0x00402ec0
+char* clu_dsi_FindArg(char* pName, int argc, char** argv);    // 0x00402ec0
 
 // 0x00402f70 -- the same lookup over the GLOBAL vector; ltnew2.cpp defines
-// it as sub_00402f70.
-char* clu_sub_402f70(char* pName);                           // 0x00402f70
+// it as dsi_FindCommandLineArg.
+char* clu_dsi_FindCommandLineArg(char* pName);                           // 0x00402f70
 
 // 0x0042e6f0 -- the CLIENT's dsi_ServerError, defined in
 // src/engine/lithtech/clientdsi.cpp.  Formats into a 500-byte buffer and
@@ -75,171 +73,25 @@ void clu_ConPrintf(char* pFormat, ...);                      // 0x0041b8c0
 // 0x0042e6a0 -- clientmgr.h declares it; the message reporter.  WM_DESTROY
 // passes a null.
 // clientdsi.cpp defines it under that name.
-void sub_42e6a0(char* pMsg);                                 // 0x0042e6a0
-#define clu_sub_42e6a0 sub_42e6a0
+void dsi_OnClientShutdown(char* pMsg);                                 // 0x0042e6a0
+#define clu_dsi_OnClientShutdown dsi_OnClientShutdown
 
 // 0x0042e790 -- clientdsi.cpp defines it: MessageBoxA(g_hMainWnd, pText,
 // pCaption, 0).
-int clu_sub_42e790(char* pText, char* pCaption);             // 0x0042e790
+int clu_dsi_MessageBox(char* pText, char* pCaption);             // 0x0042e790
 
 // 0x0042d770 -- lt2new3.cpp pins it: the resource-DLL message formatter,
 // __cdecl (pBuf, nBufSize, nMessageCode, va_list).
 // servermsg.cpp defines it as dsi_SetupMessage (its answer unread here).
 int dsi_SetupMessage(char* pBuf, int nBufSize, int nMessageCode, va_list args);
-#define clu_sub_42d770 dsi_SetupMessage
+#define clu_dsi_SetupMessage dsi_SetupMessage
 
 // 0x0042d870 / 0x0042d8e0 -- engine start-up and teardown.  Init answers 0
 // on success; the two error texts below say 1 means "ltmsg.dll".
-int  clu_sub_42d870();                                       // 0x0042d870
-void clu_sub_42d8e0();                                       // 0x0042d8e0
+int  clu_dsi_Init();                                       // 0x0042d870
+void clu_dsi_Term();                                       // 0x0042d8e0
 
-// 0x0042f740 / 0x0042f780 / 0x0042f7c0 / 0x0042f7d0 -- the message-record
-// queue clientdsi.cpp's survey found at 0x0042f660..0x00430da7.  Create
-// takes a 28-byte descriptor and copies it to the object's +0x08; the user
-// pointer lives at +0x24 and 0x0042f7c0/0x0042f7d0 are its get/set.
-struct CluQueueDesc
-{
-	int   (*m_pfnOnServerFile)(void* pQueue, char* pName, uint32 nUnused, uint32 nID);
-	int   (*m_pfn04)();
-	void  (*m_pfn08)();
-	void  (*m_pfn0c)();
-	void  (*m_pfn10)();
-	void*  m_pNetMgr;
-	int    m_nUnknown18;
-};
-
-void* clu_sub_42f740(CluQueueDesc* pDesc);                   // 0x0042f740
-void  clu_sub_42f780(void* pQueue);                          // 0x0042f780
-void* clu_sub_42f7c0(void* pQueue);                          // 0x0042f7c0
-void  clu_sub_42f7d0(void* pQueue, void* pUser);             // 0x0042f7d0
-
-// The archive/tree layer this run reaches.  0x00420b70 opens a tree by name
-// and hands it back through its second argument (it clears *ppTree first);
-// 0x00420cd0 closes one; 0x00420d30 answers the type word a tree opens with
-// (1 for a plain directory) or 1 when there is no tree; 0x00420d50 fills a
-// 0x110-byte find record for one name inside one tree.
-struct CluFileInfo
-{
-	uint8 m_Data[0x110];
-#ifdef PRIMAL_HUNT
-	// PH: 0x104 more (MAX_PATH), as src/engine/server/filemgr.cpp's
-	// CFileFindState: the frame below is 0x214 there (0x00404810).  AvP2
-	// 1.0.9.6 keeps the 0x110 record (unguarded, its copy stops matching).
-	uint8 m_DataPH[0x104];
-#endif
-};
-
-int  clu_fs_OpenTree(char* pName, void** ppTree);            // 0x00420b70
-void clu_fs_CloseTree(void* pTree);                          // 0x00420cd0
-int  clu_fs_GetTreeType(void* pTree);                        // 0x00420d30
-int  clu_fs_GetFileInfo(void* pTree, char* pName,
-                        CluFileInfo* pInfo);                 // 0x00420d50
-
-// 0x00436520 -- turn a set of open trees into the FileEntry chain
-// ILTClient::GetFileList hands out (the client's own; the server's
-// fs_BuildFileList is a different address entirely).
-void* clu_fs_BuildFileList(void** pTrees, int nTrees, char* pDirName);
-
-// stdlith's struct bank.  sb_Grow is the only piece of it that is a call
-// here; sb_Allocate is inline in the header the client used, which is why
-// the two record allocations below expand rather than call.
-class CluStructBank
-{
-public:
-	uint32 m_StructSize;                     // +0x00
-	uint32 m_Unknown04;                      // +0x04
-	uint32 m_GrowCount;                      // +0x08
-	uint8  m_pad_0c[0x18 - 0x0c];
-	void*  m_pFreeList;                      // +0x18
-};
-
-void clu_sb_Init(CluStructBank* pBank, uint32 nStructSize, uint32 nCache);
-void clu_sb_Init2(CluStructBank* pBank, uint32 nStructSize, uint32 nCache,
-                  uint32 nGrow);                             // 0x00490ba0
-void clu_sb_FreeChunks(CluStructBank* pBank, int bAll);      // 0x00490bd0
-void clu_sb_Grow(CluStructBank* pBank, uint32 nCount);       // 0x00490c20
-
-inline void* clu_sb_Allocate(CluStructBank* pBank)
-{
-	void* pStruct = pBank->m_pFreeList;
-
-	if (!pStruct)
-	{
-		clu_sb_Grow(pBank, pBank->m_GrowCount);
-
-		pStruct = pBank->m_pFreeList;
-		if (!pStruct)
-			return LTNULL;
-	}
-
-	pBank->m_pFreeList = *(void**)pStruct;
-	return pStruct;
-}
-
-// stdlith's sb_Free as servermgr.h expands it: AVP2: the record and then
-// the bank are tested before the two stores.
-inline void clu_sb_FreeQ501(CluStructBank* pBank, void* pStruct)
-{
-	if (pStruct && pBank)
-	{
-		*(void**)pStruct = pBank->m_pFreeList;
-		pBank->m_pFreeList = pStruct;
-	}
-}
-
-// The 0x18-byte string holder the file manager keeps at +0x0c: a vptr
-// (0x004a3c24) over four dwords and a uint16 chunk size at +0x14.
-// It is stdlith's CStringHolder (StdLith.lib), so this is that class under
-// its own name, cut to the four methods used.
-class CStringHolder
-{
-public:
-	CStringHolder();                         // 0x00490f60
-	~CStringHolder();                        // 0x00490fe0
-	void  SetAllocSize(uint16 nSize);        // 0x00491060
-	// stdlith's CStringHolder::AddString(const char*, LTBOOL) -- the
-	// parameter is const there, so it is here.
-	char* AddString(const char* pString, int bUnique);   // 0x00491070
-
-	void*  m_pVTable;                        // 0x00
-	void*  m_pUnknown04;                     // 0x04
-	void*  m_pUnknown08;                     // 0x08
-	void*  m_pUnknown0c;                     // 0x0c
-	void*  m_pUnknown10;                     // 0x10
-	uint16 m_nChunkSize;                     // 0x14
-	uint16 m_nUnknown16;                     // 0x16
-};
-
-// The two record pools.  Over bankbase.h's CBankBase: base vtable
-// 0x004a14c8 (slots 1..3 are _purecall), derived 0x004a14b8 and 0x004a14a8.
-// ltnew2.cpp already reads the same three tables out of the image.
-#include "bankbase.h"
-
-class CluFileRecBank : public CBankBase                      // vtable 0x004a14b8
-{
-public:
-	CluFileRecBank() { clu_sb_Init(&m_Bank, 0x20, 0x20); }
-	virtual ~CluFileRecBank() { clu_sb_FreeChunks(&m_Bank, 1); }
-	virtual void* AllocVoid();               // 0x004049d0
-	virtual void  FreeVoid(void* pObj);      // 0x004049c0
-	virtual void  Term();                    // 0x00444820 (ICF)
-
-	CluStructBank m_Bank;                    // +0x04
-	uint32        m_Unknown20;               // +0x20
-};
-
-class CluNetFileRecBank : public CBankBase                   // vtable 0x004a14a8
-{
-public:
-	CluNetFileRecBank() { clu_sb_Init(&m_Bank, 0x28, 0x20); }
-	virtual ~CluNetFileRecBank() { clu_sb_FreeChunks(&m_Bank, 1); }
-	virtual void* AllocVoid();               // 0x004049d0 (ICF)
-	virtual void  FreeVoid(void* pObj);      // 0x004049c0 (ICF)
-	virtual void  Term();                    // 0x00404a00
-
-	CluStructBank m_Bank;                    // +0x04
-	uint32        m_Unknown20;               // +0x20
-};
+#include "filebanks.h"
 
 // The banks' three own slots, read off the two vtables: slot 1 at 0x004049d0
 // (the struct-bank pop, sb_Allocate), slot 2 at 0x004049c0 (push back on the
@@ -287,156 +139,29 @@ void CluNetFileRecBank::Term()
 	clu_sb_Init(&m_Bank, 0x28, 0x20);
 }
 
-// The game DLL's interface, reached ONLY through its vtable and only from
-// two slots.  Both call sites are `mov <shell>,%ecx; mov (%ecx),%edx; push
-// ...; call *0xNN(%edx)` with NO caller cleanup, so these are __thiscall
-// virtuals and the arguments below are exactly what each site pushes.
-// The slots in between are declared only to put those two at the right
-// index; nothing here claims to know what they are.
-//
-// AVP2: both slots sit eight bytes later than NOLF's 0x4c / 0x60, and the
-// second takes two arguments, not three -- OnEvent at 0x54 (0x00403924
-// `push $0; push $7; call *0x54(%edx)`) and OnMessage at 0x68 (0x00404741
-// `push %esi; push $1; call *0x68(%edx)`), the same in AvP2 1.0.9.6's image
-// (0x004035b4, 0x00404235 file offsets).
-class CluClientShell
-{
-public:
-	virtual void Slot00() = 0;  virtual void Slot01() = 0;
-	virtual void Slot02() = 0;  virtual void Slot03() = 0;
-	virtual void Slot04() = 0;  virtual void Slot05() = 0;
-	virtual void Slot06() = 0;  virtual void Slot07() = 0;
-	virtual void Slot08() = 0;  virtual void Slot09() = 0;
-	virtual void Slot10() = 0;  virtual void Slot11() = 0;
-	virtual void Slot12() = 0;  virtual void Slot13() = 0;
-	virtual void Slot14() = 0;  virtual void Slot15() = 0;
-	virtual void Slot16() = 0;  virtual void Slot17() = 0;
-	virtual void Slot18() = 0;  virtual void Slot19() = 0;
-	virtual void Slot20() = 0;
-	virtual void OnEvent(int nEventCode, int nParam) = 0;    // +0x54
-	virtual void Slot22() = 0;  virtual void Slot23() = 0;
-	virtual void Slot24() = 0;  virtual void Slot25() = 0;
-	virtual void OnMessage(int nCode, char* pName) = 0;      // +0x68
-};
-
-// The object CClientMgr keeps at +0x1614: one virtual is reached, slot
-// 0x1c (index 7), with no arguments.
-class CluUnknown1614
-{
-public:
-	virtual void Slot00() = 0;  virtual void Slot01() = 0;
-	virtual void Slot02() = 0;  virtual void Slot03() = 0;
-	virtual void Slot04() = 0;  virtual void Slot05() = 0;
-	virtual void Slot06() = 0;
-	virtual void OnFocusGained() = 0;                        // +0x1c
-};
-
-// The client sound manager, reached as a SUB-OBJECT at CClientMgr+0x774 and
-// as the whole of ci_GetSoundMgr's answer.  All three entries are
-// __thiscall with no arguments (`mov ...,%ecx; call`, nothing pushed), so
-// they are methods and not the cdecl helpers a first reading suggests.
-// They are clientsoundmgr.cpp's CSoundMgrView methods under that file's
-// names (each returns an LTRESULT nobody here reads), so this is that class,
-// cut to the three.
-class CSoundMgrView
-{
-public:
-	uint32 sub_481e70();                     // 0x00481e70  pause
-	uint32 sub_481ef0();                     // 0x00481ef0  resume
-	uint32 StopAllSounds();                  // 0x00480ca0
-};
-
-// CClientMgr+0x11d0: `sprintf(buf, "%lu.%lu", this[1], this[0])` bounded by
-// the caller's size.  __thiscall, two arguments.
-class CluVersionView
-{
-public:
-	void GetString(char* pBuf, int nSize);   // 0x0048a4b0
-};
-
-// The music manager ci_GetMusicMgr answers with.  +0x44 is called with ONE
-// argument and cleaned by the caller (`push $0; call *0x44(%eax); add
-// $0x4,%esp`) -- a cdecl function POINTER field, not a virtual: a virtual
-// would have gone through `mov (%eax),%ecx` first.
-struct CluMusicMgrView
-{
-	uint8 m_pad_00[0x44];
-	void (*m_pfnUnknown44)(int);             // 0x44
-	uint8 m_pad_48[0x5c - 0x48];
-	void* m_pUnknown5c;                      // 0x5c
-};
-
-// CClientMgr+0x1508's function table (clientmgr.h's CClientInput), cut to
-// the one entry ClearInput calls: `call *0x1c(%eax)` with nothing pushed.
-struct CluInputView
-{
-	uint8 m_pad_00[0x1c];
-	void (*m_pfnClearInput)();               // 0x1c
-};
-
-// The client manager, opaque except for the six offsets this run reads.
-class CluClientMgrView
-{
-public:
-	// AVP2: a fourth argument, the command line itself -- clu_dsi_InitGame
-	// pushes pArgs before the config file (0x004037c0 `push %esi`), and
-	// AvP2 1.0.9.6's image does the same.
-	LTRESULT Init(char** pRezFiles, uint32 nRezFiles, char* pConfigFile,
-	              struct CluCommandLineArgs* pArgs);
-	LTRESULT Update();                                       // 0x004106c0
-	void     Term();                                         // 0x00410ec0
-	LTRESULT ClearInput();                                   // 0x00410900
-	// clientmgr3.cpp's CCmgClientMgr::UpdateCounters.  __thiscall.
-	void     UpdateCounters(LTBOOL bForce);                  // 0x00410860
-
-	uint8            m_pad_000[0x50c];
-	// AVP2: as Primal Hunt (PH addresses) -- four more bytes before the net manager (0x0040469b adds 0x510).
-	uint8            m_padExtra50c[4];
-	uint8            m_NetMgr[0x61c - 0x50c];        // 0x50c
-	CluClientShell*  m_pClientShell;                 // 0x61c
-	uint8            m_pad_620[0x774 - 0x620];
-	uint8            m_SoundMgr[0x898 - 0x774];      // 0x774
-	// AVP2: as Primal Hunt (PH addresses) -- the sound manager is 0x10c longer (the music manager, 0xf84 here,
-	// is at 0x1094 there): 0xc of it before this field (0x0040398a reads
-	// +0x8a8), the rest after.
-	uint8            m_padExtraSoundMgr[0xc];
-	void*            m_pUnknown898;                  // 0x898
-	uint8            m_pad_89c[0x11d0 - 0x89c];
-	// AVP2: as Primal Hunt (PH addresses) -- so everything from here sits 0x110 further in (0x004121c3 reads
-	// the input table at 0x1618).
-	uint8            m_padExtra89c[0x100];
-	uint8            m_Version[0x1508 - 0x11d0];     // 0x11d0
-	// clientmgr.h's m_pInput: a table of plain cdecl function pointers.
-	CluInputView*    m_pInput;                       // 0x1508
-	uint8            m_pad_150c[0x15a4 - 0x150c];
-	// Inside clientmgr3.cpp's CCmgDemoMgr (0x158c) at its +0x18.
-	uint32           m_Unknown15a4;                  // 0x15a4
-	uint8            m_pad_15a8[0x1614 - 0x15a8];
-	CluUnknown1614*  m_pUnknown1614;                 // 0x1614
-};
 
 // clientdsi.cpp's names for the two queue clears.
-void sub_42e5e0();                                           // 0x0042e5e0
-void sub_42e5f0();                                           // 0x0042e5f0
-void dsi_Sub42e600();                                        // 0x0042e600
+void dsi_ClearKeyDowns();                                           // 0x0042e5e0
+void dsi_ClearKeyUps();                                           // 0x0042e5f0
+void dsi_FlushKeyMessages();                                        // 0x0042e600
 
-CluClientMgrView* clu_sub_410a70();                          // 0x00410a70
-void clu_r_TermRender(CluClientMgrView* pMgr, int nReason);  // 0x004627d0
+CClientMgr* clu_cmg_CreateClientMgr();                          // 0x00410a70
+void clu_r_TermRender(CClientMgr* pMgr, int nReason);  // 0x004627d0
 // clientrender.cpp's r_InitRender, clientinterface.cpp's two getters: their
 // own declarations, the real classes forward-declared (the views above are
 // cast to).
-class  CClientMgrView;
+class  CClientMgr;
 struct RMode;
 class  ILTClientSoundMgr;
 class  CClientMusicMgr;
-uint32             r_InitRender(CClientMgrView* pMgr, RMode* pMode);   // 0x004623d0
+uint32             r_InitRender(CClientMgr* pMgr, RMode* pMode);   // 0x004623d0
 ILTClientSoundMgr* ci_GetSoundMgr();                         // 0x0040f7f0
 CClientMusicMgr*   ci_GetMusicMgr();                         // 0x0040f800
 
 // 0x00403f90 -- the path normaliser this run's two lookups share: copy
 // nBytes, force the last byte to 0, upper-case in place, then turn every
 // '/' into '\\'.  Defined below, ahead of 0x00403fd0.
-void clu_sub_403f90(char* pSrc, char* pDest, int nBytes);    // 0x00403f90
+void clu_fm_NormalizePath(char* pSrc, char* pDest, int nBytes);    // 0x00403f90
 
 // 0x004a02ed -- strlen / malloc / strcpy: the CRT's _strdup (string.h).
 #define clu_strdup _strdup                                   // 0x004a02ed
@@ -450,7 +175,7 @@ void clu_sub_403f90(char* pSrc, char* pDest, int nBytes);    // 0x00403f90
 // 0x00404280's uint32 id unmasked.
 struct CluNetFileRec;
 class  CluFileMgr;
-CluNetFileRec* clu_sub_404410(CluFileMgr* pFileMgr, uint16 nID);
+CluNetFileRec* clu_fm_FindServerFile(CluFileMgr* pFileMgr, uint16 nID);
 
 // 0x00404460 / 0x00404470 -- the queue descriptor's other four slots:
 // `xor %eax,%eax; ret` and a bare `ret`.  The last three slots are THREE
@@ -463,8 +188,8 @@ CluNetFileRec* clu_sub_404410(CluFileMgr* pFileMgr, uint16 nID);
 // They are this run's own (0x00404460/0x00404470 sit between 0x00404410 and
 // 0x00404480), so they are defined here, and their shipped bodies are what
 // is written: `xor %eax,%eax; ret` and `ret`.
-int  clu_sub_404460() { return 0; }                          // 0x00404460
-void clu_sub_404470() {}                                     // 0x00404470
+int  clu_fm_Zero04() { return 0; }                          // 0x00404460
+void clu_fm_Empty08() {}                                     // 0x00404470
 void clu_fm_Empty0c() {}                                     // 0x00404470 (ICF)
 void clu_fm_Empty10() {}                                     // 0x00404470 (ICF)
 
@@ -546,12 +271,7 @@ struct CluNetFileRec
 
 // What ILTClient hands the manager to name a file: either a path, or a type
 // 2 that names a server file by id and carries the path as a fallback.
-struct CluFileIdent
-{
-	int    m_nType;                          // 0x00  2 == a server file id
-	char*  m_pName;                          // 0x04
-	uint16 m_nID;                            // 0x08
-};
+#include "clientfileref.h"
 
 class CluFileMgr
 {
@@ -564,12 +284,12 @@ public:
 	LTLink            m_ByID[100];                   // 0x070
 	LTLink            m_ByName[200];                 // 0x520
 	void*             m_pQueue;                      // 0xe80
-	CluClientMgrView* m_pClientMgr;                  // 0xe84
+	CClientMgr* m_pClientMgr;                  // 0xe84
 };
 
 // 0x00404480 -- drop every id record back on its bank and close the queue
-// (defined below, after clu_sub_404410).
-void clu_sub_404480(CluFileMgr* pFileMgr);                   // 0x00404480
+// (defined below, after clu_fm_FindServerFile).
+void clu_fm_ResetServerFiles(CluFileMgr* pFileMgr);                   // 0x00404480
 
 CluTreeNode* clu_fm_FindTreeWithFile(LTLink* pTreeList, char* pName);   // 0x004043b0
 int clu_fm_OnServerFile(void* pQueue, char* pName, uint32 nUnused, uint32 nID);
@@ -581,7 +301,8 @@ int clu_fm_OnServerFile(void* pQueue, char* pName, uint32 nUnused, uint32 nID);
 //  then every '/' becomes '\\'.
 // ----------------------------------------------------------------------- //
 
-void clu_sub_403f90(char* pSrc, char* pDest, int nBytes)
+// 0x00403f90
+void clu_fm_NormalizePath(char* pSrc, char* pDest, int nBytes)
 {
 	strncpy(pDest, pSrc, nBytes);
 	pDest[nBytes - 1] = 0;
@@ -622,7 +343,7 @@ void clu_sub_403f90(char* pSrc, char* pDest, int nBytes)
 //  extra inline expansion of AsLTLink() on the list head is what makes both
 //  come out (a second TieOff loop does the same, so it is budget, not shape).
 // ----------------------------------------------------------------------- //
-CluFileMgr* clu_fm_Create(CluClientMgrView* pClientMgr)
+CluFileMgr* clu_fm_Create(CClientMgr* pClientMgr)
 {
 	CluFileMgr* pMgr;
 	int         i;
@@ -685,7 +406,7 @@ void clu_fm_Destroy(CluFileMgr* pMgr)
 	if (!pMgr)
 		return;
 
-	clu_sub_404480(pMgr);
+	clu_fm_ResetServerFiles(pMgr);
 
 	pCur = pMgr->m_TreeList.m_pNext;
 	while (pCur != &pMgr->m_TreeList)
@@ -693,7 +414,7 @@ void clu_fm_Destroy(CluFileMgr* pMgr)
 		pNext = pCur->m_pNext;
 
 		clu_fs_CloseTree(((CluTreeNode*)pCur->m_pData)->m_pTree);
-		clu_sub_429080(pCur->m_pData);
+		clu_dfree(pCur->m_pData);
 
 		pCur = pNext;
 	}
@@ -751,13 +472,13 @@ void clu_fm_Init(CluFileMgr* pMgr, int nUnknown)
 	desc.m_pNetMgr = pMgr->m_pClientMgr->m_NetMgr;
 	desc.m_nUnknown18 = nUnknown;
 	desc.m_pfnOnServerFile = clu_fm_OnServerFile;
-	desc.m_pfn04 = clu_sub_404460;
-	desc.m_pfn08 = clu_sub_404470;
+	desc.m_pfn04 = clu_fm_Zero04;
+	desc.m_pfn08 = clu_fm_Empty08;
 	desc.m_pfn0c = clu_fm_Empty0c;
 	desc.m_pfn10 = clu_fm_Empty10;
 
-	pMgr->m_pQueue = clu_sub_42f740(&desc);
-	clu_sub_42f7d0(pMgr->m_pQueue, pMgr);
+	pMgr->m_pQueue = clu_fq_Create(&desc);
+	clu_fq_SetUserData(pMgr->m_pQueue, pMgr);
 }
 
 
@@ -802,7 +523,7 @@ CluTreeNode* clu_fm_FindTreeWithFile(LTLink* pTreeList, char* pName)
 //  a full uint32: 0x004042e2 passes it to 0x00404410 with no `and $0xffff`,
 //  the bucket is an unsigned `xor %edx,%edx; div`, and only the store into
 //  the record (`mov %bp,0x10(%esi)`) narrows it.  The caller, ltnew2.cpp's
-//  sub_0042f7e0, calls it as (record, name, unknown, id).
+//  fq_ProcessPacket, calls it as (record, name, unknown, id).
 //
 //  Every exit is `xor %eax,%eax` before the pops, so the answer is a
 //  constant zero and not a fall-out of the last call.
@@ -817,7 +538,7 @@ int clu_fm_OnServerFile(void* pQueue, char* pName, uint32 nUnused, uint32 nID)
 	CluNetFileRec* pRec;
 	char           szPath[0x200];
 
-	pMgr = (CluFileMgr*)clu_sub_42f7c0(pQueue);
+	pMgr = (CluFileMgr*)clu_fq_GetUserData(pQueue);
 
 	pNode = clu_fm_FindTreeWithFile(&pMgr->m_TreeList, pName);
 	if (!pNode)
@@ -825,14 +546,14 @@ int clu_fm_OnServerFile(void* pQueue, char* pName, uint32 nUnused, uint32 nID)
 		clu_ConPrintf("Unable to find server file: %s", pName);
 
 		if (pMgr->m_pClientMgr->m_pClientShell)
-			pMgr->m_pClientMgr->m_pClientShell->OnMessage(1, pName);
+			((CluClientShell*)pMgr->m_pClientMgr->m_pClientShell)->OnMessage(1, pName);
 
 		return 0;
 	}
 
-	clu_sub_403f90(pName, szPath, 0x200);
+	clu_fm_NormalizePath(pName, szPath, 0x200);
 
-	if (clu_sub_404410(pMgr, nID))
+	if (clu_fm_FindServerFile(pMgr, nID))
 		return 0;
 
 	// PH: the bank's own Allocate, called (0x00404788 `lea 0x48(%ebx),%ecx ;
@@ -866,7 +587,8 @@ int clu_fm_OnServerFile(void* pQueue, char* pName, uint32 nUnused, uint32 nID)
 //  the loop (0x00404444 jumps to the `pop %esi`).
 // ----------------------------------------------------------------------- //
 
-CluNetFileRec* clu_sub_404410(CluFileMgr* pFileMgr, uint16 nID)
+// 0x00404410
+CluNetFileRec* clu_fm_FindServerFile(CluFileMgr* pFileMgr, uint16 nID)
 {
 	LTLink*        pHead;
 	LTLink*        pCur;
@@ -905,7 +627,8 @@ CluNetFileRec* clu_sub_404410(CluFileMgr* pFileMgr, uint16 nID)
 //      separate down-counter from 100 (0x0040490f, 0x00404972).
 // ----------------------------------------------------------------------- //
 
-void clu_sub_404480(CluFileMgr* pFileMgr)
+// 0x00404480
+void clu_fm_ResetServerFiles(CluFileMgr* pFileMgr)
 {
 	LTLink*        pHead;
 	LTLink*        pCur;
@@ -946,7 +669,7 @@ void clu_sub_404480(CluFileMgr* pFileMgr)
 
 	if (pFileMgr->m_pQueue)
 	{
-		clu_sub_42f780(pFileMgr->m_pQueue);
+		clu_fq_Destroy(pFileMgr->m_pQueue);
 		pFileMgr->m_pQueue = LTNULL;
 	}
 }
@@ -989,7 +712,7 @@ void clu_fm_AddTrees(CluFileMgr* pMgr, char** pNames, int nNames,
 
 		if (pTree)
 		{
-			pNode = (CluTreeNode*)clu_sub_428fd0(sizeof(CluTreeNode));
+			pNode = (CluTreeNode*)clu_dalloc(sizeof(CluTreeNode));
 
 			pNode->m_pTree = pTree;
 			pNode->m_Link.m_pData = pNode;
@@ -1018,23 +741,23 @@ void clu_fm_AddTrees(CluFileMgr* pMgr, char** pNames, int nNames,
 
 extern char g_CluEmptyString[];                              // 0x004b0ab4
 
-char* clu_fm_GetFilename(CluFileMgr* pFileMgr, CluFileIdent* pIdent)
+char* clu_fm_GetFilename(CluFileMgr* pFileMgr, CClientFileRef* pIdent)
 {
 	CluNetFileRec* pRec;
 
 	if (!pFileMgr)
 		return g_CluEmptyString;
 
-	if (pIdent->m_nType == 2)
+	if (pIdent->m_nFileType == 2)
 	{
-		pRec = clu_sub_404410(pFileMgr, pIdent->m_nID);
+		pRec = clu_fm_FindServerFile(pFileMgr, pIdent->m_nLocalID);
 		if (pRec)
 			return pRec->m_pName;
 
 		return g_CluEmptyString;
 	}
 
-	return pIdent->m_pName;
+	return pIdent->m_pFilename;
 }
 
 
@@ -1061,7 +784,7 @@ char* clu_fm_GetFilename(CluFileMgr* pFileMgr, CluFileIdent* pIdent)
 //      order they are written below, because VC6 emits one store per
 //      assignment in source order.
 // ----------------------------------------------------------------------- //
-CluFileRec* clu_fm_GetFileRec(CluFileMgr* pMgr, CluFileIdent* pIdent, uint8 nFlag)
+CluFileRec* clu_fm_GetFileRec(CluFileMgr* pMgr, CClientFileRef* pIdent, uint8 nFlag)
 {
 	char           szName[256];
 	CluNetFileRec* pNetRec;
@@ -1078,9 +801,9 @@ CluFileRec* clu_fm_GetFileRec(CluFileMgr* pMgr, CluFileIdent* pIdent, uint8 nFla
 	if (!pMgr)
 		return LTNULL;
 
-	if (pIdent->m_nType == 2)
+	if (pIdent->m_nFileType == 2)
 	{
-		pNetRec = clu_sub_404410(pMgr, pIdent->m_nID);
+		pNetRec = clu_fm_FindServerFile(pMgr, pIdent->m_nLocalID);
 		if (!pNetRec)
 			return LTNULL;
 
@@ -1099,7 +822,7 @@ CluFileRec* clu_fm_GetFileRec(CluFileMgr* pMgr, CluFileIdent* pIdent, uint8 nFla
 					return pRec;
 			}
 
-			pName = pIdent->m_pName;
+			pName = pIdent->m_pFilename;
 		}
 		else
 		{
@@ -1108,13 +831,13 @@ CluFileRec* clu_fm_GetFileRec(CluFileMgr* pMgr, CluFileIdent* pIdent, uint8 nFla
 	}
 	else
 	{
-		pName = pIdent->m_pName;
+		pName = pIdent->m_pFilename;
 	}
 
 	if (!pName)
 		return LTNULL;
 
-	clu_sub_403f90(pName, szName, 256);
+	clu_fm_NormalizePath(pName, szName, 256);
 
 	nHash = 0;
 	nLen = 0;
@@ -1177,7 +900,7 @@ CluFileRec* clu_fm_GetFileRec(CluFileMgr* pMgr, CluFileIdent* pIdent, uint8 nFla
 
 // ----------------------------------------------------------------------- //
 //  0x004048c0 / 0x00404950 -- the run continues past 0x0040488d: after
-//  0x00404890 (lt2new2.cpp's sub_00404890) come the two workers ILTClient's
+//  0x00404890 (lt2new2.cpp's fm_OpenRec) come the two workers ILTClient's
 //  OpenFile (slot 42, 0x00406610) and CopyFile (slot 43, 0x004066f0) call
 //  with m_pFileMgr first.  Both walk m_TreeList exactly as
 //  clu_fm_FindTreeWithFile does and open through 0x00420ec0
@@ -1199,7 +922,7 @@ int clu_fs_CopyStreamToFile(ILTStream* pStream,
 // opens the id record's own tree/name (+0x0c/+0x1c); anything else tries
 // every tree in order, and type 0 finally tries the "c:\de_cache" tree at
 // +0x6c.  Every miss shares the one `xor %eax,%eax` at 0x0040493e.
-ILTStream* clu_fm_OpenFile(CluFileMgr* pMgr, CluFileIdent* pIdent)
+ILTStream* clu_fm_OpenFile(CluFileMgr* pMgr, CClientFileRef* pIdent)
 {
 	LTLink*        pCur;
 	CluTreeNode*   pNode;
@@ -1209,9 +932,9 @@ ILTStream* clu_fm_OpenFile(CluFileMgr* pMgr, CluFileIdent* pIdent)
 	if (!pMgr)
 		return LTNULL;
 
-	if (pIdent->m_nType == 2)
+	if (pIdent->m_nFileType == 2)
 	{
-		pRec = clu_sub_404410(pMgr, pIdent->m_nID);
+		pRec = clu_fm_FindServerFile(pMgr, pIdent->m_nLocalID);
 		if (!pRec)
 			return LTNULL;
 
@@ -1221,14 +944,14 @@ ILTStream* clu_fm_OpenFile(CluFileMgr* pMgr, CluFileIdent* pIdent)
 	for (pCur = pMgr->m_TreeList.m_pNext; pCur != &pMgr->m_TreeList; pCur = pCur->m_pNext)
 	{
 		pNode = (CluTreeNode*)pCur->m_pData;
-		pStream = clu_fs_OpenStreamInTree(pNode->m_pTree, pIdent->m_pName, 0);
+		pStream = clu_fs_OpenStreamInTree(pNode->m_pTree, pIdent->m_pFilename, 0);
 		if (pStream)
 			return pStream;
 	}
 
-	if (pIdent->m_nType == 0)
+	if (pIdent->m_nFileType == 0)
 	{
-		pStream = clu_fs_OpenStreamInTree(pMgr->m_pCacheTree, pIdent->m_pName, 0);
+		pStream = clu_fs_OpenStreamInTree(pMgr->m_pCacheTree, pIdent->m_pFilename, 0);
 		if (pStream)
 			return pStream;
 	}

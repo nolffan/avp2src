@@ -25,12 +25,7 @@
 #include "ltrect.h"
 
 // binkvideo.cpp's LTLink, renamed (videomgr.cpp has the same).
-struct LTLinkQ488
-{
-	LTLinkQ488* m_pPrev;                     // 0x00
-	LTLinkQ488* m_pNext;                     // 0x04
-	void*       m_pData;                     // 0x08
-};
+#include "videotypes.h"
 
 
 
@@ -64,12 +59,12 @@ struct LTLinkQ488
 
 // The walked object.  +0x18c and +0x1a4 are src/engine/server's LTObject
 // m_Pos and m_Radius, which ltobject_internal.h and clientmgr.h both carry;
-// +0x58 is ltobject_internal.h's m_Unknown58.
+// +0x58 is ltobject_internal.h's m_nFrameCode.
 class CVisObjectQ488
 {
 public:
 	uint8    m_pad_00[0x58];
-	uint32   m_Unknown58;                    // 0x058
+	uint32   m_nFrameCode;                   // 0x058
 	uint8    m_pad_5c[0x18c - 0x5c];
 	// AVP2: as Primal Hunt (PH addresses) -- the object is eight bytes longer below here (0x004a8e0b reads
 	// m_Pos at +0x194, 0x004a8e3e the radius at +0x1ac).
@@ -89,8 +84,8 @@ public:
 // as one.
 struct VisListHeadQ488
 {
-	LTLinkQ488* m_pPrev;                     // 0x00
-	LTLinkQ488* m_pNext;                     // 0x04
+	LTLinkQ46C* m_pPrev;                     // 0x00
+	LTLinkQ46C* m_pNext;                     // 0x04
 };
 
 // A leaf record, 0x30 bytes (`lea (%ecx,%ecx,2); shl $4`).
@@ -204,7 +199,7 @@ struct VisTreeQ488
 
 typedef void (*VisObjFnQ488)(CVisObjectQ488* pObj, void* pUser);
 typedef void (*VisRecordFnQ488)(VisRecordQ488* pRecord, void* pUser);
-typedef void (*VisCollectFnQ488)(LTLinkQ488* pHead, CVisObjectQ488*** ppArray,
+typedef void (*VisCollectFnQ488)(LTLinkQ46C* pHead, CVisObjectQ488*** ppArray,
                                  uint32* pnCount);
 typedef int  (*VisFilterFnQ488)(VisChunkQ488* pChunk);
 
@@ -218,7 +213,7 @@ public:
 	VisCollectFnQ488 m_CollectFn;            // 0x10
 	VisFilterFnQ488  m_FilterFn;             // 0x14
 	void*            m_pUser;                // 0x18
-	uint32           m_Unknown1c;            // 0x01c  the visit mark
+	uint32           m_nFrameCode;           // 0x01c  the visit mark
 
 	// STAND-IN (name and existence ours): the leaves path's record report
 	// written as an inline helper.  It is here for its INLINE COST: without
@@ -246,7 +241,7 @@ CVisObjectQ488** g_pVisFilteredQ488;  // 0x004b522c
 
 #define VIS_BUFFER_SIZE_Q488  5000           // 0x4e30 - 0x10 = 5000 * 4
 
-void vis_CollectListQ488(LTLinkQ488* pHead, CVisObjectQ488*** ppArray,
+void vis_CollectListQ488(LTLinkQ46C* pHead, CVisObjectQ488*** ppArray,
                          uint32* pnCount);
 CVisObjectQ488** vis_FilterNegQ488(LTPlane* pPlane, CVisObjectQ488** pIn,
                                    uint32 nIn, uint32* pnOut, LTBOOL bAppend);
@@ -324,7 +319,7 @@ void vis_TraversalQ488(CVisQueryQ488* pQuery)
 				pQuery->ReportRecord(pQuery->m_pWorld->m_Records.GetRecord(pLeaf->m_iRecord));
 			}
 
-			pQuery->m_CollectFn((LTLinkQ488*)&pLeaf->m_Objects, &pObjects, &nObjects);
+			pQuery->m_CollectFn((LTLinkQ46C*)&pLeaf->m_Objects, &pObjects, &nObjects);
 
 			for (j = 0; (int)j < (int)nObjects; j++)
 				pQuery->m_ObjFn(pObjects[j], pQuery->m_pUser);
@@ -348,10 +343,10 @@ void vis_TraversalQ488(CVisQueryQ488* pQuery)
 //  circular list binkvideo.cpp's LTLink describes.
 // ----------------------------------------------------------------------- //
 
-void vis_CollectListQ488(LTLinkQ488* pHead, CVisObjectQ488*** ppArray,
+void vis_CollectListQ488(LTLinkQ46C* pHead, CVisObjectQ488*** ppArray,
                          uint32* pnCount)
 {
-	LTLinkQ488* pCur;
+	LTLinkQ46C* pCur;
 
 	pCur = pHead->m_pPrev;
 
@@ -360,7 +355,7 @@ void vis_CollectListQ488(LTLinkQ488* pHead, CVisObjectQ488*** ppArray,
 		CVisObjectQ488* pObj = (CVisObjectQ488*)pCur->m_pData;
 
 		if (*ppArray < g_pVisLimitQ488 &&
-		    pObj->m_Unknown58 != g_pVisQueryQ488->m_Unknown1c)
+		    pObj->m_nFrameCode != g_pVisQueryQ488->m_nFrameCode)
 		{
 			(*ppArray)[*pnCount] = pObj;
 			(*pnCount)++;
@@ -424,7 +419,7 @@ inline CVisObjectQ488** vis_FilterNegQ488(LTPlane* pPlane, CVisObjectQ488** pIn,
 	{
 		CVisObjectQ488* pObj = *pIn;
 
-		if (pObj->m_Unknown58 != g_pVisQueryQ488->m_Unknown1c)
+		if (pObj->m_nFrameCode != g_pVisQueryQ488->m_nFrameCode)
 		{
 			if (pPlane->DistTo(pObj->m_Pos) < pObj->m_Radius + 0.1f)
 			{
@@ -472,7 +467,7 @@ inline CVisObjectQ488** vis_FilterPosQ488(LTPlane* pPlane, CVisObjectQ488** pIn,
 	{
 		CVisObjectQ488* pObj = *pIn;
 
-		if (pObj->m_Unknown58 != g_pVisQueryQ488->m_Unknown1c)
+		if (pObj->m_nFrameCode != g_pVisQueryQ488->m_nFrameCode)
 		{
 			if (pPlane->DistTo(pObj->m_Pos) > -(pObj->m_Radius + 0.1f))
 			{
@@ -502,7 +497,7 @@ inline void vis_WalkNodeQ488(VisNodeQ488* pNode, CVisObjectQ488** pArray,
 
 	for (;;)
 	{
-		g_pVisQueryQ488->m_CollectFn((LTLinkQ488*)&pNode->m_Objects, &pArray, &nCount);
+		g_pVisQueryQ488->m_CollectFn((LTLinkQ46C*)&pNode->m_Objects, &pArray, &nCount);
 
 		if (pNode->m_nLeaf != 0xffff && vis_ReadBitQ488())
 		{
@@ -513,9 +508,9 @@ inline void vis_WalkNodeQ488(VisNodeQ488* pNode, CVisObjectQ488** pArray,
 			g_pVisCursorQ488 = pArray;
 			while (nCount--)
 			{
-				if ((*g_pVisCursorQ488)->m_Unknown58 != g_pVisQueryQ488->m_Unknown1c)
+				if ((*g_pVisCursorQ488)->m_nFrameCode != g_pVisQueryQ488->m_nFrameCode)
 				{
-					(*g_pVisCursorQ488)->m_Unknown58 = g_pVisQueryQ488->m_Unknown1c;
+					(*g_pVisCursorQ488)->m_nFrameCode = g_pVisQueryQ488->m_nFrameCode;
 					g_pVisQueryQ488->m_ObjFn(*g_pVisCursorQ488, g_pVisQueryQ488->m_pUser);
 				}
 

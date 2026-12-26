@@ -72,21 +72,8 @@
 #include <windows.h>
 #include <string.h>
 
-typedef int             LTRESULT;
-typedef int             LTBOOL;
-typedef unsigned long   uint32;
-typedef unsigned short  uint16;
-typedef unsigned char   uint8;
-
-#define LTNULL 0
-
-#define LT_OK                0
-#define LT_ERROR             1
-#define LT_FINISHED          2
-#define LT_MISSINGFILE      22
-#define LT_INVALIDPARAMS    60
-#define LT_OUTOFMEMORY      67
-#define LT_NOTINITIALIZED   73
+#include "ltbasedefs.h"
+#include "ltcodes.h"
 
 
 // ======================================================================= //
@@ -158,16 +145,7 @@ void* k_operator_new(unsigned int n);            // 0x004290b0  operator new
 // 0x0040f7f0 -- `g_pClientMgr + 0x774`.  clientmgr.h names it; +0x124 is
 // clientsound.h's m_pSoundSys ("null until the sound system is up") and
 // +0x130 is the handle handed to Bink alongside _BinkOpenMiles@4.
-class ILTClientSoundMgrK
-{
-public:
-	uint8 m_pad_00[0x124];
-	void* m_pSoundSys;                       // 0x124
-	uint8 m_pad_128[0x130 - 0x128];
-	void* m_hDigDriver;                      // 0x130  (name ours)
-};
-
-ILTClientSoundMgrK* ci_GetSoundMgrK();           // 0x0040f7f0
+#include "videotypes.h"
 
 HWND dsi_GetMainWindow();                        // 0x0042e740  clientdsi.cpp
 
@@ -207,25 +185,7 @@ void          tex_FreeTextureDataK(TextureDataK* pData);
 // "{ m_p00 = 0; m_p04 = arg; return 1; }").  0x00401b90 runs BOTH: the
 // default construction, then the method with the SharedTexture itself as
 // the argument.  lt2new3.cpp already models the same pair.
-class CBankLinkK
-{
-public:
-	CBankLinkK();                            // 0x0045a350
-	LTBOOL Init(void* pOwner);               // 0x0045a370
-	void   Release();                        // 0x0045a360
 
-public:
-	void* m_pNextFree;                       // 0x00
-	void* m_pOwner;                          // 0x04
-};
-
-class LTLinkK
-{
-public:
-	LTLinkK* m_pPrev;                        // 0x00
-	LTLinkK* m_pNext;                        // 0x04
-	void*    m_pData;                        // 0x08
-};
 
 class SharedTextureK
 {
@@ -237,14 +197,14 @@ public:
 	~SharedTextureK();                       // 0x00430560
 
 public:
-	CBankLinkK    m_Bank;                    // 0x00
+	CBankLinkQ46C    m_Bank;                    // 0x00
 	TextureDataK* m_pEngineData;             // 0x08
 	void*         m_pRenderData;             // 0x0c
-	LTLinkK       m_Link;                    // 0x10
+	LTLinkQ46C       m_Link;                    // 0x10
 	uint32        m_Unknown1c[2];            // 0x1c, 0x20
 	void*         m_pFileRef;                // 0x24
 	uint32        m_Unknown28;               // 0x28
-	uint32        m_Unknown2c;               // 0x2c
+	uint32        m_nLinkType;               // 0x2c
 	uint16        m_nFrameCode;              // 0x30
 	uint16        m_nRefCount : 15;          // 0x32
 	uint16        m_bMarked   : 1;           // 0x32 bit 15
@@ -252,7 +212,7 @@ public:
 	// constructor is out of line there (0x004304f0) and clears two more
 	// words at 0x34 and 0x38, and BinkVideoInstK's own fields all sit 0xc
 	// later to match.
-	uint32        m_Unknown34[3];            // 0x34 .. 0x3f
+	uint32        m_pStateChange[3];         // 0x34 .. 0x3f
 };
 
 // NOLF's 0x00401b90 / 0x0048aba0 expanded the constructor inline; AvP2's
@@ -267,21 +227,7 @@ void tex_FreeTextureDataForK(SharedTextureK* pTexture);
 // the hook getter at +0xb8 (0x004b4410) are reached from here.
 // clientworldinfo.cpp's slot map lists 0x00401dff and 0x00401e33 -- two of
 // this file's three call sites -- against exactly that slot.
-struct RenderStructK
-{
-	uint8  m_pad_00[0x3c];
-	int    m_Width;                          // 0x3c  -> 0x004b4394
-	int    m_Height;                         // 0x40  -> 0x004b4398
-	int    m_bInited;                        // 0x44  -> 0x004b439c
-	// AVP2 and Primal Hunt: +0xc0, NOLF's +0xb8 plus 8 (two more renderer
-	// entries; clientrender.cpp)
-	uint8  m_pad_48[0xc0 - 0x48];
-	void*  (*GetHook)(char* pName);          // 0xc0  (NOLF 0xb8 -> 0x004b4410)
-};
-
-class RenderStruct;
-extern RenderStruct g_RenderStruct;          // 0x004b4358
-#define g_RenderStructK (*(RenderStructK*)&g_RenderStruct)
+#include "renderstruct.h"
 
 
 // ======================================================================= //
@@ -482,60 +428,21 @@ typedef void   (__stdcall *TBinkRestoreCursorK)(int bForce);
 //  the expression really is written twice.
 // ======================================================================= //
 
-struct LTListK
-{
-	void Init() { m_pHead = LTNULL; m_nElements = 0; }
-
-	uint32   m_nElements;                    // 0x00
-	LTLinkK* m_pHead;                        // 0x04
-};
 
 // The manager's list clears itself before the manager's vptr goes in
 // (0x004017e8/0x004017eb), so it is constructed, not assigned.
-struct LTListInitK : public LTListK
-{
-	LTListInitK() { m_nElements = 0; m_pHead = LTNULL; }
-};
 
 // The instance's binding list is a member with a destructor of its own:
 // 0x00402910 is its out-of-line copy (head +0x04 cleared before the count,
 // both immediates), reached from the unwind tables, and the constructor
 // (0x00401ce0) and destructor (0x00401da0) carry an exception state for it.
-struct LTListBindingsK : public LTListK
-{
-	LTListBindingsK() { m_nElements = 0; m_pHead = LTNULL; }
-	~LTListBindingsK() { m_pHead = LTNULL; m_nElements = 0; }
-};
 
-inline void k_AddToList(LTListK* pList, LTLinkK* pLink, void* pObj)
-{
-	if (pList->m_pHead)
-	{
-		LTLinkK* pAfter = pList->m_pHead->m_pPrev;
-
-		pAfter->m_pNext->m_pPrev = pLink;
-		pLink->m_pNext = pAfter->m_pNext;
-		pLink->m_pPrev = pAfter;
-		pAfter->m_pNext = pLink;
-		pLink->m_pData = pObj;
-	}
-	else
-	{
-		// TieOff: `m_pPrev = m_pNext = this`, which is why the +0x04 store
-		// comes out before the +0x00 one at 0x00401b2f.
-		pLink->m_pPrev = pLink->m_pNext = pLink;
-		pLink->m_pData = pObj;
-		pList->m_pHead = pLink;
-	}
-
-	++pList->m_nElements;
-}
 
 // 0x0048b390 inlines this: the index goes out through a pointer that is
 // null-tested (`lea 0x8(%esp); test`), and -1 means "not in the list".
-inline LTLinkK* k_FindInList(LTListK* pList, void* pObj, uint32* pIndex)
+inline LTLinkQ46C* k_FindInList(LTListK* pList, void* pObj, uint32* pIndex)
 {
-	LTLinkK* pLink;
+	LTLinkQ46C* pLink;
 	uint32   i;
 
 	i = 0;
@@ -564,7 +471,7 @@ inline LTLinkK* k_FindInList(LTListK* pList, void* pObj, uint32* pIndex)
 
 // 0x0048b1b0 / 0x0048b390: unlink, move the head off the link, and clear
 // the head when the count reaches zero.
-inline void k_RemoveFromList(LTListK* pList, LTLinkK* pLink)
+inline void k_RemoveFromList(LTListK* pList, LTLinkQ46C* pLink)
 {
 	pLink->m_pPrev->m_pNext = pLink->m_pNext;
 	pLink->m_pNext->m_pPrev = pLink->m_pPrev;
@@ -613,9 +520,9 @@ class SUnknown48A590Arg;
 class CDepRecord;
 typedef unsigned long (*CVideoHookFnK)(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
                                        unsigned long nUnknown, unsigned long* pOut);
-unsigned long sub_0048a590(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
+unsigned long vid_PolyHookNotify(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
                            unsigned long nUnknown, unsigned long* pOut);   // 0x0048a590
-unsigned long sub_0048a5c0(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
+unsigned long vid_TextureHookNotify(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
                            unsigned long nUnknown, unsigned long* pOut);   // 0x0048a5c0
 extern CDepRecord g_DepUnlinkRecord;                 // 0x004ab398
 
@@ -625,8 +532,8 @@ struct CVideoHookDescK
 	CDepRecord*   m_pBase;                   // 0x04
 };
 
-CVideoHookDescK k_PolyHookDescK    = { sub_0048a590, &g_DepUnlinkRecord };  // 0x004af4d8
-CVideoHookDescK k_TextureHookDescK = { sub_0048a5c0, &g_DepUnlinkRecord };  // 0x004af4e0
+CVideoHookDescK k_PolyHookDescK    = { vid_PolyHookNotify, &g_DepUnlinkRecord };  // 0x004af4d8
+CVideoHookDescK k_TextureHookDescK = { vid_TextureHookNotify, &g_DepUnlinkRecord };  // 0x004af4e0
 
 struct CVideoHookK
 {
@@ -650,11 +557,11 @@ public:
 	CVideoHookK     m_PolyHook;              // 0x04
 	SharedTextureK* m_pOldTexture;           // 0x10
 	CVideoHookK     m_TextureHook;           // 0x14
-	LTLinkK         m_Link;                  // 0x20
+	LTLinkQ46C         m_Link;                  // 0x20
 };
 
 // The abstract base behind vtable 0x004a147c (lt2new3.cpp's
-// CUnknown4A147C).  Ten slots: an inline empty destructor, one non-pure
+// CVideoInstBase).  Ten slots: an inline empty destructor, one non-pure
 // body that is a bare `ret` at 0x00491b40, and eight _purecall.  Its size
 // is 0x10: the binding list at +0x10 is BinkVideoInstK's own first member
 // (Primal Hunt's 0x00401d50, ~VideoInst, is the vptr store alone, while
@@ -674,7 +581,7 @@ public:
 	virtual void     OnTextureFreed(SharedTextureK* pTexture) = 0;  // slot 9
 
 public:
-	LTLinkK  m_Link;                         // 0x04  the manager's list
+	LTLinkQ46C  m_Link;                         // 0x04  the manager's list
 };
 
 class BinkVideoMgrK;
@@ -1114,7 +1021,7 @@ BinkVideoInstK::~BinkVideoInstK()
 
 void BinkVideoInstK::Term()
 {
-	LTLinkK*        pLink;
+	LTLinkQ46C*        pLink;
 	CVideoBindingK* pBind;
 
 	if (m_pBink)
@@ -1281,15 +1188,15 @@ LTRESULT BinkVideoInstK::InitScreen()
 
 	FreeSurfaces();
 
-	if (m_pBink && g_RenderStructK.m_bInited &&
-	    (pDD = (IDirectDrawK*)g_RenderStructK.GetHook("LPDIRECTDRAW")) != LTNULL)
+	if (m_pBink && g_RenderStruct.m_bInited &&
+	    (pDD = (IDirectDrawK*)g_RenderStruct.GetHook("LPDIRECTDRAW")) != LTNULL)
 	{
 		m_pMgr->m_bSoftwareCursor = 0;
 
 		hWnd = dsi_GetMainWindow();
 		hCursor = (HCURSOR)GetClassLong(hWnd, GCL_HCURSOR);
 		if (m_pMgr->m_pBinkIsSoftwareCursor(
-		        g_RenderStructK.GetHook("BACKBUFFER"), hCursor))
+		        g_RenderStruct.GetHook("BACKBUFFER"), hCursor))
 		{
 			m_pMgr->m_bSoftwareCursor = 1;
 		}
@@ -1595,7 +1502,7 @@ LTBOOL BinkVideoInstK::IsDone()
 //      frame.
 // ======================================================================= //
 
-// The screen size (0x004b4394 / 0x004b4398) is g_RenderStructK's
+// The screen size (0x004b4394 / 0x004b4398) is g_RenderStruct's
 // m_Width / m_Height.
 
 LTRESULT BinkVideoInstK::UpdateOnScreen()
@@ -1605,7 +1512,7 @@ LTRESULT BinkVideoInstK::UpdateOnScreen()
 	int                  nWait;
 	DDSURFACEDESC2K      ddsd;
 
-	pBackBuffer = (IDirectDrawSurfaceK*)g_RenderStructK.GetHook("BACKBUFFER");
+	pBackBuffer = (IDirectDrawSurfaceK*)g_RenderStruct.GetHook("BACKBUFFER");
 	if (!pBackBuffer)
 		K_RETURN_ERROR_INFO(2, "BinkVideoInst::UpdateOnScreen", LT_NOTINITIALIZED,
 		                    "GetHook(BACKBUFFER) failed");
@@ -1638,8 +1545,8 @@ LTRESULT BinkVideoInstK::UpdateOnScreen()
 		srcRect.bottom = m_pBink->Height;
 
 		destRect.left = destRect.top = 0;
-		destRect.right = g_RenderStructK.m_Width;
-		destRect.bottom = g_RenderStructK.m_Height;
+		destRect.right = g_RenderStruct.m_Width;
+		destRect.bottom = g_RenderStruct.m_Height;
 
 #ifdef AVP2SRC_MODERN
 		// M-P1-27: the movie keeps its shape -- the largest rectangle of
@@ -1648,8 +1555,8 @@ LTRESULT BinkVideoInstK::UpdateOnScreen()
 		// came out wide.
 		if (m_pBink->Width && m_pBink->Height)
 		{
-			int nW = g_RenderStructK.m_Width;
-			int nH = g_RenderStructK.m_Height;
+			int nW = g_RenderStruct.m_Width;
+			int nH = g_RenderStruct.m_Height;
 
 			if ((__int64)nW * m_pBink->Height > (__int64)nH * m_pBink->Width)
 			{
@@ -1698,8 +1605,8 @@ LTRESULT BinkVideoInstK::UpdateOnScreen()
 		srcRect.right = m_pBink->Width;
 		srcRect.bottom = m_pBink->Height;
 
-		destRect.left = (g_RenderStructK.m_Width - m_pBink->Width) >> 1;
-		destRect.top = (g_RenderStructK.m_Height - m_pBink->Height) >> 1;
+		destRect.left = (g_RenderStruct.m_Width - m_pBink->Width) >> 1;
+		destRect.top = (g_RenderStruct.m_Height - m_pBink->Height) >> 1;
 
 		if (destRect.left < 0)
 		{
@@ -1716,17 +1623,17 @@ LTRESULT BinkVideoInstK::UpdateOnScreen()
 		}
 
 		destRect.right = destRect.left + (srcRect.right - srcRect.left);
-		if (destRect.right > g_RenderStructK.m_Width)
+		if (destRect.right > g_RenderStruct.m_Width)
 		{
-			srcRect.right += g_RenderStructK.m_Width - destRect.right;
-			destRect.right = g_RenderStructK.m_Width;
+			srcRect.right += g_RenderStruct.m_Width - destRect.right;
+			destRect.right = g_RenderStruct.m_Width;
 		}
 
 		destRect.bottom = destRect.top + (srcRect.bottom - srcRect.top);
-		if (destRect.bottom > g_RenderStructK.m_Height)
+		if (destRect.bottom > g_RenderStruct.m_Height)
 		{
-			srcRect.bottom += g_RenderStructK.m_Height - destRect.bottom;
-			destRect.bottom = g_RenderStructK.m_Height;
+			srcRect.bottom += g_RenderStruct.m_Height - destRect.bottom;
+			destRect.bottom = g_RenderStruct.m_Height;
 		}
 
 		pBackBuffer->BltFast(destRect.left, destRect.top, m_pSurface, &srcRect,
@@ -1825,7 +1732,7 @@ extern int g_CV_VideoDebug;                          // 0x004b3244  dsi.cpp
 
 void BinkVideoMgrK::UpdateVideos()
 {
-	LTLinkK*        pLink;
+	LTLinkQ46C*        pLink;
 	BinkVideoInstK* pInst;
 	uint32          nActive;
 
@@ -1853,7 +1760,7 @@ void BinkVideoMgrK::UpdateVideos()
 // `(next == head) ? LTNULL : next` select Term uses.
 void BinkVideoMgrK::OnRenderInit()
 {
-	LTLinkK*        pLink;
+	LTLinkQ46C*        pLink;
 	BinkVideoInstK* pInst;
 
 	pLink = m_Videos.m_pHead;
@@ -1868,7 +1775,7 @@ void BinkVideoMgrK::OnRenderInit()
 
 void BinkVideoMgrK::OnRenderTerm()
 {
-	LTLinkK*        pLink;
+	LTLinkQ46C*        pLink;
 	BinkVideoInstK* pInst;
 
 	pLink = m_Videos.m_pHead;
@@ -1887,7 +1794,7 @@ void BinkVideoMgrK::OnRenderTerm()
 // from m_Bindings and deleted (0x0048a620 then operator delete).
 void BinkVideoInstK::UnbindFromSurface(CVideoPolyK* pPoly)
 {
-	LTLinkK*        pLink;
+	LTLinkQ46C*        pLink;
 	CVideoBindingK* pBind;
 
 	pLink = m_Bindings.m_pHead;
@@ -1911,7 +1818,7 @@ void BinkVideoInstK::UnbindFromSurface(CVideoPolyK* pPoly)
 // void, one argument.  Home: the Smack/common video TU, like the rest here.
 void BinkVideoInstK::OnTextureFreed(SharedTextureK* pTexture)
 {
-	LTLinkK*        pLink;
+	LTLinkQ46C*        pLink;
 	CVideoBindingK* pBind;
 
 	pLink = m_Bindings.m_pHead;
@@ -1944,7 +1851,7 @@ void BinkVideoInstK::OnTextureFreed(SharedTextureK* pTexture)
 //      does not clear either.  They are placeholders for the layout, not
 //      claims.
 //    * SharedTextureK::m_Link's m_pPrev/m_pNext (+0x10/+0x14) and
-//      m_Unknown2c are not written by the inline constructor above; the
+//      m_nLinkType are not written by the inline constructor above; the
 //      shipped bytes leave them alone too.
 //    * the three Bink open-flag bits 0x20000000, 0x00800000 and 0x04000000
 //      are read off the immediates; RAD's names for them are not pinned

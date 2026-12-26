@@ -30,61 +30,20 @@
 #include <d3d.h>
 
 #include "ltbasedefs.h"
+#include "consolevar.h"
+#include "rendertexture.h"
+#include "sharedtexture.h"
+#include "texpair.h"
+#include "viewparams.h"
+#include "objectdrawlist.h"
+#include "renderstatelist.h"
+#include "stateset.h"
+#include "visibleset.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
-
-
-class RTexture;
-class CRenderStateList;
-
-// A texture as the engine shares it.
-struct SharedTexture
-{
-	uint8			m_pad_00[0x0c];
-	RTexture*		m_pRenderData;                      // +0x0c
-	uint8			m_pad_10[0x28 - 0x10];
-	SharedTexture*	m_pDetailTexture;                   // +0x28 (a polygrid's environment map)
-	int32			m_DetailTextureMode;                // +0x2c
-	uint16			m_FrameCode;                        // +0x30
-	uint8			m_pad_32[0x34 - 0x32];
-	CRenderStateList*	m_pStateList;                   // +0x34
-};
-
-// A texture in video memory (d3d_texture.cpp's RTexture), as the binding
-// reads it.
-class RTexture
-{
-public:
-	uint8			m_pad_00[0x0c];
-	LPDIRECTDRAWSURFACE7	m_pSurface;                 // +0x0c
-	uint8			m_pad_10[0x30 - 0x10];
-	RTexture*		m_pNext;                            // +0x30 its copy for the next stage
-	uint8			m_pad_34[0x42 - 0x34];
-	uint16			m_Stage;                            // +0x42
-	uint16			m_LOD;                              // +0x44
-};
-
-class CRenderStateList
-{
-public:
-	void		Restore();                              // 0x10022a86
-	void		Apply(CRenderStateList *pList, uint32 iStage);  // 0x10022a97
-};
+// The object as this file sees it: ltobject.h's LTObject and PolyGrid in one.
+// With the two classes every member needs a cast to PolyGrid, and the casts
+// use up the /Ob2 budget: VC6 then calls the plane clippers.
+struct SharedTexture;
 
 struct SpriteEntry
 {
@@ -98,8 +57,9 @@ struct SpriteTracker
 	uint8			m_pad_0c[0x18 - 0x0c];
 };
 
-struct LTObject
+class LTObject
 {
+public:
 	uint8		m_pad_000[0x88];
 	uint32		m_Flags;                                // +0x088
 	uint32		m_Flags2;                               // +0x08c
@@ -127,94 +87,8 @@ struct LTObject
 	PGColor		m_ColorTable[256];                      // +0x200
 };
 
-struct ViewParams
-{
-	uint8		m_pad_000[0x88];
-	float		m_NearZ;                                // +0x088
-	uint8		m_pad_08c[0x90 - 0x8c];
-	float		m_FarZ2;                                // +0x090 (the far clip)
-	uint8		m_pad_094[0x15c - 0x94];
-	LTMatrix	m_mWorldToCamera;                       // +0x15c
-	LTMatrix	m_mProjection;                          // +0x19c
-	uint8		m_pad_1dc[0x3d0 - 0x1dc];
-	LTPlane		m_ClipPlanes[6];                        // +0x3d0
-	uint8		m_pad_430[0x4b4 - 0x430];
-	LTVector	m_Pos;                                  // +0x4b4
-	uint8		m_pad_4c0[0x4d4 - 0x4c0];
-	uint32		m_bDrawHidden;                          // +0x4d4
-};
-
-typedef void (*DrawObjectFn)(ViewParams* pContext, LTObject* pObject);
 
 extern void		AddDebugMessage(int32 level, const char* pMsg, ...);  // 0x10013b13
-
-class BaseObjectSet
-{
-public:
-	void		Add(LTObject *pObject)
-	{
-		if(m_nObjects < m_nMaxObjects)
-		{
-			m_pObjects[m_nObjects] = pObject;
-			m_nObjects++;
-		}
-		else
-		{
-			AddDebugMessage(1, "Set '%s' overflowed", m_pSetName);
-		}
-	}
-
-	void		Draw(ViewParams* pContext, DrawObjectFn fn);  // 0x100397e0
-
-	template<class T>
-	void		DrawFiltered(ViewParams* pContext, DrawObjectFn fn, T* pTester, BaseObjectSet* pRejects)
-	{
-		uint32 i;
-		LTObject* pObject;
-
-		pRejects->m_nObjects = 0;
-		for (i=0; i < m_nObjects; i++)
-		{
-			pObject = m_pObjects[i];
-
-			if (pObject->m_Flags & FLAG_VISIBLE)
-			{
-				if (pContext->m_bDrawHidden && (pObject->m_Flags2 & 1))
-					continue;
-			}
-			else
-			{
-				if (pContext->m_bDrawHidden && !(pObject->m_Flags & 0x400))
-					continue;
-			}
-
-			if (T::Filter(pObject))
-				pRejects->Add(pObject);
-			else
-				fn(pContext, pObject);
-		}
-	}
-
-	LTObject	**m_pObjects;                           // +0x00
-	uint32		m_nObjects;                             // +0x04
-	LTLink		m_Link;                                 // +0x08
-	uint32		m_nMaxObjects;                          // +0x14
-	const char	*m_pSetName;                            // +0x18
-};
-
-struct VisibleSet
-{
-	uint8			m_pad_000[0x264];
-	BaseObjectSet	m_SolidPolyGrids;                   // +0x264
-	uint8			m_pad_280[0x284 - 0x280];
-	BaseObjectSet	m_TranslucentPolyGrids;             // +0x284
-};
-
-class ObjectDrawList
-{
-public:
-	void	Add(LTObject* pObject, DrawObjectFn fn);    // 0x10029980
-};
 
 extern ObjectDrawList*	g_pObjectDrawList;              // 0x100713cc
 extern ViewParams		g_ViewParams;                 // 0x1005b790
@@ -268,11 +142,6 @@ extern uint8				g_LightTableR[256];         // 0x1005fa9c
 extern uint8				g_LightTableG[256];         // 0x1005fb9c
 extern uint8				g_LightTableB[256];         // 0x1005fc9c
 
-struct TexPair
-{
-	float	u, v;
-};
-
 extern TexPair				g_TexelSize[];              // 0x100672a8
 
 extern RTexture*	d3d_CreateRenderTexture(SharedTexture* pTexture, uint32 iStage, LTBOOL bStageCopy);  // 0x10020cd0
@@ -309,26 +178,6 @@ float			g_fPolyGridAlpha;                       // 0x100762ec
 #define PH_FLAG_INTERNAL		0x40000000
 
 #define MAX_ROTATION_COMPONENT	100000.0f
-
-// Set a render state for the life of the object (drawsprite.cpp's).
-class StateSet
-{
-public:
-	StateSet(D3DRENDERSTATETYPE state, uint32 val)
-	{
-		m_State = state;
-		g_pD3DDevice->GetRenderState(state, (unsigned long *)&m_OldVal);
-		g_pD3DDevice->SetRenderState(state, val);
-	}
-
-	~StateSet()
-	{
-		g_pD3DDevice->SetRenderState(m_State, m_OldVal);
-	}
-
-	D3DRENDERSTATETYPE	m_State;
-	uint32				m_OldVal;
-};
 
 // The object's blend states (drawsprite.cpp's, without the additive alpha).
 inline void d3d_GetBlendStates(LTObject *pObject, uint32 &srcBlend, uint32 &destBlend, uint32 &dwFog, uint32 &dwFogColor)
@@ -540,10 +389,10 @@ void d3d_DrawPolyGrid(ViewParams* pContext, LTObject* pObject)
 	if (pObject->m_pSprite && pObject->m_SpriteTracker.m_pCurFrame &&
 		(pTex = pObject->m_SpriteTracker.m_pCurFrame->m_pTex) != LTNULL)
 	{
-		if (g_100638c4 && g_pCurTextures[0] && pTex->m_pDetailTexture && pTex->m_DetailTextureMode &&
+		if (g_100638c4 && g_pCurTextures[0] && pTex->m_pLinkedTexture && pTex->m_LinkType &&
 			g_CV_EnvMapPolyGrids.m_nValue)
 		{
-			bEnvMap = d3d_SetTexture(pTex->m_pDetailTexture, 0, 0) != 0;
+			bEnvMap = d3d_SetTexture(pTex->m_pLinkedTexture, 0, 0) != 0;
 		}
 
 		if (d3d_SetTexture(pObject->m_SpriteTracker.m_pCurFrame->m_pTex, bEnvMap != 0, 0))
@@ -675,7 +524,7 @@ void d3d_DrawPolyGrid(ViewParams* pContext, LTObject* pObject)
 	if (bEnvMap)
 	{
 		d3d_SetupPolyGridEnvMap(pObject, &vUp, &vRight, &vForward);
-		d3d_SetDetailTextureStage(pObject->m_SpriteTracker.m_pCurFrame->m_pTex->m_DetailTextureMode);
+		d3d_SetDetailTextureStage(pObject->m_SpriteTracker.m_pCurFrame->m_pTex->m_LinkType);
 	}
 
 	if (bClip)

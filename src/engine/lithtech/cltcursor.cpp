@@ -137,17 +137,7 @@ public:
 	LTRESULT (*GetEngineHook)(char* pName, void** pData);   // 0x330
 };
 
-// CClientMgr, as far as the cursor reaches it.  NOT polymorphic at offset
-// zero — clientmgr2.cpp's CClientMgrView opens with a plain pad and so does
-// clientmgr.h's CClientMgr — so the pad here is a plain pad too.
-class CClientMgrCursorView
-{
-public:
-	uint8               m_pad_000[0x4c0];
-	// AVP2: as Primal Hunt (PH addresses) -- four more bytes in the world below here (0x0044b077 reads +0x4c4).
-	uint8 m_padExtra[4];
-	CLTClientTableView* m_pClientDE;                        // 0x4c0
-};
+#include "clientmgrlayout.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -216,7 +206,7 @@ public:
 	// REVERSE of declaration order: +0x0c, then +0x08, then +0x04.  The two
 	// zeros come out of the same register the null test zeroed, which is why
 	// they are stored last.
-	CLTCursor(CClientMgrCursorView* pClientMgr)             // in 0x0043eba0
+	CLTCursor(CClientMgr* pClientMgr)             // in 0x0043eba0
 	{
 		m_pClientMgr = pClientMgr;
 		m_pUnknown08 = LTNULL;
@@ -246,7 +236,7 @@ public:
 	// only proven property is that it is four bytes at +0x08 and starts at
 	// zero (name and type ours).
 	void*                  m_pUnknown08;                    // +0x08
-	CClientMgrCursorView*  m_pClientMgr;                    // +0x0c
+	CClientMgr*  m_pClientMgr;                    // +0x0c
 };
 
 
@@ -271,7 +261,7 @@ public:
 // them that way from a declaration-order body is not something the bytes can
 // answer; if this comes out size-exact with the three stores permuted, that
 // is the reason, and the fix is to reorder the body rather than the class.
-ILTCursor* cursor_Create(CClientMgrCursorView* pClientMgr)
+ILTCursor* cursor_Create(CClientMgr* pClientMgr)
 {
 	return new CLTCursor(pClientMgr);
 }
@@ -416,7 +406,7 @@ LTRESULT CLTCursor::LoadCursorBitmapResource(const char* pName,
 	if (!m_pClientMgr)
 		return LT_NOTINITIALIZED;
 
-	LTRESULT dResult = m_pClientMgr->m_pClientDE->GetEngineHook(
+	LTRESULT dResult = ((CLTClientTableView*)m_pClientMgr->m_pClientDE)->GetEngineHook(
 	                       "cres_hinstance", (void**)&hInst);
 
 	if (dResult != LT_OK)
@@ -562,9 +552,9 @@ CObj4a1ab4View::CObj4a1ab4View()
 // 0x0043df5b by 0x0043df40, which re-runs it on the object it is handed.
 void CObj4a1ab4View::ResetCounters()
 {
-	m_Unknown438 = 0;
-	m_Unknown43c = 0;
-	m_Unknown440 = 0;
+	m_nWidth = 0;
+	m_nHeight = 0;
+	m_nPitch = 0;
 }
 
 
@@ -675,9 +665,9 @@ LTBOOL dib_LoadQ41C(ILTStream* pStream, CObj4a1ab4View* pDib)
 	pStart = pDib->m_Data.GetArray();
 	pEnd   = pStart + nSize;
 
-	pDib->m_Unknown438 = width;
-	pDib->m_Unknown43c = height;
-	pDib->m_Unknown440 = hdr.m_BytesPerLine * nBytesPerPixel;
+	pDib->m_nWidth = width;
+	pDib->m_nHeight = height;
+	pDib->m_nPitch = hdr.m_BytesPerLine * nBytesPerPixel;
 	pDib->m_Format = format;
 
 	pStream->GetPos(&curPos);
@@ -698,7 +688,7 @@ LTBOOL dib_LoadQ41C(ILTStream* pStream, CObj4a1ab4View* pDib)
 	{
 		for (y = 0; y < height; y++)
 		{
-			pRow   = pData + y * pDib->m_Unknown440;
+			pRow   = pData + y * pDib->m_nPitch;
 			nPlane = 0;
 			pOut   = pRow;
 			nLeft  = hdr.m_nPlanes * hdr.m_BytesPerLine;
@@ -826,7 +816,7 @@ HSURFACE ci_CreateSurfaceFromBitmap(char* pBitmapName)
 // store and the Release dispatch takes %eax (5 mnemonic blocks); shipped
 // stores first and reuses %eax for the alpha.
 class ILTStream;
-ILTStream* sub_483f50Q41C(char* pFilename, char* pMode);          // 0x00483f50
+ILTStream* streamsim_OpenQ41C(char* pFilename, char* pMode);          // 0x00483f50
 LTBOOL     dib_LoadQ41C(ILTStream* pStream, CObj4a1ab4View* pDib);  // 0x0043df40
 
 // AVP2: OptimizeSurface is one slot on in AvP2's client table (PH
@@ -838,14 +828,6 @@ public:
 	LTRESULT (*OptimizeSurface)(HSURFACE hSurface, uint32 hTransparentColor);  // 0x164
 };
 
-class CClientMgrQ41C
-{
-public:
-	uint8             m_pad_000[0x4c0];
-	// AVP2: as Primal Hunt (PH addresses) -- four more bytes in the world below here (+0x4c4).
-	uint8 m_padExtra[4];
-	CClientTableQ41C* m_pClientDE;           // 0x4c0
-};
 
 // 0x004b0b14 -- g_CluClientGlob.m_pClientMgr, read through this view.
 
@@ -875,14 +857,14 @@ LTRESULT CConsoleQ41C::LoadBackground()
 
 	dResult = LT_ERROR;
 
-	pStream = sub_483f50Q41C("console.pcx", "rb");
+	pStream = streamsim_OpenQ41C("console.pcx", "rb");
 	if (!pStream)
 		return LT_ERROR;
 
 	if (dib_LoadQ41C(pStream, &bitmap))
 	{
 		m_hSurface = cis_CreateSurfaceFromDIBQ43D(&bitmap);
-		pTable = ((CClientMgrQ41C*)g_CluClientGlob.m_pClientMgr)->m_pClientDE;
+		pTable = (CClientTableQ41C*)g_CluClientGlob.m_pClientMgr->m_pClientDE;
 		m_nOptimized = pTable->OptimizeSurface(m_hSurface, 0);
 		SetAlpha(m_fAlpha);
 		dResult = LT_OK;
@@ -896,7 +878,7 @@ LTRESULT CConsoleQ41C::LoadBackground()
 
 // 0x0041c5a0 (830 bytes), the console font, is clientconsole.cpp's
 // CConsoleView::InitFont: it sits between FreeSurface (0x0041c570) and
-// Free29c (0x0041c8e0) in the console TU, and the bitmap it builds is
+// FreeCharBits (0x0041c8e0) in the console TU, and the bitmap it builds is
 // cltdib.h's.
 
 
@@ -1020,12 +1002,12 @@ struct CDMSegmentRecord
 	~CDMSegmentRecord();
 };
 
-struct CDMUnknown58Record
+struct CDMStyleNodeRecord
 {
 	uint8  m_pad_00[0x4c];
 	char*  m_pName;                          // 0x04c
 
-	~CDMUnknown58Record();
+	~CDMStyleNodeRecord();
 };
 
 // Out of line: the teardown loops CALL it (0x0043f146, 0x0043f3ff), which
@@ -1036,7 +1018,7 @@ CDMSegmentRecord::~CDMSegmentRecord()
 		delete m_pName;
 }
 
-CDMUnknown58Record::~CDMUnknown58Record()
+CDMStyleNodeRecord::~CDMStyleNodeRecord()
 {
 	if (m_pName)
 		delete m_pName;
@@ -1052,26 +1034,7 @@ CDMUnknown58Record::~CDMUnknown58Record()
 // it, without the bodies.
 struct CDMBankNodeQ522;
 
-struct CDMBankListQ522
-{
-	CDMBankNodeQ522* m_pHead;                // 0x000
-	CDMBankNodeQ522* m_pTail;                // 0x004
-
-	~CDMBankListQ522() {}
-};
-
-template<class T>
-class CDMRecordBankQ522
-{
-public:
-	int              m_bInitialized;         // 0x000
-	uint32           m_nGrowCount;           // 0x004
-	CDMBankListQ522  m_Chunks;               // 0x008
-	void*            m_pFree;                // 0x010
-
-	CDMRecordBankQ522();
-	~CDMRecordBankQ522();
-};
+#include "musicbanks.h"
 
 struct CDMPlainRecordQ522;
 struct CDMSegmentRecordQ522;
@@ -1086,7 +1049,7 @@ typedef CDMRecordBankQ522<CDMStyleRecordQ522>     CDMUnknown58BankQ527;
 typedef CDMRecordBank<CDMPlainRecord>             CDMPlainBankQ527;
 typedef CDMRecordBank<CDMSegmentRecord>           CDMSegmentBankQ527;
 typedef CDMRecordBank<CDMEmptyDtorRecord>         CDMPlayingBankQ527;
-typedef CDMRecordBank<CDMUnknown58Record>         CDMUnknown58BankQ527;
+typedef CDMRecordBank<CDMStyleNodeRecord>         CDMUnknown58BankQ527;
 #endif
 
 class CDMBanks
@@ -1261,7 +1224,7 @@ CDMPlainBankQ527      CDMBanks::s_Unknown60Bank;   // 0x004b3f80 (PH 0x004f55b8)
 //    * 0x0043f380 (g_Unknown58Bank, 188) does the same and runs a
 //      destructor over each element first, backwards, with a 0x50-byte
 //      stride: 0x0043f440, `if (p->m_0x4c) operator delete(p->m_0x4c);`.
-//      So CDMUnknown58 is 0x50 bytes with one owned pointer at +0x4c.
+//      So CDMStyleNode is 0x50 bytes with one owned pointer at +0x4c.
 //
 //  Every destructor opens `mov 0x004b3fdc,%cl; test <bit>,%cl; jne out;
 //  or <bit>,%cl` with a DIFFERENT bit per object (1, 2, 4, 8, 0x10, 0x20)
@@ -1280,7 +1243,7 @@ CDMPlainBankQ527      CDMBanks::s_Unknown60Bank;   // 0x004b3f80 (PH 0x004f55b8)
 //      0x0043f2b0   134   CDMBank::~CDMBank     g_BandBank         bit 0x08
 //      0x0043f350    18   CDMBank::CDMBank      g_Unknown58Bank
 //      0x0043f380   188   CDMBank::~CDMBank     g_Unknown58Bank    bit 0x10
-//      0x0043f440    15   CDMUnknown58::~CDMUnknown58
+//      0x0043f440    15   CDMStyleNode::~CDMStyleNode
 //      0x0043f460    18   CDMBank::CDMBank      g_Unknown60Bank
 //      0x0043f490   134   CDMBank::~CDMBank     g_Unknown60Bank    bit 0x20
 //      0x0043f520   874   NOT ChangeIntensity (that is 0x00440620): the

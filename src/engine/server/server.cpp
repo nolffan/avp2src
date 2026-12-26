@@ -76,7 +76,7 @@ SERVERAPI void DeleteServer()
 //
 // 0x1002cbe3 — the manager's object-id map (CServerMgr+0x8fc) constructor.
 // It sits in this TU's run of CServerMgr code (right after DeleteServer), but
-// it is written once, as servermgr.h's CUnknown8FC::CUnknown8FC in smgr.cpp:
+// it is written once, as servermgr.h's CObjectMap::CObjectMap in smgr.cpp:
 // the same 34-of-34-byte near (the shipped build sinks the first of Init's
 // two zero pushes past three of the four field stores; cl 8168 and 8966
 // schedule it exactly as 8447 does), calling the same Init at 0x1000c4cf. The

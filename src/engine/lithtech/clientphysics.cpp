@@ -36,44 +36,18 @@ LTRESULT CPhysicsLT::SetAcceleration(HOBJECT hObj, LTVector* pAccel)
 	return LT_OK;
 }
 
-// The move request is the server's WMMoveState, filled in from the client
-// manager instead of the server manager: the container is the client's world
-// and the object beside it is the one that world carries at its very end.
-//
-// The world's address is taken and then tested for null, which it can never
-// be - a check the compiler kept rather than the source dropping it.
-//
-// NOLF 0x00404e10 was identical (Primal Hunt 0x004054d0 and AvP2 1.0.9.6
-// 0x00404d40 add the CountAdder and flag 2 below). Three things closed it,
-// each measured: the fill is an inline helper (commonphysics.cpp's wm_InitMoveState shape, copied here
-// because this TU is client-only), not six stores written out; the clearing
-// stores come BEFORE the counter increment in source -- they are
-// servermgr.h's WMMoveState constructor, run at the declaration (VC6 still
-// schedules the increment first, but the zero then goes to %esi and the
-// handle to %eax as shipped); and the move flags are a local set to 1 and
-// raised to 9 under `if`, not a ternary (the `mov $1,%eax ; test %cl,%al ;
-// je` at 0x00404edc).
-// AVP2: the mover's second pointer is at CClientMgr+0x50c, not clientmgr.h's
-// NOLF 0x508 -- the world in front of it is four bytes longer in both retail
-// exes (Primal Hunt 0x00405606, AvP2 1.0.9.6 0x00404e4a; clienttexmgr.cpp's
-// view says the same at 0x0042915d). A local view until the header moves.
-class CClientMgrMoveViewQ538
-{
-public:
-	uint8                 m_pad_000[0x50c];
-	class CUnknown6A8Obj* m_pUnknown50c;      // 0x50c
-};
+#include "clientmgrlayout.h"
 
-#define CP_MOVER_Q538(pMgr) (((CClientMgrMoveViewQ538*)(pMgr))->m_pUnknown50c)
+#define CP_MOVER_Q538(pMgr) ((pMgr)->m_pCSBase)
 
 static inline void cp_InitMoveState(WMMoveState* pState, void* pContainer,
                                     void* pUnknown04, LTObject* pObj,
                                     uint32 nPriority)
 {
-	pState->m_pContainer = (CUnknown210*)pContainer;
-	pState->m_pUnknown04 = (CUnknown6A8Obj*)pUnknown04;
+	pState->m_pContainer = (CObjectTree*)pContainer;
+	pState->m_pMover = (CObjectMoverSlot*)pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList = 0;
 	pState->m_nPushCount = 0;
 }
@@ -86,10 +60,10 @@ static inline void cp_InitPushState(WMMoveState* pState, void* pContainer,
                                     uint32 nPriority, HOBJECT* pList,
                                     uint32 nCount)
 {
-	pState->m_pContainer = (CUnknown210*)pContainer;
-	pState->m_pUnknown04 = (CUnknown6A8Obj*)pUnknown04;
+	pState->m_pContainer = (CObjectTree*)pContainer;
+	pState->m_pMover = (CObjectMoverSlot*)pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList  = (uint32)pList;
 	pState->m_nPushCount = nCount;
 }
@@ -97,20 +71,20 @@ static inline void cp_InitPushState(WMMoveState* pState, void* pContainer,
 LTRESULT CPhysicsLT::MoveObject(HOBJECT hObj, LTVector* pPos, uint32 flags)
 {
 	WMMoveState   state;
-	CUnknown210*  pWorld;
+	CObjectTree*  pWorld;
 	uint32        nMoveFlags;
 
 	g_nMoveObjectCount++;
 
 	// AVP2: a counted move, as sm_MoveObject is: the ticks go to
-	// commonphysics.cpp's g_Unknown5872c (Primal Hunt 0x004f5718 at
+	// commonphysics.cpp's g_nMoveObjectTicks (Primal Hunt 0x004f5718 at
 	// 0x0040551e, AvP2 1.0.9.6 0x004e4558 at 0x00404d79).
-	CountAdder cntAdder((uint32*)&g_Unknown5872c);
+	CountAdder cntAdder((uint32*)&g_nMoveObjectTicks);
 
 	if (!hObj)
 		RETURN_ERROR(2, "CPhysicsLT::MoveObject", LT_INVALIDPARAMS);
 
-	pWorld = (CUnknown210*)m_pClientMgr->m_World;
+	pWorld = (CObjectTree*)m_pClientMgr->m_WorldTree;
 
 	if (!pWorld)
 		RETURN_ERROR(3, "CPhysicsLT::MoveObject", LT_NOTINITIALIZED);
@@ -151,7 +125,7 @@ LTRESULT CPhysicsLT::SetObjectDims(HOBJECT hObj, LTVector* pNewDims, uint32 flag
 {
 	WMMoveState  state;
 	LTVector     vDims;
-	CUnknown210* pWorld;
+	CObjectTree* pWorld;
 
 	if (!hObj || !pNewDims)
 #ifdef AVP2SRC_MODERN
@@ -160,7 +134,7 @@ LTRESULT CPhysicsLT::SetObjectDims(HOBJECT hObj, LTVector* pNewDims, uint32 flag
 		RETURN_ERROR(2, "SPhysicsLT::SetObjectDims", LT_INVALIDPARAMS);
 #endif
 
-	pWorld = (CUnknown210*)m_pClientMgr->m_World;
+	pWorld = (CObjectTree*)m_pClientMgr->m_WorldTree;
 
 	if (!pWorld)
 		RETURN_ERROR(1, "CPhysicsLT::SetObjectDims", LT_INVALIDPARAMS);
@@ -251,14 +225,14 @@ LTRESULT CPhysicsLT::MovePushObjects(HOBJECT hToMove, LTVector& newPos,
                                      HOBJECT* hPushObjects, uint32 nPushObjects)
 {
 	WMMoveState  state;
-	CUnknown210* pWorld;
+	CObjectTree* pWorld;
 
 	static char* pErrFnName = "CPhysicsLT::MovePushObjects";
 
 	if (!hToMove || !hPushObjects)
 		RETURN_ERROR_SYM(2, pErrFnName, LT_INVALIDPARAMS);
 
-	pWorld = (CUnknown210*)m_pClientMgr->m_World;
+	pWorld = (CObjectTree*)m_pClientMgr->m_WorldTree;
 
 	if (!pWorld)
 		RETURN_ERROR(3, pErrFnName, LT_NOTINITIALIZED);
@@ -300,14 +274,14 @@ LTRESULT CPhysicsLT::RotatePushObjects(HOBJECT hToMove, LTRotation& newRot,
                                        HOBJECT* hPushObjects, uint32 nPushObjects)
 {
 	WMMoveState  state;
-	CUnknown210* pWorld;
+	CObjectTree* pWorld;
 
 	static char* pErrFnName = "CPhysicsLT::RotatePushObjects";
 
 	if (!hToMove || !hPushObjects)
 		RETURN_ERROR_SYM(2, pErrFnName, LT_INVALIDPARAMS);
 
-	pWorld = (CUnknown210*)m_pClientMgr->m_World;
+	pWorld = (CObjectTree*)m_pClientMgr->m_WorldTree;
 
 	if (!pWorld)
 		RETURN_ERROR(3, pErrFnName, LT_NOTINITIALIZED);

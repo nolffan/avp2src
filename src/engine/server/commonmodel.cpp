@@ -598,7 +598,7 @@ LTRESULT CommonModelLT::SetPieceHideStatus(HOBJECT hObj, HMODELPIECE hPiece, LTB
 	// rotation off (hObj in %edx instead of %esi, `push %edi` below the type
 	// check); the rotation is the mask's live range reaching back over the
 	// test. Measured alongside (server/lithtech): mask written out at all
-	// three uses -- server identical, but Model::sub_1001c36c (0x1001c36c)
+	// three uses -- server identical, but Model::LoadAnimBindings (0x1001c36c)
 	// flips to a two-load near, TU-global allocation; mask named for the test
 	// and written out in the stores -- server identical, lithtech
 	// 0x44ed60 lost; a `bOld` local -- lithtech 0x44ed60 lost; reusing the
@@ -768,11 +768,11 @@ LTRESULT CommonModelLT::RemoveTracker(HOBJECT hObj, LTAnimTracker* pTracker)
 inline ModelWalker::ModelWalker()
 {
 	m_pObjTransform = LTNULL;
-	m_Unknown_e8 = 0;
-	m_Unknown_ec = 0;
-	m_Unknown_f0 = 0;
-	m_Unknown_f4 = 0;
-	m_Unknown_e0 = 0;
+	m_pTransforms = 0;
+	m_pfnHook = 0;
+	m_pHookUser = 0;
+	m_pInstance = 0;
+	m_nTimeRefs = 0;
 }
 
 // AVP2: 0x0045e890 (server.dll 0x10024a44). No walker any more: the
@@ -1077,7 +1077,7 @@ CMoDataRef::CMoDataRef(void* pData)
 //   * /Ot in any combination is catastrophic here (40 of 221), so the file
 //     is /O1 with /Os as the rest of server.dll is.
 //   * /Ob2 DOES produce this call site byte-for-byte, registers included,
-//     but it also inlines Model::sub_10017add, Model::SetFilename and
+//     but it also inlines Model::SetFadeRange, Model::SetFilename and
 //     Model::Load's callees, costing three functions that are matched now.
 //     So the file is /Ob1 and the shipped compiler simply had one more
 //     unit of inline budget than ours.
@@ -1111,9 +1111,9 @@ CMoDataRef::CMoDataRef(void* pData)
 // expanded inside it), and 0x100165e5 calls the CModelXform one (0x10017ce0),
 // while the ModelNode one is expanded here with Init left as a call. So no
 // edit to the ctor's own spelling can be the answer. The ModelNode vtable
-// 0x1004da34 stored here is also the one CModelSub20C's +0x18 child array
+// 0x1004da34 stored here is also the one CModelNode's +0x18 child array
 // gets (default ctor 0x1001831d, called from 0x10016954/0x10016996), which
-// points at m_Nodes and m_Array18 being one instantiation in the original.
+// points at m_Nodes and m_Children being one instantiation in the original.
 // Measured, and none of these moves this site at /Ob1 (still 567):
 //   * the ctor written out of class, before or after Init; Init marked
 //     `inline`; `Init(0)` instead of `Init(0, cacheSize)`; Clear() replaced
@@ -1121,7 +1121,7 @@ CMoDataRef::CMoDataRef(void* pData)
 //   * Model::Model moved to the top or the bottom of this file, or compiled
 //     alone in its own TU; an earlier or later function using the ctor
 //     or Init<ModelNode*> directly; the temporary retyped to
-//     CMoArray<CModelSub20C*, NoCache>.
+//     CMoArray<CModelNode*, NoCache>.
 //   * `#pragma inline_depth(n)`. It only takes effect as the value at the
 //     END of the TU. n=1 gives the shipped shape here but costs the file
 //     400 -> 246; n=2 gives 351; n>=3 changes nothing.
@@ -1136,7 +1136,7 @@ CMoDataRef::CMoDataRef(void* pData)
 //     AFTER Init has been expanded into it.
 // At /Ob2 the expansion needs the rest of this file present: with only
 // Model::Model in the TU it is still a call. Dropping either half of the
-// file, or CModelSub20C::CModelSub20C() by itself, also makes it a call.
+// file, or CModelNode::CModelNode() by itself, also makes it a call.
 //
 // Both parameters are stored as they arrive: the first also builds the data
 // reference at +0x84, and both call sites hand it the same allocator twice.
@@ -1144,18 +1144,18 @@ CMoDataRef::CMoDataRef(void* pData)
 // so its type comes from there and not from here.
 Model::Model(uint32* pAlloc1, uint32* pAlloc2)
 	: m_DataRef(pAlloc1),
-	  m_f0a0(0.0f)
+	  m_fLODDist0(0.0f)
 {
 	m_pDataBlock = (CMoMemBlock*)pAlloc1;
 	m_pAlloc     = (IMoAllocator*)pAlloc2;
 
-	m_f0a4 = 96.0f;
+	m_fRadius = 96.0f;
 
 	m_pSelf010 = this;
 
 	m_pFilename = g_pEmptyFilename;
 
-	m_Unknown064 = 0;
+	m_nVerts = 0;
 	m_Flags      = 0;
 	m_CacheCount = 0;
 
@@ -1165,29 +1165,29 @@ Model::Model(uint32* pAlloc1, uint32* pAlloc2)
 		m_Nodes = temp;
 	}
 
-	m_Unknown06c = 0;
-	m_f0a8       = 50.0f;
-	m_Unknown0ac = 0;
+	m_nNodesBy4 = 0;
+	m_fVisRadius       = 50.0f;
+	m_bNoAnimation = 0;
 
-	sub_10017add(20000.0f, 20000.0f);
+	SetFadeRange(20000.0f, 20000.0f);
 
-	m_Unknown0c0 = 0;
-	m_f0cc       = 0.25f;
-	m_f0c4 = m_f0c8 = 100.0f;
-	m_f0d0       = 0.75f;
-	m_Unknown140 = 0;
-	m_f0dc = m_f0d8 = 200.0f;
-	m_Unknown14c = 0;
-	m_Unknown0d4 = 0;
-	m_f0e4 = m_f0e0 = 50.0f;
+	m_pFadeSpriteTexture = 0;
+	m_fAmbientLight       = 0.25f;
+	m_fFadeSpriteSizeX = m_fFadeSpriteSizeY = 100.0f;
+	m_fDirLight       = 0.75f;
+	m_bFovOffset = 0;
+	m_fShadowLightDist = m_fShadowProjectLength = 200.0f;
+	m_bSpecularEnable = 0;
+	m_bShadowEnable = 0;
+	m_fShadowSizeY = m_fShadowSizeX = 50.0f;
 
-	m_Vec0e8.Init();
+	m_vShadowCenterOffset.Init();
 
-	m_n0f4 = -1;
-	m_n0f8 = -1;
+	m_iNormalRefNode = -1;
+	m_iNormalRefAnim = -1;
 
-	m_Unknown150 = 0;
-	m_Unknown13c = 0;
+	m_bRigid = 0;
+	m_bNormalRefValid = 0;
 
 	{
 		CMoArray<LTMatrix, NoCache> temp(0);
@@ -1197,10 +1197,10 @@ Model::Model(uint32* pAlloc1, uint32* pAlloc2)
 
 	m_pCommandString = "";
 
-	m_pSub20c = &m_Sub20c;
-	m_pSub20c->SetModel(this);
+	m_pRootNode = &m_RootNode;
+	m_pRootNode->SetModel(this);
 
-	m_pChildModels[0] = &m_Sub1d4;
+	m_pChildModels[0] = &m_SelfModel;
 	m_nChildModels    = 1;
 	m_pChildModels[0]->m_pOwner24 = this;
 	m_pChildModels[0]->m_pOwner28 = this;
@@ -1208,12 +1208,12 @@ Model::Model(uint32* pAlloc1, uint32* pAlloc2)
 	// 0x1003f9e1 is the CRT's rand(): _getptd(), then the 0x343fd/0x269ec3
 	// LCG on the per-thread seed at +0x14, shifted down 16 and masked to
 	// 0x7fff. The sub-object's +0x20 is the only field of it Model writes.
-	m_Sub1d4.m_Unknown20 = rand();
+	m_SelfModel.m_nCheck = rand();
 
 	// AVP2: the word after the data block is cleared last (Primal Hunt
 	// server.dll 0x1001ccaf, lithtech.exe 0x004538cd; AvP2 1.0.9.6
 	// 0x1001bc48, 0x0044eea1).
-	m_Unknown190 = 0;
+	m_bAliasedChildren = 0;
 
 	g_nModelDataBytes += sizeof(Model);
 }
@@ -1231,7 +1231,7 @@ Model::Model(uint32* pAlloc1, uint32* pAlloc2)
 // the constructor's in reverse is the independent check on the member list.
 Model::~Model()
 {
-	sub_10017016(LTTRUE);
+	Term(LTTRUE);
 
 	g_nModelDataBytes -= sizeof(Model);
 	g_nModelDataBytes -= m_DataBlock.m_nSize;
@@ -1295,12 +1295,12 @@ uint32 Model::GetTotalAnimCount(LTBOOL bIncludeSelf)
 
 // 0x10017add — two lengths in, each stored and squared. Named for its
 // address; the constructor's call passes 20000.0f twice.
-void Model::sub_10017add(float f1, float f2)
+void Model::SetFadeRange(float f1, float f2)
 {
-	m_f0b0 = f1;
-	m_f0b4 = f1 * f1;
-	m_f0b8 = f2;
-	m_f0bc = f2 * f2;
+	m_fFadeRangeMin = f1;
+	m_fFadeRangeMinSqr = f1 * f1;
+	m_fFadeRangeMax = f2;
+	m_fFadeRangeMaxSqr = f2 * f2;
 }
 
 
@@ -1312,7 +1312,7 @@ void Model::sub_10017add(float f1, float f2)
 // one at a time, three collections emptied outright, the data reference, the
 // filename, and one counter cleared.
 //
-// The `m_pSub20c = &m_Sub20c` store lands between the two pushes of the call
+// The `m_pRootNode = &m_RootNode` store lands between the two pushes of the call
 // after it, which is VC6 scheduling an independent store into the argument
 // setup; in source it sits where the value it repairs was invalidated.
 //
@@ -1331,37 +1331,37 @@ void Model::sub_10017add(float f1, float f2)
 // earlier spends the budget before the pieces loop and every collection
 // helper turns into a call; all-SetSize2 or all-cast spellings expand the
 // first two arrays instead (16 Term/SetSize2 combinations measured).
-void Model::sub_10017016(LTBOOL bFlag)
+void Model::Term(LTBOOL bFlag)
 {
-	m_Sub014.sub_10024419();
+	m_CleanupList.UnlinkAll();
 
-	if (m_pSub20c != &m_Sub20c)
-		BaseDelete((LAlloc*)m_pDataBlock, m_pSub20c, 1);
+	if (m_pRootNode != &m_RootNode)
+		BaseDelete((LAlloc*)m_pDataBlock, m_pRootNode, 1);
 
-	m_Sub20c.sub_100169dd();
+	m_RootNode.Term();
 
-	m_pSub20c = &m_Sub20c;
+	m_pRootNode = &m_RootNode;
 
 	DeleteAndClearArray(m_Pieces, (LAlloc*)m_pDataBlock);
 
-	sub_100170f2();
+	TermAnims();
 
-	sub_10017145(bFlag);
+	TermChildModels(bFlag);
 
 	DeleteAndClearArray2(m_Sockets, (LAlloc*)m_pDataBlock);
 	DeleteAndClearArray(m_WeightSets, (LAlloc*)m_pDataBlock);
 
 	m_NodeTransforms.Term((LAlloc*)m_pDataBlock);
-	m_Unknown054.Term((LAlloc*)m_pDataBlock);
+	m_Verts.Term((LAlloc*)m_pDataBlock);
 	m_Nodes.Term((LAlloc*)m_pDataBlock);
 
-	m_DataRef.sub_10016366();
+	m_DataRef.Term();
 
 	FreeFilename();
 
-	m_Unknown08c.Term(GetAlloc());
+	m_LODDists.Term(GetAlloc());
 
-	m_Unknown064 = 0;
+	m_nVerts = 0;
 }
 
 
@@ -1378,12 +1378,12 @@ void Model::sub_10017016(LTBOOL bFlag)
 // shape of a virtual destructor. The release is LDelete against the model's
 // own allocator, EXPANDED at /O2 (0x00446a8a, 0x00446a94) with no null
 // retest -- the record is already known non-null. Byte-identical on both
-// images; modelnew.cpp's ModelQ444::sub_10017145Q444, where this spelling
+// images; modelnew.cpp's ModelQ444::TermChildModelsQ444, where this spelling
 // was found, is the same function and is no longer compiled twice.
-void Model::sub_10017145(LTBOOL bFlag)
+void Model::TermChildModels(LTBOOL bFlag)
 {
 	uint32 i;
-	CModelSub1D4* pRec;
+	CChildModelRec* pRec;
 	Model* pModel;
 
 	for (i = 0; i < m_nChildModels; i++)
@@ -1406,9 +1406,9 @@ void Model::sub_10017145(LTBOOL bFlag)
 				}
 			}
 
-			pRec->sub_10016501();
+			pRec->Term();
 
-			if (pRec != m_pChildModels[0] && pRec != &m_Sub1d4)
+			if (pRec != m_pChildModels[0] && pRec != &m_SelfModel)
 			{
 				LDelete(GetAlloc(), pRec);
 			}
@@ -1416,7 +1416,7 @@ void Model::sub_10017145(LTBOOL bFlag)
 	}
 
 	m_nChildModels = 1;
-	m_pChildModels[0] = &m_Sub1d4;
+	m_pChildModels[0] = &m_SelfModel;
 }
 
 
@@ -1596,7 +1596,7 @@ LTRESULT Model::Load(ILTStream* pStream, IMoAllocator* pAlloc)
 	if (!LoadHeader(pStream, &state))
 		return LT_INVALIDFILE;
 
-	if (state.sub_1001cec1(&nBytes))
+	if (state.CalcAllocSize(&nBytes))
 	{
 		CMoMemBlock* pBlock = &m_DataBlock;
 
@@ -1753,13 +1753,13 @@ AnimKeyFrame::AnimKeyFrame()
 //     collection's -- the destructor stores it at that member's offset -- so
 //     the classes have four and three slots.
 //   * the members and their offsets are the destructors' own member-teardown
-//     tails, in reverse declaration order: CUnknownD974 has a collection at
+//     tails, in reverse declaration order: CAnimNode has a collection at
 //     +0x08 (SetSize2 0x100195e4, the 79-byte body the 0x20-element arrays
-//     use) and a four-byte one at +0x1c (0x1001a03d); CUnknownD9E4 has a
+//     use) and a four-byte one at +0x1c (0x1001a03d); CModelAnim has a
 //     four-byte collection at +0x08 (0x100196cb, whose release is the shared
-//     pointer-sized 0x1001aad4) and one whole CUnknownD974 at +0x28.
+//     pointer-sized 0x1001aad4) and one whole CAnimNode at +0x28.
 //   * each destructor body is a single out-of-line call, and both callees are
-//     reached from elsewhere too -- 0x1001662c from CUnknownD9E4's own body
+//     reached from elsewhere too -- 0x1001662c from CModelAnim's own body
 //     and 0x100167e1 from nothing else yet -- so they are members rather than
 //     destructor bodies written inline.
 //
@@ -1774,54 +1774,54 @@ AnimKeyFrame::AnimKeyFrame()
 // It is not a POD either: it has a user-written out-of-line operator=, and
 // CopyArray2 at 0x1001b6a3 CALLS it — see commonmodel.h.)
 //
-// The collection at +0x1c holds CUnknownD974*, one per child of the node
+// The collection at +0x1c holds CAnimNode*, one per child of the node
 // record at +0x04: 0x1001bb37 sizes it from that record's own child count and
-// then fills it with one recursively-read CUnknownD974 apiece.
+// then fills it with one recursively-read CAnimNode apiece.
 
-class CUnknownD9E4;
+class CModelAnim;
 
-class CUnknownD974
+class CAnimNode
 {
 public:
-	CUnknownD974();                          // 0x10016534
+	CAnimNode();                             // 0x10016534
 	// 0x10016578 — the same record with its owner and its 0x18 word given
 	// by argument, which is what slot 0x0c news up.
-	CUnknownD974(CUnknownD9E4* pOwner, uint32 n18);
+	CAnimNode(CModelAnim* pOwner, uint32 n18);
 
-	virtual ~CUnknownD974();                 // 0x100165ac, vtable 0x1004d974
+	virtual ~CAnimNode();                    // 0x100165ac, vtable 0x1004d974
 	// Slots 1 and 2 are the getter and the setter for the owner at +0x2c —
-	// four bytes and ten, and CUnknownD9E4's own constructor calls the
+	// four bytes and ten, and CModelAnim's own constructor calls the
 	// setter on its embedded copy with itself, which is what says what the
 	// field holds. Slot 3 is the factory: 0x30 bytes out of the engine
 	// allocator, which pins this class's size, and then the two-argument
 	// constructor on them (names ours).
-	virtual CUnknownD9E4* _v04();            // 0x10016558
-	virtual void _v08(CUnknownD9E4* pOwner); // 0x1001665e
-	virtual CUnknownD974* _v0c(CUnknownD9E4* pOwner, uint32 n18);  // 0x10016668
+	virtual CModelAnim* _v04();              // 0x10016558
+	virtual void _v08(CModelAnim* pOwner);   // 0x1001665e
+	virtual CAnimNode* _v0c(CModelAnim* pOwner, uint32 n18);       // 0x10016668
 
 	// 0x100165e5 — three fields cleared and the 0x20-element collection
 	// assigned from a fresh empty one, exactly the shape Model's own
 	// constructor uses for two of its collections (name ours).
-	void sub_100165e5();
+	void Clear();
 	// 0x1001662c — hands both collections back to the allocator the model
 	// below answers with (name ours).
-	void sub_1001662c();
+	void Term();
 	// 0x1001671c — the model this hangs off, reached through the owner at
 	// +0x2c and its own +0x20. Seven bytes (name ours).
-	Model* sub_1001671c();
+	Model* GetModel();
 	// 0x1001b5c9 — the twin of 0x1001b605 for this collection: every
 	// element back to the allocator, then the array emptied. Declared only
 	// (name ours).
-	// 0x100166de — reached from CUnknownD9E4's slot 1 with the model's
+	// 0x100166de — reached from CModelAnim's slot 1 with the model's
 	// +0x2c0 record: re-point this record, and every child under it, at
 	// the matching node of a node tree (name ours).
-	LTBOOL sub_100166de(Model::CModelSub20C* pSub20c);
+	LTBOOL SetModelNode(Model::CModelNode* pSub20c);
 	// 0x1001668a — flatten this record and everything under it into the
 	// owner's per-node array, in depth-first order, advancing the caller's
 	// counter. LTFALSE when the array is missing or the counter has reached
 	// the model's node count, and a failure anywhere below aborts the whole
 	// walk (name ours).
-	LTBOOL sub_1001668a(uint32* pnCount);
+	LTBOOL FillNodeArray(uint32* pnCount);
 
 	// 0x1001bb37 — this node's animation data, off the wire, and the whole
 	// subtree under it. One CModelXform per keyframe of the owning
@@ -1831,100 +1831,100 @@ public:
 	// that fails to read takes the whole array with it: the child is handed
 	// back to the allocator and every sibling already read is released
 	// through 0x1001b5c9 (name ours).
-	LTBOOL sub_1001bb37(class ILTStream* pStream);
+	LTBOOL Load(class ILTStream* pStream);
 
 	// 0x04 — the node this record animates. Its +0x1c/+0x20 are
-	// CModelSub20C::m_Array18's array and count, which is how 0x1001bb37
+	// CModelNode::m_Children's array and count, which is how 0x1001bb37
 	// knows how many children to read (name ours).
-	Model::CModelSub20C* m_pSub20c04;        // 0x04
-	CMoArray<CModelXform, NoCache> m_Array08;// 0x08 .. 0x18
+	Model::CModelNode* m_pSub20c04;          // 0x04
+	CMoArray<CModelXform, NoCache> m_Keys;// 0x08 .. 0x18
 	uint32 m_Unknown18;                      // 0x18
-	// The elements are CUnknownD974*, which the release names: the
+	// The elements are CAnimNode*, which the release names: the
 	// BaseDelete the array's own teardown reaches (0x1001ba94) is this
 	// class's own, and 0x1001bb37 fills the array with recursively-read
 	// children of exactly this type.
-	CMoArray<CUnknownD974*, NoCache> m_Array1c;  // 0x1c .. 0x2c
-	CUnknownD9E4* m_pOwner2c;                // 0x2c
+	CMoArray<CAnimNode*, NoCache> m_Children;    // 0x1c .. 0x2c
+	CModelAnim* m_pOwner2c;                  // 0x2c
 };
 
-class CUnknownD9E4
+class CModelAnim
 {
 public:
 	// 0x1001674d — 0x5c bytes, which is exactly what slot 2 allocates and
-	// exactly where the embedded CUnknownD974 at +0x28 ends plus the
+	// exactly where the embedded CAnimNode at +0x28 ends plus the
 	// pointer that follows it. The two constants it plants are read off the
 	// bytes: -1 into +0x18 (`orl $0xffffffff`, VC6's four-byte store of a
 	// negative one) and 0xc8 into +0x1c.
-	CUnknownD9E4(Model* pModel);             // 0x1001674d
+	CModelAnim(Model* pModel);               // 0x1001674d
 
-	virtual ~CUnknownD9E4();                 // 0x100167b4, vtable 0x1004d9e4
+	virtual ~CModelAnim();                   // 0x100167b4, vtable 0x1004d9e4
 	virtual void _v04(Model* pModel);        // 0x1001682b
-	virtual CUnknownD9E4* _v08(Model* pModel);   // 0x10016856
+	virtual CModelAnim* _v08(Model* pModel);     // 0x10016856
 
 	// 0x100167e1 — the release: the block at +0x04 given back through the
 	// owning model's allocator, the collection at +0x08 emptied, the
 	// sub-object at +0x28 released and then 0x10016874 run (name ours).
-	void sub_100167e1();
+	void Term();
 	// 0x10016874 — put the +0x58 slot back on the embedded record, giving
 	// back whatever else was in it first (name ours).
-	void sub_10016874();
+	void ResetRootNode();
 	// 0x10016897 — twelve bytes, `push 0x4(%esp); call 0x100168a3; ret $4`:
 	// the out-of-line copy of a one-line forwarder onto the member below
 	// it. The reader at 0x1001bc69 ends with its answer (name ours).
-	LTBOOL sub_10016897(LTBOOL bFlag);
+	LTBOOL SetupNodeArray(LTBOOL bFlag);
 	// 0x100168a3 — (re)build the flat node array from the record tree
 	// (name ours).
-	LTBOOL sub_100168a3(LTBOOL bForce);
+	LTBOOL BuildNodeArray(LTBOOL bForce);
 	// 0x1001bc69 — the animation, out of the model file: its name, two
 	// version-gated dwords, the keyframe table, and then the whole node
 	// tree's animation data through the record at +0x58. THIS CLASS IS
 	// `ModelAnim` (see the note on ModelAnim in commonmodel.h): every
 	// offset this function touches lands on a field ModelAnim already had
 	// (name ours).
-	LTBOOL sub_1001bc69(class ILTStream* pStream);
+	LTBOOL Load(class ILTStream* pStream);
 
 	// 0x04 — a FLAT array of the node records under this animation, one slot
 	// per model node: 0x1001668a walks the record tree depth-first and
 	// stores each record into it, bounded by the model's node-transform
 	// count. The release frees it, which is all the old `void*` reading had
 	// (name ours).
-	CUnknownD974** m_ppNodeRecords;          // 0x04
+	CAnimNode** m_ppNodeRecords;             // 0x04
 	// The keyframe table: ModelAnim::m_pKeyFrames and m_nKeyFrames are this
 	// collection's m_pArray and m_nElements. 0x1001bc69 sizes it off the
 	// wire and then fills each record's m_Time and m_pString, and the
 	// allocator it reaches (0x1001b730) bakes in both the 0x14 element size
 	// and the constructor at 0x1001651d.
-	CMoArray<AnimKeyFrame, NoCache> m_Array08;  // 0x08 .. 0x18
+	CMoArray<AnimKeyFrame, NoCache> m_KeyFrames; // 0x08 .. 0x18
 	int32  m_n18;                            // 0x18  the constructor's -1;
 	                                         //       read off the wire for
 	                                         //       file version >= 11
-	uint32 m_Unknown1c;                      // 0x1c  the constructor's 0xc8;
+	uint32 m_nInterpolationTime;             // 0x1c  the constructor's 0xc8;
 	                                         //       read off the wire for
 	                                         //       file version >= 12, and
 	                                         //       ModelAnim's
 	                                         //       m_nInterpolationTime
 	Model* m_pModel;                         // 0x20
 	char*  m_pName;                          // 0x24  the shared empty string
-	CUnknownD974  m_Sub28;                   // 0x28 .. 0x58
-	CUnknownD974* m_p58;                     // 0x58  normally &m_Sub28
+	CAnimNode  m_Node;                       // 0x28 .. 0x58
+	CAnimNode* m_pRootNode;                      // 0x58  normally &m_Node
 };
 
-CUnknownD974::CUnknownD974()
+CAnimNode::CAnimNode()
 {
-	sub_100165e5();
+	Clear();
 }
 
-CUnknownD974::CUnknownD974(CUnknownD9E4* pOwner, uint32 n18)
+CAnimNode::CAnimNode(CModelAnim* pOwner, uint32 n18)
 {
-	sub_100165e5();
+	Clear();
 
 	m_pOwner2c  = pOwner;
 	m_Unknown18 = n18;
 }
 
-CUnknownD974::~CUnknownD974()
+CAnimNode::~CAnimNode()
 {
-	sub_1001662c();
+	Term();
 }
 
 // 0x10016723 (42 bytes) / 0x004457e0 (55) -- CModelXform::operator= -- is
@@ -1935,11 +1935,11 @@ CUnknownD974::~CUnknownD974()
 // shipped code and therefore two in the source. The first allocator is
 // GetAlloc(): with the cast AvP2 1.0.9.6's lithtech.exe hoisted the +0x174
 // load above the array's null test (0x0044e166 has it inside).
-void CUnknownD974::sub_1001662c()
+void CAnimNode::Term()
 {
-	m_Array08.SetSize2(0, sub_1001671c()->GetAlloc());
+	m_Keys.SetSize2(0, GetModel()->GetAlloc());
 
-	FreeArrayElements(&m_Array1c, (LAlloc*)sub_1001671c()->m_pDataBlock);
+	FreeArrayElements(&m_Children, (LAlloc*)GetModel()->m_pDataBlock);
 }
 
 // 0x100165e5 — the shared body of both constructors. The collection at +0x08
@@ -1947,7 +1947,7 @@ void CUnknownD974::sub_1001662c()
 // is the two-statement `{ CMoArray<T,C> temp(0); m_Array = temp; }` shape
 // Model's own constructor uses twice, and the temporary's teardown (vtable
 // re-stored, Term()) is the tail of the function.
-void CUnknownD974::sub_100165e5()
+void CAnimNode::Clear()
 {
 	m_pOwner2c   = 0;
 	m_Unknown18  = 0;
@@ -1956,23 +1956,23 @@ void CUnknownD974::sub_100165e5()
 	{
 		CMoArray<CModelXform, NoCache> temp(0);
 
-		m_Array08 = temp;
+		m_Keys = temp;
 	}
 }
 
-CUnknownD9E4* CUnknownD974::_v04()
+CModelAnim* CAnimNode::_v04()
 {
 	return m_pOwner2c;
 }
 
-void CUnknownD974::_v08(CUnknownD9E4* pOwner)
+void CAnimNode::_v08(CModelAnim* pOwner)
 {
 	m_pOwner2c = pOwner;
 }
 
-CUnknownD974* CUnknownD974::_v0c(CUnknownD9E4* pOwner, uint32 n18)
+CAnimNode* CAnimNode::_v0c(CModelAnim* pOwner, uint32 n18)
 {
-	return new CUnknownD974(pOwner, n18);
+	return new CAnimNode(pOwner, n18);
 }
 
 
@@ -2000,7 +2000,7 @@ CUnknownD974* CUnknownD974::_v0c(CUnknownD9E4* pOwner, uint32 n18)
 // the definition had to live.
 //
 // What is left is which value gets the last callee-saved register: the
-// shipped build keeps `&m_Array1c` in ebx from SetSizeInit3 all the way to
+// shipped build keeps `&m_Children` in ebx from SetSizeInit3 all the way to
 // the cleanup call and puts the child loop's index in a frame slot; ours
 // does the reverse, so it spills the pointer and pays five bytes. Spelling
 // the array member straight into both call sites (rather than through a
@@ -2108,21 +2108,21 @@ LTRESULT se_NoChildModel(CModelLoadRequest* pReq, Model** ppModel)
 // down. The out-parameter names the node that failed, and only the level that
 // actually tested it stores -- a failing recursion returns straight out,
 // because the level below has already written its own answer there.
-LTBOOL mod_SameNodeTree(Model::CModelSub20C* pA, Model::CModelSub20C* pB,
-                        Model::CModelSub20C** ppMismatch)
+LTBOOL mod_SameNodeTree(Model::CModelNode* pA, Model::CModelNode* pB,
+                        Model::CModelNode** ppMismatch)
 {
 	uint32 i;
 
-	if (pA->m_Array18.m_nElements != pB->m_Array18.m_nElements)
+	if (pA->m_Children.m_nElements != pB->m_Children.m_nElements)
 	{
 		*ppMismatch = pA;
 		return LTFALSE;
 	}
 
-	for (i = 0; i < pA->m_Array18.m_nElements; i++)
+	for (i = 0; i < pA->m_Children.m_nElements; i++)
 	{
-		Model::CModelSub20C* pChildB = pB->m_Array18.m_pArray[i];
-		Model::CModelSub20C* pChildA = pA->m_Array18.m_pArray[i];
+		Model::CModelNode* pChildB = pB->m_Children.m_pArray[i];
+		Model::CModelNode* pChildA = pA->m_Children.m_pArray[i];
 
 		if (!mod_SameNodeTree(pChildA, pChildB, ppMismatch))
 			return LTFALSE;
@@ -2135,7 +2135,7 @@ LTBOOL mod_SameNodeTree(Model::CModelSub20C* pA, Model::CModelSub20C* pB,
 // 0x1001668a — flatten the record tree into the owner's per-node array.
 //
 // The bound is the MODEL's node-transform count, reached through the owner
-// (sub_1001671c), not anything this record knows, which is what says the flat
+// (GetModel), not anything this record knows, which is what says the flat
 // array is one slot per model node. The counter is the caller's, so a subtree
 // that overflows it stops the whole walk rather than just its own branch --
 // the child loop returns LTFALSE the moment a recursion does.
@@ -2146,7 +2146,7 @@ LTBOOL mod_SameNodeTree(Model::CModelSub20C* pA, Model::CModelSub20C* pB,
 // three times -- the array null test, the loop entry guard and the loop
 // index -- and getting that was NOT a matter of spelling the zero. It
 // followed from taking the node bound out of the `if`: with the guard
-// written `*pnCount >= sub_1001671c()->m_NodeTransforms.m_nElements`, VC6
+// written `*pnCount >= GetModel()->m_NodeTransforms.m_nElements`, VC6
 // hoists the `*pnCount` load ABOVE the call and parks it in %ebx, which is
 // the register the zero wants; with the bound read into a local first the
 // load sinks below the call into %ecx (caller-saved, so it cannot be live
@@ -2162,7 +2162,7 @@ LTBOOL mod_SameNodeTree(Model::CModelSub20C* pA, Model::CModelSub20C* pB,
 //     the nested form; naming the value changes nothing.
 //   * the bound test reversed to `nElements <= *pnCount` -- 83 bytes, the
 //     load still hoisted above the call.
-//   * naming the child `CUnknownD974* pChild` in the loop -- 84 bytes and
+//   * naming the child `CAnimNode* pChild` in the loop -- 84 bytes and
 //     the same residual.
 //
 // THE LAST RESIDUAL was which arm owns the epilogue: shipped puts the
@@ -2174,23 +2174,23 @@ LTBOOL mod_SameNodeTree(Model::CModelSub20C* pA, Model::CModelSub20C* pB,
 // after them, give the shipped placement -- so the shared-exit host IS a
 // source property here. (A `bRet` result local with a `break` out of the
 // loop was 93 bytes.)
-LTBOOL CUnknownD974::sub_1001668a(uint32* pnCount)
+LTBOOL CAnimNode::FillNodeArray(uint32* pnCount)
 {
 	uint32 i;
 	uint32 nNodes;
 
 	if (m_pOwner2c->m_ppNodeRecords)
 	{
-		nNodes = sub_1001671c()->m_NodeTransforms.m_nElements;
+		nNodes = GetModel()->m_NodeTransforms.m_nElements;
 
 		if (*pnCount < nNodes)
 		{
 			m_pOwner2c->m_ppNodeRecords[*pnCount] = this;
 			(*pnCount)++;
 
-			for (i = 0; i < m_Array1c.m_nElements; i++)
+			for (i = 0; i < m_Children.m_nElements; i++)
 			{
-				if (!m_Array1c.m_pArray[i]->sub_1001668a(pnCount))
+				if (!m_Children.m_pArray[i]->FillNodeArray(pnCount))
 					return LTFALSE;
 			}
 
@@ -2203,40 +2203,41 @@ LTBOOL CUnknownD974::sub_1001668a(uint32* pnCount)
 
 // 0x100166de (62 bytes) — rebind this record and its subtree to a node tree:
 // the node pointer is stored first, unconditionally, then the child counts
-// must agree (m_Array1c's +0x24 against the node's m_Array18 count at +0x20)
+// must agree (m_Children's +0x24 against the node's m_Children count at +0x20)
 // or the walk refuses, and each child is rebound to the node's child of the
 // same index, recursively.  The children's answers are not looked at
-// (0x10016708's result is dropped), and the one caller, CUnknownD9E4's slot 1,
+// (0x10016708's result is dropped), and the one caller, CModelAnim's slot 1,
 // drops this one's too.
-LTBOOL CUnknownD974::sub_100166de(Model::CModelSub20C* pSub20c)
+LTBOOL CAnimNode::SetModelNode(Model::CModelNode* pSub20c)
 {
 	uint32 i;
 
 	m_pSub20c04 = pSub20c;
 
-	if (m_Array1c.GetSize() != pSub20c->m_Array18.GetSize())
+	if (m_Children.GetSize() != pSub20c->m_Children.GetSize())
 		return LTFALSE;
 
-	for (i = 0; i < m_Array1c.GetSize(); i++)
-		m_Array1c[i]->sub_100166de(pSub20c->m_Array18[i]);
+	for (i = 0; i < m_Children.GetSize(); i++)
+		m_Children[i]->SetModelNode(pSub20c->m_Children[i]);
 
 	return LTTRUE;
 }
 
 
-LTBOOL CUnknownD974::sub_1001bb37(ILTStream* pStream)
+// 0x1001bb37
+LTBOOL CAnimNode::Load(ILTStream* pStream)
 {
 	uint32 i, j;
-	CUnknownD974* pChild;
-	CMoArray<CUnknownD974*, NoCache>* pChildArray;
-	CUnknownD974* pNull;
+	CAnimNode* pChild;
+	CMoArray<CAnimNode*, NoCache>* pChildArray;
+	CAnimNode* pNull;
 
-	if (!m_Array08.SetSize2(m_pOwner2c->m_Array08.GetSize(),
-	                        sub_1001671c()->GetAlloc()))
+	if (!m_Keys.SetSize2(m_pOwner2c->m_KeyFrames.GetSize(),
+	                        GetModel()->GetAlloc()))
 		return LTFALSE;
 
-	for (i = 0; i < m_pOwner2c->m_Array08.GetSize(); i++)
-		pStream->Read(&m_Array08[i], sizeof(CModelXform));
+	for (i = 0; i < m_pOwner2c->m_KeyFrames.GetSize(); i++)
+		pStream->Read(&m_Keys[i], sizeof(CModelXform));
 
 	// ONE STATEMENT, not SetSize2 plus a written-out zero loop. The shipped
 	// /O2 build CALLS the 124-byte SetSizeInit3 at 0x0044e5f0 out of line
@@ -2249,7 +2250,7 @@ LTBOOL CUnknownD974::sub_1001bb37(ILTStream* pStream)
 	// pChildArray back: shipped keeps `lea 0x1c(%esi),%ebx` alive to the
 	// `push %ebx` at 0x1001bc5d and homes i in the frame slot. The allocator
 	// is read into pAlloc BEFORE pChildArray is set (the `lea` follows the
-	// 0x174 load at 0x1001bb9b), as in sub_1001bd54. And the failure arm's
+	// 0x174 load at 0x1001bb9b), as in Load. And the failure arm's
 	// allocator is `GetAlloc()`, not the `(LAlloc*)m_pDataBlock` cast --
 	// with the cast, i took ebx and pChildArray the slot. The three
 	// operator[] spellings are neutral on server and bought lithtech.exe one
@@ -2266,33 +2267,33 @@ LTBOOL CUnknownD974::sub_1001bb37(ILTStream* pStream)
 	// Primal Hunt's lithtech.exe (0x0045a470, 438 bytes) IDENTICAL as well:
 	// there SetSizeInit3 is expanded (its definition below is visible to
 	// the PH client build) and the SetSize2 inside it called (0x0045a50e).
-	LAlloc* pAlloc = sub_1001671c()->GetAlloc();
-	uint32 nChildren = m_pSub20c04->m_Array18.GetSize();
+	LAlloc* pAlloc = GetModel()->GetAlloc();
+	uint32 nChildren = m_pSub20c04->m_Children.GetSize();
 	pNull = LTNULL;
-	pChildArray = &m_Array1c;
+	pChildArray = &m_Children;
 
 	if (!pChildArray->SetSizeInit3(nChildren, pNull, pAlloc))
 		return LTFALSE;
 
-	for (i = 0; i < m_pSub20c04->m_Array18.GetSize(); i++)
+	for (i = 0; i < m_pSub20c04->m_Children.GetSize(); i++)
 	{
-		pChild = BaseNew(sub_1001671c()->GetAlloc(),
-		                 (CUnknownD974*)0, 1, _v04(), (uint32)this);
+		pChild = BaseNew(GetModel()->GetAlloc(),
+		                 (CAnimNode*)0, 1, _v04(), (uint32)this);
 		if (!pChild)
 			return LTFALSE;
 
-		pChild->m_pSub20c04 = m_pSub20c04->m_Array18[i];
+		pChild->m_pSub20c04 = m_pSub20c04->m_Children[i];
 
-		if (!pChild->sub_1001bb37(pStream))
+		if (!pChild->Load(pStream))
 		{
-			BaseDelete(sub_1001671c()->GetAlloc(), pChild, 1);
+			BaseDelete(GetModel()->GetAlloc(), pChild, 1);
 
-			FreeArrayElements(pChildArray, sub_1001671c()->GetAlloc());
+			FreeArrayElements(pChildArray, GetModel()->GetAlloc());
 
 			return LTFALSE;
 		}
 
-		m_Array1c[i] = pChild;
+		m_Children[i] = pChild;
 	}
 
 	return LTTRUE;
@@ -2300,13 +2301,13 @@ LTBOOL CUnknownD974::sub_1001bb37(ILTStream* pStream)
 
 // 0x1001671c — seven bytes: the owner at +0x2c, and the model at +0x20 of it.
 // Defined after its callers, as every image places it (AvP2 1.0.9.6
-// lithtech.exe 0x0044e2d0, after sub_1001662c and sub_1001668a), which is
+// lithtech.exe 0x0044e2d0, after Term and FillNodeArray), which is
 // what cl 9044's register allocation in those callers follows -- and after
-// sub_1001bb37 too, which retail builds in the model loader's own unit
+// Load too, which retail builds in the model loader's own unit
 // (AvP2 lithtech.exe 0x004552c0.., past model.cpp's template run that ends
 // 0x00455260) and so cannot see it: 0x0045544d reloads `this` into %ecx
 // after the call.
-Model* CUnknownD974::sub_1001671c()
+Model* CAnimNode::GetModel()
 {
 	return m_pOwner2c->m_pModel;
 }
@@ -2325,13 +2326,13 @@ Model* CUnknownD974::sub_1001671c()
 //  WHAT THE MOVE AND THREE EDITS BOUGHT, against server.dll:
 //
 //    0x1001c1a5  IDENTICAL, 279 of 279 bytes.  Two things got it there.
-//      The first `m_Array34.m_pArray[i]` loop needs a NAMED POINTER LOCAL
+//      The first `m_PieceData.m_pArray[i]` loop needs a NAMED POINTER LOCAL
 //      (`pRec`) and the second must NOT have one: with the local, the
 //      shipped `mov 0x38(%esi),%ecx ; add -0x8(%ebp),%ecx` order appears
 //      (base loaded first, walking offset added); without it VC6 emits the
 //      two the other way round.  With the local in BOTH loops the second
 //      one also moves the `push 0xc(%ebp)` of the argument after the `mov`,
-//      which the shipped build does not.  `m_Array34[i]` through
+//      which the shipped build does not.  `m_PieceData[i]` through
 //      operator[] behaves exactly like the written-out subscript and
 //      changes nothing.  So the first loop's form decides the second's --
 //      these are whole-function effects, not per-site ones.
@@ -2384,14 +2385,14 @@ Model* CUnknownD974::sub_1001671c()
 //
 // None of these classes is declared anywhere yet, so all three are Q44C and
 // all three BELONG IN commonmodel.h; ModelPiece's own m_pad_00[8] / m_nSize /
-// m_pad_0c[0x18] and its m_Array34[0x10] are what they should replace.
+// m_pad_0c[0x18] and its m_PieceData[0x10] are what they should replace.
 //
 // The constructors, destructors and the +0x20 setter are DECLARED AND NOT
 // DEFINED on purpose: defining them here would let /Ob2 expand the setter
-// into sub_1001c1a5's loop, where the shipped build calls it (0x0044d7dc).
+// into Load's loop, where the shipped build calls it (0x0044d7dc).
 // This TU is for measuring the two readers, not for linking.
 
-// Model::m_Unknown054's element: 0x14 bytes, which the `lea (%ecx,%ecx,4)` /
+// Model::m_Verts's element: 0x14 bytes, which the `lea (%ecx,%ecx,4)` /
 // `lea (%edx,%ecx,4)` pair at 0x0044d5da fixes.  The header types that
 // collection `CMoArray<void*, NoCache>`, which is a placeholder -- the cast
 // below is what the indexing says it really is.  Fields by offset; the reader
@@ -2399,8 +2400,8 @@ Model* CUnknownD974::sub_1001671c()
 class CModelVertQ44C
 {
 public:
-	uint32 m_n00;                            // 0x00
-	uint32 m_n04;                            // 0x04
+	uint32 m_pWeights;                       // 0x00
+	uint32 m_nWeights;                       // 0x04
 	uint32 m_n08;                            // 0x08
 	uint32 m_n0c;                            // 0x0c
 	uint32 m_n10;                            // 0x10  read first
@@ -2411,7 +2412,7 @@ class CPieceLodQ44C
 public:
 	CPieceLodQ44C();                         // 0x00445410
 
-	CModelVertQ44C* m_pVerts;                // 0x00  into Model::m_Unknown054
+	CModelVertQ44C* m_pVerts;                // 0x00  into Model::m_Verts
 	uint16 m_nVerts;                         // 0x04
 	uint16 m_n06;                            // 0x06  NOT zeroed by the ctor
 	float  m_f08;                            // 0x08
@@ -2453,33 +2454,33 @@ class CPieceDataQ44C
 {
 public:
 	// 0x1001bf85 / 0x0044d3f0.
-	LTBOOL sub_1001bf85Q44C(class ILTStream* pStream, uint32* pnBase);
+	LTBOOL LoadLODQ44C(class ILTStream* pStream, uint32* pnBase);
 	// 0x00446090 -- `mov 0x4(%esp),%eax; mov %eax,0x20(%ecx); ret $0x4`.
 	void   SetModelQ44C(class Model* pModel);
 	CPieceDataQ44C();                        // through BaseNew at 0x0044cae0
 	~CPieceDataQ44C();                       // 0x004460a0's owner
 
-	CMoArray<CPieceLodQ44C, NoCache> m_Array00;   // 0x00
-	CMoArray<CPieceDimQ44C, NoCache> m_Array10;   // 0x10
+	CMoArray<CPieceLodQ44C, NoCache> m_Lods;      // 0x00
+	CMoArray<CPieceDimQ44C, NoCache> m_Dims;      // 0x10
 	class Model* m_pModel;                        // 0x20
 };
 
-// commonmodel.h's ModelPiece with the first 0x24 bytes and m_Array34 given
+// commonmodel.h's ModelPiece with the first 0x24 bytes and m_PieceData given
 // their real types.  Same offsets, same size (0x6c).
 class ModelPieceQ44C : public CPieceDataQ44C
 {
 public:
 	// 0x1001c1a5 / 0x0044d6e0.
-	LTBOOL sub_1001c1a5Q44C(class ILTStream* pStream, uint32* pnBase);
+	LTBOOL LoadQ44C(class ILTStream* pStream, uint32* pnBase);
 
-	uint32 m_Unknown24;                      // 0x24
+	uint32 m_iTexture;                       // 0x24
 	uint32 m_nOffset;                        // 0x28
-	float  m_f2c;                            // 0x2c
-	float  m_f30;                            // 0x30
-	CMoArray<CPieceDataQ44C, NoCache> m_Array34;  // 0x34
+	float  m_fSpecularPower;                 // 0x2c
+	float  m_fSpecularScale;                 // 0x30
+	CMoArray<CPieceDataQ44C, NoCache> m_PieceData; // 0x34
 	uint32 m_Unknown44;                      // 0x44
 	char   m_Name[0x68 - 0x48];              // 0x48
-	class Model* m_pModel68;                 // 0x68
+	class Model* m_pModel;                   // 0x68
 };
 
 
@@ -2491,7 +2492,7 @@ public:
 
 // The piece data the intersector reads, as views (names ours). One vertex
 // weight: a homogeneous position in the node's space and the node
-// (Model::m_Unknown054's 0x14-byte element; 0x00460390..0x0046042d).
+// (Model::m_Verts's 0x14-byte element; 0x00460390..0x0046042d).
 class CRayWeightQ554
 {
 public:
@@ -2554,20 +2555,20 @@ public:
 	{
 		m_pObjTransform = LTNULL;
 		m_pOutput = LTNULL;
-		m_Unknown_ec = 0;
-		m_Unknown_f0 = 0;
+		m_pfnHook = 0;
+		m_pHookUser = 0;
 		m_hObject = LTNULL;
 		m_nTimeRefs = 0;
 	}
 
-	LTBOOL sub_100386c6();                   // 0x004a6a20 / server.dll 0x1004879f
+	LTBOOL SetupTransforms();                   // 0x004a6a20 / server.dll 0x1004879f
 
 	AnimTimeRef m_TimeRefs[8];               // 0x000 .. 0x120
 	uint32     m_nTimeRefs;                  // 0x120
 	LTMatrix*  m_pObjTransform;              // 0x124
 	LTMatrix*  m_pOutput;                    // 0x128
-	uint32     m_Unknown_ec;                 // 0x12c
-	uint32     m_Unknown_f0;                 // 0x130
+	uint32     m_pfnHook;                    // 0x12c
+	uint32     m_pHookUser;                  // 0x130
 	HOBJECT    m_hObject;                    // 0x134
 	uint8      m_pad_138[0x2a8 - 0x138];
 };
@@ -2579,12 +2580,12 @@ public:
 inline float* GetLODDistQ554(Model* pModel, uint32 iLOD)
 {
 	if (iLOD == 0)
-		return &pModel->m_f0a0;
+		return &pModel->m_fLODDist0;
 
 	iLOD--;
 
-	if (iLOD < pModel->m_Unknown08c.m_nElements)
-		return &pModel->m_Unknown08c.m_pArray[iLOD].m_f;
+	if (iLOD < pModel->m_LODDists.m_nElements)
+		return &pModel->m_LODDists.m_pArray[iLOD].m_f;
 
 	return LTNULL;
 }
@@ -2630,13 +2631,13 @@ uint32 CModelRayIntersectQ504::CalcLODQ554(const LTVector& vCamPos, int32 nLODOf
 
 	if (nLODOffset > 0)
 		fDist += *GetLODDistQ554(m_pModel,
-			LTCLAMP(nLODOffset, 0, (int32)m_pModel->m_Unknown08c.m_nElements));
+			LTCLAMP(nLODOffset, 0, (int32)m_pModel->m_LODDists.m_nElements));
 	else if (nLODOffset < 0)
 		fDist -= *GetLODDistQ554(m_pModel,
-			LTCLAMP(-nLODOffset, 0, (int32)m_pModel->m_Unknown08c.m_nElements));
+			LTCLAMP(-nLODOffset, 0, (int32)m_pModel->m_LODDists.m_nElements));
 
 	iLOD = 0;
-	for (i = 0; i < m_pModel->m_Unknown08c.m_nElements + 1; i++)
+	for (i = 0; i < m_pModel->m_LODDists.m_nElements + 1; i++)
 	{
 		if (fDist > *GetLODDistQ554(m_pModel, i))
 			iLOD = i;
@@ -2665,7 +2666,7 @@ LTBOOL CModelRayIntersectQ504::Prepare()
 
 	((CModelObjViewQ504*)m_hModel)->SetupModelWalker(&walker);
 
-	if (!walker.sub_100386c6())
+	if (!walker.SetupTransforms())
 	{
 		dsi_ServerError("Model::SetupTransforms failed for %s.", m_pModel->GetFilename());
 		return LTFALSE;
@@ -2887,7 +2888,7 @@ bool CModelRayTriQ554::IntersectQ554(ILTModel::LTRayResult* pRay, float* pT)
 
 
 // --------------------------------------------------------------------- //
-//  0x0044d3f0   749 bytes   CPieceDataQ44C::sub_1001bf85
+//  0x0044d3f0   749 bytes   CPieceDataQ44C::LoadLOD
 //                           (server.dll 0x1001bf85 -- the enumeration there
 //                            splits it into 0x1001bf85/81 + 0x1001bfd6/463;
 //                            it is one 544-byte function, and 749/544 is the
@@ -2902,18 +2903,18 @@ bool CModelRayTriQ554::IntersectQ554(ILTModel::LTRayResult* pRay, float* pT)
 // high and a bit count, once per axis.  The compiler runs the inner
 // three-iteration loop with TWO induction variables at once (edi striding by
 // 8 for the float pair, [esp+0x1c] striding by 2 for the word), and reloads
-// m_Array10.m_pArray before EVERY ONE of the three reads -- three loads per
+// m_Dims.m_pArray before EVERY ONE of the three reads -- three loads per
 // iteration, which is the "written out at each use" fingerprint and says the
 // subscript is spelled out in full each time rather than cached in a pointer.
 //
 // SECOND PASS -- the levels of detail.  A count, then per record two words, a
 // bounds check, a slice of the MODEL's own vertex pool, and six trailing
 // dwords.  The pool slice is the interesting part: the record does not own
-// its vertices, it points into Model::m_Unknown054 at the caller's running
+// its vertices, it points into Model::m_Verts at the caller's running
 // offset (`lea (%ecx,%ecx,4); lea (%edx,%ecx,4)` = base + offset*0x14) and
 // then ADVANCES that offset by its own count.  That is what the second
 // argument is -- a cursor shared by the piece and every record under it,
-// which ModelPiece::sub_1001c1a5 threads through all of them in order.
+// which ModelPiece::Load threads through all of them in order.
 //
 // The bounds check is against the pool's element count and is made BEFORE the
 // zero test, so a record with no vertices still has to fit; a record that
@@ -2927,7 +2928,7 @@ bool CModelRayTriQ554::IntersectQ554(ILTModel::LTRayResult* pRay, float* pT)
 // source picks between them.
 //
 // IDENTICAL on server.dll (544 of 544).  Both element reads go through
-// CMoArray::operator[] (`m_Array10[i]`, `&m_Array00[i]`), not a bare
+// CMoArray::operator[] (`m_Dims[i]`, `&m_Array00[i]`), not a bare
 // `.m_pArray[i]`: with the bare subscript the record pointer came out as
 // `mov 0x4(%ebx),%edi; add -0x18(%ebp),%edi` where shipped adds the strided
 // offset first (0x1001c060: `mov -0x18(%ebp),%edi; add 0x4(%ebx),%edi`), the
@@ -2936,12 +2937,12 @@ bool CModelRayTriQ554::IntersectQ554(ILTModel::LTRayResult* pRay, float* pT)
 // CALLED (0x0044c970, as shipped) instead of expanded.  What was left there
 // was that shipped also calls _DeleteAndDestroyArray (0x0044c720) out of line
 // for both arrays where ours expanded it (GetSize()/GetArray() on
-// m_Unknown054 did not move it). Every read written as the SDK's
+// m_Verts did not move it). Every read written as the SDK's
 // `*pStream >> x` closed it (749 of 749): the bytes of each read are the
 // same, but its two inline levels (operator>> -> LTStream_Read) spend the /O2
 // inline budget that was otherwise going on _DeleteAndDestroyArray. The same
-// spelling closed CUnknownD9E4::sub_1001bc69; server.dll does not move.
-LTBOOL CPieceDataQ44C::sub_1001bf85Q44C(ILTStream* pStream, uint32* pnBase)
+// spelling closed CModelAnim::Load; server.dll does not move.
+LTBOOL CPieceDataQ44C::LoadLODQ44C(ILTStream* pStream, uint32* pnBase)
 {
 	uint32 i, j, k;
 	uint32 nDims;
@@ -2952,27 +2953,27 @@ LTBOOL CPieceDataQ44C::sub_1001bf85Q44C(ILTStream* pStream, uint32* pnBase)
 
 	*pStream >> nDims;
 
-	if (!m_Array10.SetSize2(nDims, m_pModel->GetAlloc()))
+	if (!m_Dims.SetSize2(nDims, m_pModel->GetAlloc()))
 		return LTFALSE;
 
 	for (i = 0; i < nDims; i++)
 	{
 		for (k = 0; k < 3; k++)
 		{
-			*pStream >> m_Array10[i].m_Range[k][0];
-			*pStream >> m_Array10[i].m_Range[k][1];
-			*pStream >> m_Array10[i].m_nBits[k];
+			*pStream >> m_Dims[i].m_Range[k][0];
+			*pStream >> m_Dims[i].m_Range[k][1];
+			*pStream >> m_Dims[i].m_nBits[k];
 		}
 	}
 
 	*pStream >> nLods;
 
-	if (!m_Array00.SetSize2(nLods, m_pModel->GetAlloc()))
+	if (!m_Lods.SetSize2(nLods, m_pModel->GetAlloc()))
 		return LTFALSE;
 
 	for (i = 0; i < nLods; i++)
 	{
-		pLod = &m_Array00[i];
+		pLod = &m_Lods[i];
 
 		*pStream >> n;
 		pLod->m_nVerts = n;
@@ -2980,12 +2981,12 @@ LTBOOL CPieceDataQ44C::sub_1001bf85Q44C(ILTStream* pStream, uint32* pnBase)
 		*pStream >> n;
 		pLod->m_n06 = n;
 
-		if (*pnBase + pLod->m_nVerts > m_pModel->m_Unknown054.m_nElements)
+		if (*pnBase + pLod->m_nVerts > m_pModel->m_Verts.m_nElements)
 			return LTFALSE;
 
 		if (pLod->m_nVerts > 0)
 		{
-			pLod->m_pVerts = (CModelVertQ44C*)m_pModel->m_Unknown054.m_pArray
+			pLod->m_pVerts = (CModelVertQ44C*)m_pModel->m_Verts.m_pArray
 			                 + *pnBase;
 
 			*pnBase += pLod->m_nVerts;
@@ -2995,8 +2996,8 @@ LTBOOL CPieceDataQ44C::sub_1001bf85Q44C(ILTStream* pStream, uint32* pnBase)
 				pVert = &pLod->m_pVerts[j];
 
 				*pStream >> pVert->m_n10;
-				*pStream >> pVert->m_n00;
-				*pStream >> pVert->m_n04;
+				*pStream >> pVert->m_pWeights;
+				*pStream >> pVert->m_nWeights;
 				*pStream >> pVert->m_n08;
 				*pStream >> pVert->m_n0c;
 			}
@@ -3015,7 +3016,7 @@ LTBOOL CPieceDataQ44C::sub_1001bf85Q44C(ILTStream* pStream, uint32* pnBase)
 
 
 // --------------------------------------------------------------------- //
-//  0x0044d6e0   390 bytes   ModelPiece::sub_1001c1a5
+//  0x0044d6e0   390 bytes   ModelPiece::Load
 //                           (server.dll 0x1001c1a5, 279 bytes)
 // --------------------------------------------------------------------- //
 //
@@ -3028,7 +3029,7 @@ LTBOOL CPieceDataQ44C::sub_1001bf85Q44C(ILTStream* pStream, uint32* pnBase)
 // The word at +0x24 comes first and is widened to a dword by the store, which
 // is what the header already recorded.  Then two floats, then -- ONLY from
 // file version 10 -- one more dword at +0x44, gated on the MODEL's version
-// (0x0044d725 reads m_nFileVersion through m_pModel68) rather than on
+// (0x0044d725 reads m_nFileVersion through m_pModel) rather than on
 // anything the piece carries.
 //
 // Then a word and that many dwords READ AND DISCARDED (0x0044d752-0x0044d76d
@@ -3037,7 +3038,7 @@ LTBOOL CPieceDataQ44C::sub_1001bf85Q44C(ILTStream* pStream, uint32* pnBase)
 // reader is version-tolerant.
 //
 // The record collection at +0x34 is sized from the MODEL's count at +0x94 --
-// Model::m_Unknown08c's element count, which is the collection the header
+// Model::m_LODDists's element count, which is the collection the header
 // notes as "the one DefaultCache collection of the thirteen" -- and every
 // element is then pointed back at the model through the +0x20 setter.  The
 // count is kept in a local across the rest of the function (ebx is never
@@ -3048,12 +3049,12 @@ LTBOOL CPieceDataQ44C::sub_1001bf85Q44C(ILTStream* pStream, uint32* pnBase)
 // 0x6c.
 //
 // IDENTICAL on both images. lithtech.exe went 486 -> 390 of 390 by
-// indexing the records through CMoArray::operator[] (`m_Array34[i]`) rather
+// indexing the records through CMoArray::operator[] (`m_PieceData[i]`) rather
 // than `.m_pArray[i]`: the accessor spends the /O2 inline budget that was
 // expanding BaseDelete/BaseNew inside the inlined SetSize2, and shipped
 // calls both (0x0044cab0 at 0x0044d799, 0x0044cae0 at 0x0044d7ba) -- the
-// same lever as sub_1001bf85 above.
-LTBOOL ModelPieceQ44C::sub_1001c1a5Q44C(ILTStream* pStream, uint32* pnBase)
+// same lever as LoadLOD above.
+LTBOOL ModelPieceQ44C::LoadQ44C(ILTStream* pStream, uint32* pnBase)
 {
 	uint32 i;
 	uint32 nRecs;
@@ -3063,12 +3064,12 @@ LTBOOL ModelPieceQ44C::sub_1001c1a5Q44C(ILTStream* pStream, uint32* pnBase)
 	CPieceDataQ44C* pRec;
 
 	pStream->Read(&n, sizeof(n));
-	m_Unknown24 = n;
+	m_iTexture = n;
 
-	pStream->Read(&m_f2c, sizeof(m_f2c));
-	pStream->Read(&m_f30, sizeof(m_f30));
+	pStream->Read(&m_fSpecularPower, sizeof(m_fSpecularPower));
+	pStream->Read(&m_fSpecularScale, sizeof(m_fSpecularScale));
 
-	if (m_pModel68->m_nFileVersion >= 10)
+	if (m_pModel->m_nFileVersion >= 10)
 		pStream->Read(&m_Unknown44, sizeof(m_Unknown44));
 
 	pStream->Read(&nSkip, sizeof(nSkip));
@@ -3076,26 +3077,26 @@ LTBOOL ModelPieceQ44C::sub_1001c1a5Q44C(ILTStream* pStream, uint32* pnBase)
 	for (i = 0; i < nSkip; i++)
 		pStream->Read(&nDiscard, sizeof(nDiscard));
 
-	nRecs = m_pModel68->m_Unknown08c.GetSize();
+	nRecs = m_pModel->m_LODDists.GetSize();
 
-	if (!m_Array34.SetSize2(nRecs, m_pModel68->GetAlloc()))
+	if (!m_PieceData.SetSize2(nRecs, m_pModel->GetAlloc()))
 		return LTFALSE;
 
 	for (i = 0; i < nRecs; i++)
 	{
-		pRec = &m_Array34[i];
-		pRec->SetModelQ44C(m_pModel68);
+		pRec = &m_PieceData[i];
+		pRec->SetModelQ44C(m_pModel);
 	}
 
 	if (pStream->ReadString(m_Name, sizeof(m_Name)) != LT_OK)
 		return LTFALSE;
 
-	if (!sub_1001bf85Q44C(pStream, pnBase))
+	if (!LoadLODQ44C(pStream, pnBase))
 		return LTFALSE;
 
 	for (i = 0; i < nRecs; i++)
 	{
-		if (!m_Array34[i].sub_1001bf85Q44C(pStream, pnBase))
+		if (!m_PieceData[i].LoadLODQ44C(pStream, pnBase))
 			return LTFALSE;
 	}
 
@@ -3113,7 +3114,7 @@ LTBOOL ModelPieceQ44C::sub_1001c1a5Q44C(ILTStream* pStream, uint32* pnBase)
 //  not close.  Everything below is modchunk.cpp's own analysis, verbatim.
 // ======================================================================= //
 // --------------------------------------------------------------------- //
-//  0x0044d090   526 bytes   Model::CModelSub20C::sub_1001bd54
+//  0x0044d090   526 bytes   Model::CModelNode::Load
 //                           (server.dll 0x1001bd54, 372 bytes)
 // --------------------------------------------------------------------- //
 //
@@ -3122,10 +3123,10 @@ LTBOOL ModelPieceQ44C::sub_1001c1a5Q44C(ILTStream* pStream, uint32* pnBase)
 // chunk: the node tree out of the file") and no file defines it.
 //
 // Identification is by ordinal against server.dll and confirmed by every
-// offset: `this` is 0xb4 bytes' worth of CModelSub20C (the recursion allocates
+// offset: `this` is 0xb4 bytes' worth of CModelNode (the recursion allocates
 // exactly 0xb4 at 0x0044d1bc), +0xac is the model (read then dereferenced at
 // +0x174 for the allocator, 0x0044d1c1), +0xb0 is the name (handed to
-// Model::sub_1001c325 at 0x0044d0b1, which is the function every name in a
+// Model::LoadName at 0x0044d0b1, which is the function every name in a
 // model file goes through), +0x10/+0x12 are the uint16/uint8 the reset at
 // 0x10016a00 clears with `andw`/`andb`, +0x2c and +0x6c are the two 4x4s, and
 // +0x18 is the child collection.  The recursive call at 0x0044d1e1 is this
@@ -3153,7 +3154,7 @@ LTBOOL ModelPieceQ44C::sub_1001c1a5Q44C(ILTStream* pStream, uint32* pnBase)
 // (0x0044d0ba, and 0x0044d180/0x0044d1d0 both jumping straight to the bare
 // `xor eax,eax` exit at 0x0044d27d).  Only a child that fails to READ runs
 // the cleanup -- delete that child, then hand the whole array back -- and
-// that is the same shape CUnknownD974::sub_1001bb37 already carries in
+// that is the same shape CAnimNode::Load already carries in
 // commonmodel.cpp, which is this function's sibling: the two are near-twins,
 // reading a transform record and then recursing over a child array, and both
 // end their failure arm with BaseDelete + FreeArrayElements.
@@ -3167,7 +3168,7 @@ LTBOOL ModelPieceQ44C::sub_1001c1a5Q44C(ILTStream* pStream, uint32* pnBase)
 // read before pChildArray is set: shipped materialises it
 // (`mov 0x174(%eax),%eax ; push %eax` at 0x1001be1b), where the nested
 // `m_pModel->GetAlloc()` argument folded into `push 0x174(%eax)`, one byte
-// short. `m_Array18.SetSize2`, and the bare cast in place of GetAlloc(),
+// short. `m_Children.SetSize2`, and the bare cast in place of GetAlloc(),
 // were both neutral.
 //
 // lithtech.exe (0x0044d090, 526): NEAR at 528 with the two changes below
@@ -3184,7 +3185,7 @@ LTBOOL ModelPieceQ44C::sub_1001c1a5Q44C(ILTStream* pStream, uint32* pnBase)
 // the ~ spelling stops this TU emitting MatVMul_3x3, whose only matching
 // copy (0x00431650) is this file's, so the address count drops by one.
 // Neutral on server.dll (IDENTICAL either way). Tried against the 528 state
-// without effect: `*pStream >>` for any read, `m_Array18[i]`, GetAlloc()
+// without effect: `*pStream >>` for any read, `m_Children[i]`, GetAlloc()
 // vs the cast at either failure-arm site, MakeInverseTransform(), and in
 // commonmodel.h FreeArrayElements marked inline / Term(pAlloc) / accessors.
 //
@@ -3195,19 +3196,19 @@ LTBOOL ModelPieceQ44C::sub_1001c1a5Q44C(ILTStream* pStream, uint32* pnBase)
 // arm's FreeArrayElements -- shipped calls BaseDelete for the array
 // (0x0045a94d), ours expands it into the allocator's Free. Inline budget;
 // GetAlloc() in place of the cast there is neutral.
-LTBOOL Model::CModelSub20C::sub_1001bd54(ILTStream* pStream)
+LTBOOL Model::CModelNode::Load(ILTStream* pStream)
 {
 	uint32 i, j;
 	uint32 nChildren;
-	CModelSub20C* pChild;
-	CMoArray<CModelSub20C*, NoCache>* pChildArray;
+	CModelNode* pChild;
+	CMoArray<CModelNode*, NoCache>* pChildArray;
 	LTMatrix mToInvert;
 	LTMatrix mat;
 
-	if (!m_pModel->sub_1001c325(pStream, &m_pName))
+	if (!m_pModel->LoadName(pStream, &m_pName))
 		return LTFALSE;
 
-	pStream->Read(&m_n10, sizeof(m_n10));
+	pStream->Read(&m_iSelf, sizeof(m_iSelf));
 	pStream->Read(&m_b12, sizeof(m_b12));
 
 	for (i = 0; i < 4; i++)
@@ -3224,19 +3225,19 @@ LTBOOL Model::CModelSub20C::sub_1001bd54(ILTStream* pStream)
 	pStream->Read(&nChildren, sizeof(nChildren));
 
 	LAlloc* pAlloc = m_pModel->GetAlloc();
-	pChildArray = &m_Array18;
+	pChildArray = &m_Children;
 
 	if (!pChildArray->SetSizeInit4(nChildren, LTNULL, pAlloc))
 		return LTFALSE;
 
 	for (i = 0; i < nChildren; i++)
 	{
-		pChild = BaseNew(m_pModel->GetAlloc(), (CModelSub20C*)0, 1, m_pModel);
+		pChild = BaseNew(m_pModel->GetAlloc(), (CModelNode*)0, 1, m_pModel);
 
 		if (!pChild)
 			return LTFALSE;
 
-		if (!pChild->sub_1001bd54(pStream))
+		if (!pChild->Load(pStream))
 		{
 			BaseDelete(m_pModel->GetAlloc(), pChild, 1);
 
@@ -3245,7 +3246,7 @@ LTBOOL Model::CModelSub20C::sub_1001bd54(ILTStream* pStream)
 			return LTFALSE;
 		}
 
-		m_Array18.m_pArray[i] = pChild;
+		m_Children.m_pArray[i] = pChild;
 	}
 
 	return LTTRUE;
@@ -3253,7 +3254,7 @@ LTBOOL Model::CModelSub20C::sub_1001bd54(ILTStream* pStream)
 
 
 // 0x1001674d — build one against a model. Two member records run first (the
-// collection at +0x08 and the CUnknownD974 at +0x28, in declaration order),
+// collection at +0x08 and the CAnimNode at +0x28, in declaration order),
 // then the constants, then the embedded record is pointed back at this one
 // through its own setter — a virtual call, which is why it is a call at all.
 //
@@ -3268,7 +3269,7 @@ LTBOOL Model::CModelSub20C::sub_1001bd54(ILTStream* pStream)
 // produce and which it produces from either order — this file matched
 // 0x1001674d with +0x04 and +0x18 written first, and matches it still with
 // them written last.
-CUnknownD9E4::CUnknownD9E4(Model* pModel)
+CModelAnim::CModelAnim(Model* pModel)
 {
 	m_pModel = pModel;
 	m_pName  = "";
@@ -3276,15 +3277,15 @@ CUnknownD9E4::CUnknownD9E4(Model* pModel)
 	m_ppNodeRecords = 0;
 	m_n18 = -1;
 
-	m_Unknown1c = 0xc8;
+	m_nInterpolationTime = 0xc8;
 
-	m_p58 = &m_Sub28;
-	m_p58->_v08(this);
+	m_pRootNode = &m_Node;
+	m_pRootNode->_v08(this);
 }
 
-CUnknownD9E4::~CUnknownD9E4()
+CModelAnim::~CModelAnim()
 {
-	sub_100167e1();
+	Term();
 }
 
 // 0x100167e1 — the release. Three things happen, and one oddity does not: the
@@ -3303,7 +3304,7 @@ CUnknownD9E4::~CUnknownD9E4()
 // into `ecx`, ours does the store first and needs an extra `mov` — so the
 // volatile is not the shape either. Written the plain way, which is what the
 // rest of the function says the source looked like.
-void CUnknownD9E4::sub_100167e1()
+void CModelAnim::Term()
 {
 	uint32  nNodes;
 	LAlloc* pAlloc;
@@ -3326,47 +3327,47 @@ void CUnknownD9E4::sub_100167e1()
 		m_ppNodeRecords = 0;
 	}
 
-	m_Array08.SetSize2(0, (LAlloc*)m_pModel->m_pDataBlock);
+	m_KeyFrames.SetSize2(0, (LAlloc*)m_pModel->m_pDataBlock);
 
-	m_Sub28.sub_1001662c();
+	m_Node.Term();
 
-	sub_10016874();
+	ResetRootNode();
 }
 
 // 0x1001682b — slot 1: re-home the name on the new model, keep the model, and
 // pass the model's own +0x2c0 record down to whatever the +0x58 slot points
 // at. The +0x58 load happens before the name store, which is what says the
 // two are separate statements rather than one chained expression.
-void CUnknownD9E4::_v04(Model* pModel)
+void CModelAnim::_v04(Model* pModel)
 {
-	m_pName  = pModel->sub_100173fa(m_pName);
+	m_pName  = pModel->AddString(m_pName);
 	m_pModel = pModel;
 
-	m_p58->sub_100166de(pModel->m_pSub20c);
+	m_pRootNode->SetModelNode(pModel->m_pRootNode);
 }
 
-CUnknownD9E4* CUnknownD9E4::_v08(Model* pModel)
+CModelAnim* CModelAnim::_v08(Model* pModel)
 {
-	return new CUnknownD9E4(pModel);
+	return new CModelAnim(pModel);
 }
 
 // 0x10016874 — put the slot back on the embedded record. The `delete` is a
 // virtual one (`call *(%eax)` with a literal 1, the deleting destructor) and
 // carries its own null test, which is why the pointer is tested twice.
-void CUnknownD9E4::sub_10016874()
+void CModelAnim::ResetRootNode()
 {
-	if (m_p58 && m_p58 != &m_Sub28)
-		delete m_p58;
+	if (m_pRootNode && m_pRootNode != &m_Node)
+		delete m_pRootNode;
 
-	m_p58 = &m_Sub28;
+	m_pRootNode = &m_Node;
 }
 
 // 0x10016897 — the forwarder: one argument passed straight on, the answer
 // passed straight back.  0x100168a3 is the very next function (the call's
 // displacement is 3).
-LTBOOL CUnknownD9E4::sub_10016897(LTBOOL bFlag)
+LTBOOL CModelAnim::SetupNodeArray(LTBOOL bFlag)
 {
-	return sub_100168a3(bFlag);
+	return BuildNodeArray(bFlag);
 }
 
 // 0x100168a3 (105 bytes; lithtech twin 0x00445bb0, 117) — (re)build the flat
@@ -3380,14 +3381,14 @@ LTBOOL CUnknownD9E4::sub_10016897(LTBOOL bFlag)
 // (0x00445bdf), and the new's construction loop folds away for a pointer
 // element, leaving only its null test (the two-byte `jne` onto the next
 // instruction at 0x00445bff).
-LTBOOL CUnknownD9E4::sub_100168a3(LTBOOL bForce)
+LTBOOL CModelAnim::BuildNodeArray(LTBOOL bForce)
 {
 	uint32 index;
-	CUnknownD974* pRoot;
+	CAnimNode* pRoot;
 
-	// The root record named in its own local: lithtech loads m_p58 BEFORE the
+	// The root record named in its own local: lithtech loads m_pRootNode BEFORE the
 	// `lea/push` of &index and stores the zero after the push (0x00445c0c);
-	// written as `m_p58->sub_1001668a(&index)` it stored first and loaded
+	// written as `m_pRootNode->FillNodeArray(&index)` it stored first and loaded
 	// last.  server.dll is identical either way.
 	//
 	// 0x00445bb5 / 0x00445bbb: a negative pair, and a real early out -- the
@@ -3401,14 +3402,14 @@ LTBOOL CUnknownD9E4::sub_100168a3(LTBOOL bForce)
 		              m_pModel->m_NodeTransforms.m_nElements);
 	}
 
-	m_ppNodeRecords = LNew_Array(m_pModel->GetAlloc(), CUnknownD974*,
+	m_ppNodeRecords = LNew_Array(m_pModel->GetAlloc(), CAnimNode*,
 	                             m_pModel->m_NodeTransforms.m_nElements);
 	if (!m_ppNodeRecords)
 		return LTFALSE;
 
-	pRoot = m_p58;
+	pRoot = m_pRootNode;
 	index = 0;
-	return pRoot->sub_1001668a(&index);
+	return pRoot->FillNodeArray(&index);
 }
 
 
@@ -3417,13 +3418,13 @@ LTBOOL CUnknownD9E4::sub_100168a3(LTBOOL bForce)
 // emptied against m_pAlloc rather than m_pDataBlock. Nothing tests the
 // animation pointer for null before reading its model, which is the reader's
 // guarantee showing through: an entry in the table always has a record.
-void Model::sub_100170f2()
+void Model::TermAnims()
 {
 	uint32 i;
 
 	for (i = 0; i < m_AnimArray.m_nElements; i++)
 	{
-		CUnknownD9E4* pAnim = (CUnknownD9E4*)m_AnimArray.m_pArray[i].m_pAnim;
+		CModelAnim* pAnim = (CModelAnim*)m_AnimArray.m_pArray[i].m_pAnim;
 
 		if (pAnim->m_pModel == this)
 			BaseDelete((LAlloc*)m_pDataBlock, pAnim, 1);
@@ -3447,18 +3448,18 @@ void Model::sub_100170f2()
 // The animation walk names the table element TWICE in the source — once for
 // the model test and once for the call — with no element pointer held
 // between them (the optimiser folds the two into the one load the shipped
-// code has, so the bytes alone do not show it). The single-local spelling (the shape sub_100170f2 uses)
+// code has, so the bytes alone do not show it). The single-local spelling (the shape TermAnims uses)
 // came out one byte off here: the SIB in the model test read
 // `mov (%eax,%edi,1),%ecx` where the shipped build (0x10017248) has
 // `mov (%edi,%eax,1),%ecx`. Writing the subscript out at both uses gives the
 // shipped base/index roles, and the same edit closes the /O2 copy at
 // 0x446ad0 in lithtech.exe.
-LTBOOL Model::sub_100171f4(LTBOOL bFlag)
+LTBOOL Model::SetupTables(LTBOOL bFlag)
 {
 	uint32 i;
 	uint32 nOffset;
 
-	if (sub_1001728c(bFlag) && sub_100172e3(bFlag))
+	if (SetupNodeTransforms(bFlag) && SetupNodes(bFlag))
 	{
 		nOffset = 0;
 
@@ -3471,15 +3472,15 @@ LTBOOL Model::sub_100171f4(LTBOOL bFlag)
 
 		for (i = 0; i < m_AnimArray.m_nElements; i++)
 		{
-			if (((CUnknownD9E4*)m_AnimArray.m_pArray[i].m_pAnim)->m_pModel == this)
+			if (((CModelAnim*)m_AnimArray.m_pArray[i].m_pAnim)->m_pModel == this)
 			{
-				if (!((CUnknownD9E4*)m_AnimArray.m_pArray[i].m_pAnim)->sub_10016897(bFlag))
+				if (!((CModelAnim*)m_AnimArray.m_pArray[i].m_pAnim)->SetupNodeArray(bFlag))
 					return LTFALSE;
 			}
 		}
 
-		m_Unknown064 = sub_10017660();
-		m_Unknown068 = sub_1001761d(LTFALSE);
+		m_nVerts = CountPieceLODEntries();
+		m_nTris = CountPieceEntries(LTFALSE);
 
 		return LTTRUE;
 	}
@@ -3497,15 +3498,15 @@ LTBOOL Model::sub_100171f4(LTBOOL bFlag)
 //
 // Defined here, ahead of its callers below, as both AvP2 1.0.9.6 images
 // order them (lithtech.exe 0x0044e7e0, server.dll 0x1001b7ed, before
-// sub_1001728c): cl 9044 allocates registers in a caller around a callee
-// it has already compiled, and sub_1001728c is identical only this way.
-uint32 Model::CModelSub20C::sub_10016a9b()
+// SetupNodeTransforms): cl 9044 allocates registers in a caller around a callee
+// it has already compiled, and SetupNodeTransforms is identical only this way.
+uint32 Model::CModelNode::CountNodes()
 {
 	uint32 nNodes = 1;
 	uint32 i;
 
-	for (i = 0; i < m_Array18.m_nElements; i++)
-		nNodes += m_Array18.m_pArray[i]->sub_10016a9b();
+	for (i = 0; i < m_Children.m_nElements; i++)
+		nNodes += m_Children.m_pArray[i]->CountNodes();
 
 	return nNodes;
 }
@@ -3536,7 +3537,7 @@ uint32 Model::CModelSub20C::sub_10016a9b()
 // without effect: a pAlloc local, GetAlloc() for the cast, a pointer local
 // for the array, SetSize(0)/Term(&g_DefAlloc) for Term(), GetSize() for nCur,
 // and the SetSize2 call as an argument (worse). Treated as allocation.
-LTBOOL Model::sub_1001728c(LTBOOL bFlag)
+LTBOOL Model::SetupNodeTransforms(LTBOOL bFlag)
 {
 	uint32 nNodes;
 
@@ -3544,13 +3545,13 @@ LTBOOL Model::sub_1001728c(LTBOOL bFlag)
 	{
 		uint32 nCur = m_NodeTransforms.m_nElements;
 
-		if (nCur == m_pSub20c->sub_10016a9b())
+		if (nCur == m_pRootNode->CountNodes())
 			return LTTRUE;
 	}
 
 	m_NodeTransforms.Term();
 
-	nNodes = m_pSub20c->sub_10016a9b();
+	nNodes = m_pRootNode->CountNodes();
 
 	if (!m_NodeTransforms.SetSize2(nNodes, (LAlloc*)m_pDataBlock))
 		return LTFALSE;
@@ -3568,7 +3569,7 @@ LTBOOL Model::sub_1001728c(LTBOOL bFlag)
 // The data block is reached through a CSE'd address (`lea 0x174(%esi),%ebx`
 // then `push (%ebx)` twice), which is what two uses of the same member
 // address costs less than two displacement pushes.
-LTBOOL Model::sub_100172e3(LTBOOL bFlag)
+LTBOOL Model::SetupNodes(LTBOOL bFlag)
 {
 	uint32 i;
 	uint32 nNodes;
@@ -3610,15 +3611,15 @@ LTBOOL Model::sub_100172e3(LTBOOL bFlag)
 
 	nIndex = 0;
 
-	if (!m_pSub20c->sub_10016ac3(&nIndex))
+	if (!m_pRootNode->SetupNodeIndices(&nIndex))
 		return LTFALSE;
 
-	m_Unknown06c = nNodes >> 2;
+	m_nNodesBy4 = nNodes >> 2;
 
 	if (nNodes & 3)
-		m_Unknown06c = (nNodes >> 2) + 1;
+		m_nNodesBy4 = (nNodes >> 2) + 1;
 
-	m_pSub20c->sub_10016b11((uint32)-1);
+	m_pRootNode->SetupParentIndices((uint32)-1);
 
 	return LTTRUE;
 }
@@ -3650,9 +3651,9 @@ LTBOOL Model::sub_100172e3(LTBOOL bFlag)
 // and its out-of-line Mat_InverseTransformation COMDAT matches 0x00446fc0
 // with it. Emitted bytes of both arms are unchanged (integer moves, the
 // xor-zero register). server.dll stays IDENTICAL (0x10017517). The three
-// floats at +0x04 are CModelSub20C's offset vector; ModelNode is still the
+// floats at +0x04 are CModelNode's offset vector; ModelNode is still the
 // stand-in declaration of that class (commonmodel.h), hence the cast.
-void Model::sub_10017517()
+void Model::CalcNodeOffsets()
 {
 	uint32 i;
 
@@ -3719,7 +3720,7 @@ extern "C" __declspec(dllimport) void __stdcall Sleep(unsigned long dwMs);
 //     written first the `fail:` block ends up hosted at the end instead of
 //     after the `!pPiece` block (0x1001c84f), and every jcc into it grows.
 // lithtech.exe /O2 (0x0044ddc0) went 1979 -> 1853 of 1812 and now has the
-// shipped three calls to sub_10017016 (the tail-duplication is gone). What
+// shipped three calls to Term (the tail-duplication is gone). What
 // is left is mostly the out-of-line CMoArray<T,NoCache>::SetSize2 for
 // m_Pieces (0x0044dff6), which is the collection.h /Ob budget noted above
 // Model::Model, plus the merge loop's store at -0x1c(%edx,%eax,1).
@@ -3744,7 +3745,7 @@ class CModelStringSetMapQ561 :
 //
 //   1. every child's name and record off the wire, into `names` and `recs`;
 //   2. each name looked up in the request's map; a hit loads the first
-//      alias in its place and sets m_Unknown190 (0x10022ace). The pairs to
+//      alias in its place and sets m_bAliasedChildren (0x10022ace). The pairs to
 //      load go into `loadNames` and `loadRecs`;
 //   3. each pair loaded through the request's callback, its record copied
 //      into a fresh one off the model's allocator.
@@ -3797,35 +3798,35 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 	uint32            nChildren;
 	uint32            nAnims;
 	uint32            nAnimTotal;
-	CUnknownD9E4*     pAnim;
+	CModelAnim*     pAnim;
 	uint32            nInner;
 	uint32            k;
 	uint8             nError;
 #ifdef AVP2SRC_MODERN
 	// fixed: the pass-1 records leak on every failure (RETAIL_BUGS.md); at
 	// function scope here so that the shared failure path can free them.
-	std::vector<CModelSub1D4*> recs;
+	std::vector<CChildModelRec*> recs;
 #endif
 	CModelStringSetMapQ561* pStringSets;
 	uint32            nLoads;
 	char*             pName2;
-	CModelSub1D4*     pRec2;
+	CChildModelRec*     pRec2;
 	std::set<std::string>::iterator it;
 	std::set<std::string>::iterator itEnd;
 	char*             pAlias;
 	Model*            pLoaded;
 	LTRESULT          dChild;
-	CModelSub1D4*     pRec3;
+	CChildModelRec*     pRec3;
 	uint32            nOut;
 #ifndef PRIMAL_HUNT
 	ModelPiece*       pNoPiece;
 #endif
 
 	if (!pRequest->m_pStream ||
-	    (pRequest->m_bUnknown14 && !pRequest->m_pfnLoadChild))
+	    (pRequest->m_bLoadChildren && !pRequest->m_pfnLoadChild))
 		return LT_INVALIDPARAMS;
 
-	sub_10017016(0);
+	Term(0);
 
 	pStream = pRequest->m_pStream;
 
@@ -3835,13 +3836,13 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 		goto fail;
 	}
 
-	if (!sub_1001c325(pStream, &m_pCommandString))
+	if (!LoadName(pStream, &m_pCommandString))
 	{
 		nError = 1;
 		goto fail;
 	}
 
-	pStream->Read(&m_f0a4, sizeof(m_f0a4));
+	pStream->Read(&m_fRadius, sizeof(m_fRadius));
 	pStream->Read(&nOOBB, sizeof(nOOBB));
 
 	// Sixty-two bytes discarded, not read into anything: the same scratch byte
@@ -3851,7 +3852,7 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 
 	// The one failure that answers LT_OK without even the release (0x100226ab
 	// jumps to the success return).
-	if (!m_Unknown08c.SetSize2(nOOBB, (LAlloc*)m_pDataBlock))
+	if (!m_LODDists.SetSize2(nOOBB, (LAlloc*)m_pDataBlock))
 #ifdef AVP2SRC_MODERN
 	{
 		// fixed: a table that cannot be allocated loads as success
@@ -3864,7 +3865,7 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 #endif
 
 	for (i = 0; i < nOOBB; i++)
-		pStream->Read(&m_Unknown08c[i], 4);
+		pStream->Read(&m_LODDists[i], 4);
 
 	if (!mod_FindChunk(pStream, "Pieces"))
 	{
@@ -3874,7 +3875,7 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 
 	pStream->Read(&n38, sizeof(n38));
 
-	if (!m_Unknown054.SetSize2(n38, (LAlloc*)m_pDataBlock))
+	if (!m_Verts.SetSize2(n38, (LAlloc*)m_pDataBlock))
 	{
 		nError = 3;
 		goto fail;
@@ -3890,8 +3891,8 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 	if (!m_Pieces.SetSizeInit4(nPieces, LTNULL, GetAlloc()))
 #else
 	// AVP2: SetSizeInit3 itself, its null in a local (lithtech.exe 0x004565e9
-	// calls it out of line, the one caller beside sub_1001bb37; LoadSockets
-	// and sub_1001c560 expand their SetSizeInit4s).
+	// calls it out of line, the one caller beside Load; LoadSockets
+	// and LoadWeightSets expand their SetSizeInit4s).
 	pNoPiece = LTNULL;
 	if (!m_Pieces.SetSizeInit3(nPieces, pNoPiece, GetAlloc()))
 #endif
@@ -3908,14 +3909,14 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 
 		if (!pPiece)
 		{
-			sub_10017016(0);
+			Term(0);
 			nError = 5;
 			goto fail;
 		}
 
 		m_Pieces.m_pArray[i] = pPiece;
 
-		if (!pPiece->sub_1001c1a5(pStream, &nPieceBase))
+		if (!pPiece->Load(pStream, &nPieceBase))
 		{
 			nError = 6;
 			goto fail;
@@ -3928,19 +3929,19 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 		goto fail;
 	}
 
-	if (!m_pSub20c->sub_1001bd54(pStream))
+	if (!m_pRootNode->Load(pStream))
 	{
 		nError = 8;
 		goto fail;
 	}
 
-	if (!sub_1001c560(pStream))
+	if (!LoadWeightSets(pStream))
 	{
 		nError = 9;
 		goto fail;
 	}
 
-	if (!sub_100171f4(1))
+	if (!SetupTables(1))
 	{
 		nError = 10;
 		goto fail;
@@ -3964,9 +3965,9 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 		std::vector<char*>         names;
 		std::vector<char*>         loadNames;
 #ifndef AVP2SRC_MODERN
-		std::vector<CModelSub1D4*> recs;
+		std::vector<CChildModelRec*> recs;
 #endif
-		std::vector<CModelSub1D4*> loadRecs;
+		std::vector<CChildModelRec*> loadRecs;
 
 		pStringSets = pRequest->m_pStringSets;
 		nLoads      = 0;
@@ -3974,26 +3975,26 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 		// Slot zero is the model itself, under the name the engine gives it
 		// rather than one off the wire -- and it is put there twice, the
 		// second time unchecked (0x100228f2).
-		if (!sub_10017b8a(0, &m_Sub1d4, this, "SELF"))
+		if (!SetChildModel(0, &m_SelfModel, this, "SELF"))
 		{
 			nError = 13;
 			goto fail;
 		}
 
-		if (!m_Sub1d4.sub_1001bf0d(pStream))
+		if (!m_SelfModel.Load(pStream))
 		{
 			nError = 14;
 			goto fail;
 		}
 
-		sub_10017b8a(0, &m_Sub1d4, this, "SELF");
+		SetChildModel(0, &m_SelfModel, this, "SELF");
 
 		// Pass 1: what the file says.
 		for (i = 0; i < nChildren - 1; i++)
 		{
 			char* pName = LTNULL;
 
-			if (!sub_1001c325(pStream, &pName))
+			if (!LoadName(pStream, &pName))
 			{
 				nError = 15;
 				goto fail;
@@ -4001,7 +4002,7 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 
 			names.push_back(pName);
 
-			CModelSub1D4* pRec = new CModelSub1D4;
+			CChildModelRec* pRec = new CChildModelRec;
 #ifdef AVP2SRC_MODERN
 			// fixed: the record is used unchecked (RETAIL_BUGS.md).
 			if (!pRec)
@@ -4012,7 +4013,7 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 #endif
 			pRec->m_pOwner24 = this;
 
-			if (!pRec->sub_1001bf0d(pStream))
+			if (!pRec->Load(pStream))
 			{
 #ifdef AVP2SRC_MODERN
 				delete pRec;
@@ -4038,9 +4039,9 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 				it    = (*pStringSets)[pName2].begin();
 				itEnd = (*pStringSets)[pName2].end();
 
-				m_Unknown190 = 1;
+				m_bAliasedChildren = 1;
 
-				pAlias = sub_100173fa((char*)(*it).c_str());
+				pAlias = AddString((char*)(*it).c_str());
 
 				loadNames.push_back(pAlias);
 				loadRecs.push_back(pRec2);
@@ -4063,11 +4064,11 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 			childReq.m_pStream      = LTNULL;
 			childReq.m_pfnLoadChild = pRequest->m_pfnLoadChild;
 			childReq.m_pContext     = pRequest->m_pContext;
-			childReq.m_bUnknown14   = LTFALSE;
+			childReq.m_bLoadChildren   = LTFALSE;
 
 			pLoaded = LTNULL;
 
-			if (pRequest->m_bUnknown14)
+			if (pRequest->m_bLoadChildren)
 				dChild = pRequest->m_pfnLoadChild(&childReq, &pLoaded);
 			else
 				dChild = LT_NOCHANGE;
@@ -4087,7 +4088,7 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 					goto fail;
 				}
 
-				pRec3 = BaseNew(GetAlloc(), (CModelSub1D4*)0, 1);
+				pRec3 = BaseNew(GetAlloc(), (CChildModelRec*)0, 1);
 
 				if (!pRec3)
 				{
@@ -4097,7 +4098,7 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 
 				*pRec3 = *loadRecs[i];
 
-				if (!sub_10017b8a(i + 1, pRec3, pLoaded, childReq.m_pChildName))
+				if (!SetChildModel(i + 1, pRec3, pLoaded, childReq.m_pChildName))
 				{
 					nError = 20;
 					goto fail;
@@ -4105,10 +4106,10 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 
 				m_nChildModels++;
 
-				pRec3->m_Unknown2c = 0;
+				pRec3->m_bNodesMatch = 0;
 
 				if (pRec3->m_pOwner28)
-					pRec3->m_Unknown2c = sub_10017b69(pRec3->m_pOwner28, &nOut);
+					pRec3->m_bNodesMatch = CompareNodeTree(pRec3->m_pOwner28, &nOut);
 
 				// Every child is a file read, so give the rest of the machine a turn.
 				Sleep(0);
@@ -4150,7 +4151,7 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 
 	for (i = 0; i < nAnims; i++)
 	{
-		pAnim = BaseNew(GetAlloc(), (CUnknownD9E4*)0, 1, this);
+		pAnim = BaseNew(GetAlloc(), (CModelAnim*)0, 1, this);
 
 		if (!pAnim)
 		{
@@ -4159,9 +4160,9 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 		}
 
 		m_AnimArray[i].m_pAnim       = (ModelAnim*)pAnim;
-		m_AnimArray[i].m_pChildModel = &m_Sub1d4;
+		m_AnimArray[i].m_pChildModel = &m_SelfModel;
 
-		if (!m_AnimArray[i].sub_1001bec9(pStream))
+		if (!m_AnimArray[i].Load(pStream))
 		{
 			BaseDelete((LAlloc*)m_pDataBlock, pAnim, 1);
 			nError = 25;
@@ -4176,7 +4177,7 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 
 	for (i = 0; i < m_nChildModels; i++)
 	{
-		CModelSub1D4* pRec = m_pChildModels[i];
+		CChildModelRec* pRec = m_pChildModels[i];
 
 		if (!pRec->m_pOwner28 || pRec->m_pOwner28 == this)
 			continue;
@@ -4191,7 +4192,7 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 		}
 	}
 
-	if (!sub_1001c36c(pRequest, pStream, 1))
+	if (!LoadAnimBindings(pRequest, pStream, 1))
 	{
 		nError = 26;
 		goto fail;
@@ -4209,20 +4210,20 @@ LTRESULT Model::LoadChildModels(CModelLoadRequest* pRequest)
 		goto fail;
 	}
 
-	if (!sub_100171f4(0))
+	if (!SetupTables(0))
 	{
 		nError = 29;
 		goto fail;
 	}
 
-	sub_100176dc();
-	sub_10017517();
+	ParseCommandString();
+	CalcNodeOffsets();
 
 done:
 	return LT_OK;
 
 fail:
-	sub_10017016(0);
+	Term(0);
 #ifdef AVP2SRC_MODERN
 	for (i = 0; i < recs.size(); i++)
 		delete recs[i];
@@ -4236,14 +4237,11 @@ fail:
 }
 
 
-
-
-
 // --------------------------------------------------------------------- //
 //  0x00447180    37 bytes (server.dll 0x100176b7) -- declared, not defined
 // --------------------------------------------------------------------- //
 //
-// Not one of this file's rows, but sub_1001c36c below calls it and nothing declares
+// Not one of this file's rows, but LoadAnimBindings below calls it and nothing declares
 // it.  It walks m_AnimArray (array 0x168, count 0x16c, stride 0x20 = one
 // AnimInfo) and counts the entries whose animation belongs to THIS model --
 // `mov (%edx),%edi; cmp %ecx,0x20(%edi)`, i.e. m_pArray[i].m_pAnim->m_pModel
@@ -4253,30 +4251,17 @@ fail:
 // Declared through a shim rather than added to Model, so that no header
 // moves with this body.  IT BELONGS ON Model, beside GetTotalAnimCount, as
 //
-//     uint32 sub_100176b7();               // 0x100176b7
+//     uint32 CountOwnAnims();               // 0x100176b7
 //
 // and the call below should then lose the cast.
 class CModelQ44C : public Model
 {
 public:
-	uint32 sub_100176b7Q44C();               // really Model::sub_100176b7
+	uint32 CountOwnAnimsQ44C();               // really Model::CountOwnAnims
 };
-
-// AnimInfo::m_pad_14 in commonmodel.h is this: the three floats the
-// "AnimBindings" chunk writes into the table entry (0x0044dad1-0x0044dade).
-// IT BELONGS IN commonmodel.h as `LTVector m_vAnimBinding;  // 0x14`,
-// replacing m_pad_14; the overlay is here only so that this move touches no
-// header (a commonmodel.h change has to be measured against both images).
-class CAnimInfoQ44C
-{
-public:
-	uint8    m_pad_00[0x14];
-	LTVector m_vAnimBinding;                 // 0x14
-};
-
 
 // --------------------------------------------------------------------- //
-//  0x1001c36c   271 bytes   Model::sub_1001c36c
+//  0x1001c36c   271 bytes   Model::LoadAnimBindings
 //                           (lithtech.exe 0x0044d9a0, 386 bytes)
 //
 //  MOVED HERE from src/engine/lithtech/modchunk.cpp, which is in
@@ -4302,9 +4287,9 @@ public:
 //
 // The VALIDATION is the interesting half, and it reports rather than fails:
 // when the record has an owner, the count off the wire has to agree with the
-// owner's own animation count AND the record's m_Unknown20 has to agree with
-// the owner's own record's (0x1f4 = 0x1d4 + 0x20 = Model::m_Sub1d4's
-// m_Unknown20).  If either disagrees the request's m_bUnknown18 is cleared
+// owner's own animation count AND the record's m_nCheck has to agree with
+// the owner's own record's (0x1f4 = 0x1d4 + 0x20 = Model::m_SelfModel's
+// m_nCheck).  If either disagrees the request's m_bUnknown18 is cleared
 // and the read CARRIES ON -- so that flag is "the animation bindings in this
 // file still describe the models it names", which is exactly the shape
 // serverengine.h already records for the four request flags ("the reader
@@ -4317,17 +4302,17 @@ public:
 // is in the file format whether or not this build wants it.
 //
 // The name buffer is 0x100 bytes (the ReadString limit at 0x0044da46), which
-// is a quarter of the kilobyte Model::sub_1001c325 uses -- so this reader
-// does NOT go through sub_1001c325, and indeed it does not: the name is only
+// is a quarter of the kilobyte Model::LoadName uses -- so this reader
+// does NOT go through LoadName, and indeed it does not: the name is only
 // a lookup key here, never stored, so there is nothing to re-home onto the
 // model.
-LTBOOL Model::sub_1001c36c(CModelLoadRequest* pRequest, ILTStream* pStream,
+LTBOOL Model::LoadAnimBindings(CModelLoadRequest* pRequest, ILTStream* pStream,
                            int nFlag)
 {
 	uint32 i, j;
 	uint32 nAnims;
 	uint32 iAnim;
-	CModelSub1D4* pRec;
+	CChildModelRec* pRec;
 	AnimInfo* pInfo;
 	LTVector vBinding;
 	LTVector vDims;
@@ -4344,14 +4329,14 @@ LTBOOL Model::sub_1001c36c(CModelLoadRequest* pRequest, ILTStream* pStream,
 
 		if (pRec->m_pOwner28)
 		{
-			if (nAnims != ((CModelQ44C*)pRec->m_pOwner28)->sub_100176b7Q44C() ||
-			    pRec->m_Unknown20 != pRec->m_pOwner28->m_Sub1d4.m_Unknown20)
+			if (nAnims != ((CModelQ44C*)pRec->m_pOwner28)->CountOwnAnimsQ44C() ||
+			    pRec->m_nCheck != pRec->m_pOwner28->m_SelfModel.m_nCheck)
 			{
 				// AVP2: a binding mismatch clears the request's +0x1c, the
 				// flag NOLF's request kept at +0x18 (Primal Hunt lithtech.exe
 				// 0x0045b101, server.dll 0x100223af; AvP2 1.0.9.6's
 				// 0x00456001, 0x100211db).
-				pRequest->m_bUnknown1C = LTFALSE;
+				pRequest->m_bAnimsMatch = LTFALSE;
 			}
 		}
 
@@ -4368,7 +4353,7 @@ LTBOOL Model::sub_1001c36c(CModelLoadRequest* pRequest, ILTStream* pStream,
 				pInfo = FindAnimInModel(szName, pRec->m_pOwner28, &iAnim);
 
 				if (pInfo)
-					((CAnimInfoQ44C*)pInfo)->m_vAnimBinding = vBinding;
+					((AnimInfo*)pInfo)->m_vAnimBinding = vBinding;
 			}
 		}
 	}
@@ -4486,7 +4471,7 @@ LTBOOL Model::LoadSockets(ILTStream* pStream)
 // count is read with iltstream.h's operator>> (two more expansions, the same
 // Read), which leaves that first ??_G a call there too (0x0045b35d) and
 // changes nothing in AvP2's (0x00456230) or either server.dll.
-LTBOOL Model::sub_1001c560(ILTStream* pStream)
+LTBOOL Model::LoadWeightSets(ILTStream* pStream)
 {
 	uint32 i;
 	uint32 nSets;
@@ -4506,7 +4491,7 @@ LTBOOL Model::sub_1001c560(ILTStream* pStream)
 	{
 		pSet = m_WeightSets[i] = BaseNew(GetAlloc(), (ModelWeightSet*)0, 1, this);
 
-		if (!pSet || !pSet->sub_1001c2bc(pStream))
+		if (!pSet || !pSet->Load(pStream))
 		{
 			FreeArrayElements(pSets, (LAlloc*)m_pDataBlock);
 
@@ -4541,7 +4526,7 @@ ModelWeightSet::~ModelWeightSet()
 // than `&m_Weights.m_pArray[i]`: with the bare member, /O2 (0x44d870 in
 // lithtech.exe, where SetSize2 is expanded in place) came out 233 bytes to
 // the shipped 208. Neither accessor changes the other image's bytes.
-LTBOOL ModelWeightSet::sub_1001c2bc(ILTStream* pStream)
+LTBOOL ModelWeightSet::Load(ILTStream* pStream)
 {
 	uint32 i;
 	uint32 nWeights;
@@ -4582,40 +4567,40 @@ LTBOOL ModelWeightSet::sub_1001c2bc(ILTStream* pStream)
 // inside the keyframe SetSize2 (342 bytes); with the operator it CALLS them
 // (0x004152b0, 0x0044c7d0) as shipped, 306 of 306. The one in the keyframe
 // loop alone is enough; server.dll is unchanged either way.
-LTBOOL CUnknownD9E4::sub_1001bc69(ILTStream* pStream)
+LTBOOL CModelAnim::Load(ILTStream* pStream)
 {
 	uint32 i, nKeys;
 
-	sub_100167e1();
+	Term();
 
-	if (!m_pModel->sub_1001c325(pStream, &m_pName))
+	if (!m_pModel->LoadName(pStream, &m_pName))
 		return LTFALSE;
 
 	if (m_pModel->m_nFileVersion >= 11)
 		*pStream >> m_n18;
 
 	if (m_pModel->m_nFileVersion >= 12)
-		*pStream >> m_Unknown1c;
+		*pStream >> m_nInterpolationTime;
 
 	*pStream >> nKeys;
 
-	if (!m_Array08.SetSize2(nKeys, (LAlloc*)m_pModel->m_pDataBlock))
+	if (!m_KeyFrames.SetSize2(nKeys, (LAlloc*)m_pModel->m_pDataBlock))
 		return LTFALSE;
 
 	for (i = 0; i < nKeys; i++)
 	{
-		AnimKeyFrame* pKey = &m_Array08.m_pArray[i];
+		AnimKeyFrame* pKey = &m_KeyFrames.m_pArray[i];
 
 		*pStream >> pKey->m_Time;
 
-		if (!m_pModel->sub_1001c325(pStream, &pKey->m_pString))
+		if (!m_pModel->LoadName(pStream, &pKey->m_pString))
 			return LTFALSE;
 	}
 
-	m_p58->m_pSub20c04 = m_pModel->m_pSub20c;
+	m_pRootNode->m_pSub20c04 = m_pModel->m_pRootNode;
 
-	if (m_p58->sub_1001bb37(pStream))
-		return sub_10016897(LTTRUE);
+	if (m_pRootNode->Load(pStream))
+		return SetupNodeArray(LTTRUE);
 
 	return LTFALSE;
 }
@@ -4626,7 +4611,7 @@ LTBOOL CUnknownD9E4::sub_1001bc69(ILTStream* pStream)
 // sub-objects of its own to tear down.
 CMoDataRef::~CMoDataRef()
 {
-	sub_10016366();
+	Term();
 }
 
 
@@ -4636,7 +4621,7 @@ CMoDataRef::~CMoDataRef()
 // (0x10016376, on a pointer the loop condition has already tested) and the
 // allocator loaded ahead of it, BaseDelete's own `if (!ptr) return` expanded
 // in place with its pAlloc argument already evaluated.
-void CMoDataRef::sub_10016366()
+void CMoDataRef::Term()
 {
 	CMoDataLink* pCur;
 	CMoDataLink* pNext;
@@ -4688,7 +4673,7 @@ LTBOOL CMoDataRef::Set(void* pData)
 // pName at its top, uses it as strcmp's second argument each time round, and
 // the exit path — reached with that push still standing — uses it as
 // strlen's only argument. That is the compiler's, not the source's.
-char* CMoDataRef::sub_1001638c(char* pName)
+char* CMoDataRef::AddString(char* pName)
 {
 	CMoDataLink* pCur;
 	CMoDataLink* pNew;
@@ -4796,7 +4781,7 @@ LTBOOL Model::LoadHeader(ILTStream* pStream, CModelLoadState* pState)
 }
 
 // 0x1001cdd5 .. 0x1001cfff -- CModelLoadState's constructor and
-// sub_1001cec1, and CModelFileCounts' Clear and Read: modelloadstate.cpp,
+// CalcAllocSize, and CModelFileCounts' Clear and Read: modelloadstate.cpp,
 // their own translation unit in both images.
 
 
@@ -4806,14 +4791,14 @@ LTBOOL Model::LoadHeader(ILTStream* pStream, CModelLoadState* pState)
 // model owns is what the caller gets back. Every name in a model file comes
 // through here: the model's own, each animation's, and each keyframe's string
 // key (name ours).
-LTBOOL Model::sub_1001c325(ILTStream* pStream, char** ppName)
+LTBOOL Model::LoadName(ILTStream* pStream, char** ppName)
 {
 	char szName[0x1000];
 
 	if (pStream->ReadString(szName, sizeof(szName)) != LT_OK)
 		return LTFALSE;
 
-	*ppName = sub_100173fa(szName);
+	*ppName = AddString(szName);
 	return LTTRUE;
 }
 
@@ -4823,14 +4808,14 @@ LTBOOL Model::sub_1001c325(ILTStream* pStream, char** ppName)
 // makes the null test the interesting half — the table is sized and its
 // records allocated before this runs, so a null here is an allocation that
 // failed (name ours).
-LTBOOL AnimInfo::sub_1001bec9(ILTStream* pStream)
+LTBOOL AnimInfo::Load(ILTStream* pStream)
 {
 	pStream->Read(&m_vDims.x, 4);
 	pStream->Read(&m_vDims.y, 4);
 	pStream->Read(&m_vDims.z, 4);
 
 	if (m_pAnim)
-		return ((CUnknownD9E4*)m_pAnim)->sub_1001bc69(pStream);
+		return ((CModelAnim*)m_pAnim)->Load(pStream);
 
 	return LTFALSE;
 }
@@ -5222,14 +5207,6 @@ public:
 	class LTPlane* m_pPlane;                 // 0x34
 };
 
-class CWorldPolyRec
-{
-public:
-	uint8             m_pad_00[0x28];
-	// The node projection pass's plane (CWorldTreeNodeQT1::GetPlane).
-	LTPlane*          m_pPlane;              // 0x28
-	CWorldSurfaceRec* m_pSurface;            // 0x2c
-};
 
 // The collection at CServerWorld+0x19c: the same 0x14-byte shape as the
 // world table, buffer at +0x04 and count at +0x08. It holds every polygon in
@@ -5379,7 +5356,7 @@ void CWorldPolyArray<T>::_DeleteAndDestroyArray(LAlloc* pAlloc, uint32 nElements
 	m_CacheSize = 0;
 }
 
-typedef CWorldPolyArray<CWorldPolyRec*> CWorldPolyList;
+typedef CWorldPolyArray<WorldPolyOwner*> CWorldPolyList;
 
 // The one sub-object of the nine whose extent every field is readable from:
 // the point-shade state at CServerWorld+0xfc (CServerMgr's own 0x2a0 run).
@@ -5389,17 +5366,17 @@ typedef CWorldPolyArray<CWorldPolyRec*> CWorldPolyList;
 // vectors and not nine scalars. +0x00 is a pointer: the destructor's body
 // (0x10014295) is `dfree(m_pData); Clear();` and nothing else. +0x20 is the
 // only dword Clear leaves alone (names ours).
-class CWorldSubFC
+class CShadeGrid
 {
 public:
-	CWorldSubFC();                           // 0x10014179
+	CShadeGrid();                            // 0x10014179
 
 	// 0x10014185 — what the world's destructor calls on this sub-object: a
 	// five-byte tail jump, so an out-of-line copy of something inline. No
 	// vptr is restored here, which is what says this class is not
 	// polymorphic (name ours).
 	void Release();                          // 0x10014185
-	~CWorldSubFC() { Release(); }
+	~CShadeGrid() { Release(); }
 
 	// 0x1001424e — back to empty. Eight dwords off one `xor eax,eax` and
 	// then nine `fldz`/`fstps` pairs, one per float: a componentwise zero,
@@ -5430,22 +5407,22 @@ public:
 	void Setup(LTVector* pMin, LTVector* pMax, float fCellSize);
 
 	class CShadeSample* m_pData;             // 0x00
-	uint32   m_n04;                          // 0x04
-	uint32   m_n08;                          // 0x08
-	uint32   m_n0c;                          // 0x0c
-	uint32   m_n10;                          // 0x10
-	uint32   m_n14;                          // 0x14
-	uint32   m_n18;                          // 0x18
-	uint32   m_n1c;                          // 0x1c
-	uint32   m_n20;                          // 0x20  not cleared
+	uint32   m_nSamples;                     // 0x04
+	uint32   m_nSizeX;                       // 0x08
+	uint32   m_nSizeY;                       // 0x0c
+	uint32   m_nSizeZ;                       // 0x10
+	uint32   m_nMaxX;                        // 0x14
+	uint32   m_nMaxY;                        // 0x18
+	uint32   m_nMaxZ;                        // 0x1c
+	uint32   m_nZStride;                     // 0x20  not cleared
 	// The cell size is PLAIN, not volatile, and Setup is what says so:
 	// with the three stores volatile VC6 will not hoist the two parameter
 	// loads above them and the function comes out six bytes displaced.
 	// Clear still needs the barrier, so it writes these three through a
 	// volatile alias instead -- see there.
-	float    m_v24x, m_v24y, m_v24z;         // 0x24
-	float    m_v30x, m_v30y, m_v30z;         // 0x30
-	volatile float m_v3cx, m_v3cy, m_v3cz;   // 0x3c
+	float    m_fCellSizeX, m_fCellSizeY, m_fCellSizeZ;         // 0x24
+	float    m_fScaleX, m_fScaleY, m_fScaleZ;         // 0x30
+	volatile float m_fBaseX, m_fBaseY, m_fBaseZ;   // 0x3c
 };
 
 // The servers define the constructor here, ahead of the clear, as both
@@ -5454,7 +5431,7 @@ public:
 // the clear's body already compiled, knows %ecx survives the call and drops
 // the %esi copy shipped keeps (8 bytes against 12).
 #ifdef LT_SERVER_BUILD
-CWorldSubFC::CWorldSubFC()
+CShadeGrid::CShadeGrid()
 {
 	Clear();
 }
@@ -5467,49 +5444,45 @@ CWorldSubFC::CWorldSubFC()
 // the order cl 9044 gives the +0x30 and +0x3c stores. (Primal Hunt's engine
 // folds the two copies onto 0x00448a30.)
 #if defined(LT_SERVER_BUILD) || defined(PRIMAL_HUNT)
-void CWorldSubFC::Clear()
+void CShadeGrid::Clear()
 {
-	volatile float* pCellSize = (volatile float*)&m_v24x;
+	volatile float* pCellSize = (volatile float*)&m_fCellSizeX;
 
 	m_pData = LTNULL;
-	m_n04 = 0;
+	m_nSamples = 0;
 
-	m_n10 = 0;
-	m_n0c = 0;
-	m_n08 = 0;
+	m_nSizeZ = 0;
+	m_nSizeY = 0;
+	m_nSizeX = 0;
 
-	m_n1c = 0;
-	m_n18 = 0;
-	m_n14 = 0;
+	m_nMaxZ = 0;
+	m_nMaxY = 0;
+	m_nMaxX = 0;
 
 	pCellSize[0] = 0.0f;
 	pCellSize[1] = 0.0f;
 	pCellSize[2] = 0.0f;
 
-	m_v30x = 0.0f;
-	m_v30y = 0.0f;
-	m_v30z = 0.0f;
+	m_fScaleX = 0.0f;
+	m_fScaleY = 0.0f;
+	m_fScaleZ = 0.0f;
 
-	m_v3cx = 0.0f;
-	m_v3cy = 0.0f;
-	m_v3cz = 0.0f;
+	m_fBaseX = 0.0f;
+	m_fBaseY = 0.0f;
+	m_fBaseZ = 0.0f;
 }
 #endif
 
 // 0x10014295 — the teardown the release below tail-jumps to: `dfree(m_pData);
 // Clear();`. smgr.cpp, the file that calls it directly, carries the body as
-// CWorldSubFCView::Term, so this reaches that one definition rather than
+// CShadeGridView::Term, so this reaches that one definition rather than
 // growing a second copy of it.
-class CWorldSubFCView
-{
-public:
-	void Term();                             // 0x10014295
-};
+#include "worldrec.h"
 
 // 0x10014185 — `jmp 0x10014295` and nothing else.
-void CWorldSubFC::Release()
+void CShadeGrid::Release()
 {
-	((CWorldSubFCView*)this)->Term();
+	((CShadeGridView*)this)->Term();
 }
 
 // 0x1001418a — size the grid.  IDENTICAL, 196 of 196 bytes, in both images
@@ -5549,45 +5522,45 @@ void CWorldSubFC::Release()
 // is a twelve-byte structure copy of pMin (`add $0x3c,%edi` and three
 // `movsl`), which is what says that triple is an LTVector assignment and
 // not three float stores.
-void CWorldSubFC::Setup(LTVector* pMin, LTVector* pMax, float fCellSize)
+void CShadeGrid::Setup(LTVector* pMin, LTVector* pMax, float fCellSize)
 {
-	LTVector* pCellSize = (LTVector*)&m_v24x;
+	LTVector* pCellSize = (LTVector*)&m_fCellSizeX;
 	float fInvX, fInvY, fInvZ;
 
-	m_v24x = fCellSize;
-	m_v24y = fCellSize;
-	m_v24z = fCellSize;
+	m_fCellSizeX = fCellSize;
+	m_fCellSizeY = fCellSize;
+	m_fCellSizeZ = fCellSize;
 
 	fInvX = 1.0f / pCellSize->x;
-	m_v30x = fInvX;
+	m_fScaleX = fInvX;
 
 	fInvY = 1.0f / pCellSize->y;
-	m_v30y = fInvY;
+	m_fScaleY = fInvY;
 
 	fInvZ = 1.0f / pCellSize->z;
-	m_v30z = fInvZ;
+	m_fScaleZ = fInvZ;
 
-	m_n08 = (uint32)((pMax->x - pMin->x) * fInvX) + 1;
-	m_n0c = (uint32)((pMax->y - pMin->y) * fInvY) + 1;
-	m_n10 = (uint32)((pMax->z - pMin->z) * fInvZ) + 1;
+	m_nSizeX = (uint32)((pMax->x - pMin->x) * fInvX) + 1;
+	m_nSizeY = (uint32)((pMax->y - pMin->y) * fInvY) + 1;
+	m_nSizeZ = (uint32)((pMax->z - pMin->z) * fInvZ) + 1;
 
-	if (m_n08 == 0)
-		m_n08 = 1;
+	if (m_nSizeX == 0)
+		m_nSizeX = 1;
 
-	if (m_n0c == 0)
-		m_n0c = 1;
+	if (m_nSizeY == 0)
+		m_nSizeY = 1;
 
-	if (m_n10 == 0)
-		m_n10 = 1;
+	if (m_nSizeZ == 0)
+		m_nSizeZ = 1;
 
-	m_n14 = m_n08 - 1;
-	m_n18 = m_n0c - 1;
-	m_n1c = m_n10 - 1;
+	m_nMaxX = m_nSizeX - 1;
+	m_nMaxY = m_nSizeY - 1;
+	m_nMaxZ = m_nSizeZ - 1;
 
-	m_n20 = m_n0c * m_n08;
-	m_n04 = m_n10 * m_n0c * m_n08;
+	m_nZStride = m_nSizeY * m_nSizeX;
+	m_nSamples = m_nSizeZ * m_nSizeY * m_nSizeX;
 
-	*(LTVector*)&m_v3cx = *pMin;
+	*(LTVector*)&m_fBaseX = *pMin;
 }
 
 // The one sub-object with a method Load reaches: it is handed the stream and
@@ -5595,45 +5568,45 @@ void CWorldSubFC::Setup(LTVector* pMin, LTVector* pMax, float fCellSize)
 // same 0x1003xxxx module. Its extent stops at +0xf8, where a dword off the
 // wire follows it (names ours).
 // One sub-object of the one below, at its +0x0c, and the only thing the
-// world's destructor does with CWorldSub6C at all: the teardown reaches
+// world's destructor does with CLightTree at all: the teardown reaches
 // +0x78 of the world, which is 0x6c + 0x0c. Its own destructor is a CALL
 // (0x1003978c, another five-byte tail jump), so unlike its neighbours it is
 // out of line. Nothing here fixes its extent -- only its start (name ours).
-class CWorldSub6CSub0C
+class CLightTreeRoot
 {
 public:
-	~CWorldSub6CSub0C();                     // 0x1003978c
+	~CLightTreeRoot();                       // 0x1003978c
 
 	uint8 m_pad[0x04];
 };
 
-class CWorldSub6C
+class CLightTree
 {
 public:
-	CWorldSub6C();                           // 0x10039b74
+	CLightTree();                            // 0x10039b74
 
 	// Inline and empty: the world's destructor expands it, and all it
 	// expands to is the member below being destroyed. No vptr is restored,
 	// so this class is not polymorphic either.
-	~CWorldSub6C() {}
+	~CLightTree() {}
 
-	int sub_1003a473(class ILTStream* pStream);   // 0x1003a473
+	int LoadLayout(class ILTStream* pStream);   // 0x1003a473
 
 	// 0x10039c43 — take one light in. A thiscall with two arguments and no
 	// answer the caller keeps: 0x10009e07 below pushes the light and a
 	// literal 1 and never touches %eax. Declared, not reconstructed.
-	void sub_10039c43(class CWorldLight* pLight, int nFlag);  // 0x10039c43
+	void AddObject(class CWorldLight* pLight, int nFlag);  // 0x10039c43
 
 	// lithtech.exe 0x0048d930 -- become a copy of another tree's shape
 	// (worldtree.cpp's CWorldTreeN48D::CopyFrom). Reached only by the
 	// client's InheritWorld below. Declared, not reconstructed.
-	LTBOOL CopyFrom(CWorldSub6C* pOther);    // 0x0048d930
+	LTBOOL CopyFrom(CLightTree* pOther);     // 0x0048d930
 
 	// 0x7c, not the 0x8c the gap to +0xf8 allows: the constructor's clear
 	// (0x10007f73) ties off a link at +0xe8 and zeroes a dword at +0xf4
 	// directly, which puts both of them outside the sub-object.
 	uint8            m_pad_00[0x0c];
-	CWorldSub6CSub0C m_Sub0C;                // 0x0c
+	CLightTreeRoot m_Sub0C;                  // 0x0c
 	uint8            m_pad_10[0x7c - 0x10];
 };
 
@@ -5682,7 +5655,7 @@ public:
 	uint8  m_pad_090[0x0a0 - 0x090];
 	// worldmodels.h reads the same pair as CWorldModelData::m_pPolies and
 	// m_nPolies, and worldbsp.h as CWorldBsp::m_ppParts/m_nParts.
-	CWorldPolyRec** m_pPolies;               // 0x0a0
+	WorldPolyOwner** m_pPolies;               // 0x0a0
 	uint32 m_nPolies;                        // 0x0a4
 	uint8  m_pad_0a8[0x0b0 - 0x0a8];
 	// The world's portals: a run of 0x24-byte records with the name first,
@@ -5738,38 +5711,6 @@ public:
 // current. worldmodels.h calls the same record CWorldModelEntry and names
 // +0x00 `char* m_pName`; the loader ORs 3 into that word, so +0x00 is flags
 // and the name is not in the record (names ours).
-class CServerWorldRec
-{
-public:
-	CServerWorldRec();                       // 0x10007ead
-	// 0x10007eb9 -- five bytes, `jmp 0x10007ecc`: the destructor is Term.
-	// LDelete_Array's BaseDelete for this sixteen-byte element (0x1000d22c)
-	// calls it directly, once per record.
-	~CServerWorldRec();                      // 0x10007eb9
-
-	// 0x10007ebe — the record back to empty: one `xor eax,eax` and four
-	// stores, in field order. It leaves the zero register in eax, so it is
-	// an ordinary void member and not the constructor (a VC6 constructor
-	// ends `mov %ecx,%eax`); 0x10007ead is the constructor and its whole
-	// body is a call to this, and 0x10007ecc (Term) calls it again after
-	// giving the two geometry objects back (name ours).
-	void Clear();                            // 0x10007ebe
-
-	// 0x10007ecc — the record emptied: each of the two geometry objects
-	// is given back if its own flag bit is set, and then Clear. The
-	// `delete` is expanded (destructor, then operator delete, under
-	// delete's own null test), and the destructor it reaches is
-	// 0x1000abe5 -- ~CWorldBsp, called NON-virtually, so the pointer's
-	// static type in the shipped source is the concrete world and the
-	// abstract view below is ours. Relocations are masked, so which
-	// destructor the `call` names costs nothing here.
-	void Term();                             // 0x10007ecc
-
-	uint32      m_Flags;                     // 0x00
-	CWorldGeom* m_pWorldBsp;                 // 0x04
-	CWorldGeom* m_pOriginal;                 // 0x08
-	CWorldGeom* m_pCurrent;                  // 0x0c
-};
 
 // 0x10007ead — the whole constructor is the clear, called (not expanded:
 // Clear is defined out of class) and `this` handed back in eax.
@@ -6039,10 +5980,10 @@ public:
 	int  Load(WorldLoadRequest* pRequest);
 	void Term();                             // 0x10009be5
 
-	// Three more members Load reaches on `this`, named for their addresses:
+	// Three more members Load reaches on `this`:
 	// the first two are asked yes/no questions and the third is
 	// worldmodels.h's ResetAll.
-	// 0x10009e07 — hand every light on the list to the sub-object at
+	// 0x10009e07 — hand every light on the list to the light tree at
 	// +0x6c and empty the list. A thiscall taking the head, which the
 	// reader passes as `&pWorld->m_LightHead` off the same register that
 	// carries `this` (name ours).
@@ -6068,15 +6009,15 @@ public:
 	CWorldSub40  m_Sub40;                    // 0x040
 	CWorldSub54  m_Sub54;                    // 0x054
 	uint32       m_n068;                     // 0x068  filled by the header read
-	CWorldSub6C  m_Sub6C;                    // 0x06c
+	CLightTree  m_LightTree;                 // 0x06c
 	// The lights the world file's object list produced, hung off this head
 	// by the reader below (name ours).
 	LTLink       m_LightHead;                // 0x0e8  tied off by the clear
 	uint32       m_n0f4;                     // 0x0f4
-	float        m_f0f8;                     // 0x0f8  four bytes off the wire,
+	float        m_fLMGridSize;              // 0x0f8  four bytes off the wire,
 	                                         //        and a float: the clear
 	                                         //        stores an `fldz` here
-	CWorldSubFC  m_SubFC;                    // 0x0fc  the point-shade state
+	CShadeGrid  m_ShadeGrid;                 // 0x0fc  the point-shade state
 	                                         //        (CServerMgr's 0x2a0 run)
 	LTVector     m_vMin;                     // 0x144  the file's own box
 	LTVector     m_vMax;                     // 0x150
@@ -6084,10 +6025,10 @@ public:
 	// the clear zeroes it through one `lea 0x15c(%ecx)` and three stores at
 	// +0, +4 and +8, which is an inlined _CVector::Init and not three
 	// separate scalar assignments.
-	LTVector     m_v15c;                     // 0x15c
+	LTVector     m_vInvExtents;              // 0x15c
 	LTVector     m_vBoxMin;                  // 0x168  the box grown by 100
 	LTVector     m_vBoxMax;                  // 0x174  (CServerMgr 0x30c/0x318)
-	uint32       m_n180;                     // 0x180  bit 1 set by a world
+	uint32       m_Flags;                         // 0x180  bit 1 set by a world
 	                                         //        model that asks for it
 	uint32       m_n184;                     // 0x184
 	CWorldTable  m_Worlds;                   // 0x188
@@ -6102,9 +6043,9 @@ public:
 	                                         //        which servermgr.h calls
 	                                         //        m_pWorldFile: it is a
 	                                         //        flag, set to 1 here
-	LTLink       m_Link1d0;                  // 0x1d0
-	LTLink       m_Link1dc;                  // 0x1dc
-	uint32       m_n1e8;                     // 0x1e8
+	LTLink       m_Copies;                   // 0x1d0
+	LTLink       m_CopyLink;                 // 0x1dc
+	uint32       m_bCopy;                    // 0x1e8
 	// AVP2: the header's first count, kept (Load's `mov %eax,0x1ec(%edi)`:
 	// Primal Hunt lithtech.exe 0x0042b2a8, AvP2 1.0.9.6's 0x0042862d).
 	uint32       m_n1ec;                     // 0x1ec
@@ -6133,9 +6074,9 @@ public:
 	CWorldSub40    m_Sub40;                  // 0x040
 	CWorldSub54    m_Sub54;                  // 0x054
 	uint8          m_pad_068[0x06c - 0x068];
-	CWorldSub6C    m_Sub6C;                  // 0x06c
+	CLightTree    m_Sub6C;                   // 0x06c
 	uint8          m_pad_0e8[0x0fc - 0x0e8];
-	CWorldSubFC    m_SubFC;                  // 0x0fc
+	CShadeGrid    m_SubFC;                   // 0x0fc
 	uint8          m_pad_144[0x188 - 0x144];
 	CWorldTable    m_Worlds;                 // 0x188
 	CWorldPolyList m_Polies;                 // 0x19c
@@ -6146,7 +6087,7 @@ public:
 // reverse declaration order, which is what identifies it: the offsets it
 // walks (0x19c, 0x188, 0xfc, 0x78, 0x54, 0x40, 0x2c, 0x18, 0x04) are exactly
 // the ones the constructor builds, read backwards -- and 0x78 is
-// CWorldSub6C's own member rather than a tenth sub-object.
+// CLightTree's own member rather than a tenth sub-object.
 //
 // This function has NO home in lithtech.exe and no amount of work here will
 // give it one: the /O2 build expanded the whole of it into its one caller in
@@ -6187,7 +6128,7 @@ CServerWorldFull::CServerWorldFull()
 // (`movb $0x5,0x18(%esp)` at 0x0042b0e0).  It lives in another module there
 // (0x00448920, beside Setup and Clear), where the caller cannot see it.
 #ifndef LT_SERVER_BUILD
-CWorldSubFC::CWorldSubFC()
+CShadeGrid::CShadeGrid()
 {
 	Clear();
 }
@@ -6198,7 +6139,7 @@ CWorldSubFC::CWorldSubFC()
 //   * the two grown-box vectors come FIRST and the file's own box and its
 //     reciprocals after them, which is not offset order; everything else is
 //     in ascending offset order and the schedule wedges the plain dword
-//     stores into the FPU's latency slots (see CWorldSubFC::Clear for the
+//     stores into the FPU's latency slots (see CShadeGrid::Clear for the
 //     same effect the other way round).
 //   * each vector is zeroed through one `lea` of its own address and stores
 //     at +0, +4, +8 — an inlined `_CVector::Init()` taking its three
@@ -6217,13 +6158,13 @@ void CServerWorldFull::Clear()
 
 	m_LightHead.TieOff();
 	m_n0f4 = 0;
-	m_f0f8 = 0.0f;
+	m_fLMGridSize = 0.0f;
 
 	m_vMin.Init();
 	m_vMax.Init();
-	m_v15c.Init();
+	m_vInvExtents.Init();
 
-	m_n180 = 0;
+	m_Flags = 0;
 	m_n184 = 0;
 
 	m_n1b0 = 0;
@@ -6235,12 +6176,12 @@ void CServerWorldFull::Clear()
 	m_n1c8 = 0;
 	m_bLoaded = 0;
 
-	m_Link1d0.TieOff();
-	m_Link1dc.TieOff();
+	m_Copies.TieOff();
+	m_CopyLink.TieOff();
 
-	m_n1e8 = 0;
+	m_bCopy = 0;
 
-	m_SubFC.Clear();
+	m_ShadeGrid.Clear();
 }
 
 // The world loader's own helpers. Names are ours; nothing in the image names
@@ -6297,7 +6238,7 @@ int w_ReadWorldHeader(class ILTStream* pStream, uint32* pnVersion, uint32* pn2,
 // place: truncated to maxLen-1 and NUL-terminated, an empty buffer when
 // maxLen is 0, and the stored length reported through pActualLen when that
 // is non-null. LT_INVALIDWORLDFILE (0x2a) when the header will not read.
-LTRESULT sub_421be0(ILTStream* pStream, char* pInfoString, uint32 maxLen,
+LTRESULT w_ReadInfoString(ILTStream* pStream, char* pInfoString, uint32 maxLen,
                     uint32* pActualLen)
 {
 	uint32 nHeader3, nHeader2, nVersion;
@@ -6359,7 +6300,7 @@ void w_ReadRotation(class ILTStream* pStream, LTRotation* pRot)
 	pStream->Read(&pRot->m_Quat[3], 4);
 }
 
-void w_SetupPointShade(CWorldSubFC* pShade, char* pName, LTVector* pMin,
+void w_SetupPointShade(CShadeGrid* pShade, char* pName, LTVector* pMin,
                        LTVector* pMax, LTVector* pColor);
 // 0x100083c9 — NOT RECONSTRUCTED (3683 bytes), and the reason is where it
 // belongs rather than how hard it is: the class it fills is worldbsp.h's
@@ -6529,7 +6470,7 @@ void mat_GetEulerVectors(LTVector vAngles, LTVector* pRight, LTVector* pUp,
 // its own: position, colour and radius straight into the grid. Declared, not
 // reconstructed (name ours).
 void w_AddFastLight(LTVector* pPos, LTVector* pColor, float fRadius,
-                    CWorldSubFC* pShade);
+                    CShadeGrid* pShade);
 
 // ======================================================================= //
 //  0x10009338, 41 bytes -- the only caller of the fold above: walk the load
@@ -6616,7 +6557,7 @@ public:
 		return (m_pPoly && m_pPoly->m_pSurface) ? m_pPoly->m_pPlane : LTNULL;
 	}
 
-	CWorldPolyRec* m_pPoly;                  // 0x00
+	WorldPolyOwner* m_pPoly;                  // 0x00
 	uint8          m_pad_04[0x17 - 0x04];
 	uint8          m_nProjection;            // 0x17
 };
@@ -6650,8 +6591,6 @@ void w_SetNodeProjectionsQT1(void* pNodes, uint32 nNodes, int bCurrent)
 }
 
 
-
-
 // One sample of the point-shade grid: four bytes, and only three of them are
 // ever written. The fourth is left holding whatever the stack slot the local
 // occupies happened to contain — the high byte of the `pColor` parameter,
@@ -6659,14 +6598,6 @@ void w_SetNodeProjectionsQT1(void* pNodes, uint32 nNodes, int bCurrent)
 // every cell of the grid. That is in the shipped bytes, not ours: the three
 // stores go to +2, +1 and +0 of a four-byte slot and the fill reads the slot
 // as a dword. Names ours.
-class CShadeSample
-{
-public:
-	uint8 m_b;                               // 0x00
-	uint8 m_g;                               // 0x01
-	uint8 m_r;                               // 0x02
-	uint8 m_a;                               // 0x03  never assigned
-};
 
 // 0x10026350 — the grid's cell size for a named world, off the world's own
 // properties. Declared, not reconstructed; it answers a float and takes the
@@ -6681,7 +6612,7 @@ extern uint32 g_WorldBytes;                 // worldbsp.cpp defines it
 // Defined after Load, as retail places them (AvP2 1.0.9.6 server.dll
 // 0x1000c0c1, and w_GetAmbientLight in another unit, 0x1002eb2e).
 void w_ReadWorldLights(class ILTStream* pStream, CServerWorldFull* pWorld,
-                       CWorldSubFC* pShade);
+                       CShadeGrid* pShade);
 int  w_GetAmbientLight(char* pWorldName, LTVector* pColor);
 
 // 0x1000804e — read one world file into this world.
@@ -6761,7 +6692,7 @@ int CServerWorldFull::Load(WorldLoadRequest* pRequest)
 
 	m_pWorldName[nNameLen] = 0;
 
-	pStream->Read(&m_f0f8, 4);
+	pStream->Read(&m_fLMGridSize, 4);
 
 	w_ReadVector(pStream, &m_vMin);
 	w_ReadVector(pStream, &m_vMax);
@@ -6769,11 +6700,11 @@ int CServerWorldFull::Load(WorldLoadRequest* pRequest)
 	m_vBoxMin = m_vMin - 100.0f;
 	m_vBoxMax = m_vMax + 100.0f;
 
-	m_v15c.x = 1.0f / (m_vMax.x - m_vMin.x);
-	m_v15c.y = 1.0f / (m_vMax.y - m_vMin.y);
-	m_v15c.z = 1.0f / (m_vMax.z - m_vMin.z);
+	m_vInvExtents.x = 1.0f / (m_vMax.x - m_vMin.x);
+	m_vInvExtents.y = 1.0f / (m_vMax.y - m_vMin.y);
+	m_vInvExtents.z = 1.0f / (m_vMax.z - m_vMin.z);
 
-	if (!m_Sub6C.sub_1003a473(pStream))
+	if (!m_LightTree.LoadLayout(pStream))
 	{
 		Term();
 
@@ -6840,7 +6771,7 @@ int CServerWorldFull::Load(WorldLoadRequest* pRequest)
 		}
 
 		if (pRec->m_pWorldBsp->_v1c())
-			m_n180 |= 2;
+			m_Flags |= 2;
 
 		pRec->m_Flags |= 3;
 
@@ -6853,7 +6784,7 @@ int CServerWorldFull::Load(WorldLoadRequest* pRequest)
 		if (pOriginal)
 			pOriginal->m_iModel = (uint16)i;
 
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 		pStream->SeekTo(nNextOffset);
 	}
@@ -6890,9 +6821,9 @@ int CServerWorldFull::Load(WorldLoadRequest* pRequest)
 		return 4;
 	}
 
-	w_SetupPointShade(&m_SubFC, m_pWorldName, &m_vMin, &m_vMax, &vScratch);
+	w_SetupPointShade(&m_ShadeGrid, m_pWorldName, &m_vMin, &m_vMax, &vScratch);
 
-	w_ReadWorldLights(pStream, this, &m_SubFC);
+	w_ReadWorldLights(pStream, this, &m_ShadeGrid);
 
 #ifdef LT_SERVER_BUILD
 	nPrecalcTicks += cnt_EndCounter(&counter);
@@ -6902,7 +6833,7 @@ int CServerWorldFull::Load(WorldLoadRequest* pRequest)
 		dsi_ServerError("World load: %d ticks, precalculate: %d ticks",
 		                nLoadTicks, nPrecalcTicks);
 
-	pRequest->m_LoadHook(pRequest->m_Unknown0c);
+	pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	if (pStream->ErrorStatus() != LT_OK)
 	{
@@ -6933,7 +6864,7 @@ int CServerWorldFull::Load(WorldLoadRequest* pRequest)
 //     how the pending cdecl cleanup disappears.
 //   * the allocation's null check guards the fill and the running total but
 //     not the store into the object: the pointer is stored either way.
-void w_SetupPointShade(CWorldSubFC* pShade, char* pName, LTVector* pMin,
+void w_SetupPointShade(CShadeGrid* pShade, char* pName, LTVector* pMin,
                        LTVector* pMax, LTVector* pColor)
 {
 	CShadeSample sample;
@@ -6945,14 +6876,14 @@ void w_SetupPointShade(CWorldSubFC* pShade, char* pName, LTVector* pMin,
 
 	pShade->Setup(pMin, pMax, w_GetShadeCellSize(pName));
 
-	pShade->m_pData = (CShadeSample*)dalloc(pShade->m_n04 * sizeof(CShadeSample));
+	pShade->m_pData = (CShadeSample*)dalloc(pShade->m_nSamples * sizeof(CShadeSample));
 
 	if (pShade->m_pData)
 	{
-		for (i = 0; i < pShade->m_n04; i++)
+		for (i = 0; i < pShade->m_nSamples; i++)
 			pShade->m_pData[i] = sample;
 
-		g_WorldBytes += pShade->m_n04;
+		g_WorldBytes += pShade->m_nSamples;
 	}
 }
 
@@ -7008,7 +6939,7 @@ void w_SetupPointShade(CWorldSubFC* pShade, char* pName, LTVector* pMin,
 // object loop, so a light without BrightScale takes the scale of the last
 // light before it that had one.
 void w_ReadWorldLights(class ILTStream* pStream, CServerWorldFull* pWorld,
-                       CWorldSubFC* pShade)
+                       CShadeGrid* pShade)
 {
 	char     sName[0x100];
 	LTVector vUp;
@@ -7277,7 +7208,7 @@ void CServerWorldFull::AddLights(LTLink* pHead)
 	LTLink* pCur;
 
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
-		m_Sub6C.sub_10039c43((CWorldLight*)pCur->m_pData, 1);
+		m_LightTree.AddObject((CWorldLight*)pCur->m_pData, 1);
 }
 
 
@@ -7311,12 +7242,12 @@ void CServerWorldFull::AddLights(LTLink* pHead)
 // its address into a register for the whole function instead. server.dll's
 // /O1 declines SetSize2 either way and still calls 0x1000c470.
 typedef CMoArray<CServerWorldRec*, DefaultCache> CWorldRecMoArray;
-typedef CMoArray<CWorldPolyRec*, DefaultCache>   CWorldPolyMoArray;
+typedef CMoArray<WorldPolyOwner*, DefaultCache>   CWorldPolyMoArray;
 
 int CServerWorldFull::CollectFlaggedPolies()
 {
 	CWorldGeom*    pData;
-	CWorldPolyRec* pPoly;
+	WorldPolyOwner* pPoly;
 	uint32         nCount;
 	uint32         nOut;
 	uint32         i;
@@ -7450,7 +7381,7 @@ int CServerWorldFull::ResolvePolyKeys()
 // ======================================================================= //
 
 // One vertex record of a world polygon, 0x18 bytes.  svnew.cpp's
-// WorldPolyVertexView is the same record with the two coordinates padded
+// WorldPolyVertex is the same record with the two coordinates padded
 // over (names ours).
 class CWorldPolyVertexQT1
 {
@@ -7488,16 +7419,6 @@ public:
 	CWorldPolyVertexQT1 m_Vertices[1];       // 0x54
 };
 
-// worldbsp.cpp's w_LoadWorldModel calls the function below with a
-// `CWorldPart*`, so that is the parameter's type and it has to mangle that
-// way for the link. Empty single inheritance at offset zero: the base
-// conversion is free (cl 8447 spells a non-zero one `neg/sbb/and`, and
-// there is none here), and GetVertexCount still mangles as the base's, so
-// it reaches svnew.cpp's definition.
-class CWorldPart : public CWorldPolyOwnerView
-{
-};
-
 // server.dll's only (called per poly at 0x100091b9): neither Talon
 // lithtech.exe's w_LoadWorldModel has the per-poly pass (each goes from the
 // size sum straight to w_LinkSurfacePoliesQT1: Primal Hunt 0x0042c9e6, AvP2
@@ -7506,7 +7427,7 @@ class CWorldPart : public CWorldPolyOwnerView
 // either (worldbsp.cpp), and neither image has a function of this shape.
 // NOLF's server.dll only.
 #if 0
-void w_SetupPolyTexCoordsQT1(CWorldPart* pPoly)
+void w_SetupPolyTexCoordsQT1(WorldPolyOwner* pPoly)
 {
 	CWorldPolyVertexQT1* pVert;
 	CWorldPolyVertexQT1* pEnd;
@@ -7588,7 +7509,7 @@ WorldPortal* w_FindPortal(CServerWorld* pWorld, char* pName,
 }
 
 
-// 0x10016478 / 0x004453f0 — one element of Model::m_Unknown054, zeroed.
+// 0x10016478 / 0x004453f0 — one element of Model::m_Verts, zeroed.
 // The floats go from the top and the dword at +0x10 LAST: that is
 // lithtech.exe's order (0x004453f0, one zero register, +0xc +8 +4 +0 then
 // +0x10), and server.dll's /O1 hoists the dword's `andl $0x0` to the front
@@ -7608,14 +7529,14 @@ CModelVertRec::CModelVertRec()
 // empty string, four fields cleared, and the last one set to 1. The two
 // fields Model's constructor then overwrites with its own `this` are among
 // the cleared four, which is what says they are the back-pointers.
-Model::CModelSub1D4::CModelSub1D4()
+Model::CChildModelRec::CChildModelRec()
 {
 	m_Unknown18 = 0;
 	m_pName     = "";
 	m_pOwner28  = 0;
 	m_pOwner24  = 0;
 	m_Unknown14 = 0;
-	m_Unknown2c = 1;
+	m_bNodesMatch = 1;
 }
 
 
@@ -7625,9 +7546,9 @@ Model::CModelSub1D4::CModelSub1D4()
 // gives the collection's memory back to the model's own block rather than to
 // g_DefAlloc, which is what says +0x24 is the owning model (Model's
 // constructor stores `this` there) and +0x174 of it the allocator.
-Model::CModelSub1D4::~CModelSub1D4()
+Model::CChildModelRec::~CChildModelRec()
 {
-	sub_10016501();
+	Term();
 }
 
 // 0x1001bf0d — this child-model record's half of the model file: one dword,
@@ -7640,37 +7561,38 @@ Model::CModelSub1D4::~CModelSub1D4()
 // The array pointer is re-loaded for each of the two reads, which is two
 // separate subscript expressions in the source rather than one cached
 // element pointer.
-LTBOOL Model::CModelSub1D4::sub_1001bf0d(ILTStream* pStream)
+LTBOOL Model::CChildModelRec::Load(ILTStream* pStream)
 {
 	uint32 i;
 
 	if (!m_pOwner24)
 		return LTFALSE;
 
-	pStream->Read(&m_Unknown20, sizeof(m_Unknown20));
+	pStream->Read(&m_nCheck, sizeof(m_nCheck));
 
-	if (!m_Array00.SetSize2(m_pOwner24->m_NodeTransforms.GetSize(),
+	if (!m_NodeXforms.SetSize2(m_pOwner24->m_NodeTransforms.GetSize(),
 	                        m_pOwner24->GetAlloc()))
 		return LTFALSE;
 
 	for (i = 0; i < m_pOwner24->m_NodeTransforms.m_nElements; i++)
 	{
-		w_ReadVector(pStream, (LTVector*)&m_Array00.m_pArray[i].m_Pos);
-		w_ReadRotation(pStream, (LTRotation*)&m_Array00.m_pArray[i].m_Rot);
+		w_ReadVector(pStream, (LTVector*)&m_NodeXforms.m_pArray[i].m_Pos);
+		w_ReadRotation(pStream, (LTRotation*)&m_NodeXforms.m_pArray[i].m_Rot);
 	}
 
 	return LTTRUE;
 }
 
 
-void Model::CModelSub1D4::sub_10016501()
+// 0x10016501
+void Model::CChildModelRec::Term()
 {
 	Model* pModel = (Model*)m_pOwner24;
 
 	m_pOwner28 = 0;
 	m_pName    = "";
 
-	m_Array00.SetSize2(0, (LAlloc*)pModel->m_pDataBlock);
+	m_NodeXforms.SetSize2(0, (LAlloc*)pModel->m_pDataBlock);
 }
 
 
@@ -7694,9 +7616,9 @@ AnimInfo::AnimInfo()
 // model back-pointer cleared. The vtable store between the member's
 // constructor and the body is the ordinary shape of a polymorphic class's
 // constructor and is what pairs this with the destructor below.
-Model::CModelSub20C::CModelSub20C()
+Model::CModelNode::CModelNode()
 {
-	sub_10016a00();
+	Clear();
 
 	m_pModel = LTNULL;
 }
@@ -7704,9 +7626,9 @@ Model::CModelSub20C::CModelSub20C()
 
 // 0x10016990 — the same record built against a model, and the constructor the
 // factory below runs on freshly allocated memory.
-Model::CModelSub20C::CModelSub20C(Model* pModel)
+Model::CModelNode::CModelNode(Model* pModel)
 {
-	sub_10016a00();
+	Clear();
 
 	m_pModel = pModel;
 }
@@ -7714,7 +7636,7 @@ Model::CModelSub20C::CModelSub20C(Model* pModel)
 
 // 0x10016971 — slot 0x04: `ret $0xc`, three dwords of arguments and nothing
 // done with them. The argument count is the only thing the bytes say.
-void Model::CModelSub20C::_v04(uint32 a, uint32 b, uint32 c)
+void Model::CModelNode::_v04(uint32 a, uint32 b, uint32 c)
 {
 }
 
@@ -7722,9 +7644,9 @@ void Model::CModelSub20C::_v04(uint32 a, uint32 b, uint32 c)
 // 0x10016a37 — slot 0x08: one of these on the heap. The literal 0xb4 the
 // allocator is asked for is this class's own size, which is where the extent
 // in the header comes from, and the null arm is `new`'s own.
-Model::CModelSub20C* Model::CModelSub20C::Create(Model* pModel)
+Model::CModelNode* Model::CModelNode::Create(Model* pModel)
 {
-	return new CModelSub20C(pModel);
+	return new CModelNode(pModel);
 }
 
 
@@ -7732,15 +7654,15 @@ Model::CModelSub20C* Model::CModelSub20C::Create(Model* pModel)
 // model, re-home the name on it, and pass the same model down to every child
 // record. The walk is what identifies the collection's element type — it
 // calls slot 0x0c, which is this function.
-void Model::CModelSub20C::SetModel(Model* pModel)
+void Model::CModelNode::SetModel(Model* pModel)
 {
 	uint32 i;
 
 	m_pModel = pModel;
-	m_pName  = pModel->sub_100173fa(m_pName);
+	m_pName  = pModel->AddString(m_pName);
 
-	for (i = 0; i < m_Array18.m_nElements; i++)
-		m_Array18.m_pArray[i]->SetModel(pModel);
+	for (i = 0; i < m_Children.m_nElements; i++)
+		m_Children.m_pArray[i]->SetModel(pModel);
 }
 
 
@@ -7748,11 +7670,11 @@ void Model::CModelSub20C::SetModel(Model* pModel)
 // because Model's own release (0x10017016) calls it too: the collection at
 // +0x18 goes back to the owning model's data block rather than to g_DefAlloc,
 // and then the record is reset to the state the constructor left it in.
-void Model::CModelSub20C::sub_100169dd()
+void Model::CModelNode::Term()
 {
-	FreeArrayElements(&m_Array18, (LAlloc*)m_pModel->m_pDataBlock);
+	FreeArrayElements(&m_Children, (LAlloc*)m_pModel->m_pDataBlock);
 
-	sub_10016a00();
+	Clear();
 }
 
 
@@ -7769,14 +7691,14 @@ void Model::CModelSub20C::sub_100169dd()
 // both; in other positions it was worse. The header still spells the three
 // as separate floats, hence the cast — an LTVector member at +0x04 is what
 // the source almost certainly had.
-void Model::CModelSub20C::sub_10016a00()
+void Model::CModelNode::Clear()
 {
-	m_n10 = 0;
+	m_iSelf = 0;
 	m_b12 = 0;
 
 	m_pName = "";
 
-	((LTVector*)&m_f04)->Init();
+	((LTVector*)&m_fRelX)->Init();
 
 	m_Mat2c.Identity();
 	m_Mat6c.Identity();
@@ -7787,9 +7709,9 @@ void Model::CModelSub20C::sub_10016a00()
 // one body call, and then the collection at +0x18 destroyed by the compiler.
 // The vtable it restores is the one the constructor stores, which is what
 // pairs the two.
-Model::CModelSub20C::~CModelSub20C()
+Model::CModelNode::~CModelNode()
 {
-	sub_100169dd();
+	Term();
 }
 
 
@@ -7802,18 +7724,18 @@ Model::CModelSub20C::~CModelSub20C()
 // The setter zeroes the first dword and takes the second by argument, and
 // answers 1 unconditionally -- `push $1; pop %eax`, which is a byte shorter
 // than moving the constant.
-Model::CModelSub14::CModelSub14()
+Model::CNotifierList::CNotifierList()
 {
 	Init(0);
 }
 
 // 0x10024404 — the same five-byte tail `jmp` shape as CMoDataRef's.
-Model::CModelSub14::~CModelSub14()
+Model::CNotifierList::~CNotifierList()
 {
-	sub_10024419();
+	UnlinkAll();
 }
 
-LTBOOL Model::CModelSub14::Init(uint32 nValue)
+LTBOOL Model::CNotifierList::Init(uint32 nValue)
 {
 	m_Unknown00 = 0;
 	m_Unknown04 = nValue;
@@ -7822,9 +7744,7 @@ LTBOOL Model::CModelSub14::Init(uint32 nValue)
 }
 
 
-
-
-// One row of the seven-entry name/float* table sub_100176dc builds on its
+// One row of the seven-entry name/float* table ParseCommandString builds on its
 // own stack (name ours).  It has to be a file-scope type: the two pointer
 // members and the eight-byte stride are read straight off the frame, and a
 // type declared inside the function body would be unusable from anywhere
@@ -7844,10 +7764,10 @@ struct ModelPropQB2
 //
 //  Declared commonmodel.h:691 and called once, from LoadChildModels
 //  (commonmodel.cpp:2398, shipped inside 0x1001c604) right after
-//  sub_100171f4(0) and right before sub_10017517().  modelnew.cpp:81-91
+//  SetupTables(0) and right before CalcNodeOffsets().  modelnew.cpp:81-91
 //  already carries the client twin's address, 0x004471b0; its note that
 //  "ltnew2.cpp has it" is STALE -- `nm` on both Release/commonmodel.obj
-//  copies reports `?sub_100176dc@Model@@QAEXXZ` as an undefined external.
+//  copies reports `?ParseCommandString@Model@@QAEXXZ` as an undefined external.
 //
 //  ---- THE FRAME DECOMPOSES EXACTLY, IN BOTH IMAGES --------------------
 //
@@ -7899,7 +7819,8 @@ struct ModelPropQB2
 //  swapping the two tests would change the bytes.
 // ======================================================================= //
 
-void Model::sub_100176dc()
+// 0x100176dc
+void Model::ParseCommandString()
 {
 	CommandParser parser;
 
@@ -7912,13 +7833,13 @@ void Model::sub_100176dc()
 	// shipped code; the initialiser list is what emits both runs.
 	ModelPropQB2 props[7] =
 	{
-		{ "VisRadius",           &m_f0a8 },  // 0x10052fcc / 0x0a8
-		{ "AmbientLight",        &m_f0cc },  // 0x10052fbc / 0x0cc
-		{ "DirLight",            &m_f0d0 },  // 0x100519c0 / 0x0d0
-		{ "ShadowProjectLength", &m_f0d8 },  // 0x10052fa8 / 0x0d8
-		{ "ShadowLightDist",     &m_f0dc },  // 0x10052f98 / 0x0dc
-		{ "ShadowSizeX",         &m_f0e0 },  // 0x10052f8c / 0x0e0
-		{ "ShadowSizeY",         &m_f0e4 },  // 0x10052f80 / 0x0e4
+		{ "VisRadius",           &m_fVisRadius },  // 0x10052fcc / 0x0a8
+		{ "AmbientLight",        &m_fAmbientLight },  // 0x10052fbc / 0x0cc
+		{ "DirLight",            &m_fDirLight },  // 0x100519c0 / 0x0d0
+		{ "ShadowProjectLength", &m_fShadowProjectLength },  // 0x10052fa8 / 0x0d8
+		{ "ShadowLightDist",     &m_fShadowLightDist },  // 0x10052f98 / 0x0dc
+		{ "ShadowSizeX",         &m_fShadowSizeX },  // 0x10052f8c / 0x0e0
+		{ "ShadowSizeY",         &m_fShadowSizeY },  // 0x10052f80 / 0x0e4
 	};
 
 	uint32 i;
@@ -7927,7 +7848,7 @@ void Model::sub_100176dc()
 	if (!m_pCommandString)
 		return;
 
-	m_Unknown140 = 0;                        // 0x1001777c
+	m_bFovOffset = 0;                        // 0x1001777c
 	parser.m_pPos = m_pCommandString;        // 0x10017789
 
 	// 0x1001778f is the entry test and 0x10017acb the back edge, so this is
@@ -7947,19 +7868,19 @@ void Model::sub_100176dc()
 		{
 			if (stricmp("NoAnimation", parser.m_ArgPointers[0]) == 0)
 			{
-				m_Unknown0ac = 1;            // 0x100178da
+				m_bNoAnimation = 1;          // 0x100178da
 			}
 			else if (stricmp("ShadowEnable", parser.m_ArgPointers[0]) == 0)
 			{
-				m_Unknown0d4 = 1;            // 0x100178fb
+				m_bShadowEnable = 1;         // 0x100178fb
 			}
 			else if (stricmp("SpecularEnable", parser.m_ArgPointers[0]) == 0)
 			{
-				m_Unknown14c = 1;            // 0x1001791c
+				m_bSpecularEnable = 1;       // 0x1001791c
 			}
 			else if (stricmp("Rigid", parser.m_ArgPointers[0]) == 0)
 			{
-				m_Unknown150 = 1;            // 0x10017941
+				m_bRigid = 1;                // 0x10017941
 			}
 		}
 		break;
@@ -7994,10 +7915,10 @@ void Model::sub_100176dc()
 
 			// -- 0x100177e1 -------------------------------------------- //
 			//
-			// sub_10017add(f1, f2) writes f1 to +0xb0 and f2 to +0xb8 and
+			// SetFadeRange(f1, f2) writes f1 to +0xb0 and f2 to +0xb8 and
 			// caches each square (0x10017ae9 / 0x10017af2), so the pair is
 			// (min, max) and each arm passes the other field through.  The
-			// pushes are right-to-left: 0x100177fd pushes m_f0b8 first,
+			// pushes are right-to-left: 0x100177fd pushes m_fFadeRangeMax first,
 			// making it the SECOND parameter.
 			//
 			// /O1 tail-merges the two arms at 0x10017839 (the shared
@@ -8006,11 +7927,11 @@ void Model::sub_100176dc()
 			// signature and it needs no source support.
 			if (stricmp("FadeRangeMin", parser.m_ArgPointers[0]) == 0)
 			{
-				sub_10017add((float)atof(parser.m_ArgPointers[1]), m_f0b8);
+				SetFadeRange((float)atof(parser.m_ArgPointers[1]), m_fFadeRangeMax);
 			}
 			else if (stricmp("FadeRangeMax", parser.m_ArgPointers[0]) == 0)
 			{
-				sub_10017add(m_f0b0, (float)atof(parser.m_ArgPointers[1]));
+				SetFadeRange(m_fFadeRangeMin, (float)atof(parser.m_ArgPointers[1]));
 			}
 			// -- 0x10017848 -------------------------------------------- //
 			//
@@ -8027,17 +7948,17 @@ void Model::sub_100176dc()
 			// and before -0x4(%esi) in the table loop (0x100177b3).
 			else if (stricmp("FovXOffset", parser.m_ArgPointers[0]) == 0)
 			{
-				m_f144 = (float)MATH_DEGREES_TO_RADIANS(
+				m_fFovXOffset = (float)MATH_DEGREES_TO_RADIANS(
 				             (float)atof(parser.m_ArgPointers[1]));
-				m_Unknown140 = 1;            // 0x10017876
+				m_bFovOffset = 1;            // 0x10017876
 			}
 			// -- 0x10017885; its flag store tail-merges into the one above
 			//    at 0x100178b7 `jmp 0x10017876`.
 			else if (stricmp("FovYOffset", parser.m_ArgPointers[0]) == 0)
 			{
-				m_f148 = (float)MATH_DEGREES_TO_RADIANS(
+				m_fFovYOffset = (float)MATH_DEGREES_TO_RADIANS(
 				             (float)atof(parser.m_ArgPointers[1]));
-				m_Unknown140 = 1;
+				m_bFovOffset = 1;
 			}
 		}
 		// -- 0x100178b9 ------------------------------------------------ //
@@ -8056,13 +7977,13 @@ void Model::sub_100176dc()
 			// two `pop %ecx` at 0x10017991 -- /Os spelling `add $0x8,%esp`.
 			if (stricmp("FadeSpriteSize", parser.m_ArgPointers[0]) == 0)
 			{
-				m_f0c4 = (float)atof(parser.m_ArgPointers[1]);
-				m_f0c8 = (float)atof(parser.m_ArgPointers[2]);
+				m_fFadeSpriteSizeX = (float)atof(parser.m_ArgPointers[1]);
+				m_fFadeSpriteSizeY = (float)atof(parser.m_ArgPointers[2]);
 			}
 			// -- 0x10017998 -------------------------------------------- //
 			//
 			// The one arm with structure.  `and %eax,0x13c(%ebx)` at
-			// 0x100179b2 is `m_Unknown13c = 0` with the zero the stricmp
+			// 0x100179b2 is `m_bNormalRefValid = 0` with the zero the stricmp
 			// test just proved in %eax (6 bytes against 7 for `andl $0x0`),
 			// and the two `orl $0xffffffff` are `= -1` in 7 bytes.
 			//
@@ -8070,46 +7991,46 @@ void Model::sub_100176dc()
 			// loop bottom (0x100179d5, 0x100179fa, 0x10017a51 all `je
 			// 0x10017ac5`), which is nested `if`s and not an && chain: an
 			// && chain would have to evaluate FindAnim's arguments before
-			// m_n0f8 = -1 was stored.
+			// m_iNormalRefAnim = -1 was stored.
 			else if (stricmp("NormalRef", parser.m_ArgPointers[0]) == 0)
 			{
-				m_Unknown13c = 0;
-				m_n0f4 = -1;
+				m_bNormalRefValid = 0;
+				m_iNormalRefNode = -1;
 
-				if (FindNode(parser.m_ArgPointers[1], (HMODELNODE*)&m_n0f4))
+				if (FindNode(parser.m_ArgPointers[1], (HMODELNODE*)&m_iNormalRefNode))
 				{
-					m_n0f8 = -1;
+					m_iNormalRefAnim = -1;
 
 					// 0x100179e8 pushes 0 for the third argument, so the
 					// AnimInfo** out-parameter is not wanted here.
 					if (FindAnim(parser.m_ArgPointers[2],
-					             (uint32*)&m_n0f8, LTNULL))
+					             (uint32*)&m_iNormalRefAnim, LTNULL))
 					{
 						// 0x10017a00..0x10017a39 -- eight stores in
 						// AnimTimeRef::Init's own order (m_pModel, then
 						// Prev's three, then Cur's three, then m_Percent),
 						// with both frame locators given the SAME anim
 						// index and frame 0.  The index is re-read from
-						// m_n0f8 (`mov (%esi),%eax`) because FindAnim
+						// m_iNormalRefAnim (`mov (%esi),%eax`) because FindAnim
 						// wrote it through the pointer.
-						walker.m_TimeRefs[0].Init(this, m_n0f8, 0,
-						                          m_n0f8, 0, 0.0f);
+						walker.m_TimeRefs[0].Init(this, m_iNormalRefAnim, 0,
+						                          m_iNormalRefAnim, 0, 0.0f);
 
 						// 0x10017a40.  (The last two Init arguments could
 						// be left to their defaults; the expansion is
 						// identical either way.)
-						walker.m_Unknown_e0 = 1;
+						walker.m_nTimeRefs = 1;
 
-						if (walker.sub_100386c6())   // 0x10017a4a
+						if (walker.SetupTransforms())   // 0x10017a4a
 						{
 							// 0x10017a53 -- `shl $0x6` is sizeof(LTMatrix)
 							// and `rep movsl` with $0x10 is the 64-byte
 							// struct assignment.  m_NodeTransforms.m_pArray
 							// is the +0x074 read.
-							m_mNormalRef0fc =
-								m_NodeTransforms.m_pArray[m_n0f4];
+							m_mNormalRef =
+								m_NodeTransforms.m_pArray[m_iNormalRefNode];
 
-							m_Unknown13c = 1;        // 0x10017a68
+							m_bNormalRefValid = 1;   // 0x10017a68
 						}
 					}
 				}
@@ -8125,9 +8046,9 @@ void Model::sub_100176dc()
 			// at 0x10017ac2), components in x, y, z order.
 			if (stricmp("ShadowCenterOffset", parser.m_ArgPointers[0]) == 0)
 			{
-				m_Vec0e8.x = (float)atof(parser.m_ArgPointers[1]);
-				m_Vec0e8.y = (float)atof(parser.m_ArgPointers[2]);
-				m_Vec0e8.z = (float)atof(parser.m_ArgPointers[3]);
+				m_vShadowCenterOffset.x = (float)atof(parser.m_ArgPointers[1]);
+				m_vShadowCenterOffset.y = (float)atof(parser.m_ArgPointers[2]);
+				m_vShadowCenterOffset.z = (float)atof(parser.m_ArgPointers[3]);
 			}
 		}
 		break;
@@ -8144,12 +8065,12 @@ void Model::sub_100176dc()
 // Both roots go through named locals: passed as bare member reads they fold
 // into `push 0x2c0(%reg)` (31 bytes), where shipped loads each into a
 // register first (0x10017b71, 0x10017b77).  IDENTICAL on both images.
-uint32 Model::sub_10017b69(Model* pModel, uint32* pOut)
+uint32 Model::CompareNodeTree(Model* pModel, uint32* pOut)
 {
-	CModelSub20C* pMine   = m_pSub20c;
-	CModelSub20C* pTheirs = pModel->m_pSub20c;
+	CModelNode* pMine   = m_pRootNode;
+	CModelNode* pTheirs = pModel->m_pRootNode;
 
-	return mod_SameNodeTree(pMine, pTheirs, (CModelSub20C**)pOut);
+	return mod_SameNodeTree(pMine, pTheirs, (CModelNode**)pOut);
 }
 
 
@@ -8157,16 +8078,8 @@ uint32 Model::sub_10017b69(Model* pModel, uint32* pOut)
 // same pair under Q3S names; they are .cpp-local there, so this file needs
 // its own copy. Offsets are identical.
 // src/engine/server/commonmodel.cpp:4368 verbatim.
-class CShadeSampleQB2
-{
-public:
-	uint8 m_b;                               // 0x00
-	uint8 m_g;                               // 0x01
-	uint8 m_r;                               // 0x02
-	uint8 m_a;                               // 0x03  never assigned
-};
 
-// src/engine/server/commonmodel.cpp:3416's CWorldSubFC with the two changes
+// src/engine/server/commonmodel.cpp:3416's CShadeGrid with the two changes
 // REPORT item 1 asks for: the three clamp bounds SIGNED and INDEXABLE.
 //
 // What this function proves about the layout, over and above w_GetPointShade:
@@ -8180,10 +8093,10 @@ public:
 //   +0x24  the cell size (0x10009a18/0x10009a33/0x10009a48, one per axis)
 //   +0x30  its reciprocal (0x10009946/0x10009a04-ish per axis)
 //   +0x3c  the grid origin (0x10009943, 0x10009a1b, ...)
-class CWorldSubFCQB2
+class CShadeGridQB2
 {
 public:
-	CShadeSampleQB2* m_pData;                // 0x00
+	CShadeSample* m_pData;                // 0x00
 	uint32   m_n04;                          // 0x04
 	int32    m_nYStride;                     // 0x08
 	uint32   m_n0c;                          // 0x0c
@@ -8196,9 +8109,9 @@ public:
 	// memory operand of the multiply -- VC6 has to load it first and then
 	// integer-multiply the counter into it (`flds 0x2?(%esi); fimull <n>`),
 	// which is the same instruction count in the other order and three
-	// residual blocks. CWorldSubFC above reaches the same conclusion from
+	// residual blocks. CShadeGrid above reaches the same conclusion from
 	// its own Setup.
-	float    m_v24x, m_v24y, m_v24z;         // 0x24  the cell size
+	float    m_fCellSizeX, m_fCellSizeY, m_fCellSizeZ;         // 0x24  the cell size
 	LTVector m_vScale;                       // 0x30  its reciprocal
 	LTVector m_vBase;                        // 0x3c  the grid origin
 };
@@ -8270,21 +8183,21 @@ public:
 // ======================================================================= //
 
 void w_AddFastLight(LTVector* pPos, LTVector* pColor, float fRadius,
-                    CWorldSubFCQB2* pShade)
+                    CShadeGridQB2* pShade)
 {
 	int32        nBox[3][2];
 	LTVector     vScaled;
 	LTVector     vCellPos;
 	LTVector     vAdd;
 	LTVector     vSample;
-	CShadeSampleQB2 sample;
+	CShadeSample sample;
 	float        fRadiusSq;
 	int32        x, y, z;
 
 	int32        i;
 	float        fDistSq;
 	float        fRatio;
-	CShadeSampleQB2* pCell;
+	CShadeSample* pCell;
 
 	// -- 0x1000993f .. 0x100099ac, six `__ftol` calls (0x1003e0f0) ------ //
 	//
@@ -8346,12 +8259,12 @@ void w_AddFastLight(LTVector* pPos, LTVector* pColor, float fRadius,
 	{
 		// 0x10009a0f -- the `fildl` is forced, so the operand order of the
 		// product is invisible here.
-		vCellPos.x = (float)x * pShade->m_v24x + pShade->m_vBase.x;
+		vCellPos.x = (float)x * pShade->m_fCellSizeX + pShade->m_vBase.x;
 
 		// -- 0x10009a12 / 0x10009a21 / 0x10009bc9 ----------------------- //
 		for (y = nBox[1][0]; y <= nBox[1][1]; y++)
 		{
-			vCellPos.y = (float)y * pShade->m_v24y + pShade->m_vBase.y;
+			vCellPos.y = (float)y * pShade->m_fCellSizeY + pShade->m_vBase.y;
 
 			// -- 0x10009a2d / 0x10009a3c / 0x10009bbe ------------------- //
 			for (z = nBox[2][0]; z <= nBox[2][1]; z++)
@@ -8360,7 +8273,7 @@ void w_AddFastLight(LTVector* pPos, LTVector* pColor, float fRadius,
 				// without ever reaching its slot (-0x2c on the server,
 				// 0x34 on the client): its only reader is the line below
 				// and VC6 forwards it.  Both images elide the store.
-				vCellPos.z = (float)z * pShade->m_v24z + pShade->m_vBase.z;
+				vCellPos.z = (float)z * pShade->m_fCellSizeZ + pShade->m_vBase.z;
 
 				// 0x10009a4e..0x10009a70.  The three differences are
 				// computed z, y, x (pushed deepest first) and then squared
@@ -8489,8 +8402,6 @@ void w_AddFastLight(LTVector* pPos, LTVector* pColor, float fRadius,
 }
 
 
-
-
 // ======================================================================= //
 //  lithtech.exe 0x004248d0 (746 bytes, thiscall, one argument, `ret 4`)
 //  CLIENT ONLY -- server.dll has no copy (nothing there stores 1 to a
@@ -8574,9 +8485,9 @@ LTBOOL CServerWorldFull::InheritWorld(CServerWorldFull* pSrc)
 
 	Term();
 
-	m_n1e8 = 1;
+	m_bCopy = 1;
 
-	if (!m_Sub6C.CopyFrom(&pSrc->m_Sub6C) ||
+	if (!m_LightTree.CopyFrom(&pSrc->m_LightTree) ||
 		!m_Worlds.SetSizeInit2Inline(pSrc->m_Worlds.m_nWorlds, LTNULL) ||
 		!m_Polies.CopyArray2(pSrc->m_Polies, &g_DefAlloc))
 	{
@@ -8640,12 +8551,12 @@ LTBOOL CServerWorldFull::InheritWorld(CServerWorldFull* pSrc)
 	m_vBoxMax = pSrc->m_vBoxMax;
 	m_LightHead = pSrc->m_LightHead;
 	m_n0f4 = pSrc->m_n0f4;
-	m_f0f8 = pSrc->m_f0f8;
-	m_SubFC = pSrc->m_SubFC;
+	m_fLMGridSize = pSrc->m_fLMGridSize;
+	m_ShadeGrid = pSrc->m_ShadeGrid;
 	m_vMin = pSrc->m_vMin;
 	m_vMax = pSrc->m_vMax;
-	m_v15c = pSrc->m_v15c;
-	m_n180 = pSrc->m_n180;
+	m_vInvExtents = pSrc->m_vInvExtents;
+	m_Flags = pSrc->m_Flags;
 	m_n1b0 = pSrc->m_n1b0;
 	m_n1b4 = pSrc->m_n1b4;
 	m_pWorldName = pSrc->m_pWorldName;
@@ -8654,7 +8565,7 @@ LTBOOL CServerWorldFull::InheritWorld(CServerWorldFull* pSrc)
 
 	AddLights(&pSrc->m_LightHead);
 
-	dl_Insert(&pSrc->m_Link1d0, &m_Link1dc);
+	dl_Insert(&pSrc->m_Copies, &m_CopyLink);
 
 	m_bLoaded = 1;
 
@@ -8675,7 +8586,7 @@ LTBOOL CServerWorldFull::InheritWorld(CServerWorldFull* pSrc)
 // A template member defined in a .cpp serves only that .cpp, which is all
 // this caller needs.  It lived in src/engine/lithtech/modchunk.cpp until now,
 // which is a lithtech-only TU -- so server.dll's one caller
-// (CUnknownD974::sub_1001bb37) had a DECLARATION and no definition and
+// (CAnimNode::Load) had a DECLARATION and no definition and
 // emitted an out-of-line call to a symbol this image never defines.  The
 // shipped /O1 server expands this body into that caller
 // (0x1001bba5..0x1001bbc5: the SetSize2 call, then the fill loop reloading
@@ -8683,7 +8594,7 @@ LTBOOL CServerWorldFull::InheritWorld(CServerWorldFull* pSrc)
 // template member defined in the header gives /Ob1.  lithtech.exe's /O2
 // build keeps it out of line at 0x0044e5f0, 124 bytes.
 //
-// SERVER BUILD ONLY.  Visible here, /O2 EXPANDS it into sub_1001bb37 too
+// SERVER BUILD ONLY.  Visible here, /O2 EXPANDS it into Load too
 // (444 bytes against 0x0044cd80's 455, where the shipped 0x0044ce31 is a
 // call) -- moving the definition above the caller changed nothing.  Hidden
 // from the client build, the caller calls it and is identical, and
@@ -8714,10 +8625,10 @@ LTBOOL CMoArray<T, C>::SetSizeInit3( uint32 newSize, T &val, LAlloc *pAlloc )
 
 
 // dynarray.h:720's SetSizeInit4, which collection.h declares and nothing
-// defined.  Model::LoadSockets and Model::sub_1001c560 size and zero-fill
+// defined.  Model::LoadSockets and Model::LoadWeightSets size and zero-fill
 // through it.  STAND-IN BODY: dynarray's is `return SetSizeInit3(newSize,
 // val, pAlloc);`, but SetSizeInit3's body is hidden from the lithtech build
-// above (sub_1001bb37 must call it), so this is SetSizeInit3's body written
+// above (Load must call it), so this is SetSizeInit3's body written
 // out one level up.  Both callers are identical on both images with it.
 DYNA_TEMPLATE
 LTBOOL CMoArray<T, C>::SetSizeInit4( uint32 newSize, T val, LAlloc *pAlloc )
@@ -8725,8 +8636,8 @@ LTBOOL CMoArray<T, C>::SetSizeInit4( uint32 newSize, T val, LAlloc *pAlloc )
 #if defined(PRIMAL_HUNT)
 	// PH: dynarray's own body. SetSizeInit3 is visible to Primal Hunt's
 	// client build (above), and this one level more is what leaves
-	// SetSize2 called inside the expansion in CModelSub20C::sub_1001bd54
-	// (0x0045a855); LoadSockets and sub_1001c560 are unchanged by it.
+	// SetSize2 called inside the expansion in CModelNode::Load
+	// (0x0045a855); LoadSockets and LoadWeightSets are unchanged by it.
 	return SetSizeInit3(newSize, val, pAlloc);
 #else
 	uint32 i;

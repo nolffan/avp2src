@@ -42,7 +42,7 @@
 // ======================================================================= //
 
 extern char  g_LTEmptyString[];              // 0x004b0ab4, four zero bytes in .data
-extern char* sub_00484a20(HSTRING hString);  // 0x00484a20, HSTRING -> char*
+extern char* sb_GetStringData(HSTRING hString);  // 0x00484a20, HSTRING -> char*
 
 class CLTClient_Strings
 {
@@ -62,7 +62,7 @@ public:
 char* CLTClient_Strings::GetStringData(HSTRING hString)
 {
 	if (hString)
-		return sub_00484a20(hString);
+		return sb_GetStringData(hString);
 	else
 		return g_LTEmptyString;
 }
@@ -112,22 +112,11 @@ public:
 // 0x00435230 -- serverlightanim.cpp's la_GetInfo, __cdecl (pAnim, pInfo).
 void la_GetInfo(LightAnim* pAnim, LAInfo* pInfo);
 
-// CClientMgr as far as ClientLightAnimLT reaches it: the light-anim array
-// at +0x08 and its count at +0x0c (the server's m_pLightAnims /
-// m_nLightAnims, same pair).
-class CClientMgr
-{
-public:
-	uint8       m_pad_00[0x08];
-	LightAnim*  m_pLightAnims;               // 0x08
-	uint32      m_nLightAnims;               // 0x0c
-	// 0x00425580, thiscall (entry): tell the renderer an entry changed.
-	void        LightAnimChanged(LightAnim* pAnim);
-};
+#include "clientmgrlayout.h"
 
 // 0x00404af0, __cdecl: (pClientMgr, index, pInfo, bGet). Range-checks index
 // against pClientMgr->[0x0c], then works on pClientMgr->[0x08] + index*96.
-extern LTRESULT sub_00404af0(CClientMgr *pClientMgr, uint32 index,
+extern LTRESULT cm_SetLightAnimInfo(CClientMgr *pClientMgr, uint32 index,
                              LAInfo *pInfo, int bGet);
 
 class CLTLightAnimClient
@@ -181,7 +170,7 @@ LTRESULT CLTLightAnimClient::GetLightAnimInfo(uint32 hLightAnim, LAInfo &info)
 //     not `helper(...); return LT_OK;` (that would be an `xor %eax,%eax`).
 LTRESULT CLTLightAnimClient::SetLightAnimInfo(uint32 hLightAnim, LAInfo &info)
 {
-	return sub_00404af0(m_pClientMgr, hLightAnim, &info, 0);
+	return cm_SetLightAnimInfo(m_pClientMgr, hLightAnim, &info, 0);
 }
 
 // 0x00404af0, 151 bytes -- the helper itself: the client twin of
@@ -197,7 +186,8 @@ LTRESULT CLTLightAnimClient::SetLightAnimInfo(uint32 hLightAnim, LAInfo &info)
 LTBOOL la_CompareInfo(LightAnim* pAnim, LAInfo* pInfo, uint32* pChangeFlags);  // 0x00435360
 void   la_SetInfo(LightAnim* pAnim, LAInfo* pInfo);                            // 0x00435290
 
-LTRESULT sub_00404af0(CClientMgr *pClientMgr, uint32 index, LAInfo *pInfo, int bForce)
+// 0x00404af0
+LTRESULT cm_SetLightAnimInfo(CClientMgr *pClientMgr, uint32 index, LAInfo *pInfo, int bForce)
 {
 	LightAnim* pAnim;
 	LTBOOL     bChanged;
@@ -237,8 +227,8 @@ LTRESULT sub_00404af0(CClientMgr *pClientMgr, uint32 index, LAInfo *pInfo, int b
 // The CRT's argument vector and count (stdlib.h's __argv / __argc).
 
 // 0x00490cd0 -- case-insensitive string EQUALITY (1 when equal; see
-// clientinput.cpp's sub_490cd0).  __cdecl, `add $0x8,%esp` after it.
-int sub_00490cd0(const char* pStr1, const char* pStr2);
+// clientinput.cpp's UpperStrcmp).  __cdecl, `add $0x8,%esp` after it.
+int UpperStrcmp(const char* pStr1, const char* pStr2);
 
 // 0x004929c4 -- the CRT's sprintf.
 extern "C" int sprintf(char* pBuffer, const char* pFormat, ...);
@@ -251,7 +241,7 @@ extern "C" int sprintf(char* pBuffer, const char* pFormat, ...);
 //     one; either hit jumps to the shared answer block (0x00402f36).
 //   * `dec %ebx; cmp %ebx,%esi; jge` -> `if (i < argc - 1)` answers
 //     argv[i + 1] (reloaded from the parameter), else g_LTEmptyString.
-char* sub_00402ec0(char *pName, int argc, char **argv)
+char* dsi_FindArg(char *pName, int argc, char **argv)
 {
 	char szDashed[256];
 	int  i;
@@ -260,7 +250,7 @@ char* sub_00402ec0(char *pName, int argc, char **argv)
 
 	for (i = 0; i < argc; i++)
 	{
-		if (sub_00490cd0(argv[i], pName) || sub_00490cd0(argv[i], szDashed))
+		if (UpperStrcmp(argv[i], pName) || UpperStrcmp(argv[i], szDashed))
 		{
 			if (i < argc - 1)
 				return argv[i + 1];
@@ -280,9 +270,10 @@ char* sub_00402ec0(char *pName, int argc, char **argv)
 //     Swapping them in the source swaps the two `mov`s.
 //   * both globals are LOADED (`a1`/`8b 0d`), not addressed -- so argv is a
 //     `char**` variable, not a `char*[]` array.
-char* sub_00402f70(char *pArgName)
+// 0x00402f70
+char* dsi_FindCommandLineArg(char *pArgName)
 {
-	return sub_00402ec0(pArgName, __argc, __argv);
+	return dsi_FindArg(pArgName, __argc, __argv);
 }
 
 
@@ -304,7 +295,7 @@ struct SUnknown4041D0
 	CHookRecordQ17* m_pUnknownE80;    // 0xe80, the queue 0x0042f740 makes
 };
 
-void sub_0042f7e0(CHookRecordQ17 *pRecord, CMsgQ17 *pPacket);  // 0x0042f7e0, below
+void fq_ProcessPacket(CHookRecordQ17 *pRecord, CMsgQ17 *pPacket);  // 0x0042f7e0, below
 
 // WHAT PINS IT
 //   * bare `ret` after `add $0x8,%esp` -> __cdecl, two args, void.
@@ -312,10 +303,11 @@ void sub_0042f7e0(CHookRecordQ17 *pRecord, CMsgQ17 *pPacket);  // 0x0042f7e0, be
 //     guard on the first parameter only. The second is never tested.
 //   * the second argument is loaded into %ecx and pushed first, the member
 //     into %edx and pushed second -> right-to-left, two parameters.
-void sub_004041d0(SUnknown4041D0 *p, CMsgQ17 *pArg)
+// 0x004041d0
+void fm_ProcessPacket(SUnknown4041D0 *p, CMsgQ17 *pArg)
 {
 	if (p)
-		sub_0042f7e0(p->m_pUnknownE80, pArg);
+		fq_ProcessPacket(p->m_pUnknownE80, pArg);
 }
 
 
@@ -457,7 +449,8 @@ struct CHookRecordQ17
 
 // The holder is at function scope: Primal Hunt zeroes it and enters its EH
 // state at the top (0x0043a77f / 0x0043a787), before the record test.
-void sub_0042f7e0(CHookRecordQ17 *pRecord, CMsgQ17 *pPacket)
+// 0x0042f7e0
+void fq_ProcessPacket(CHookRecordQ17 *pRecord, CMsgQ17 *pPacket)
 {
 	CMsgHoldQ17 cMsg;
 
@@ -539,8 +532,8 @@ struct SObjectBank
 	void*  m_Unknown18;      // 0x18
 };
 
-extern void sub_00490b50(SObjectBank *pBank, int itemSize, int itemsPerBlock);
-extern void sub_00490bd0(SObjectBank *pBank, int bFree);
+extern void sb_Init(SObjectBank *pBank, int itemSize, int itemsPerBlock);
+extern void sb_Term2(SObjectBank *pBank, int bFree);
 
 class CClass4A14A8
 {
@@ -563,8 +556,8 @@ public:
 //     0x20): item size 40, 32 items per block.
 void CClass4A14A8::Reset()
 {
-	sub_00490bd0(&m_Bank, 1);
-	sub_00490b50(&m_Bank, 0x28, 0x20);
+	sb_Term2(&m_Bank, 1);
+	sb_Init(&m_Bank, 0x28, 0x20);
 }
 
 
@@ -732,7 +725,7 @@ public:
 
 public:
 	CNode*     m_pNext;        // 0x00  stepped by `mov (%esi),%esi`
-	uint32     m_Unknown04;    // 0x04
+	uint32     m_Sides;        // 0x04
 	CNodeText  m_Value;        // 0x08  the token text, atoi'd/atof'd below
 	CNodeList  m_Children;     // 0x0c  head returned bare by 0x00491a90
 	CNodeList  m_Sections;     // 0x18

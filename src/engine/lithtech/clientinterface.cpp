@@ -25,6 +25,7 @@
 
 #include "clientinterface.h"
 #include "clientmgr.h"
+#include "blits.h"
 #include "cluglob.h"                // g_CluClientGlob, 0x004b0ac0
 #include "commonmodel.h"
 #include "de_error.h"
@@ -313,7 +314,7 @@ void ci_ShutdownWithMessage(char* pMsg, ...)
 	va_start(marker, pMsg);
 	_vsnprintf(szBuf, sizeof(szBuf) - 1, pMsg, marker);
 
-	sub_42e6a0(szBuf);
+	dsi_OnClientShutdown(szBuf);
 }
 
 
@@ -341,17 +342,11 @@ void ci_ResumeSounds()
 }
 
 
-// CClientMgr::ClearInput (0x00410900) is defined in clientwin.cpp on that
-// file's view of the manager; called through the same view so it links.
-class CluClientMgrView
-{
-public:
-	LTRESULT ClearInput();                                   // 0x00410900
-};
+#include "clientmgrlayout.h"
 
 LTRESULT ci_ClearInput()
 {
-	return ((CluClientMgrView*)g_pClientMgr)->ClearInput();
+	return g_pClientMgr->ClearInput();
 }
 
 
@@ -365,8 +360,8 @@ HSURFACE ci_GetScreenSurface()
 // ci_SetupInterface2 installs, `je` to `xor %eax,%eax`).  This body is the
 // shipped 0x0042f7c0 (`jne` over a bare `ret` that hands the null back), the
 // message-record queue's user-pointer getter at +0x24 that clientwin.cpp
-// calls clu_sub_42f7c0 -- so it carries that name.
-void* clu_sub_42f7c0(void* pQueue)
+// calls clu_fq_GetUserData -- so it carries that name.
+void* clu_fq_GetUserData(void* pQueue)
 {
 	if (!pQueue)
 		return LTNULL;
@@ -376,11 +371,11 @@ void* clu_sub_42f7c0(void* pQueue)
 
 
 // 0x0042f7d0 -- 16 bytes.  The getter's partner: the queue's user-pointer
-// setter at +0x24 (clientwin.cpp's clu_sub_42f7d0).  Same bytes as
+// setter at +0x24 (clientwin.cpp's clu_fq_SetUserData).  Same bytes as
 // ci_SetSurfaceUserData at 0x0040cfc0, but the shipped image keeps both
 // copies, so it is its own function (it was an alias onto clientshell.cpp's
 // pool_FreeArray50 stand-in, which would have freed the queue).
-void clu_sub_42f7d0(void* pQueue, void* pUser)
+void clu_fq_SetUserData(void* pQueue, void* pUser)
 {
 	if (!pQueue)
 		return;
@@ -415,7 +410,7 @@ LTRESULT ci_GetGameMode(int* mode)
 
 LTRESULT ci_GetServiceList(NetService*& pListHead)
 {
-	return g_pClientMgr->m_NetMgr.GetServiceList(pListHead);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->GetServiceList(pListHead);
 }
 
 
@@ -436,13 +431,13 @@ LTRESULT ci_WriteConfigFile(char* pFilename)
 
 LTRESULT ci_GetSessionList(NetSession*& pListHead, char* pInfo)
 {
-	return g_pClientMgr->m_NetMgr.GetSessionList(pListHead, pInfo);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->GetSessionList(pListHead, pInfo);
 }
 
 
 LTRESULT ci_FreeSessionList(NetSession* pListHead)
 {
-	return g_pClientMgr->m_NetMgr.FreeSessionList(pListHead);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->FreeSessionList(pListHead);
 }
 
 
@@ -506,7 +501,8 @@ struct CluFileMgrQ19
 
 FileEntry* clu_fs_BuildFileListQ19(void** pTrees, int nTrees, char* pDirName);  // 0x00436520
 
-FileEntry* sub_404610(CFileMgr* pFileMgr, char* pDirName)
+// 0x00404610
+FileEntry* fm_GetFileList(CFileMgr* pFileMgr, char* pDirName)
 {
 	CluFileMgrQ19* pMgr = (CluFileMgrQ19*)pFileMgr;
 	void*          pTrees[40];
@@ -531,7 +527,7 @@ FileEntry* sub_404610(CFileMgr* pFileMgr, char* pDirName)
 
 FileEntry* ci_GetFileList(char* pDirName)
 {
-	return sub_404610(g_pClientMgr->m_pFileMgr, pDirName);
+	return fm_GetFileList((CFileMgr*)g_pClientMgr->m_pFileMgr, pDirName);
 }
 
 
@@ -885,7 +881,7 @@ void ci_RunConsoleString(char* pString)
 HLOCALOBJ ci_GetClientObject()
 {
 	if (g_pClientMgr->m_pConnection)
-		return sub_47bcd0();
+		return GetClientObject();
 
 	return LTNULL;
 }
@@ -954,7 +950,7 @@ void ci_SetObjectUserData(HLOCALOBJ hObj, void* pData)
 
 void ci_GetLightColor(HLOCALOBJ hObj, float* r, float* g, float* b)
 {
-	sub_40ad40(hObj, r, g, b, 0);
+	ci_GetObjectColor(hObj, r, g, b, 0);
 }
 
 
@@ -1116,7 +1112,7 @@ void ci_SetMusicVolume(short wVolume)
 void ci_SetObjectPosAndRotation(HLOCALOBJ hObj, LTVector* pPos, LTRotation* pRotation)
 {
 	if (hObj && pPos && pRotation)
-		sub_420930(g_pClientMgr, hObj, pPos, pRotation);
+		cm_SetObjectPosAndRotation(g_pClientMgr, hObj, pPos, pRotation);
 }
 
 
@@ -1130,7 +1126,7 @@ void ci_GetObjectPos(HLOCALOBJ hObj, LTVector* pPos)
 void ci_SetObjectRotation(HLOCALOBJ hObj, LTRotation* pRotation)
 {
 	if (hObj && pRotation)
-		sub_420880(g_pClientMgr, hObj, pRotation);
+		cm_SetObjectRotation(g_pClientMgr, hObj, pRotation);
 }
 
 
@@ -1147,7 +1143,7 @@ void ci_GetParticlePos(HLOCALOBJ hSystem, LTParticle* pParticle, LTVector* pPos)
 LTBOOL ci_SetupPolyGrid(HLOCALOBJ hObj, uint32 width, uint32 height, LTBOOL bHalfTrianges)
 {
 	if (hObj && ((CClientObject*)hObj)->m_ObjectType == OT_POLYGRID)
-		return sub_460bf0(hObj, width, height, bHalfTrianges);
+		return pg_SetupGrid(hObj, width, height, bHalfTrianges);
 
 	return LTFALSE;
 }
@@ -1189,7 +1185,7 @@ LTRESULT ci_InitNetworking(char* pDriver, uint32 dwFlags)
 		g_pClientMgr->m_pConnection = LTNULL;
 	}
 
-	g_pClientMgr->m_NetMgr.Init();
+	((CNetMgr*)g_pClientMgr->m_NetMgr)->Init();
 
 	return LT_OK;
 }
@@ -1197,20 +1193,20 @@ LTRESULT ci_InitNetworking(char* pDriver, uint32 dwFlags)
 
 LTRESULT ci_AddInternetDriver()
 {
-	if (g_pClientMgr->m_NetMgr.FindDriver("internet"))
+	if (((CNetMgr*)g_pClientMgr->m_NetMgr)->FindDriver("internet"))
 		return LT_ALREADYEXISTS;
 
-	return !g_pClientMgr->m_NetMgr.AddDriver("internet");
+	return !((CNetMgr*)g_pClientMgr->m_NetMgr)->AddDriver("internet");
 }
 
 
 LTRESULT ci_RemoveInternetDriver()
 {
-	CBaseDriver* pDriver = g_pClientMgr->m_NetMgr.FindDriver("internet");
+	CBaseDriver* pDriver = ((CNetMgr*)g_pClientMgr->m_NetMgr)->FindDriver("internet");
 
 	if (pDriver)
 	{
-		g_pClientMgr->m_NetMgr.RemoveDriver(pDriver);
+		((CNetMgr*)g_pClientMgr->m_NetMgr)->RemoveDriver(pDriver);
 
 		return LT_OK;
 	}
@@ -1471,7 +1467,7 @@ void ci_SetLightRadius(HLOCALOBJ hObj, float radius)
 		if (radius > ((CClientLight*)hObj)->m_fLightRadius)
 		{
 			((CClientLight*)hObj)->m_fLightRadius = radius;
-			sub_420670(g_pClientMgr, (CClientLight*)hObj);
+			cm_ResetObjectPos(g_pClientMgr, (CClientLight*)hObj);
 		}
 		else
 		{
@@ -1533,7 +1529,7 @@ void ci_AddParticles(HLOCALOBJ hObj, uint32 nParticles, LTVector* pMinOffset,
                      float maxLifetime)
 {
 	if (hObj && ((CClientObject*)hObj)->m_ObjectType == OT_PARTICLESYSTEM)
-		sub_45c780(hObj, nParticles, pMinOffset, pMaxOffset, pMinVelocity, pMaxVelocity,
+		ps_AddParticles(hObj, nParticles, pMinOffset, pMaxOffset, pMinVelocity, pMaxVelocity,
 		           pMinColor, pMaxColor, minLifetime, maxLifetime);
 }
 
@@ -1602,7 +1598,7 @@ LTRESULT ci_GetSurfaceAlpha(HSURFACE hSurface, float& alpha)
 
 LTRESULT ci_ShutdownRender(uint32 flags)
 {
-	sub_4627d0(g_pClientMgr, 1);
+	r_TermRender(g_pClientMgr, 1);
 
 	if (flags & RSHUTDOWN_MINIMIZEWINDOW)
 		ShowWindow(g_CluClientGlob.m_hMainWnd, SW_MINIMIZE);
@@ -1625,7 +1621,7 @@ LTRESULT ci_FreeServiceList(NetService* pListHead)
 		RETURN_ERROR(2, "CLTClient::GetServiceList", LT_INVALIDPARAMS);
 #endif
 
-	return g_pClientMgr->m_NetMgr.FreeServiceList(pListHead);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->FreeServiceList(pListHead);
 }
 
 LTRESULT ci_SelectService(HNETSERVICE hNetService)
@@ -1633,7 +1629,7 @@ LTRESULT ci_SelectService(HNETSERVICE hNetService)
 	if (!hNetService)
 		RETURN_ERROR(2, "CLTClient::SelectService", LT_INVALIDPARAMS);
 
-	return g_pClientMgr->m_NetMgr.SelectService(hNetService);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->SelectService(hNetService);
 }
 
 // The interface has no port to report, so the port the net manager insists on
@@ -1645,7 +1641,7 @@ LTRESULT ci_GetTcpIpAddress(char* sAddress, uint32 dwBufferSize)
 	if (!sAddress)
 		RETURN_ERROR(1, "CLTClient::GetTcpIpAddress", LT_INVALIDPARAMS);
 
-	return g_pClientMgr->m_NetMgr.GetTcpIpAddress(sAddress, dwBufferSize, hostPort);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->GetTcpIpAddress(sAddress, dwBufferSize, hostPort);
 }
 
 LTBOOL ci_PlayBreak(char* szSong, uint32 dwBoundaryFlags)
@@ -1684,7 +1680,7 @@ LTRESULT ci_SetObjectScale(HLOCALOBJ hObj, LTVector* pScale)
 	if (!hObj)
 		RETURN_ERROR(1, "CLTClient::SetObjectScale", LT_INVALIDPARAMS);
 
-	sub_420580(g_pClientMgr, hObj, pScale);
+	cm_SetObjectScale(g_pClientMgr, hObj, pScale);
 	return LT_OK;
 }
 
@@ -1751,7 +1747,7 @@ RMode* ci_GetRenderModes()
 #else
 			if (!(findData.attrib & _A_SUBDIR))
 #endif
-				sub_42de60(findData.name, &pModeList);
+				dsi_AddRenderModes(findData.name, &pModeList);
 		}
 		while (_findnext(hFind, &findData) != -1);
 
@@ -1812,8 +1808,8 @@ LTRESULT ci_OptimizeParticles(HLOCALOBJ hSystem)
 {
 	if (hSystem && ((CClientObject*)hSystem)->m_ObjectType == OT_PARTICLESYSTEM)
 	{
-		sub_45cfb0(hSystem);
-		sub_4207a0(g_pClientMgr, hSystem, &((CClientObject*)hSystem)->m_Pos, 1);
+		ps_RecalcBounds(hSystem);
+		cm_SetObjectPos(g_pClientMgr, hSystem, &((CClientObject*)hSystem)->m_Pos, 1);
 		return LT_OK;
 	}
 
@@ -1834,7 +1830,7 @@ LTRESULT ci_UnoptimizeSurface(HSURFACE hSurface)
 	{
 		((CSurface*)hSurface)->m_nFlags &= ~2;
 
-		if (g_pRender->m_nCanOptimizeSurfaces)
+		if (g_pRender->m_bInited)
 			g_pRender->UnoptimizeSurface(((CSurface*)hSurface)->m_pRenderData);
 	}
 
@@ -1847,7 +1843,7 @@ LTRESULT ci_DrawSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTRect* pSrcRect
 	if (!g_pRender)
 		RETURN_ERROR(1, "DrawSurfaceToSurface", LT_NOTINITIALIZED);
 
-	return sub_40d290(hDest, hSrc, pSrcRect, destX, destY, (void*)sub_40d660);
+	return cis_DoDrawSurfaceToSurface(hDest, hSrc, pSrcRect, destX, destY, (void*)cis_CopyDraw);
 }
 
 // Reported at level 4, where every other entry in the family uses 1.
@@ -1862,7 +1858,7 @@ LTRESULT ci_ScaleSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRe
 		RETURN_ERROR(4, "ScaleSurfaceToSurface", LT_NOTINITIALIZED);
 #endif
 
-	return sub_40dcc0(hDest, hSrc, pDestRect, pSrcRect, 1, 0, 0);
+	return InternalScaleSurfaceToSurface(hDest, hSrc, pDestRect, pSrcRect, 1, 0, 0);
 }
 
 
@@ -1883,32 +1879,11 @@ LTRESULT ci_ScaleSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRe
 // The request RenderStruct+0xec / +0xf0 / +0xfc take (clientblit.cpp
 // measures it).  Five of the six head fields constructed, +0x08 skipped;
 // the two tail fields are 0x0040e4d0's and are not constructed.
-class CIBlitRequest
-{
-public:
-	CIBlitRequest()
-	{
-		m_pSurfaceData = LTNULL;
-		m_bTransparent = 0;
-		m_pSrcRect     = LTNULL;
-		m_pDestRect    = LTNULL;
-		m_fAlpha       = 1.0f;
-	}
-
-	void*   m_pSurfaceData;                  // 0x00
-	uint32  m_bTransparent;                  // 0x04
-	void*   m_pUnknown08;                    // 0x08
-	LTRect* m_pSrcRect;                      // 0x0c
-	LTRect* m_pDestRect;                     // 0x10
-	float   m_fAlpha;                        // 0x14
-	void*   m_pPoints;                       // 0x18
-	uint32  m_nPoints;                       // 0x1c
-};
 
 // RenderStruct+0xec (0x004b4444): g_RenderStruct.BlitToScreen.
 
 class CSurfaceView;
-void   sub_40d7d0(CSurfaceView* pSurface);                         // 0x0040d7d0
+void   cis_OptimizeIfDirty(CSurfaceView* pSurface);                         // 0x0040d7d0
 LTBOOL cis_ClipScaledBlitQ438(int nSrcWidth, int nSrcHeight,
                               int nSrcLeft, int nSrcTop,
                               int nSrcRight, int nSrcBottom,
@@ -1920,16 +1895,13 @@ LTBOOL cis_ClipScaledBlitQ438(int nSrcWidth, int nSrcHeight,
 #ifdef AVP2SRC_MODERN
 // M-29 (cissurf.cpp): the renderer's solid-colour draw onto the screen.
 // pStep gives the source pixel of each screen pixel (NULL: one for one).
-struct CisSolidStepQ40C
-{
-	int32 m_nU, m_nDU;                       // 16.16: column 0, and per column
-	int32 m_nV, m_nDV;                       // 16.16: row 0, and per row
-};
+#include "solidstep.h"
 LTBOOL cis_ModernSolidToScreen(CSurfaceQ40C* hSrc, LTRect* pSrcRect, LTRect* pDestRect,
                                CisSolidStepQ40C* pStep);
 #endif
 
-LTRESULT sub_40dcc0(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRect,
+// 0x0040dcc0
+LTRESULT InternalScaleSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRect,
                     LTRect* pSrcRect, int nMode, HLTCOLOR hTransColor,
                     HLTCOLOR hFillColor)
 {
@@ -1972,10 +1944,10 @@ LTRESULT sub_40dcc0(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRect,
 			        &srcRect, &destRect)
 			    && g_RenderStruct.BlitToScreen)
 			{
-				sub_40d7d0((CSurfaceView*)hSrc);
+				cis_OptimizeIfDirty((CSurfaceView*)hSrc);
 
 				request.m_pSurfaceData = pSrc->m_pRenderData;
-				request.m_pUnknown08   = (void*)g_TransColorQ40C;
+				request.m_TransColor   = g_TransColorQ40C;
 				request.m_pSrcRect     = &srcRect;
 				request.m_pDestRect    = &destRect;
 				request.m_bTransparent = (nMode == 0);
@@ -1992,7 +1964,7 @@ LTRESULT sub_40dcc0(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRect,
 		// renderer, with the colours converted as
 		// ci_WarpSurfaceToSurfaceSolidColor converts them.  The renderer
 		// gets the source pixel of each screen pixel exactly as the retail
-		// warp (sub_40e120, cis_SetupWarpEdges, cis_DrawWarp32SolidColor)
+		// warp (InternalWarpSurfaceToSurface, cis_SetupWarpEdges, cis_DrawWarp32SolidColor)
 		// calculates it: the source corners clamped to the surface less
 		// one pixel, 16.16 steps, the rows and the columns to the bottom
 		// and the right edge not drawn.  A destination that the warp
@@ -2075,7 +2047,7 @@ LTRESULT ci_ScaleSurfaceToSurfaceSolidColor(HSURFACE hDest, HSURFACE hSrc,
 	if (!g_pRender)
 		RETURN_ERROR(1, "ScaleSurfaceToSurfaceSolidColor", LT_NOTINITIALIZED);
 
-	return sub_40dcc0(hDest, hSrc, pDestRect, pSrcRect, 2, hTransColor, hFillColor);
+	return InternalScaleSurfaceToSurface(hDest, hSrc, pDestRect, pSrcRect, 2, hTransColor, hFillColor);
 }
 
 LTRESULT ci_WarpSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoords,
@@ -2084,7 +2056,7 @@ LTRESULT ci_WarpSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoord
 	if (!g_pRender)
 		RETURN_ERROR(1, "WarpSurfaceToSurface", LT_NOTINITIALIZED);
 
-	return sub_40e120(hDest, hSrc, pCoords, nCoords, (void*)sub_43aa20);
+	return InternalWarpSurfaceToSurface(hDest, hSrc, pCoords, nCoords, (void*)cis_WarpSurfaceToSurface);
 }
 
 
@@ -2101,21 +2073,15 @@ LTRESULT ci_WarpSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoord
 //  tables (0x0043a390, warpblit.cpp's cis_SetupWarpEdgesQ438) and hand
 //  everything to the per-pixel warp routine the entry chose.  The two
 //  0x3000-byte tables are 1024 twelve-byte edges each (warpblit.cpp's
-//  SWarpEdgeW12Q438).  (names ours except the function's)
+//  SWarpEdgeQ438).  (names ours except the function's)
 // ----------------------------------------------------------------------- //
 
 #define MAX_WARP_POINTS_Q40E 10
 
-struct SWarpEdgeQ40E
-{
-	int16 x;                                 // 0x00
-	int16 m_pad02;                           // 0x02
-	int32 u;                                 // 0x04  16.16
-	int32 v;                                 // 0x08  16.16
-};
+#include "warpedges.h"
 
 typedef LTRESULT (*WarpFnQ40E)(HSURFACE hDest, HSURFACE hSrc,
-                               SWarpEdgeQ40E* pLeft, SWarpEdgeQ40E* pRight,
+                               SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
                                uint32 nMinY, uint32 nMaxY);
 
 // ----------------------------------------------------------------------- //
@@ -2137,19 +2103,8 @@ typedef LTRESULT (*WarpFnQ40E)(HSURFACE hDest, HSURFACE hSrc,
 
 struct LTWarpPtQ438;
 
-class CWarpClipTopQ438
-{
-public:
-	void InterpolateQ438(LTWarpPtQ438* pPrev, LTWarpPtQ438* pCur,
-	                     LTWarpPtQ438* pOut);                 // 0x0043a9c0
-};
+#include "warpclip.h"
 
-class CWarpClipRightQ438
-{
-public:
-	void InterpolateQ438(LTWarpPtQ438* pPrev, LTWarpPtQ438* pCur,
-	                     LTWarpPtQ438* pOut);                 // 0x0043a960
-};
 
 LTBOOL cis_ClipWarpDestBottomQ438(int nUnused1Q438, int nUnused2Q438,
                                   LTWarpPt** ppPts, int* pnPts);     // 0x0043b270
@@ -2334,11 +2289,12 @@ LTBOOL cis_ClipWarpPolyQ40E(LTWarpPt** ppPts, int* pnPts, float fLeft,
 
 	return LTFALSE;
 }
-void   cis_SetupWarpEdgesQ40E(SWarpEdgeQ40E* pLeft, SWarpEdgeQ40E* pRight,
+void   cis_SetupWarpEdgesQ40E(SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
                               LTWarpPt* pPts, int nPts,
                               uint32* pMinY, uint32* pMaxY);           // 0x0043a390
 
-LTRESULT sub_40e120(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoords,
+// 0x0040e120
+LTRESULT InternalWarpSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoords,
                     int nCoords, void* pWarpFn)
 {
 	CSurface*     pDest;
@@ -2346,8 +2302,8 @@ LTRESULT sub_40e120(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoords,
 	int           i;
 	uint32        nMinY, nMaxY;
 	// One edge per scanline, up to 1600 lines: the shipped frame is 0x9618.
-	SWarpEdgeQ40E right[1600];
-	SWarpEdgeQ40E left[1600];
+	SWarpEdgeQ438 right[1600];
+	SWarpEdgeQ438 left[1600];
 
 	pDest = (CSurface*)hDest;
 	pSrc  = (CSurface*)hSrc;
@@ -2390,11 +2346,11 @@ LTRESULT ci_IsLobbyLaunched(char* sDriver)
 	if (!sDriver)
 		sDriver = "dplay2";
 
-	pDriver = g_pClientMgr->m_NetMgr.FindDriver(sDriver);
+	pDriver = ((CNetMgr*)g_pClientMgr->m_NetMgr)->FindDriver(sDriver);
 
 	if (!pDriver)
 	{
-		pDriver = g_pClientMgr->m_NetMgr.AddDriver(sDriver);
+		pDriver = ((CNetMgr*)g_pClientMgr->m_NetMgr)->AddDriver(sDriver);
 
 		if (!pDriver)
 			RETURN_ERROR(1, "CLTClient::IsLobbyLaunched", LT_ERROR);
@@ -2485,7 +2441,7 @@ LTRESULT ci_ScaleSurfaceToSurfaceTransparent(HSURFACE hDest, HSURFACE hSrc,
 		RETURN_ERROR(1, "ScaleSurfaceToSurfaceTransparent", LT_NOTINITIALIZED);
 
 	CI_FMCONVERT()->PValueToFormatColor((FMFormat*)&g_ScreenFormat, hColor, &g_TransColorQ40C);
-	return sub_40dcc0(hDest, hSrc, pDestRect, pSrcRect, 0, hColor, 0);
+	return InternalScaleSurfaceToSurface(hDest, hSrc, pDestRect, pSrcRect, 0, hColor, 0);
 }
 
 LTRESULT ci_WarpSurfaceToSurfaceTransparent(HSURFACE hDest, HSURFACE hSrc,
@@ -2496,7 +2452,7 @@ LTRESULT ci_WarpSurfaceToSurfaceTransparent(HSURFACE hDest, HSURFACE hSrc,
 		RETURN_ERROR(1, "WarpSurfaceToSurfaceTransparent", LT_NOTINITIALIZED);
 
 	CI_FMCONVERT()->PValueToFormatColor((FMFormat*)&g_ScreenFormat, hColor, &g_TransColorQ40C);
-	return sub_40e120(hDest, hSrc, pCoords, nCoords, (void*)sub_43ad40);
+	return InternalWarpSurfaceToSurface(hDest, hSrc, pCoords, nCoords, (void*)cis_WarpSurfaceToSurfaceTransparent);
 }
 
 // 0x0040e4d0, 1204 bytes -- the transform worker both TransformSurface
@@ -2506,7 +2462,7 @@ LTRESULT ci_WarpSurfaceToSurfaceTransparent(HSURFACE hDest, HSURFACE hSrc,
 // on as a four-point warp: to the renderer's warp-to-screen entry
 // (RenderStruct +0xf0) when drawing to the screen, otherwise to the two
 // software warps.  nMode non-zero is the transparent flavour.
-LTRESULT sub_40e4d0(HSURFACE hDest, HSURFACE hSrc, LTFloatPt* pOrigin, int destX,
+LTRESULT InternalTransformSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTFloatPt* pOrigin, int destX,
                     int destY, float angle, float scaleX, float scaleY,
                     int nMode, HLTCOLOR hTransColor)
 {
@@ -2595,10 +2551,10 @@ LTRESULT sub_40e4d0(HSURFACE hDest, HSURFACE hSrc, LTFloatPt* pOrigin, int destX
 			LTRect srcRect(0, 0, pSrc->m_nWidth - 1, pSrc->m_nHeight - 1);
 			LTRect destRect(0, 0, pDest->m_nWidth - 1, pDest->m_nHeight - 1);
 
-			sub_40d7d0((CSurfaceView*)hSrc);
+			cis_OptimizeIfDirty((CSurfaceView*)hSrc);
 
 			request.m_pSurfaceData = pSrc->m_pRenderData;
-			request.m_pUnknown08   = (void*)g_TransColorQ40C;
+			request.m_TransColor   = g_TransColorQ40C;
 			request.m_pSrcRect     = &srcRect;
 			request.m_pDestRect    = &destRect;
 			request.m_bTransparent = (nMode != 0);
@@ -2629,7 +2585,7 @@ LTRESULT ci_TransformSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTFloatPt* 
 	if (!g_pRender)
 		RETURN_ERROR(1, "TransformSurfaceToSurface", LT_NOTINITIALIZED);
 
-	return sub_40e4d0(hDest, hSrc, pOrigin, destX, destY, angle, scaleX, scaleY, 0, 0);
+	return InternalTransformSurfaceToSurface(hDest, hSrc, pOrigin, destX, destY, angle, scaleX, scaleY, 0, 0);
 }
 
 LTRESULT ci_TransformSurfaceToSurfaceTransparent(HSURFACE hDest, HSURFACE hSrc,
@@ -2641,7 +2597,7 @@ LTRESULT ci_TransformSurfaceToSurfaceTransparent(HSURFACE hDest, HSURFACE hSrc,
 		RETURN_ERROR(1, "TransformSurfaceToSurfaceTransparent", LT_NOTINITIALIZED);
 
 	CI_FMCONVERT()->PValueToFormatColor((FMFormat*)&g_ScreenFormat, hColor, &g_TransColorQ40C);
-	return sub_40e4d0(hDest, hSrc, pOrigin, destX, destY, angle, scaleX, scaleY, 1, hColor);
+	return InternalTransformSurfaceToSurface(hDest, hSrc, pOrigin, destX, destY, angle, scaleX, scaleY, 1, hColor);
 }
 
 LTRESULT ci_Start3D()
@@ -2700,7 +2656,7 @@ LTRESULT ci_RenderCamera(HLOCALOBJ hCamera)
 
 	if (hCamera && ((CClientObject*)hCamera)->m_ObjectType == OT_CAMERA)
 	{
-		sub_411700(g_pClientMgr, hCamera, 1, LTNULL, 0);
+		cm_RenderCamera(g_pClientMgr, hCamera, 1, LTNULL, 0);
 		return LT_OK;
 	}
 
@@ -2764,7 +2720,7 @@ LTRESULT ci_RenderObjects(HLOCALOBJ hCamera, HLOCALOBJ* pObjects, int nObjects)
 	if (!pObjects || nObjects <= 0)
 		return LT_OK;
 
-	if (sub_411700(g_pClientMgr, hCamera, 2, pObjects, nObjects))
+	if (cm_RenderCamera(g_pClientMgr, hCamera, 2, pObjects, nObjects))
 		return LT_OK;
 
 	RETURN_ERROR(1, "RenderObjects", LT_ERROR);
@@ -2870,7 +2826,7 @@ LTRESULT ci_DrawSurfaceToSurfaceTransparent(HSURFACE hDest, HSURFACE hSrc, LTRec
 		RETURN_ERROR(1, "DrawSurfaceToSurfaceTransparent", LT_NOTINITIALIZED);
 
 	CI_FMCONVERT()->PValueToFormatColor((FMFormat*)&g_ScreenFormat, hColor, &g_TransColorQ40C);
-	return sub_40d290(hDest, hSrc, pSrcRect, destX, destY, (void*)sub_40d710);
+	return cis_DoDrawSurfaceToSurface(hDest, hSrc, pSrcRect, destX, destY, (void*)cis_TransparentDraw);
 }
 
 // The tag is GetSurfaceAlpha's: both functions declare their own static name
@@ -2944,7 +2900,7 @@ LTRESULT ci_WarpSurfaceToSurfaceSolidColor(HSURFACE hDest, HSURFACE hSrc, LTWarp
 
 	CI_FMCONVERT()->PValueToFormatColor((FMFormat*)&g_ScreenFormat, hTransColor, &g_TransColorQ40C);
 	CI_FMCONVERT()->PValueToFormatColor((FMFormat*)&g_ScreenFormat, hFillColor, &g_FillColorQ40C);
-	return sub_40e120(hDest, hSrc, pCoords, nCoords, (void*)sub_43aff0);
+	return InternalWarpSurfaceToSurface(hDest, hSrc, pCoords, nCoords, (void*)cis_WarpSurfaceToSurfaceSolidColor);
 }
 
 // Node zero has no name as far as this function is concerned: the handle is
@@ -3015,7 +2971,7 @@ public:
 	CClientFileRef      m_ExtraFile;                         // 0x3c
 #endif
 	ObjectCreateStruct* m_pStruct;                           // 0x3c (PH 0x48)
-	uint32              m_Unknown40;                         // 0x40 (PH 0x4c)
+	uint32              m_bResetAnimations;                  // 0x40 (PH 0x4c)
 };
 
 HLOCALOBJ ci_CreateObject(ObjectCreateStruct* pStruct)
@@ -3025,7 +2981,7 @@ HLOCALOBJ ci_CreateObject(ObjectCreateStruct* pStruct)
 	LTRESULT                 dResult;
 	uint32                   i;
 
-	req.m_Unknown40 = 1;
+	req.m_bResetAnimations = 1;
 	req.m_pStruct = pStruct;
 	req.m_ObjectFile.m_nFileType = 1;
 	req.m_ObjectFile.m_pFilename = pStruct->m_Filename;
@@ -3041,7 +2997,7 @@ HLOCALOBJ ci_CreateObject(ObjectCreateStruct* pStruct)
 	req.m_ExtraFile.m_nFileType = 1;
 #endif
 
-	dResult = sub_411a70(g_pClientMgr, 0xffff, (CClientCreateRequest*)&req, &hObject, 1, 1);
+	dResult = cm_CreateObject(g_pClientMgr, 0xffff, (CClientCreateRequest*)&req, &hObject, 1, 1);
 	return dResult ? LTNULL : hObject;
 }
 
@@ -3063,7 +3019,7 @@ LTRESULT ci_OptimizeSurface(HSURFACE hSurface, HLTCOLOR hTransparentColor)
 
 	pSurface->m_nFlags |= 2;
 
-	if (g_pRender && g_pRender->m_nCanOptimizeSurfaces)
+	if (g_pRender && g_pRender->m_bInited)
 	{
 		if (g_pRender->OptimizeSurface(pSurface->m_pRenderData, pSurface->m_hTransColor))
 			pSurface->m_nFlags &= ~4;
@@ -3123,7 +3079,7 @@ LTRESULT ci_SetupParticleSystem(HLOCALOBJ hObj, char* pTextureName, float gravit
 	((CClientParticleSystem*)hObj)->m_fParticleRadius = particleRadius;
 
 	{
-		LTRESULT dResult = sub_45c680(hObj, g_pClientMgr, pTextureName);
+		LTRESULT dResult = ps_SetTexture(hObj, g_pClientMgr, pTextureName);
 
 		if (!dResult)
 			return dResult;
@@ -3149,12 +3105,12 @@ LTRESULT ci_SetPolyGridTexture(HLOCALOBJ hObj, char* pFilename)
 		ref.m_nFileType = 1;
 		ref.m_pFilename = pFilename;
 
-		dResult = sub_476e80(g_pClientMgr, &ref, &pGrid->m_pTexture);
+		dResult = cm_LoadSprite(g_pClientMgr, &ref, &pGrid->m_pTexture);
 
 		if (dResult)
 			return dResult;
 
-		sub_483cc0(&pGrid->m_Unknown1bc, pGrid->m_pTexture);
+		spr_InitTracker(&pGrid->m_Unknown1bc, pGrid->m_pTexture);
 		return LT_OK;
 	}
 }
@@ -3174,11 +3130,11 @@ LTRESULT ci_GetLobbyLaunchInfo(char* sDriver, void** ppLobbyLaunchData)
 	if (!sDriver)
 		sDriver = "dplay2";
 
-	pDriver = g_pClientMgr->m_NetMgr.FindDriver(sDriver);
+	pDriver = ((CNetMgr*)g_pClientMgr->m_NetMgr)->FindDriver(sDriver);
 
 	if (!pDriver)
 	{
-		pDriver = g_pClientMgr->m_NetMgr.AddDriver(sDriver);
+		pDriver = ((CNetMgr*)g_pClientMgr->m_NetMgr)->AddDriver(sDriver);
 
 		if (!pDriver)
 			RETURN_ERROR(1, "CLTClient::GetLobbyLaunchInfo", LT_ERROR);
@@ -3200,24 +3156,7 @@ LTRESULT ci_GetLobbyLaunchInfo(char* sDriver, void** ppLobbyLaunchData)
 // blitter sub-object (0x0040c120 -> 0x0045f5e0) against the screen format
 // 0x004b1758. Unlock (render +0xe0), then the surface's bit 4 (+0x1c) says
 // it has been written.
-class CSurfaceQ19
-{
-public:
-	uint8  m_pad_00[0xc];
-	void*  m_pRenderData;                    // 0x00c
-	uint32 m_nWidth;                         // 0x010
-	uint32 m_nHeight;                        // 0x014
-	uint32 m_nPitch;                         // 0x018
-	uint32 m_nFlags;                         // 0x01c
-};
 
-class RenderStructQ19
-{
-public:
-	uint8  m_pad_00[0xdc];
-	void*  (*LockSurface)(void* pRenderData);    // 0x0dc
-	void   (*UnlockSurface)(void* pRenderData);  // 0x0e0
-};
 
 extern uint32 g_nBytesPerPixel;              // 0x004b1794  (cissurf.cpp)
 
@@ -3231,13 +3170,13 @@ extern uint32 g_nBytesPerPixel;              // 0x004b1794  (cissurf.cpp)
 // into *color; no flag is set on the surface afterwards.
 LTRESULT ci_GetPixel(HSURFACE hSurface, uint32 x, uint32 y, HLTCOLOR* color)
 {
-	CSurfaceQ19* pSurface = (CSurfaceQ19*)hSurface;
+	CSurfaceQ40C* pSurface = (CSurfaceQ40C*)hSurface;
 	uint8*       pBits;
 
 	if (!pSurface || x >= pSurface->m_nWidth || y >= pSurface->m_nHeight)
 		RETURN_ERROR(1, "ILTClient::GetPixel", LT_INVALIDPARAMS);
 
-	pBits = (uint8*)((RenderStructQ19*)g_pRender)->LockSurface(pSurface->m_pRenderData);
+	pBits = (uint8*)g_pRender->LockSurface(pSurface->m_pRenderData);
 	if (!pBits)
 		RETURN_ERROR(1, "ILTClient::GetPixel", LT_ERROR);
 
@@ -3252,20 +3191,20 @@ LTRESULT ci_GetPixel(HSURFACE hSurface, uint32 x, uint32 y, HLTCOLOR* color)
 		*(uint32*)(pBits + x * g_nBytesPerPixel + y * pSurface->m_nPitch), color);
 #endif
 
-	((RenderStructQ19*)g_pRender)->UnlockSurface(pSurface->m_pRenderData);
+	g_pRender->UnlockSurface(pSurface->m_pRenderData);
 
 	return LT_OK;
 }
 
 LTRESULT ci_SetPixel(HSURFACE hSurface, uint32 x, uint32 y, HLTCOLOR color)
 {
-	CSurfaceQ19* pSurface = (CSurfaceQ19*)hSurface;
+	CSurfaceQ40C* pSurface = (CSurfaceQ40C*)hSurface;
 	uint8*       pBits;
 
 	if (!pSurface || x >= pSurface->m_nWidth || y >= pSurface->m_nHeight)
 		RETURN_ERROR(1, "ILTClient::SetPixel", LT_INVALIDPARAMS);
 
-	pBits = (uint8*)((RenderStructQ19*)g_pRender)->LockSurface(pSurface->m_pRenderData);
+	pBits = (uint8*)g_pRender->LockSurface(pSurface->m_pRenderData);
 	if (!pBits)
 		RETURN_ERROR(1, "ILTClient::SetPixel", LT_ERROR);
 
@@ -3278,7 +3217,7 @@ LTRESULT ci_SetPixel(HSURFACE hSurface, uint32 x, uint32 y, HLTCOLOR color)
 		(uint32*)(pBits + x * g_nBytesPerPixel + y * pSurface->m_nPitch));
 #endif
 
-	((RenderStructQ19*)g_pRender)->UnlockSurface(pSurface->m_pRenderData);
+	g_pRender->UnlockSurface(pSurface->m_pRenderData);
 	pSurface->m_nFlags |= 4;
 
 	return LT_OK;

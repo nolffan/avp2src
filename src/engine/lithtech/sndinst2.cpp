@@ -90,32 +90,8 @@ public:
 // the cross-checks there).  Re-declared rather than shared because that file
 // keeps them private; on integration they should move to a header and these
 // copies should go.
-#pragma pack(push, 1)
-struct WaveFormatExQ47C
-{
-	uint16 wFormatTag;                       // 0x00
-	uint16 nChannels;                        // 0x02
-	uint32 nSamplesPerSec;                   // 0x04
-	uint32 nAvgBytesPerSec;                  // 0x08
-	uint16 nBlockAlign;                      // 0x0c
-	uint16 wBitsPerSample;                   // 0x0e
-	uint16 cbSize;                           // 0x10
-};
-#pragma pack(pop)
+#include "soundtypes.h"
 
-struct WaveInfoQ47C
-{
-	WaveFormatExQ47C m_Format;               // 0x00  eighteen bytes + two pad
-	uint32           m_nDataOffset;          // 0x14
-	uint32           m_nDataSize;            // 0x18
-	uint32           m_nSampleCount;         // 0x1c
-	uint32           m_nLithFlags;           // 0x20
-	uint32           m_nLithUnknown24;       // 0x24
-	uint32           m_bHasLoop;             // 0x28
-	uint32           m_nLoopName;            // 0x2c
-	uint32           m_nLoopStart;           // 0x30
-	uint32           m_nLoopLength;          // 0x34
-};                                           // 0x38
 
 // Miles' AILSOUNDINFO, mss.h's field order.  Names are Miles'.
 struct AILSOUNDINFOQ47C
@@ -143,16 +119,6 @@ struct AILSOUNDINFOQ47C
 // stdlith's StructBank / ObjectBank, modelled by hand for the reason
 // src/engine/lithtech/clientsoundmgr.cpp gives: object_bank.h is not on this
 // target's include path.  Field order and offsets are that file's.
-struct StructBankQ47C
-{
-	uint32 m_StructSize;                     // +0x00
-	uint32 m_AlignedStructSize;              // +0x04
-	uint32 m_CacheSize;                      // +0x08
-	uint32 m_nPages;                         // +0x0c
-	uint32 m_nTotalObjects;                  // +0x10
-	void*  m_pPageHead;                      // +0x14
-	void*  m_FreeListHead;                   // +0x18
-};                                           // 0x1c
 
 struct ObjectBankQ47C
 {
@@ -243,7 +209,7 @@ CSoundMgrQ47C* ci_GetSoundMgrQ47C();         // 0x0040f7f0
 ILTStream* memstream_OpenQ47C(void* pData, uint32 nLen);
 
 // 0x0048c1a0 — lttexmod.cpp's RIFF/WAVE reader.
-LTBOOL ParseWaveFileQ47C(ILTStream* pStream, WaveInfoQ47C* pInfo);
+LTBOOL ParseWaveFileQ47C(ILTStream* pStream, WaveInfo* pInfo);
 
 
 // ---- the sample -------------------------------------------------------- //
@@ -275,13 +241,13 @@ public:
 	// +0x10 0x0047cf60 — Free without letting go of the file record or
 	// the wave description; 0x0047d020 calls it before re-Loading.
 	virtual LTRESULT Unload();
-	virtual LTBOOL sub_47d020();                           // +0x14 0x0047d020
+	virtual LTBOOL Reload();                           // +0x14 0x0047d020
 	// +0x18 0x0047c8c0.  An LTRESULT: Init (0x0047c6dd) refuses on NONZERO.
 	virtual LTRESULT Load();
 
 public:
-	class CSoundFileRefQ47C* m_pUnknown04;   // 0x04
-	WaveInfoQ47C     m_WaveInfo;             // 0x08  (0x38 bytes)
+	class CSoundFileRefQ47C* m_pFile;        // 0x04
+	WaveInfo     m_WaveInfo;             // 0x08  (0x38 bytes)
 	// 0x40 — set by Init and InitFromCompressed before they load
 	// (0x0047c6d3, 0x0047c71e), cleared by Free (0x0047c853) beside, but
 	// NOT inside, its 0x38-byte `rep stos` over m_WaveInfo.  Without it
@@ -313,13 +279,13 @@ public:
 	// and Unload end their walks on dl_RemoveAt's remove-then-decrement.
 	LTList           m_InstanceList;         // 0x88
 
-	LTRESULT sub_47cd90();                                 // 0x0047cd90
-	LTRESULT sub_47cec0();                                 // 0x0047cec0
-	// 0x0047d240 — clientsoundinst.cpp's CSoundDataView::sub_47d240, the
+	LTRESULT InitSoundInfo();                                 // 0x0047cd90
+	LTRESULT Decompress();                                 // 0x0047cec0
+	// 0x0047d240 — clientsoundinst.cpp's CSoundDataView::Convert16To8Bit, the
 	// sixteen-to-eight-bit sample converter; Load calls it at 0x0047ccb0
 	// with `mov %ebp,%ecx`.
-	LTRESULT sub_47d240(uint8* pDst, uint16* pSrc, uint32 nCount);
-	LTBOOL   sub_47d1a0(class CSoundInstanceQ47C* pInst);  // 0x0047d1a0
+	LTRESULT Convert16To8Bit(uint8* pDst, uint16* pSrc, uint32 nCount);
+	LTBOOL   CanStartInstance(class CSoundInstanceQ47C* pInst);  // 0x0047d1a0
 
 	// The decompressed shadow's field if there is one, otherwise this
 	// sample's -- one in-class accessor PER FIELD (names ours).  0x0047d9a0
@@ -344,7 +310,7 @@ public:
 	// POINTER-level, unlike the three above: Load's sixteen-to-eight-bit
 	// path re-tests m_pDecompressed at every access and each time selects
 	// `lea 0x8(%eax)` or the sample's own +0x08 (0x0047cbfb..0x0047cc62).
-	WaveInfoQ47C* GetWaveInfoQ47C()
+	WaveInfo* GetWaveInfoQ47C()
 	{
 		return m_pDecompressed ? &m_pDecompressed->m_WaveInfo : &m_WaveInfo;
 	}
@@ -354,7 +320,7 @@ public:
 // bodies below reach.  Every offset and every name is that file's, with two
 // additions called out where they are used: 0x44 is the Miles 2D sample
 // handle (0x0047d9a0 hands it to AIL_init_sample) and 0x2c is a second
-// millisecond mark beside m_nPriority.
+// millisecond mark beside m_nTimeLeftMS.
 //
 // The virtuals are declared in full because 0x0047d9a0 dispatches through
 // slot +0x58; only the offsets matter, so they are all pure and no vtable
@@ -383,38 +349,38 @@ public:
 public:
 	uint32   m_Type;                         // 0x04
 	CSoundDataQ47C* m_pData;                 // 0x08
-	void*    m_pUnknown0c;                   // 0x0c
-	uint32   m_Flags10;                      // 0x10
+	void*    m_pFile;                        // 0x0c
+	uint32   m_dwFlags;                        // 0x10
 	uint32   m_nTableSlot;                   // 0x14
-	uint8    m_Unknown18;                    // 0x18
+	uint8    m_nBasePriority;                // 0x18
 	uint8    m_pad_19[0x1c - 0x19];
-	uint32   m_Unknown1c;                    // 0x1c
-	uint8    m_nUnknown20;                   // 0x20  constructed to 100
+	uint32   m_fPriority;                    // 0x1c
+	uint8    m_nVolume;                     // 0x20  constructed to 100
 	uint8    m_pad_21[0x24 - 0x21];
-	uint32   m_nPriority;                    // 0x24
-	uint32   m_Unknown28;                    // 0x28
-	uint32   m_Unknown2c;                    // 0x2c
-	uint32   m_Unknown30;                    // 0x30
-	float    m_f34;                          // 0x34  constructed to 1.0f
+	uint32   m_nTimeLeftMS;                  // 0x24
+	uint32   m_nStartMS;                     // 0x28
+	uint32   m_nDurationMS;                  // 0x2c
+	uint32   m_nLastUpdateMS;                // 0x30
+	float    m_fPitchShift;                  // 0x34  constructed to 1.0f
 	// clientsoundinst.cpp's two words that NOLF does not have; from here
 	// on every offset is NOLF's plus eight (the names keep NOLF's numbers).
-	uint32   m_Unknown38;                    // 0x38
-	float    m_fUnknown3c;                   // 0x3c
+	uint32   m_nFadeOutMS;                   // 0x38
+	float    m_fFadeVolume;                  // 0x3c
 	uint32   m_nHoldCount;                   // 0x40
-	uint32   m_Saved3c;                      // 0x44
+	uint32   m_nSavedTimeLeftMS;             // 0x44
 	uint32   m_StateFlags;                   // 0x48
-	void*    m_hSample44;                    // 0x4c  clientsoundinst.cpp's
+	void*    m_hSample;                      // 0x4c  clientsoundinst.cpp's
 	                                         //       m_hSample
 	void*    m_h3DSample;                    // 0x50
 	void*    m_hStream4c;                    // 0x54
 	void*    m_hFile50;                      // 0x58
-	uint16   m_nUnknown54;                   // 0x5c
+	uint16   m_nSkipped;                     // 0x5c
 	uint8    m_pad_56[0x58 - 0x56];
-	uint32   m_Unknown58;                    // 0x60
+	uint32   m_nMgrIndex;                    // 0x60
 	LTLink   m_DataLink;                     // 0x64  clientsoundinst.cpp
 	LTVector m_vPos;                         // 0x70  clientsoundinst.cpp
-	uint32   m_Unknown74;                    // 0x7c
-	uint32   m_Unknown78;                    // 0x80
+	uint32   m_fMinDistance;                 // 0x7c
+	uint32   m_fMaxDistance;                 // 0x80
 	// 0x84/0x88/0xa4 — clientsoundinst.cpp's m_nUnknown7c, m_Unknown80[7]
 	// and m_Unknown9c[7].  ApplyFilter (0x0047e610) says what they are:
 	// the index of a Miles filter provider in AIL_enumerate_filters order
@@ -427,9 +393,9 @@ public:
 	float    m_FilterValues[7];              // 0xa4
 	uint8    m_nUserSoundType;               // 0xc0  clientsoundinst.cpp
 
-	LTRESULT sub_47d860(uint32 nElapsedMS);                // 0x0047d860
-	LTRESULT sub_47d9a0();                                 // 0x0047d9a0
-	LTRESULT sub_47dd50();                                 // 0x0047dd50
+	LTRESULT UpdateTimer(uint32 nElapsedMS);                // 0x0047d860
+	LTRESULT InitSample();                                 // 0x0047d9a0
+	LTRESULT InitStream();                                 // 0x0047dd50
 };
 
 
@@ -480,7 +446,7 @@ __declspec(dllimport) void   __stdcall AIL_set_filter_sample_preference(void* hS
 uint32 g_nSoundMemoryQ47C;
 
 // struct_bank.h's sb_Free, release build (also Load's shadow release and
-// sub_47cec0's).  AvP2's lithshared refuses a null
+// Decompress's).  AvP2's lithshared refuses a null
 // object or bank before linking the object in, and the shipped frees test
 // both (a `test; je` pair after the destructor call); NOLF's shipped code
 // had only the two stores.
@@ -524,7 +490,7 @@ inline void ob_FreeQ47C(CSoundMgrQ47C* pMgr, CSoundDataQ47C* pObj)
 // exception frame.
 CSoundDataQ47C::CSoundDataQ47C()
 {
-	m_pUnknown04      = LTNULL;
+	m_pFile      = LTNULL;
 	m_pDataStart      = LTNULL;
 	m_pDecompressed   = LTNULL;
 	m_pSampleData     = LTNULL;
@@ -556,14 +522,14 @@ LTRESULT CSoundDataQ47C::Init(CSoundFileRefQ47C* pFile)
 {
 	Free();
 
-	m_pUnknown04   = pFile;
+	m_pFile   = pFile;
 	m_bInitialised = 1;
 
 	if (Load() != LT_OK)
 		return LT_ERROR;
 
 	dl_InitList(&m_InstanceList);
-	m_pUnknown04->m_pSoundData = this;
+	m_pFile->m_pSoundData = this;
 
 	return LT_OK;
 }
@@ -574,7 +540,7 @@ LTRESULT CSoundDataQ47C::Init(CSoundFileRefQ47C* pFile)
 // (0x55) through AIL_decompress_ASI on its raw data with the ".mp3"
 // extension (0x004ae6c0); both write the new buffer and its length straight
 // into +0x44/+0x48.  The resulting RIFF image is then re-parsed by
-// sub_47cd90; if that fails the buffer goes back to Miles.
+// InitSoundInfo; if that fails the buffer goes back to Miles.
 LTRESULT CSoundDataQ47C::InitFromCompressed(CSoundDataQ47C* pSrc)
 {
 	Free();
@@ -605,7 +571,7 @@ LTRESULT CSoundDataQ47C::InitFromCompressed(CSoundDataQ47C* pSrc)
 		return LT_ERROR;
 	}
 
-	if (sub_47cd90() != LT_OK)
+	if (InitSoundInfo() != LT_OK)
 	{
 		AIL_lock();
 		AIL_mem_free_lock(m_pSampleData);
@@ -630,10 +596,10 @@ void CSoundDataQ47C::Free()
 	LTLink*         pNext;
 	ObjectBankQ47C* pBank;
 
-	if (m_pUnknown04)
-		m_pUnknown04->m_pSoundData = LTNULL;
+	if (m_pFile)
+		m_pFile->m_pSoundData = LTNULL;
 
-	m_pUnknown04 = LTNULL;
+	m_pFile = LTNULL;
 
 	pCur = m_InstanceList.m_Head.m_pNext;
 	while (pCur != &m_InstanceList.m_Head)
@@ -688,18 +654,12 @@ __declspec(dllimport) void*  __stdcall AIL_mem_alloc_lock(uint32 nBytes);
 // pointer clientconsole.cpp and cchandler.cpp name at NOLF's +0x1534; AvP2's
 // and Primal Hunt's client manager is 0x110 bytes longer ahead of it, so it
 // is read at +0x1644 (0x00498de2; view names ours).
-class CFileMgrQ47C;
-class CClientMgrQ47C
-{
-public:
-	uint8         m_pad_0000[0x1644];
-	CFileMgrQ47C* m_pFileMgr;                // 0x1644
-};
-extern CClientMgrQ47C* g_pClientMgrQ47C;     // 0x004b17e0
+class CluFileMgr;
+#include "clientmgrlayout.h"
 
-// 0x00404890 — lt2new2.cpp's sub_00404890 (cmodelload.cpp's cm_OpenStream):
+// 0x00404890 — lt2new2.cpp's fm_OpenRec (cmodelload.cpp's cm_OpenStream):
 // a stream over one file record, null when the manager is.
-ILTStream* cm_OpenStreamQ47C(CFileMgrQ47C* pFileMgr, CSoundFileRefQ47C* pRec);
+ILTStream* cm_OpenStreamQ47C(CluFileMgr* pFileMgr, CSoundFileRefQ47C* pRec);
 
 extern int   g_DebugLevel;                   // 0x004b0ab0
 void dsi_ServerError(char* pFormat, ...);    // 0x0042e6f0
@@ -719,7 +679,7 @@ void dsi_ServerError(char* pFormat, ...);    // 0x0042e6f0
 //  memory, fill the AILSOUNDINFO, decompress an ADPCM/MP3 file that asks
 //  for it (bit 1) and adopt its shadow's buffer, or halve 16-bit PCM when
 //  the manager was set up to convert.  Finally the Miles sample type, as
-//  sub_47cd90 computes it.
+//  InitSoundInfo computes it.
 //
 //  NEAR (1240 against Primal Hunt's 1239 at 0x00498dd0, 3 blocks): the
 //  tail memcpy's source.  The shipped build forms it as (2n + m_pSampleData)
@@ -738,11 +698,11 @@ LTRESULT CSoundDataQ47C::Load()
 	ObjectBankQ47C* pBank;
 	int             nFrameBytes;
 
-	pStream = cm_OpenStreamQ47C(g_pClientMgrQ47C->m_pFileMgr, m_pUnknown04);
+	pStream = cm_OpenStreamQ47C(g_pClientMgr->m_pFileMgr, m_pFile);
 	if (!pStream)
 	{
 		if (g_DebugLevel >= 2)
-			dsi_ServerError("Missing sound file %s", m_pUnknown04->m_pName1c);
+			dsi_ServerError("Missing sound file %s", m_pFile->m_pName1c);
 
 		return LT_ERROR;
 	}
@@ -758,12 +718,12 @@ LTRESULT CSoundDataQ47C::Load()
 		pStream->Release();
 
 		if (g_DebugLevel >= 2)
-			dsi_ServerError("Corrupt sound file %s", m_pUnknown04->m_pName1c);
+			dsi_ServerError("Corrupt sound file %s", m_pFile->m_pName1c);
 
 		return LT_ERROR;
 	}
 
-	// sub_47cd90's duration, verbatim.  The value is kept in a frame slot
+	// InitSoundInfo's duration, verbatim.  The value is kept in a frame slot
 	// (0x0047c99a) and read back for the loop clamps: VC6's own CSE of the
 	// member, sharing that slot with GetLen()'s result and pNewData below.
 	// A named `nDuration` or `nLen` local takes a slot of its own and the
@@ -843,7 +803,7 @@ LTRESULT CSoundDataQ47C::Load()
 			     m_WaveInfo.m_Format.wFormatTag == 0x55) &&
 			    (m_WaveInfo.m_nLithFlags & 2))
 			{
-				if (sub_47cec0() != LT_OK)
+				if (Decompress() != LT_OK)
 				{
 					AIL_lock();
 					AIL_mem_free_lock(m_pSampleData);
@@ -903,7 +863,7 @@ LTRESULT CSoundDataQ47C::Load()
 				nHeader = (uint8*)m_pDataStart - (uint8*)m_pSampleData;
 
 				memcpy(pNewData, m_pSampleData, nHeader);
-				sub_47d240(pNewData + nHeader, (uint16*)m_pDataStart,
+				Convert16To8Bit(pNewData + nHeader, (uint16*)m_pDataStart,
 				           m_WaveInfo.m_nDataSize);
 				memcpy(pNewData + (m_WaveInfo.m_nDataSize + nHeader),
 				       (uint8*)m_pSampleData + m_WaveInfo.m_nDataSize * 2 + nHeader,
@@ -938,7 +898,7 @@ LTRESULT CSoundDataQ47C::Load()
 	}
 
 	if (g_DebugLevel >= 2)
-		dsi_ServerError("Loaded sound file %s", m_pUnknown04->m_pName1c);
+		dsi_ServerError("Loaded sound file %s", m_pFile->m_pName1c);
 
 	return LT_OK;
 }
@@ -983,11 +943,11 @@ LTRESULT CSoundDataQ47C::Load()
 //   (int)m_WaveInfo.m_Format.nAvgBytesPerSec + 0.5f)`.  Whatever
 //  CSoundData::Load turns out to need at 0x0047c96b, this needs the same.
 // ======================================================================= //
-LTRESULT CSoundDataQ47C::sub_47cd90()
+LTRESULT CSoundDataQ47C::InitSoundInfo()
 {
 	ILTStream*    pStream;
 	int           nFrameBytes;
-	WaveInfoQ47C* pWave;
+	WaveInfo* pWave;
 	uint32* pType;
 
 	if (!m_pSampleData)
@@ -1097,7 +1057,8 @@ inline CSoundDataQ47C* ObjectBankQ47C::Allocate()
 	return pRet;
 }
 
-LTRESULT CSoundDataQ47C::sub_47cec0()
+// 0x0047cec0
+LTRESULT CSoundDataQ47C::Decompress()
 {
 	CSoundDataQ47C* pObj;
 
@@ -1205,7 +1166,7 @@ LTRESULT CSoundDataQ47C::Unload()
 //     list walk.
 //   * every field of the argument is clientsoundinst.cpp's: m_StateFlags
 //     0x40 (bit 5 = a live hold), m_Unknown44 / m_h3DSample 0x44 and 0x48,
-//     m_nPriority 0x24, m_nUnknown54 0x54 (a uint16 — `incw`), m_Unknown58
+//     m_nTimeLeftMS 0x24, m_nSkipped 0x54 (a uint16 — `incw`), m_nMgrIndex
 //     0x58.
 //   * `sub; cdq; xor; sub` at 0x0047d1f9 is VC6's intrinsic `abs`, and the
 //     `jge` after `cmp $5` is signed, so the difference is taken as an int.
@@ -1216,7 +1177,7 @@ LTRESULT CSoundDataQ47C::Unload()
 //   * the early `if (nFound >= 1) break;` is inside the loop and not part of
 //     its condition: the bottom of the loop re-tests ONLY `pLink != head`.
 // ======================================================================= //
-LTBOOL CSoundDataQ47C::sub_47d1a0(CSoundInstanceQ47C* pInst)
+LTBOOL CSoundDataQ47C::CanStartInstance(CSoundInstanceQ47C* pInst)
 {
 	LTLink*             pLink;
 	CSoundInstanceQ47C* pOther;
@@ -1240,9 +1201,9 @@ LTBOOL CSoundDataQ47C::sub_47d1a0(CSoundInstanceQ47C* pInst)
 			pLink  = pLink->m_pNext;
 
 			if (pOther && pOther != pInst &&
-			    (pOther->m_hSample44 || pOther->m_h3DSample) &&
-			    abs((int)(pOther->m_nPriority - pInst->m_nPriority)) < 5 &&
-			    pOther->m_Unknown58 > pInst->m_Unknown58)
+			    (pOther->m_hSample || pOther->m_h3DSample) &&
+			    abs((int)(pOther->m_nTimeLeftMS - pInst->m_nTimeLeftMS)) < 5 &&
+			    pOther->m_nMgrIndex > pInst->m_nMgrIndex)
 			{
 				nFound++;
 			}
@@ -1250,7 +1211,7 @@ LTBOOL CSoundDataQ47C::sub_47d1a0(CSoundInstanceQ47C* pInst)
 
 		if (nFound > 0)
 		{
-			pInst->m_nUnknown54++;
+			pInst->m_nSkipped++;
 			return LTFALSE;
 		}
 	}
@@ -1311,7 +1272,7 @@ __declspec(dllimport) void   __stdcall AIL_set_stream_volume(void* hStream,
 // two fields of the sample's file record, a path buffer and its size, and
 // two out-parameters of which only the first (a byte offset into the file)
 // is used by the caller below.
-int sub_421750Q47C(void* pTree, char* pName, char* pPathOut, uint32 nPathMax,
+int fs_GetRawFileInfoQ47C(void* pTree, char* pName, char* pPathOut, uint32 nPathMax,
                    uint32* pOffset, uint32* pLength);
 
 
@@ -1334,9 +1295,9 @@ int sub_421750Q47C(void* pTree, char* pName, char* pPathOut, uint32 nPathMax,
 //     expansion at 0x0047da5c is the proof it is an inline accessor: control only reaches it when
 //     m_pDecompressed is known zero (the `jne` two instructions earlier),
 //     and the test is emitted anyway.
-//   * the volume is `(m_nUnknown20 * 127) / 100`: `shl $7 / sub` is the
+//   * the volume is `(m_nVolume * 127) / 100`: `shl $7 / sub` is the
 //     ×127 and the 0x51eb851f magic with `sar $5` plus the sign fix-up is
-//     VC6's signed divide by 100.  m_nUnknown20 is the byte
+//     VC6's signed divide by 100.  m_nVolume is the byte
 //     clientsoundinst.cpp records as "constructed to 100", so it is a
 //     percentage and 127 is Miles' full scale.
 //   * the reverb gate is an `||` of two negatives: `test %ecx,%ecx; je
@@ -1356,56 +1317,56 @@ int sub_421750Q47C(void* pTree, char* pName, char* pPathOut, uint32 nPathMax,
 //  m_pDecompressed is provably null: the ternary written out in the body is
 //  folded there (369 bytes), GetSampleDataQ47C() keeps the test (identical).
 // ======================================================================= //
-LTRESULT CSoundInstanceQ47C::sub_47d9a0()
+LTRESULT CSoundInstanceQ47C::InitSample()
 {
-	if (!m_hSample44)
+	if (!m_hSample)
 	{
-		m_hSample44 = ci_GetSoundMgrQ47C()->GetFreeSWVoice();
+		m_hSample = ci_GetSoundMgrQ47C()->GetFreeSWVoice();
 
-		if (!m_hSample44)
+		if (!m_hSample)
 			return LT_ERROR;
 	}
 
 	AIL_lock();
 
-	AIL_init_sample(m_hSample44);
+	AIL_init_sample(m_hSample);
 
-	AIL_set_sample_type(m_hSample44, m_pData->m_pDecompressed ? m_pData->m_pDecompressed->m_nSampleType : m_pData->m_nSampleType, 0);
+	AIL_set_sample_type(m_hSample, m_pData->m_pDecompressed ? m_pData->m_pDecompressed->m_nSampleType : m_pData->m_nSampleType, 0);
 
-	if (!ci_GetSoundMgrQ47C()->m_bReverbA || !(m_Flags10 & 0x100))
-		AIL_set_sample_reverb(m_hSample44, 0.0f, 0.0f, 0.0f);
+	if (!ci_GetSoundMgrQ47C()->m_bReverbA || !(m_dwFlags & 0x100))
+		AIL_set_sample_reverb(m_hSample, 0.0f, 0.0f, 0.0f);
 
-	AIL_set_sample_volume(m_hSample44, m_nUnknown20 * 127 / 100);
+	AIL_set_sample_volume(m_hSample, m_nVolume * 127 / 100);
 
 	if ((m_pData->m_WaveInfo.m_Format.wFormatTag == 0x11 ||
 	     m_pData->m_WaveInfo.m_Format.wFormatTag == 0x55) &&
 	    !m_pData->m_pDecompressed)
 	{
-		if (!AIL_set_sample_file(m_hSample44,
+		if (!AIL_set_sample_file(m_hSample,
 		                         m_pData->GetSampleDataQ47C(), 0))
 		{
-			ci_GetSoundMgrQ47C()->FreeSWVoice(m_hSample44);
+			ci_GetSoundMgrQ47C()->FreeSWVoice(m_hSample);
 
-			m_hSample44 = LTNULL;
+			m_hSample = LTNULL;
 
 			return LT_ERROR;
 		}
 	}
 	else
 	{
-		AIL_set_sample_address(m_hSample44,
+		AIL_set_sample_address(m_hSample,
 		                       m_pData->GetDataStartQ47C(),
 		                       m_pData->GetDataSizeQ47C());
 	}
 
-	AIL_set_sample_playback_rate(m_hSample44,
+	AIL_set_sample_playback_rate(m_hSample,
 	    (int32)((int)(m_pData->m_pDecompressed ? &m_pData->m_pDecompressed->m_WaveInfo
 	                                           : &m_pData->m_WaveInfo)->m_Format.nSamplesPerSec *
-	            m_f34 + 0.5f));
+	            m_fPitchShift + 0.5f));
 
-	AIL_set_sample_pan(m_hSample44, 0x40);
+	AIL_set_sample_pan(m_hSample, 0x40);
 
-	ci_GetSoundMgrQ47C()->SetSampleUserData(m_hSample44, (uint32)this);
+	ci_GetSoundMgrQ47C()->SetSampleUserData(m_hSample, (uint32)this);
 
 	AIL_unlock();
 
@@ -1426,7 +1387,7 @@ LTRESULT CSoundInstanceQ47C::sub_47d9a0()
 //  WHAT PINS IT.
 //   * the tail from 0x0047de9d is 0x0047d9a0's tail with the stream
 //     entry points substituted, volume expression and all -- same
-//     field-level shadow selection, same `* m_f34 + 0.5f` rate, same 0x40 pan,
+//     field-level shadow selection, same `* m_fPitchShift + 0.5f` rate, same 0x40 pan,
 //     same SetUserData (0x004819f0 is clientsoundmgr.cpp's
 //     SetStreamUserData), same AIL_unlock.
 //   * the format string at 0x004ae710 is four backslashes and "%d" (the
@@ -1449,7 +1410,7 @@ LTRESULT CSoundInstanceQ47C::sub_47d9a0()
 //     BEFORE the first branch, so both paths call it -- which is why the
 //     lock is outside the `if` below rather than inside it.
 // ======================================================================= //
-LTRESULT CSoundInstanceQ47C::sub_47dd50()
+LTRESULT CSoundInstanceQ47C::InitStream()
 {
 	// 0x105 (MAX_PATH + 1): the frame is 0x130, four bytes above the
 	// 0x104 buffer, while the size passed to 0x00421750 stays 0x104.
@@ -1470,8 +1431,8 @@ LTRESULT CSoundInstanceQ47C::sub_47dd50()
 			m_hFile50 = (void*)0xffffffff;
 		}
 
-		if (!sub_421750Q47C(m_pData->m_pUnknown04->m_pUnknown10,
-		                    m_pData->m_pUnknown04->m_pName1c,
+		if (!fs_GetRawFileInfoQ47C(m_pData->m_pFile->m_pUnknown10,
+		                    m_pData->m_pFile->m_pName1c,
 		                    szPath, 0x104, &nOffset, &nLength))
 		{
 			return LT_ERROR;
@@ -1521,11 +1482,11 @@ LTRESULT CSoundInstanceQ47C::sub_47dd50()
 	AIL_set_stream_playback_rate(m_hStream4c,
 	    (int32)((int)(m_pData->m_pDecompressed ? &m_pData->m_pDecompressed->m_WaveInfo
 	                                           : &m_pData->m_WaveInfo)->m_Format.nSamplesPerSec *
-	            m_f34 + 0.5f));
+	            m_fPitchShift + 0.5f));
 
 	AIL_set_stream_pan(m_hStream4c, 0x40);
 
-	AIL_set_stream_volume(m_hStream4c, m_nUnknown20 * 127 / 100);
+	AIL_set_stream_volume(m_hStream4c, m_nVolume * 127 / 100);
 
 	ci_GetSoundMgrQ47C()->SetStreamUserData(m_hStream4c, (uint32)this);
 
@@ -1559,22 +1520,22 @@ LTRESULT CSoundInstanceQ47C::sub_47dd50()
 //     is set by Stop.
 //   * the loop marks are CSoundData +0x58 and +0x5c, which CSoundData::Load
 //     computes at 0x0047c9ce and 0x0047c9e4; both are converted with the
-//     qword `fild` (unsigned) and divided by m_f34.
+//     qword `fild` (unsigned) and divided by m_fPitchShift.
 //   * `div %ecx` at 0x0047d945 is UNSIGNED and the remainder (%edx) is what
 //     is used, so the wrap is a modulo of the loop span.
 //
 //  THE TWO JUDGEMENT CALLS.
-//   1. `m_nPriority = nCur - nElapsed;` appears ONCE in the shipped code, at
+//   1. `m_nTimeLeftMS = nCur - nElapsed;` appears ONCE in the shipped code, at
 //      0x0047d96d, reached from both arms (0x0047d959 jumps into it).  It is
 //      written twice below, once per arm, on the assumption that VC6
 //      cross-jumped two identical three-instruction tails.  If the build
 //      comes out two instructions long with a duplicated store, the source
 //      factored it instead -- put the statement after the two arms and give
 //      each of them a `goto`-free early exit.
-//   2. the sense of m_nUnknown54 == 1.  It gates ONLY the plain decrement,
+//   2. the sense of m_nSkipped == 1.  It gates ONLY the plain decrement,
 //      never the wrap and never the clamp to zero, which reads as
 //      "paused" -- but nothing else in the image names it, so it stays
-//      m_nUnknown54.
+//      m_nSkipped.
 //
 //  Primal Hunt 0x00499e70, 394 bytes, with the fade below (AvP2 1.0.9.6
 //  0x004904e0 has it too).  NEAR there, size-exact, 0 mnemonic blocks:
@@ -1591,7 +1552,7 @@ LTRESULT CSoundInstanceQ47C::sub_47dd50()
 //  block, declaration order, no (double) cast, an inline ms-conversion
 //  member.
 // ======================================================================= //
-LTRESULT CSoundInstanceQ47C::sub_47d860(uint32 nElapsedMS)
+LTRESULT CSoundInstanceQ47C::UpdateTimer(uint32 nElapsedMS)
 {
 	uint32 nNow;
 	uint32 nCur;
@@ -1617,30 +1578,30 @@ LTRESULT CSoundInstanceQ47C::sub_47d860(uint32 nElapsedMS)
 				nNow = AIL_ms_count();
 				AIL_unlock();
 
-				nElapsedMS = nNow - m_Unknown30;
+				nElapsedMS = nNow - m_nLastUpdateMS;
 
-				m_Unknown30 = nNow;
+				m_nLastUpdateMS = nNow;
 			}
 
 			if (!m_pData)
 			{
-				m_nPriority = 0;
+				m_nTimeLeftMS = 0;
 
 				return LT_OK;
 			}
 
-			nEnd = m_Unknown2c;
-			nCur = m_nPriority;
+			nEnd = m_nDurationMS;
+			nCur = m_nTimeLeftMS;
 
 			if (nCur > nEnd && nCur - nEnd < nElapsedMS)
 			{
-				m_nPriority = nEnd;
+				m_nTimeLeftMS = nEnd;
 			}
-			else if ((m_Flags10 & 4) && !(m_StateFlags & 0x40))
+			else if ((m_dwFlags & 4) && !(m_StateFlags & 0x40))
 			{
 #ifndef PRIMAL_HUNT
 				// AvP2 1.0.9.6: one reciprocal, two multiplies (0x00490576).
-				fScale = 1.0f / m_f34;
+				fScale = 1.0f / m_fPitchShift;
 
 				nSpan = nEnd - nCur;
 
@@ -1649,49 +1610,49 @@ LTRESULT CSoundInstanceQ47C::sub_47d860(uint32 nElapsedMS)
 #else
 				nSpan = nEnd - nCur;
 
-				nLoopStart = (uint32)((double)m_pData->m_nLoopStart58 / m_f34);
-				nLoopEnd   = (uint32)((double)m_pData->m_nLoopEnd5c / m_f34);
+				nLoopStart = (uint32)((double)m_pData->m_nLoopStart58 / m_fPitchShift);
+				nLoopEnd   = (uint32)((double)m_pData->m_nLoopEnd5c / m_fPitchShift);
 #endif
 
 				if (nLoopEnd - nSpan <= nElapsedMS)
 				{
-					m_nPriority = nEnd -
+					m_nTimeLeftMS = nEnd -
 					    (nSpan - nLoopStart + nElapsedMS) %
 					    (nLoopEnd - nLoopStart) - nLoopStart;
 				}
-				else if (m_nUnknown54 != 1)
+				else if (m_nSkipped != 1)
 				{
-					m_nPriority = nCur - nElapsedMS;
+					m_nTimeLeftMS = nCur - nElapsedMS;
 				}
 			}
 			else if (nCur <= nElapsedMS)
 			{
-				m_nPriority = 0;
+				m_nTimeLeftMS = 0;
 			}
-			else if (m_nUnknown54 != 1)
+			else if (m_nSkipped != 1)
 			{
-				m_nPriority = nCur - nElapsedMS;
+				m_nTimeLeftMS = nCur - nElapsedMS;
 			}
 
 			// AVP2: KillFade's fade (0x0049a9d0 arms it: the time in
-			// m_Unknown38, ms, and state 0x80) runs down m_fUnknown3c here,
+			// m_nFadeOutMS, ms, and state 0x80) runs down m_fFadeVolume here,
 			// and a sound faded to nothing stops at once (Primal Hunt
 			// 0x00499f69, AvP2 1.0.9.6 0x004905e9).
 			if (m_StateFlags & 0x80)
 			{
-				m_fUnknown3c -= (float)nElapsedMS / m_Unknown38;
+				m_fFadeVolume -= (float)nElapsedMS / m_nFadeOutMS;
 
-				if (m_fUnknown3c <= 0.0f)
+				if (m_fFadeVolume <= 0.0f)
 				{
-					m_fUnknown3c = 0.0f;
-					m_nPriority = 0;
+					m_fFadeVolume = 0.0f;
+					m_nTimeLeftMS = 0;
 					return LT_OK;
 				}
 			}
 
-			if (m_nPriority == 0)
+			if (m_nTimeLeftMS == 0)
 			{
-				if (!(m_Flags10 & 4) || (m_StateFlags & 0x40))
+				if (!(m_dwFlags & 4) || (m_StateFlags & 0x40))
 					return LT_OK;
 			}
 		}
@@ -1734,7 +1695,7 @@ LTRESULT CSoundInstanceQ47C::ApplyFilter()
 	int                   nAttr;
 	uint32                i;
 
-	if (m_hSample44 && m_nFilter != -1)
+	if (m_hSample && m_nFilter != -1)
 	{
 		nIndex = m_nFilter;
 		nNext  = 0;
@@ -1743,7 +1704,7 @@ LTRESULT CSoundInstanceQ47C::ApplyFilter()
 		{
 			if (nIndex == 0)
 			{
-				AIL_set_sample_processor(m_hSample44, 1, hProvider);
+				AIL_set_sample_processor(m_hSample, 1, hProvider);
 
 				nAttrNext = 0;
 				nAttr     = 0;
@@ -1759,7 +1720,7 @@ LTRESULT CSoundInstanceQ47C::ApplyFilter()
 
 						if (m_FilterParams[i] == nAttr)
 						{
-							AIL_set_filter_sample_preference(m_hSample44,
+							AIL_set_filter_sample_preference(m_hSample,
 							                                 attr.entry_name,
 							                                 &m_FilterValues[i]);
 							break;
@@ -1799,8 +1760,6 @@ LTRESULT CSoundInstanceQ47C::ApplyFilter()
 #include "ltmatrix.h"
 #include "ltrotation.h"
 
-class CClientMgr;
-extern CClientMgr* g_pClientMgr;              // 0x004b17e0
 
 extern "C" void dsi_OnReturnError(int code); // 0x0042d760
 extern int   g_DebugLevel;                   // 0x004b0ab0
@@ -1883,7 +1842,7 @@ LTRESULT ci_GetSoundTimer(HLTSOUND hSound, LTFLOAT* fTimer)
 	{
 		if (pInst->m_StateFlags & 2)
 		{
-			*fTimer = (float)(pInst->m_Unknown2c - pInst->m_nPriority) * 0.001f;
+			*fTimer = (float)(pInst->m_nDurationMS - pInst->m_nTimeLeftMS) * 0.001f;
 			return LT_OK;
 		}
 
@@ -1919,7 +1878,7 @@ LTRESULT ci_GetSoundData(HLTSOUND hSound, int16*& pSixteenBitData,
 		     pData->m_WaveInfo.m_Format.wFormatTag == 0x55) &&
 		    !pData->m_pDecompressed)
 		{
-			pData->sub_47cec0();
+			pData->Decompress();
 		}
 
 		pInfo = pData->m_pDecompressed ? &pData->m_pDecompressed->m_SoundInfo
@@ -1983,7 +1942,7 @@ LTRESULT ci_GetSoundOffset(HLTSOUND hSound, uint32* dwOffset, uint32* dwSize)
 		     pData->m_WaveInfo.m_Format.wFormatTag == 0x55) &&
 		    !pData->m_pDecompressed)
 		{
-			pData->sub_47cec0();
+			pData->Decompress();
 		}
 
 		if (pInst->m_StateFlags & 2)
@@ -1994,7 +1953,7 @@ LTRESULT ci_GetSoundOffset(HLTSOUND hSound, uint32* dwOffset, uint32* dwSize)
 			if (pInfo)
 			{
 				if (dwOffset)
-					*dwOffset = (pInst->m_Unknown2c - pInst->m_nPriority) *
+					*dwOffset = (pInst->m_nDurationMS - pInst->m_nTimeLeftMS) *
 					            pInfo->channels * pInfo->rate / 1000;
 
 				if (dwSize)

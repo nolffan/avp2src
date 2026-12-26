@@ -108,24 +108,12 @@ public:
 	LTRESULT (*SetSurfaceAlpha)(void* hSurface, float fAlpha);               // 0x1d8
 };
 
-// The manager the console reaches that table through.  The global is
-// 0x004b0b14 -- NOT clientmgr.h's g_pClientMgr at 0x004b17e0, and NOT
-// clientconsole.cpp's 0x004b2f44.  It is read at twenty-three sites in
-// lithtech.exe (the ci_* surface calls around 0x00403500 and 0x0040ed80, the
-// console here, and 0x00462000) and WRITTEN at none of them; its address is
-// never even taken, so what fills it could not be read out of this image.
-// (name ours)
-class CcnClientMgr
-{
-public:
-	uint8           m_pad_000[0x4c4];
-	CcnClientTable* m_pClientDE;             // 0x4c4  (cltcursor.cpp's name)
-};
+#include "clientmgrlayout.h"
 
 // 0x004b0b14 is cluglob.h's g_CluClientGlob.m_pClientMgr (+0x054): a FIELD of
 // the one client glob, so it is read through that object, as this view.
 #include "cluglob.h"
-#define g_pCcnClientMgr ((CcnClientMgr*)g_CluClientGlob.m_pClientMgr)  // 0x004b0b14
+#define g_pClientMgr (g_CluClientGlob.m_pClientMgr)  // 0x004b0b14
 
 
 // ----------------------------------------------------------------------- //
@@ -164,13 +152,7 @@ extern int   g_CV_ConsoleBottom;                              // 0x004a9fac  -2
 // canonical unlink, and then advances the list head to the removed node's
 // f4.  A head that moves FORWARD off a removed element makes f4 the next
 // pointer and f0 the previous one.  (names ours)
-class CcnTextLine
-{
-public:
-	CcnTextLine* m_pPrev;                    // 0x000
-	CcnTextLine* m_pNext;                    // 0x004
-	uint8        m_Rest[0x10c - 0x008];      // 0x008  colour + 0x100 of text
-};
+#include "consoletypes.h"
 
 
 // clientconsole.cpp's CConsoleNameList, under a non-colliding name.  Only
@@ -718,7 +700,7 @@ void CcnConsole::ListMatches()
 //   * +0x160 is OptimizeSurface(HSURFACE, HLTCOLOR); both calls are cdecl
 //     (`add $8,%esp`) and neither is a vtable dispatch -- the table is a
 //     flat struct of function pointers, reached as
-//     g_pCcnClientMgr->m_pClientDE.
+//     g_pClientMgr->m_pClientDE.
 //   * the manager global and `m_hSurface` are RELOADED for the second call
 //     (0x0041ceaf, 0x0041cebf) and the parameter is reloaded from its home
 //     slot (0x0041ceb4): every one of them is written twice in the source,
@@ -737,9 +719,9 @@ void CcnConsole::SetAlpha(float fAlpha)
 	m_fAlpha = fAlpha;
 
 	if (m_nOptimized)
-		m_nOptimized = g_pCcnClientMgr->m_pClientDE->OptimizeSurface(m_hSurface, 0);
+		m_nOptimized = ((CcnClientTable*)g_pClientMgr->m_pClientDE)->OptimizeSurface(m_hSurface, 0);
 
-	g_pCcnClientMgr->m_pClientDE->SetSurfaceAlpha(m_hSurface, fAlpha);
+	((CcnClientTable*)g_pClientMgr->m_pClientDE)->SetSurfaceAlpha(m_hSurface, fAlpha);
 }
 
 

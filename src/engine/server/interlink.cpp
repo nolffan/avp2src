@@ -17,7 +17,7 @@
 // still builds them for 1.0.9.6, and this file is Primal Hunt's alone.
 //
 // What a link is: an InterObjectLink record (servermgr.h) from
-// CServerMgr::m_Bank848, threaded onto the owner's SObjData::m_Links through
+// CServerMgr::m_InterLinkBank, threaded onto the owner's SObjData::m_Links through
 // a node from the link-node bank, and onto the linked end's the same way for
 // types 0 and 1. A type-2 link's far end is a SoundInstance holding the
 // record in its m_pObjectRef slot; a type-3 link's is an LTSmartLink_Body
@@ -51,25 +51,7 @@
 // list 0x004f013c). Spelled as smgr.cpp spells it, CObjQueueBank /
 // g_ObjQueueBank, which is the name both images' links carry onto the one
 // object (link/aliases.rsp).
-class CObjQueueBank
-{
-public:
-#if defined(PRIMAL_HUNT) || defined(LT_SERVER_BUILD)
-	// (AvP2 1.0.9.6's server.dll calls it, as Primal Hunt does.)
-	LTLink* Allocate();
-#else
-	// AVP2 1.0.9.6's lithtech.exe expands it, sb_Allocate and all, at both
-	// of sm_CreateInterObjectLink's sites (0x00444174, 0x004441d5: the bank
-	// at 0x004def74, its free list 0x004def8c), as packet.cpp's
-	// CLinkNodeBank has it.
-	LTLink* Allocate() { return (LTLink*)sb_Allocate(&m_Bank); }
-#endif
-
-	uint8      m_vptr[4];
-	StructBank m_Bank;                       // +0x04
-};
-
-extern CObjQueueBank g_ObjQueueBank;
+#include "objqueue.h"
 
 // Every body handed out, one 0x14-byte list node each (the 0x14 pushed to
 // the allocator at lithtech.exe 0x00447bd5 and 0x00447c9d): the node's two
@@ -219,7 +201,7 @@ void sm_BreakInterObjectLink(CServerMgr* pMgr, LTObject* pOwner,
 
 				sb_Free(&g_ObjQueueBank.m_Bank, pLink->m_pOwnerLink);
 
-				sb_Free(&pMgr->m_Bank848, pLink);
+				sb_Free(&pMgr->m_InterLinkBank, pLink);
 
 				if (!bAll)
 					return;
@@ -293,7 +275,7 @@ void sm_BreakAttachments(CServerMgr* pMgr, LTObject* pObject,
 
 			sb_Free(&g_ObjQueueBank.m_Bank, pLink->m_pOwnerLink);
 
-			sb_Free(&pMgr->m_Bank848, pLink);
+			sb_Free(&pMgr->m_InterLinkBank, pLink);
 		}
 
 		pCur = pNext;
@@ -330,7 +312,7 @@ LTRESULT sm_CreateInterObjectLink(CServerMgr* pMgr, LTObject* pOwner,
 	if (pOwner == pLinked)
 		return LT_ERROR;
 
-	pLink = (InterObjectLink*)sb_Allocate(&pMgr->m_Bank848);
+	pLink = (InterObjectLink*)sb_Allocate(&pMgr->m_InterLinkBank);
 #ifdef AVP2SRC_MODERN
 	// M-B05.  RETAIL BUG (RETAIL_BUGS.md): no allocation was checked; one
 	// that fails now gives back what was taken and LT_ERROR.
@@ -346,7 +328,7 @@ LTRESULT sm_CreateInterObjectLink(CServerMgr* pMgr, LTObject* pOwner,
 #ifdef AVP2SRC_MODERN
 	if (!pNode)
 	{
-		sb_Free(&pMgr->m_Bank848, pLink);
+		sb_Free(&pMgr->m_InterLinkBank, pLink);
 		return LT_ERROR;
 	}
 #endif
@@ -366,7 +348,7 @@ LTRESULT sm_CreateInterObjectLink(CServerMgr* pMgr, LTObject* pOwner,
 		{
 			dl_Remove(pLink->m_pOwnerLink);
 			sb_Free(&g_ObjQueueBank.m_Bank, pLink->m_pOwnerLink);
-			sb_Free(&pMgr->m_Bank848, pLink);
+			sb_Free(&pMgr->m_InterLinkBank, pLink);
 			return LT_ERROR;
 		}
 #endif

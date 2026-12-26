@@ -68,32 +68,23 @@
 // stdlith's StructBank / ObjectBank, modelled by hand because object_bank.h
 // is off this target's include path (build/engine.sh: /I LT2\sdk\inc
 // /I ..\server /I .).  Offsets are clientsoundmgr.cpp's and struct_bank.h's.
-struct StructBankQ480
-{
-	uint32 m_StructSize;                     // +0x00
-	uint32 m_AlignedStructSize;              // +0x04
-	uint32 m_CacheSize;                      // +0x08
-	uint32 m_nPages;                         // +0x0c
-	uint32 m_nTotalObjects;                  // +0x10
-	void*  m_pPageHead;                      // +0x14
-	void*  m_FreeListHead;                   // +0x18
-};                                           // 0x1c
+#include "soundtypes.h"
 
 struct ObjectBankQ480
 {
 	void*          m_pVTable;                // +0x00  BaseObjectBank's vptr
-	StructBankQ480 m_Bank;                   // +0x04
+	StructBankQ47C m_Bank;                   // +0x04
 	uint32         m_CS;                     // +0x20  the empty CS member
 };                                           // 0x24
 
 // 0x00490c20 -- struct_bank.h's page grower, __cdecl.  clientsoundmgr.cpp,
 // cltnew.cpp, sndinst2.cpp and clienttexmgr.cpp all name it at this address.
-int sb_AllocateNewStructPageQ480(StructBankQ480* pBank, unsigned long nAllocations);
+int sb_AllocateNewStructPageQ480(StructBankQ47C* pBank, unsigned long nAllocations);
 
 // struct_bank.h's own body.  `inline` and defined ABOVE its caller because
 // /Ob1 expands only what is marked inline, and the shipped 0x00480a88
 // has it expanded -- head, grow, RE-READ of the head, unlink.
-inline void* sb_AllocateQ480(StructBankQ480* pBank)
+inline void* sb_AllocateQ480(StructBankQ47C* pBank)
 {
 	void* pRet;
 
@@ -114,7 +105,7 @@ inline void* sb_AllocateQ480(StructBankQ480* pBank)
 // what lets the free path at 0x00480ad0 reuse the bank address the
 // allocate path already has in %edi (disp8 stores through it) instead of
 // re-deriving this+0x2a0.
-inline void sb_FreeQ480(StructBankQ480* pBank, void* pObj)
+inline void sb_FreeQ480(StructBankQ47C* pBank, void* pObj)
 {
 #ifndef PRIMAL_HUNT
 	// AVP2: its lithshared's sb_Free refuses a null object or bank
@@ -147,11 +138,6 @@ inline void* operator new(size_t size, DummyThingForConstructorQ480* pThing,
 // the sample handle at +0x00 and an LTLink at +0x04 whose m_pData points back
 // at the voice.  0x00481b80 reads +0x00 off a link found on the free list and
 // 0x00481b56 unlinks through +0x04, which is both fields at once.
-struct SoundVoiceQ480
-{
-	void*  m_hSample;                        // 0x00
-	LTLink m_Link;                           // 0x04
-};                                           // 0x10
 
 
 // The client file manager's cached record -- src/engine/lithtech/clientwin.cpp
@@ -161,7 +147,7 @@ struct SoundVoiceQ480
 //   * +0x00, which clientwin.cpp calls m_nUnknown00 ("cleared, never
 //     written") because nothing in THAT file writes it.  0x00480a5d reads it
 //     and 0x00480a7d pokes +0x40 of what comes out, which is
-//     CSoundData::m_nUnknown40 -- so for a sound record it is the loaded
+//     CSoundData::m_bUsed -- so for a sound record it is the loaded
 //     sample.  cchandler.cpp reached the same conclusion for a MODEL record.
 //   * +0x18, clientwin.cpp's m_nFlag: the file type the record was created
 //     for, a BYTE, with 0xff meaning "matches anything" (that file's
@@ -206,7 +192,7 @@ public:
 	virtual void _v08();
 	virtual void Free();
 	virtual void _v10();
-	virtual LTBOOL sub_47d020();
+	virtual LTBOOL Reload();
 	virtual LTBOOL Load();
 
 public:
@@ -214,8 +200,8 @@ public:
 	// 0x40 -- the "wanted since the last sweep" mark.  0x00480a7d sets it
 	// when the manager hands back a sample that is already loaded (this
 	// file), 0x00481c60 clears it for every sample and 0x00481ca0 refuses to
-	// free a sample whose mark is set.  Name by address; clientsoundmgr.cpp's.
-	uint32 m_nUnknown40;                     // 0x40
+	// free a sample whose mark is set.
+	uint32 m_bUsed;                          // 0x40
 	uint8  m_pad_44[0x98 - 0x44];
 	// 0x98 -- this sample's place on the manager's list at 0x2a8.
 	// 0x00480ae7 ties it on with dl_AddTail and 0x00480b34 takes it off.
@@ -255,7 +241,7 @@ public:
 	// 0x10 -- bit 4 (0x10) is the game-owns-this-handle bit
 	// (clientsoundmgr.cpp).  ReleaseSoundHandle below is the function that
 	// CLEARS it, which is what the SDK header says ReleaseSoundHandle means.
-	uint32 m_Flags10;                        // 0x10
+	uint32 m_dwFlags;                          // 0x10
 };
 
 
@@ -315,7 +301,7 @@ public:
 public:
 	uint8  m_pad_04[0x124 - 0x04];
 	void*  m_pSoundSys;                       // 0x124
-	uint32 m_Unknown128;                      // 0x128
+	uint32 m_bEnabled;                        // 0x128
 	uint8  m_pad_12c[0x25c - 0x12c];
 	LTList m_3DVoiceList;                     // 0x25c  count 0x25c, head 0x260
 	uint8  m_pad_26c[0x284 - 0x26c];
@@ -419,7 +405,7 @@ CSoundDataQ480* CSoundMgrQ480::GetSoundData(CSoundFileRecQ480* pFileRec)
 		if (pFileRec->m_nFlag != 4 && pFileRec->m_nFlag != 0xff)  // 0x00480a64
 			return LTNULL;                                   // 0x00480a74
 
-		pSoundData->m_nUnknown40 = 1;                        // 0x00480a7d
+		pSoundData->m_bUsed = 1;                             // 0x00480a7d
 		return pSoundData;
 	}
 
@@ -483,8 +469,8 @@ CSoundDataQ480* CSoundMgrQ480::GetSoundData(CSoundFileRecQ480* pFileRec)
 // ======================================================================== //
 void* CSoundMgrQ480::GetFree3DVoice(CSoundInstanceQ480* pSound)
 {
-	SoundVoiceQ480* pVoice;
-	SoundVoiceQ480* pFound;
+	SoundVoice* pVoice;
+	SoundVoice* pFound;
 	LTLink*         pCur;
 	LTVector        vSoundPos;
 	LTVector        vVoicePos;
@@ -500,7 +486,7 @@ void* CSoundMgrQ480::GetFree3DVoice(CSoundInstanceQ480* pSound)
 		pCur = m_3DVoiceList.m_Head.m_pPrev;                 // 0x00481aad
 		while (pCur != &m_3DVoiceList.m_Head)                // 0x00481ab9
 		{
-			pVoice = (SoundVoiceQ480*)pCur->m_pData;         // 0x00481ac1
+			pVoice = (SoundVoice*)pCur->m_pData;         // 0x00481ac1
 
 			if (pVoice)                                      // 0x00481ac4
 			{
@@ -538,7 +524,7 @@ void* CSoundMgrQ480::GetFree3DVoice(CSoundInstanceQ480* pSound)
 		{
 			pCur = m_3DVoiceList.m_Head.m_pNext;             // 0x00481b45
 			if (pCur)                                        // 0x00481b4b
-				pFound = (SoundVoiceQ480*)pCur->m_pData;     // 0x00481b4f
+				pFound = (SoundVoice*)pCur->m_pData;     // 0x00481b4f
 		}
 
 		if (pFound)                                          // 0x00481b52
@@ -555,7 +541,7 @@ void* CSoundMgrQ480::GetFree3DVoice(CSoundInstanceQ480* pSound)
 		pCur = m_3DVoiceList.m_Head.m_pNext;                 // 0x00481b91
 		if (pCur)                                            // 0x00481b97
 		{
-			pVoice = (SoundVoiceQ480*)pCur->m_pData;         // 0x00481b9b
+			pVoice = (SoundVoice*)pCur->m_pData;         // 0x00481b9b
 			if (pVoice)                                      // 0x00481b9e
 				AIL_end_3D_sample(pVoice->m_hSample);        // 0x00481ba6
 		}
@@ -607,7 +593,7 @@ LTRESULT CSoundMgrQ480::SetListener(LTBOOL bListenerInClient, LTVector* pPos,
 {
 	m_bListenerInClient = bListenerInClient;                 // 0x00481d3d
 
-	if (!m_pSoundSys || !m_Unknown128)                       // 0x00481d43/0x00481d51
+	if (!m_pSoundSys || !m_bEnabled)                       // 0x00481d43/0x00481d51
 		return LT_ERROR;                                     // 0x00481e61
 
 	if (!bListenerInClient)                                  // 0x00481d59
@@ -709,10 +695,10 @@ LTRESULT CSoundMgrQ480::ReleaseSoundHandle(HLTSOUND hSound)
 	if (!pSound)                                             // 0x00482afc
 		return LT_INVALIDPARAMS;                             // 0x00482b00
 
-	if (!(pSound->m_Flags10 & 0x10))                         // 0x00482b0b
+	if (!(pSound->m_dwFlags & 0x10))                         // 0x00482b0b
 		return LT_ERROR;                                     // 0x00482b10
 
-	pSound->m_Flags10 &= ~0x10;                              // 0x00482b18
+	pSound->m_dwFlags &= ~0x10;                                // 0x00482b18
 
 	return LT_OK;                                            // 0x00482b1e
 }

@@ -109,22 +109,11 @@ class ILTStream;
 
 // clientdsi.cpp models the console state as an opaque 0x4c bytes; only its
 // ADDRESS is ever taken here.
-class ConsoleStateView
-{
-public:
-	uint8 m_pad_00[0x4c];
-};
+#include "consoletypes.h"
 
 // servermgr.h's LTCommandVar: m_pStringVal at 0x14, m_FloatVal at 0x18 --
 // exactly the pair slots 51/52 and 76/77 read (`mov 0x14(%eax),%eax` and
 // `flds 0x18(%eax)`).
-class LTCommandVarView
-{
-public:
-	uint8  m_pad_00[0x14];
-	char*  m_pStringVal;                     // 0x14
-	float  m_FloatVal;                       // 0x18
-};
 
 // 0x0041b3e0, __cdecl, two arguments, the state FIRST: the shipped call
 // pushes pName and then `m_pClientMgr + 0x1268`.
@@ -147,20 +136,12 @@ class CFileMgrView;
 // clientmgr.h's CClientFileRef, verbatim -- one type, the name, and a word
 // the creator fills in.  Its constructor is what the `sub $0xc` frame in
 // OpenFile is zeroed by.
-class CClientFileRef
-{
-public:
-	CClientFileRef() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
+#include "clientfileref.h"
 
 // 0x004048c0 -- clientworldinfo.cpp already names it: open one
 // CClientFileRef against the file manager and hand back a stream, or
 // LTNULL.  cdecl, the manager first.
-ILTStream* sub_4048c0(CFileMgrView* pFileMgr, CClientFileRef* pRef);
+ILTStream* clu_fm_OpenFile(CFileMgrView* pFileMgr, CClientFileRef* pRef);
 
 // servermgr.h's CBaseDriver, cut down to the four query slots the client
 // interface reaches.  The offsets are the shipped call displacements
@@ -271,19 +252,7 @@ public:
 // back pointer at +0x08 and the message id at +0x1c.  lt2new3.cpp pinned
 // +0x1c off StartMessage (0x00407560) writing a zero-extended uint8 there,
 // and slot 90 below reads the same byte back.
-class CLTMessageView
-{
-public:
-	uint8  m_pad_00[0x08];
-	class CLTMessageEntryView* m_pOwner;     // 0x08
-	uint8  m_pad_0c[0x1c - 0x0c];
-	uint32 m_MessageID;                      // 0x1c
-	// StartHMessageWrite (0x00407630) reads m_DataLen at the entry's +0x34
-	// with m_Write at +0x08, so the write interface is 0x2c bytes, not 0x20.
-	// Without this every field of the entry from m_DataLen down came out
-	// TWELVE bytes low -- seven differing instructions, all one shift.
-	uint8  m_pad_20[0x2c - 0x20];
-};
+#include "messageview.h"
 
 class CLTMessageEntryView
 {
@@ -393,44 +362,8 @@ public:
 	virtual LTRESULT SendToServer(IMessageWriteView& msg, uint8 msgID, uint32 flags)=0;
 };
 
-// CClientMgr, as far as this file reaches it.  Every offset below is a
-// shipped displacement, not a guess.
-class CClientMgrView
-{
-public:
-	uint8              m_pad_0000[0x610];
-	// 0x610 = m_NetMgr (0x510 in AvP2's layout, clientmgr2.cpp) +
-	// CNetMgr::m_pMainDriver (0x100, servermgr.h:1263).  The four query
-	// slots call 0x20/0x24/0x28/0x2c through it, which is CBaseDriver's
-	// query block.
-	CBaseDriverView*   m_pMainDriver;        // 0x610
-	uint8              m_pad_0614[0x1368 - 0x614];
-	// The two clocks, read as floats (`flds`) off the GLOBAL g_pClientMgr.
-	// iltcsbase.h declares GetTime then GetFrameTime, so slot 53 (+0x136c)
-	// is the game clock and slot 54 (+0x1368) the frame delta.
-	float              m_FrameTime;          // 0x1368
-	float              m_Time;               // 0x136c
-	uint8              m_pad_1370[0x1378 - 0x1370];
-	// The SERVER's console variables, mirrored into the client manager.  A
-	// different object from the client's own (0x004b2f00): the shipped code
-	// reaches it with `add $0x1378,%eax`, an ADD on the loaded manager
-	// pointer, which is `&m_pClientMgr->m_ServerConsoleState`.
-	ConsoleStateView   m_ServerConsoleState; // 0x1378
-	uint8              m_pad_13c4[0x1644 - (0x1378 + 0x4c)];
-	CFileMgrView*      m_pFileMgr;           // 0x1644
+#include "clientmgrlayout.h"
 
-	// 0x004113e0 -- __thiscall, no arguments, returns the message container
-	// (lt2new3.cpp already reached it from StartMessage at 0x00407560 and
-	// named it there).  It never returns null on the path slot 0 takes:
-	// the shipped code goes straight from the call into Init.
-	CLTMessageEntryView* StartMessage();     // 0x004113e0
-
-	// 0x004114a0 -- __thiscall, no arguments.  Walks the list at +0x10f4
-	// and is the only thing slot 38 does.
-	LTRESULT             FreeUnusedModels(); // 0x004114a0
-};
-
-extern CClientMgrView* g_pClientMgr;         // 0x004b17e0
 
 
 // The two global light vectors and the ambient level.  clientrender.cpp
@@ -448,26 +381,11 @@ extern CClientMgrView* g_pClientMgr;         // 0x004b17e0
 // The getters interleave only because %eax is spent on the destination and
 // there are two scratch registers left, which is why they alternate
 // %ecx/%edx/%ecx rather than reusing one register.
-// 0x004b4488 is g_RenderStruct + 0x130, clientrender.cpp's m_GlobalLightDir
-// (and 0x004b4494 its m_GlobalLightColor, +0x13c): members of the one
-// struct, reached through a view cut to them so they link to clientrender.cpp's
-// g_RenderStruct.
-class RenderStruct
-{
-public:
-	// AVP2 and Primal Hunt: each eight further on than NOLF's (the
-	// renderer's half of the struct is two entries longer; clientrender.cpp)
-	uint8    m_pad_000[0x138];
-	LTVector m_GlobalLightDir;               // 0x138  (NOLF 0x130, 0x004b4488)
-	LTVector m_GlobalLightColor;             // 0x144  (NOLF 0x13c, 0x004b4494)
-	uint32   m_Unknown148;                   // 0x150  (NOLF 0x148, 0x004b44a0)
-	// lt2new4.cpp's GetAmbientLight (0x00407320) reads m_Unknown148 back
-	// with a `fildll` whose high dword is explicitly zeroed -- VC6's
-	// UNSIGNED widening -- so the type is uint32 and not int32.  It is the
-	// ambient light, clientrender.cpp's name kept.
-};
-
-extern RenderStruct g_RenderStruct;          // 0x004b4358
+//
+// The ambient level is uint32: lt2new4.cpp's GetAmbientLight (0x00407320)
+// reads it with a `fildll` whose high dword is explicitly zeroed, VC6's
+// unsigned widening.
+#include "renderstruct.h"
 
 
 class CLTClient
@@ -503,7 +421,7 @@ public:
 	uint8           m_pad_0000[0x10];
 	ILTModel*       m_pModelLT;              // 0x010
 	uint8           m_pad_0014[0x3d0 - 0x14];
-	CClientMgrView* m_pClientMgr;            // 0x3d0  (NOLF's 0x3c0)
+	CClientMgr* m_pClientMgr;            // 0x3d0  (NOLF's 0x3c0)
 };
 
 
@@ -669,7 +587,7 @@ float CLTClient::GetServerConVarValueFloat(char* pName)
 {
 	if (pName)
 	{
-		LTCommandVarView* pVar = cc_FindConsoleVar(&m_pClientMgr->m_ServerConsoleState, pName);
+		LTCommandVarView* pVar = cc_FindConsoleVar((ConsoleStateView*)m_pClientMgr->m_ServerConsoleState, pName);
 
 		if (pVar)
 			return pVar->m_FloatVal;
@@ -798,13 +716,13 @@ LTBOOL CLTClient::CompareStringsUpper(HSTRING hString1, HSTRING hString2)
 //     no LT_OK, so each is a one-line return.
 LTFLOAT CLTClient::GetTime()
 {
-	return g_pClientMgr->m_Time;
+	return g_pClientMgr->m_fTime;
 }
 
 
 LTFLOAT CLTClient::GetFrameTime()
 {
-	return g_pClientMgr->m_FrameTime;
+	return g_pClientMgr->m_fFrameTime;
 }
 
 
@@ -901,7 +819,7 @@ LTRESULT CLTClient::SetAmbientLight(float light)
 	else if (light > 1.0f)
 		light = 1.0f;
 
-	g_RenderStruct.m_Unknown148 = (uint32)(light * 255.0f);
+	g_RenderStruct.m_nAmbientLight = (uint32)(light * 255.0f);
 
 	return LT_OK;
 }
@@ -947,7 +865,7 @@ LTRESULT CLTClient::SetAmbientLight(float light)
 // clean.
 LTRESULT CLTClient::StartQuery(char* pInfo)
 {
-	CBaseDriverView* pDriver = m_pClientMgr->m_pMainDriver;
+	CBaseDriverView* pDriver = (CBaseDriverView*)m_pClientMgr->m_pMainDriver;
 
 	if (pDriver)
 		return pDriver->StartQuery(pInfo);
@@ -962,7 +880,7 @@ LTRESULT CLTClient::StartQuery(char* pInfo)
 // one may jump where its neighbours must call.
 LTRESULT CLTClient::UpdateQuery()
 {
-	CBaseDriverView* pDriver = m_pClientMgr->m_pMainDriver;
+	CBaseDriverView* pDriver = (CBaseDriverView*)m_pClientMgr->m_pMainDriver;
 
 	if (pDriver)
 		return pDriver->UpdateQuery();
@@ -983,7 +901,7 @@ LTRESULT CLTClient::UpdateQuery()
 //   `NetSession* &`.
 LTRESULT CLTClient::GetQueryResults(NetSession*& pListHead)
 {
-	CBaseDriverView* pDriver = m_pClientMgr->m_pMainDriver;
+	CBaseDriverView* pDriver = (CBaseDriverView*)m_pClientMgr->m_pMainDriver;
 
 	pListHead = LTNULL;
 
@@ -1001,7 +919,7 @@ LTRESULT CLTClient::GetQueryResults(NetSession*& pListHead)
 // --- slot 0, 0x00407630, 138 bytes ------------------------------------- //
 //
 //  This is ILTCSBase::StartHMessageWrite, and its TWIN IS ALREADY WRITTEN:
-//  src/engine/server/servermessage.cpp's CLTServerWriteView::
+//  src/engine/server/servermessage.cpp's CLTServer::
 //  StartHMessageWrite (server.dll 0x1002f416) is
 //
 //      ServerMessage* pMsg = m_pServerMgr->StartMessage();
@@ -1055,7 +973,7 @@ LTRESULT CLTClient::GetQueryResults(NetSession*& pListHead)
 // the bytes.
 HMESSAGEWRITE CLTClient::StartHMessageWrite()
 {
-	CLTMessageEntryView* pMsg = m_pClientMgr->StartMessage();
+	CLTMessageEntryView* pMsg = (CLTMessageEntryView*)m_pClientMgr->StartMessage();
 
 	// AVP2: the cache size is 0x44c, not NOLF's 0x1000 (Primal Hunt's
 	// 0x004082a0 and AvP2 1.0.9.6's 0x004077d8 both store it).
@@ -1151,7 +1069,7 @@ LTRESULT CLTClient::EndMessage2(HMESSAGEWRITE_I hMessage, uint32 flags)
 //   * `mov 0x1534(%ecx),%edx` on the loaded manager is CClientMgr::
 //     m_pFileMgr (lt2new2.cpp/ltnew2.cpp), and the cdecl push order puts
 //     the manager first and the record second, matching
-//     clientworldinfo.cpp's sub_4048c0(pFileMgr, pRef).
+//     clientworldinfo.cpp's clu_fm_OpenFile(pFileMgr, pRef).
 //   * `cmp %edi,%eax; mov %eax,(%esi); je` -- the store of the stream into
 //     the out-parameter is scheduled between the compare and the branch, so
 //     it happens unconditionally: the result is written through BEFORE the
@@ -1169,7 +1087,7 @@ LTRESULT CLTClient::EndMessage2(HMESSAGEWRITE_I hMessage, uint32 flags)
 // has just stored through the out-parameter, which is what the shipped
 // `cmp %edi,%eax` (a register, not a reload of `(%esi)`) says happened.  If
 // this comes out with a reload, the alternative spelling is
-// `ILTStream* p = sub_4048c0(...); *pStream = p; if (!p) ...`.
+// `ILTStream* p = clu_fm_OpenFile(...); *pStream = p; if (!p) ...`.
 LTRESULT CLTClient::OpenFile(char* pFilename, ILTStream** pStream)
 {
 	CClientFileRef ref;
@@ -1180,7 +1098,7 @@ LTRESULT CLTClient::OpenFile(char* pFilename, ILTStream** pStream)
 	ref.m_nFileType = 0;
 	ref.m_pFilename = pFilename;
 
-	*pStream = sub_4048c0(m_pClientMgr->m_pFileMgr, &ref);
+	*pStream = clu_fm_OpenFile((CFileMgrView*)m_pClientMgr->m_pFileMgr, &ref);
 
 	// Positive guard, error block last. The shipped code tests for the case
 	// that CONTINUES (`je <error>` falling through to the success return),
@@ -1271,7 +1189,7 @@ LTRESULT CLTClient::OpenFile(char* pFilename, ILTStream** pStream)
 //  src/engine/lithtech/cltnew.cpp, which covers the DISJOINT twenty-one.
 //
 //  MERGE NOTE.  cltnew.cpp and this file are two scratch TUs over the same
-//  class and they name the same things: CLTClient, CClientMgrView,
+//  class and they name the same things: CLTClient, CClientMgr,
 //  g_pClientMgr, IMessageWriteView, g_GlobalLightDir.  Where both make a
 //  choice, this file follows cltnew.cpp's (g_GlobalLightDir as a whole
 //  LTVector, g_pClientMgr at 0x004b17e0, CClientMgr+0x3c0), so the two sets

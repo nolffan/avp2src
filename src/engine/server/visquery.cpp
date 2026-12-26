@@ -25,7 +25,7 @@ class CVisObject_C
 {
 public:
 	uint8    m_pad_00[0x58];
-	uint32   m_Unknown58;                    // 0x058  the visit mark
+	uint32   m_nFrameCode;                   // 0x058  the visit mark
 };
 
 // The list head is the 8-byte half of a link (the SDK's CheapLTLink); the
@@ -62,15 +62,6 @@ public:
 	uint8      m_pad_16[0x18 - 0x16];
 };
 
-// 0x24 bytes, at CWorldBsp +0xb0 (m_pChunks).
-class CVisChunk_C
-{
-public:
-	uint8   m_pad_00[0x06];
-	uint8   m_Flags;                         // 0x06  bit 0 tested
-	uint8   m_pad_07[0x24 - 0x07];
-};
-
 class CVisRecordArray_C
 {
 public:
@@ -96,7 +87,7 @@ public:
 	uint8        m_pad_90[0x9c - 0x90];
 	void*        m_pRootNode;                // 0x9c
 	uint8        m_pad_a0[0xb0 - 0xa0];
-	CVisChunk_C* m_pChunks;                  // 0xb0
+	CWorldChunk* m_pChunks;                  // 0xb0
 
 };
 
@@ -122,7 +113,7 @@ typedef void (*VisObjFn_C)(CVisObject_C* pObj, void* pUser);
 typedef void (*VisRecordFn_C)(CVisRecord_C* pRecord, void* pUser);
 typedef void (*VisCollectFn_C)(CVisLinkHead_C* pHead, CVisObject_C*** ppArray,
                                uint32* pnCount);
-typedef int  (*VisFilterFn_C)(CVisChunk_C* pChunk);
+typedef int  (*VisFilterFn_C)(CWorldChunk* pChunk);
 
 class CWorldVisQuery_C
 {
@@ -179,7 +170,7 @@ void wt_VisibilityTraversal(CWorldVisQuery* pVisQuery)
 
 			if (i != 0)
 			{
-				CVisChunk_C* pChunk = &pQuery->m_pWorld->m_pChunks[pEntry->m_iChunk];
+				CWorldChunk* pChunk = &pQuery->m_pWorld->m_pChunks[pEntry->m_iChunk];
 
 				if (!(pChunk->m_Flags & 1))
 					continue;
@@ -229,7 +220,7 @@ void wt_CollectList_C(CVisLinkHead_C* pHead, CVisObject_C*** ppArray,
 		CVisObject_C* pObj = pCur->m_pData;
 
 		if (*ppArray < g_pVisLimit_C &&
-		    pObj->m_Unknown58 != g_pVisQuery_C->m_Mark)
+		    pObj->m_nFrameCode != g_pVisQuery_C->m_Mark)
 		{
 			(*ppArray)[*pnCount] = pObj;
 			(*pnCount)++;
@@ -306,7 +297,7 @@ struct VisQuery_D
 	void        (*m_pfnLeaf)(VisLeaf_D* pLeaf, void* pUser);         // 0x0c
 	void        (*m_pfnGather)(void* pList, CVisObj_D*** ppArray,
 	                           uint32* pnCount);                     // 0x10
-	int         (*m_pfn14)(void* pRecord);                           // 0x14
+	int         (*m_FilterFn)(void* pRecord);                        // 0x14
 	void*         m_pUser;                   // 0x18
 	uint32        m_nMark;                   // 0x1c
 };

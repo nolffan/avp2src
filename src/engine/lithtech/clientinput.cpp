@@ -116,7 +116,7 @@ HINSTANCE dsi_GetInstanceHandle();            // 0x0042e730
 // strings match and 0 when they do not (not a three-way compare), folding
 // case through a 256-byte table at 0x004b4d88.  It is not _stricmp, which
 // this file also calls at 0x00492f30, so it keeps its address for a name.
-int sub_490cd0(const char* pStr1, const char* pStr2);
+int UpperStrcmp(const char* pStr1, const char* pStr2);
 
 // 0x00437bf0 (864 bytes) -- rebuild a device's data format and read its
 // first state; defined below.  Called from ReadInput for every created
@@ -282,16 +282,16 @@ struct CInputBindRec
 	// (0x00438281 / 0x00438284).
 	CInputBindRec()
 	{
-		m_n00 = 0;
-		m_n04 = 0;
+		m_pBinding = 0;
+		m_pConVar = 0;
 	}
 
 	~CInputBindRec()
 	{
 		CInputBindRec* pPrev;
 
-		m_n00 = 0;
-		m_n04 = 0;
+		m_pBinding = 0;
+		m_pConVar = 0;
 
 		if (g_pBindRecHead == this)
 		{
@@ -322,8 +322,8 @@ struct CInputBindRec
 		}
 	}
 
-	uint32         m_n00;                    // 0x00
-	uint32         m_n04;                    // 0x04
+	uint32         m_pBinding;               // 0x00
+	uint32         m_pConVar;                // 0x04
 	CInputBindRec* m_pNext;                  // 0x08
 };
 
@@ -429,7 +429,7 @@ public:
 	float          m_fHighOffset;            // 0x128
 	float          m_fRangeScalePreCenterOffset;  // 0x12c
 	float          m_fCenter;                // 0x130
-	uint32         m_Unknown134;             // 0x134
+	uint32         m_pDevice;                // 0x134
 	SInputBinding* m_pBindings;              // 0x138
 	float          m_fRangeMin;              // 0x13c
 	float          m_fRangeMax;              // 0x140
@@ -631,7 +631,7 @@ InputDevice* di_FindDevice(char* pName)
 
 	for (pDevice = g_pDeviceHead; pDevice; pDevice = pDevice->m_pNext)
 	{
-		if (sub_490cd0(pName, pDevice->m_Name))
+		if (UpperStrcmp(pName, pDevice->m_Name))
 			return pDevice;
 	}
 
@@ -744,7 +744,7 @@ CInputAction* di_FindAction(char* pName)
 	     pAction != &g_ActionList;
 	     pAction = pAction->m_pNext)
 	{
-		if (sub_490cd0(pName, pAction->m_Name))
+		if (UpperStrcmp(pName, pAction->m_Name))
 			return pAction;
 	}
 
@@ -880,7 +880,7 @@ LTBOOL input_AddTrigger(InputMgr* pMgr, char* pDeviceName, char* pTriggerName,
 	pBinding->m_pBind      = pRec;
 
 	if (pRec)
-		pRec->m_n00 = (uint32)pBinding;
+		pRec->m_pBinding = (uint32)pBinding;
 
 	pBinding->m_pAction = pAction;
 
@@ -1738,8 +1738,8 @@ extern int g_CV_InputDebug;                  // 0x004b3274  "InputDebug"
 extern int g_CV_JoystickDisable;             // 0x004b3278  "JoystickDisable"
 extern int g_CV_InputRate;                   // 0x004b3298  "InputRate"
 
-// What a console-variable binding record reaches: its m_n00 is the
-// binding that owns it (input_AddTrigger's back-pointer) and its m_n04 the
+// What a console-variable binding record reaches: its m_pBinding is the
+// binding that owns it (input_AddTrigger's back-pointer) and its m_pConVar the
 // variable con_FindVar found for the action's name, whose float is at +0x18
 // (servermgr.h's LTCommandVar::m_FloatVal).
 struct SInputConVar
@@ -1750,7 +1750,7 @@ struct SInputConVar
 
 inline char* di_BindRecVarName(CInputBindRec* pRec)
 {
-	SInputBinding* pBinding = (SInputBinding*)pRec->m_n00;
+	SInputBinding* pBinding = (SInputBinding*)pRec->m_pBinding;
 
 	if (!pBinding)
 		return LTNULL;
@@ -1760,7 +1760,7 @@ inline char* di_BindRecVarName(CInputBindRec* pRec)
 
 inline float di_BindRecValue(CInputBindRec* pRec)
 {
-	SInputConVar* pVar = (SInputConVar*)pRec->m_n04;
+	SInputConVar* pVar = (SInputConVar*)pRec->m_pConVar;
 
 	if (!pVar)
 		return 0.0f;
@@ -1799,7 +1799,7 @@ void input_ReadActions(InputMgr* pMgr, uint8* pActions, float* pAxisOffsets)
 
 	for (pRec = g_pBindRecHead; pRec; pRec = pRec->m_pNext)
 	{
-		if (pRec->m_n00)
+		if (pRec->m_pBinding)
 		{
 			char szValue[100];
 
@@ -1809,7 +1809,7 @@ void input_ReadActions(InputMgr* pMgr, uint8* pActions, float* pAxisOffsets)
 			con_SetVar((ConsoleState*)g_pInputClient, di_BindRecVarName(pRec), szValue);
 		}
 
-		pRec->m_n04 = (uint32)con_FindVar((ConsoleState*)g_pInputClient,
+		pRec->m_pConVar = (uint32)con_FindVar((ConsoleState*)g_pInputClient,
 		                                  di_BindRecVarName(pRec));
 	}
 
@@ -1971,7 +1971,7 @@ void input_ReadActions(InputMgr* pMgr, uint8* pActions, float* pAxisOffsets)
 						{
 							fVar = di_BindRecValue(pRec);
 
-							if (pRec->m_n00)
+							if (pRec->m_pBinding)
 							{
 								char szValue[100];
 
@@ -2006,7 +2006,7 @@ void input_ReadActions(InputMgr* pMgr, uint8* pActions, float* pAxisOffsets)
 							{
 								fVar = di_BindRecValue(pRec);
 
-								if (pRec->m_n00)
+								if (pRec->m_pBinding)
 								{
 									char szValue[100];
 
@@ -2037,7 +2037,7 @@ void input_ReadActions(InputMgr* pMgr, uint8* pActions, float* pAxisOffsets)
 					{
 						fVar = di_BindRecValue(pRec);
 
-						if (pRec->m_n00)
+						if (pRec->m_pBinding)
 						{
 							char szValue[100];
 
@@ -3091,10 +3091,10 @@ InputMgr g_InputMgr =
 //  NOT THIS SUBSYSTEM -- the one-byte yaw, both directions
 //
 //  These two sit at 0x004361e0 and 0x004362c0, in servermsg.cpp's /O2
-//  block (0x00435ad0 sub_1001307f and 0x00435d90 lmsg_ReadCompRotation are
+//  block (0x00435ad0 lmsg_PackRotation and 0x00435d90 lmsg_ReadCompRotation are
 //  their neighbours), and they are here only because this file names their
 //  addresses in its header.  THE REAL HOME of the writer is
-//  src/engine/server/smgr.cpp's sub_10013585 (server.dll 0x10013585, called
+//  src/engine/server/smgr.cpp's lmsg_WriteYRotation (server.dll 0x10013585, called
 //  from lithtech.exe's copy of the object-update writer at 0x00464e87): the
 //  same statements, but there the byte goes out through
 //  ServerMessage::WriteByte, a stand-in for CPacket::WriteType<uint8> that
@@ -3112,7 +3112,7 @@ void quat_ConvertToMatrix(LTRotation* pRot, LTMatrix* pMat);
 void rot_SetupEuler(float x, float y, float z, LTRotation* pRot);
 
 
-// 0x004361e0 -- the writer: servermsg.cpp's sub_10013585 (moved; its
+// 0x004361e0 -- the writer: servermsg.cpp's lmsg_WriteYRotation (moved; its
 // spelling there gives server.dll exactly and this image size-exact).
 
 

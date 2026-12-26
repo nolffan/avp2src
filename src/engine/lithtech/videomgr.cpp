@@ -85,46 +85,11 @@ void            dsi_ServerErrorQ488(char* pFormat, ...);   // 0x0042e6f0
 // <string.h>'s _stricmp, called by its CRT name below.
 
 // binkvideo.cpp's LTLink/LTList, renamed.
-struct LTLinkQ488
-{
-	LTLinkQ488* m_pPrev;                     // 0x00
-	LTLinkQ488* m_pNext;                     // 0x04
-	void*       m_pData;                     // 0x08
-};
+#include "videotypes.h"
 
-struct LTListQ488
-{
-	// binkvideo.cpp's LTListK::Init, head first then count (0x0048a8ce,
-	// 0x0048a8d5).
-	void Init() { m_pHead = LTNULL; m_nElements = 0; }
-
-	uint32      m_nElements;                 // 0x00
-	LTLinkQ488* m_pHead;                     // 0x04
-};
 
 // The same inline helper binkvideo.cpp proves at 0x00401b0b; 0x0048ab11 is
 // the identical expansion, reload of `pAfter->m_pNext` included.
-inline void q_AddToListQ488(LTListQ488* pList, LTLinkQ488* pLink, void* pObj)
-{
-	if (pList->m_pHead)
-	{
-		LTLinkQ488* pAfter = pList->m_pHead->m_pPrev;
-
-		pAfter->m_pNext->m_pPrev = pLink;
-		pLink->m_pNext = pAfter->m_pNext;
-		pLink->m_pPrev = pAfter;
-		pAfter->m_pNext = pLink;
-		pLink->m_pData = pObj;
-	}
-	else
-	{
-		pLink->m_pPrev = pLink->m_pNext = pLink;
-		pLink->m_pData = pObj;
-		pList->m_pHead = pLink;
-	}
-
-	++pList->m_nElements;
-}
 
 
 // ----------------------------------------------------------------------- //
@@ -177,10 +142,6 @@ class SmackVideoInstQ488;
 // binkvideo.cpp's LTListInitK: the list as a member with an inline
 // constructor, count then head -- the two stores 0x0048a870 makes ahead of
 // its vptr store.
-struct LTListInitQ488 : public LTListQ488
-{
-	LTListInitQ488() { m_nElements = 0; m_pHead = LTNULL; }
-};
 
 class SmackVideoMgrQ488 : public IVideoMgrQ488
 {
@@ -193,7 +154,7 @@ public:
 	                    void*& hVideo, uint32 bTexture);    // 0x0048aa50
 
 public:
-	LTListInitQ488 m_Videos;                                // 0x04 / 0x08 (0x0048a870)
+	LTListInitK m_Videos;                                // 0x04 / 0x08 (0x0048a870)
 	void*      m_pClientMgr;                                // 0x0c
 	uint32     m_Unknown10;                                 // 0x10
 	// The seven smackw32.dll entry points Init (0x0048a8e0) looks up, in
@@ -226,8 +187,8 @@ public:
 	LTRESULT InitTexture();                                 // 0x0048b000
 
 public:
-	LTLinkQ488         m_Link;                              // 0x04
-	LTListQ488         m_Bindings;                          // 0x10 count, 0x14 head
+	LTLinkQ46C         m_Link;                              // 0x04
+	LTListK         m_Bindings;                          // 0x10 count, 0x14 head
 	void*              m_pSmack;                            // 0x18
 	SmackVideoMgrQ488* m_pMgr;                              // 0x1c
 	uint8              m_pad_20[0x64 - 0x20];
@@ -379,16 +340,6 @@ SmackVideoMgrQ488::~SmackVideoMgrQ488()
 //  Two written-out calls give `push $0` instead.
 // ----------------------------------------------------------------------- //
 
-class ILTClientSoundMgrQ488
-{
-public:
-	uint8 m_pad_00[0x124];
-	void* m_pSoundSys;                       // 0x124
-	uint8 m_pad_128[0x130 - 0x128];
-	void* m_hDigDriver;                      // 0x130  (name ours)
-};
-
-ILTClientSoundMgrQ488* ci_GetSoundMgrQ488();               // 0x0040f7f0
 
 LTRESULT SmackVideoMgrQ488::Init()
 {
@@ -412,8 +363,8 @@ LTRESULT SmackVideoMgrQ488::Init()
 	{
 		void* hDig;
 
-		if (ci_GetSoundMgrQ488()->m_pSoundSys)
-			hDig = ci_GetSoundMgrQ488()->m_hDigDriver;
+		if (ci_GetSoundMgrK()->m_pSoundSys)
+			hDig = ci_GetSoundMgrK()->m_hDigDriver;
 		else
 			hDig = LTNULL;
 
@@ -470,7 +421,7 @@ public:
 
 void SmackVideoInstQ488::Term()
 {
-	LTLinkQ488*        pLink;
+	LTLinkQ46C*        pLink;
 	CVideoBindingQ488* pBind;
 
 	FreeSurfaces();
@@ -598,7 +549,7 @@ LTRESULT SmackVideoMgrQ488::StartVideo(char* pFilename, uint32 nFlags,
 		return dResult;
 	}
 
-	q_AddToListQ488(&m_Videos, &pInst->m_Link, pInst);
+	k_AddToList(&m_Videos, &pInst->m_Link, pInst);
 
 	hVideo = pInst;
 

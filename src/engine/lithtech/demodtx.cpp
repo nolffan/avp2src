@@ -81,7 +81,7 @@
 // destructor below frees its mip data and its link records with the INNER
 // function (0x00429080) and its +0xc8 buffer with `delete` (0x004290c0).
 // See clientdsi.cpp's note, which establishes the two hops.
-void  sub_429080(void* ptr);                             // 0x00429080
+void  dfree(void* ptr);                             // 0x00429080
 
 // 0x0042e6f0 — the CLIENT's dsi_ServerError; already defined in
 // src/engine/lithtech/clientdsi.cpp, declared here only so 0x0042ca60 and
@@ -131,40 +131,7 @@ void ModernApplyCommandToggles(uint8* pActions);         // M-P5-19, clientconso
 //
 // ======================================================================= //
 
-// CClientMgr, only the fields this block reaches.  All five are already
-// named by address elsewhere in src/engine/lithtech (clientmgr3.cpp puts
-// m_DemoMgr itself at +0x158c, cchandler.cpp puts the file manager at
-// +0x1534).  Offsets read at 0x0042c0c2 (+0x125c), 0x0042c0c8 (+0x1254),
-// 0x0042c0f6 (+0x1258), 0x0042c101 (+0x14f4), 0x0042c214 (+0x14ac) and
-// 0x0042c226 (+0x12ac).
-class CDemoClientMgrQ42C
-{
-public:
-	uint8  m_pad_0000[0x1254];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 longer below here (0x00436cb1 reads +0x136c).
-	uint8 m_padExtra[0x110];
-	float  m_fPrevTime;                      // +0x1254
-	uint32 m_n1258;                          // +0x1258
-	float  m_fCurTime;                       // +0x125c
-	uint8  m_pad_1260[0x12ac - 0x1260];
-	// Two 255-byte action-state buffers, double-buffered by the +0x14ac
-	// index (GatherInput below reads them as [2][255]: 0x0042c46f's
-	// `shl $8; sub` is the *255).
-	union
-	{
-		uint8  m_Buf12ac[0x14ac - 0x12ac];   // +0x12ac, cleared 0xff bytes
-		uint8  m_Actions[2][255];
-	};
-	uint32 m_n14ac;                          // +0x14ac  which buffer is current
-	uint8  m_pad_14b0[0x14f4 - 0x14b0];
-	uint32 m_n14f4;                          // +0x14f4
-	uint8  m_pad_14f8[0x14fc - 0x14f8];
-	float  m_fAxisOffsets[3];                // +0x14fc  (GatherInput)
-	class InputMgrQC5* m_pInputMgr;          // +0x1508
-	uint8  m_pad_150c[0x151c - 0x150c];
-	uint32 m_n151c;                          // +0x151c
-	uint32 m_n1520;                          // +0x1520  nonzero: do not read
-};
+#include "clientmgrlayout.h"
 
 class CDemoMgrQ42C
 {
@@ -177,7 +144,7 @@ public:
 	void     Forward58(void* pA, void* pB);                       // 0x0042c020
 	void     SeedAndStart();                                      // 0x0042bff0
 	// 0x0042c6d0 -- the playback step.
-	LTRESULT Sub42c6d0(int nFlag);                                // 0x0042c6d0
+	LTRESULT ReadFrameSync(int nFlag);                                // 0x0042c6d0
 	LTRESULT GatherInput(int* pChanged, int* pnChanged, int* pOn,
 	                     int* pnOn, LTBOOL bClear);               // 0x0042c310
 
@@ -185,7 +152,7 @@ public:
 	uint32              m_nFrames;           // +0x00
 	float               m_fElapsed;          // +0x04
 	float               m_fStartTime;        // +0x08
-	CDemoClientMgrQ42C* m_pClientMgr;        // +0x0c
+	CClientMgr* m_pClientMgr;        // +0x0c
 	ILTStream*          m_pStream;           // +0x10
 	ILTStream*          m_pMemStream;        // +0x14
 	uint32              m_nMode;             // +0x18
@@ -193,7 +160,7 @@ public:
 
 // 0x00483f50 — fopen(pFilename, pMode) then `new` a 12-byte CFileStream
 // around it; answers LTNULL if either step fails.  cdecl, two arguments.
-ILTStream* sub_483f50Q42C(char* pFilename, char* pMode);          // 0x00483f50
+ILTStream* streamsim_OpenQ42C(char* pFilename, char* pMode);          // 0x00483f50
 
 // 0x00484440 — src/engine/lithtech/clientstreams.cpp already reconstructs
 // this as growstream_OpenFile and already names 0x0042c141 (the call site
@@ -203,7 +170,7 @@ ILTStream* growstream_OpenFileQ42C(char* pFilename);              // 0x00484440
 // 0x00484170 — clientstreams.cpp's other memory stream: `operator new(0x20)`,
 // CBaseStream's vptr at +0x00 (0x004a374c) and a CMoArray at +0x04.  One
 // cdecl argument, the chunk size.
-ILTStream* sub_484170Q42C(uint32 nChunkSize);                     // 0x00484170
+ILTStream* growstream_OpenQ42C(uint32 nChunkSize);                     // 0x00484170
 
 
 // ----------------------------------------------------------------------- //
@@ -255,7 +222,7 @@ LTRESULT CDemoMgrQ42C::StartRecording(char* pShellName, char* pFilename)
 
 	Stop();
 
-	m_pStream = sub_483f50Q42C(pFilename, "wb");     // 0x004a9728 == "wb"
+	m_pStream = streamsim_OpenQ42C(pFilename, "wb");     // 0x004a9728 == "wb"
 
 	if (!m_pStream)
 		return LT_ERROR;
@@ -267,11 +234,11 @@ LTRESULT CDemoMgrQ42C::StartRecording(char* pShellName, char* pFilename)
 
 	m_pStream->WriteString(pShellName);               // slot +0x28
 
-	m_pClientMgr->m_fPrevTime = m_pClientMgr->m_fCurTime;          // 0x0042c0c8
-	m_pStream->Write(&m_pClientMgr->m_fCurTime, 4);                // 0x0042c0dc
+	m_pClientMgr->m_fPrevTime = m_pClientMgr->m_fTime;          // 0x0042c0c8
+	m_pStream->Write(&m_pClientMgr->m_fTime, 4);                // 0x0042c0dc
 	m_pStream->Write(&m_pClientMgr->m_fPrevTime, 4);               // 0x0042c0ef
-	m_pClientMgr->m_n1258 = 0;                                     // 0x0042c0f6
-	m_pClientMgr->m_n14f4 = 0;                                     // 0x0042c101
+	(*(uint32*)&m_pClientMgr->m_fFrameTime) = 0;                                     // 0x0042c0f6
+	m_pClientMgr->m_Unknown1604 = 0;                                     // 0x0042c101
 
 	m_nMode = 1;                                                   // 0x0042c10b
 
@@ -310,7 +277,7 @@ LTRESULT CDemoMgrQ42C::StartRecording(char* pShellName, char* pFilename)
 //     the float and the immediate is its bit pattern.
 //   * `mov $0x3f,%ecx; rep stos; stos %ax; stos %al` is a CONSTANT-size
 //     inline memset of 0x3f*4 + 2 + 1 = 0xff bytes at CClientMgr+0x12ac.
-//   * `push $0x100` at 0x0042c200 is sub_484170's argument, scheduled
+//   * `push $0x100` at 0x0042c200 is growstream_Open's argument, scheduled
 //     fifty bytes ahead of its call at 0x0042c252; esp is untouched in
 //     between, which is what lets VC6 move it.
 //   * CClientMgr is RELOADED from +0x0c before each of the five uses in
@@ -350,19 +317,19 @@ LTRESULT CDemoMgrQ42C::StartPlayback(char* pFilename, char* pShellName,
 		return LT_ERROR;
 	}
 
-	m_pStream->Read(&m_pClientMgr->m_fCurTime, 4);        // 0x0042c1e6
+	m_pStream->Read(&m_pClientMgr->m_fTime, 4);        // 0x0042c1e6
 	m_pStream->Read(&m_pClientMgr->m_fPrevTime, 4);       // 0x0042c1fa
 
-	m_pClientMgr->m_n1258 = 0;                            // 0x0042c205
-	m_pClientMgr->m_n14ac = 0;                            // 0x0042c214
-	memset(m_pClientMgr->m_Buf12ac, 0, 0xff);             // 0x0042c22c
+	(*(uint32*)&m_pClientMgr->m_fFrameTime) = 0;                            // 0x0042c205
+	m_pClientMgr->m_nCurCommandSet = 0;                            // 0x0042c214
+	memset(m_pClientMgr->m_CommandOn[0], 0, 0xff);             // 0x0042c22c
 
 	m_nMode = 2;                                          // 0x0042c234
 	m_fStartTime = -1.0f;                                 // 0x0042c23b
 	m_nFrames = 0;                                        // 0x0042c242
-	m_pClientMgr->m_n14f4 = 0;                            // 0x0042c248
+	m_pClientMgr->m_Unknown1604 = 0;                            // 0x0042c248
 
-	m_pMemStream = sub_484170Q42C(0x100);                 // 0x0042c252
+	m_pMemStream = growstream_OpenQ42C(0x100);                 // 0x0042c252
 
 	if (!m_pMemStream)
 	{
@@ -465,7 +432,7 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 
 	if (m_nMode == 2)
 	{
-		dResult = Sub42c6d0(1);
+		dResult = ReadFrameSync(1);
 
 		if (dResult != LT_FINISHED)
 		{
@@ -503,12 +470,12 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 				// Spelled out twice, not through a pointer local: the
 				// shipped code loads the manager before the index
 				// (0x0042c3f6); through `pNew` it loads the index first.
-				m_pClientMgr->m_Buf12ac[pChanged[i]] = !m_pClientMgr->m_Buf12ac[pChanged[i]];
+				m_pClientMgr->m_CommandOn[0][pChanged[i]] = !m_pClientMgr->m_CommandOn[0][pChanged[i]];
 			}
 
 			for (i = 0; i < 0xff; i++)
 			{
-				if (m_pClientMgr->m_Buf12ac[i])
+				if (m_pClientMgr->m_CommandOn[0][i])
 				{
 					pOn[*pnOn] = i;
 					(*pnOn)++;
@@ -519,16 +486,16 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 		}
 	}
 
-	pOld = m_pClientMgr->m_Actions[m_pClientMgr->m_n14ac];
-	pNew = m_pClientMgr->m_Actions[!m_pClientMgr->m_n14ac];
+	pOld = (uint8*)m_pClientMgr->m_CommandOn[m_pClientMgr->m_nCurCommandSet];
+	pNew = (uint8*)m_pClientMgr->m_CommandOn[!m_pClientMgr->m_nCurCommandSet];
 
 	memset(pNew, 0, 0xff);
 
-	if (!m_pClientMgr->m_n1520)
-		m_pClientMgr->m_pInputMgr->m_ReadInput(m_pClientMgr->m_pInputMgr, pNew,
+	if (!m_pClientMgr->m_bTrackingDevices)
+		((InputMgrQC5*)m_pClientMgr->m_pInput)->m_ReadInput((InputMgrQC5*)m_pClientMgr->m_pInput, pNew,
 		                                       m_pClientMgr->m_fAxisOffsets);
 
-	if (!m_pClientMgr->m_n151c || bClear)
+	if (!(*(uint32*)&m_pClientMgr->m_bInputEnabled) || bClear)
 	{
 		memset(pNew, 0, 0xff);
 
@@ -538,7 +505,7 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 	}
 #ifdef AVP2SRC_MODERN
 	// M-P5-19: toggled commands (clientconsole.cpp), on live input only
-	else if (!m_pClientMgr->m_n1520)
+	else if (!m_pClientMgr->m_bTrackingDevices)
 		ModernApplyCommandToggles(pNew);
 #endif
 
@@ -557,7 +524,7 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 		}
 	}
 
-	m_pClientMgr->m_n14ac = !m_pClientMgr->m_n14ac;
+	m_pClientMgr->m_nCurCommandSet = !m_pClientMgr->m_nCurCommandSet;
 
 	if (m_nMode == 1)
 	{
@@ -600,16 +567,7 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 // ----------------------------------------------------------------------- //
 // collelem.cpp's seventeen-record counter table (0x004b3098 .. 0x004b31a7),
 // declared with that file's class so the reference is its definition.
-class CCounterEntryQ428
-{
-public:
-	CCounterEntryQ428(uint32* pCounter, const char* pName);
-
-	uint32*     m_pCounter;                  // +0x00  its first dword is the count
-	const char* m_pName;                     // +0x04
-	uint32      m_nMin;                      // +0x08
-	uint32      m_nMax;                      // +0x0c
-};
+#include "countertypes.h"
 
 extern CCounterEntryQ428 g_CounterTableQ428[17];   // 0x004b3098 (collelem.cpp)
 
@@ -633,7 +591,8 @@ void   sub_42e680(uint32 nValue);            // 0x0042e680  clientdsi.cpp
 void   dsi_OnClientShutdownQC5(char* pMsg);  // 0x0042e6a0
 void   dm_PrintQ42C(char* pMsg, ...);        // 0x0042ca60, below
 
-LTRESULT CDemoMgrQ42C::Sub42c6d0(int nFlag)
+// 0x0042c6d0
+LTRESULT CDemoMgrQ42C::ReadFrameSync(int nFlag)
 {
 	uint8  nSync;
 	float  fTime;
@@ -715,7 +674,7 @@ LTRESULT CDemoMgrQ42C::Sub42c6d0(int nFlag)
 
 		Stop();
 
-		m_fElapsed = m_pClientMgr->m_fCurTime - cmg_GetClockQC5();
+		m_fElapsed = m_pClientMgr->m_fTime - cmg_GetClockQC5();
 
 		return LT_FINISHED;
 	}
@@ -839,13 +798,7 @@ public:
 // clientworldinfo.cpp already models it for the same callee: a type word,
 // a name and a 16-bit id.  0x0042d42e writes zero through the FIRST word
 // and 0x004048cf reads that word against 2, which is what types it.
-class CClientFileRefQ42C
-{
-public:
-	uint32 m_nType;                          // +0x00
-	char*  m_pFilename;                      // +0x04
-	uint16 m_nID;                            // +0x08
-};
+#include "clientfileref.h"
 
 class CLockedItemQ42C
 {
@@ -859,28 +812,19 @@ public:
 	ILTStream*         m_pStream;            // +0x08
 	CLockedOwnerQ42C*  m_pOwner;             // +0x0c
 	uint32             m_nRefs;              // +0x10
-	CClientFileRefQ42C m_Ref;                // +0x14
+	CClientFileRef m_Ref;                // +0x14
 	uint32             m_nOffset;            // +0x20
 };
 
 // 0x004048c0 — src/engine/lithtech/clientworldinfo.cpp already declares
 // this one, with this exact prototype, for the same purpose.
-ILTStream* sub_4048c0Q42C(void* pFileMgr, CClientFileRefQ42C* pRef);
+ILTStream* clu_fm_OpenFileQ42C(void* pFileMgr, CClientFileRef* pRef);
 
 // The client manager global.  ccclient.cpp / clientmgr2.cpp / cltnew.cpp
 // all already pin 0x004b17e0 as g_pClientMgr and 0x1534 as its file
 // manager; only those two facts are needed here.
-class CFileMgrHolderQ42C
-{
-public:
-	uint8  m_pad_0000[0x1534];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 longer below here (0x004377b9 reads +0x1644).
-	uint8 m_padExtra[0x110];
-	void*  m_pFileMgr;                       // +0x1534
-};
-
-extern CFileMgrHolderQ42C* g_pClientMgrQ42C;               // 0x004b17e0
-CFileMgrHolderQ42C* g_pClientMgrQ42C;
+#include "clientmgrlayout.h"
+CClientMgr* g_pClientMgr;
 
 // ----------------------------------------------------------------------- //
 // 0x0042d3f0 — 179 bytes, thiscall, no arguments.  Open this item's file
@@ -929,8 +873,8 @@ LTBOOL CLockedItemQ42C::Load()
 		return LTFALSE;
 	}
 
-	m_Ref.m_nType = 0;                               // 0x0042d42e
-	m_pStream = sub_4048c0Q42C(g_pClientMgrQ42C->m_pFileMgr, &m_Ref);
+	m_Ref.m_nFileType = 0;                               // 0x0042d42e
+	m_pStream = clu_fm_OpenFileQ42C(g_pClientMgr->m_pFileMgr, &m_Ref);
 
 	if (!m_pStream)                                  // 0x0042d44d
 	{
@@ -1082,7 +1026,7 @@ void CLockedOwnerQ42C::Touch()
 //     and never declares a local.
 //   * `add %ebx,%eax; push %eax; call *0x14(%edx)` is SeekTo(GetPos() + n).
 // ----------------------------------------------------------------------- //
-void sub_42edd0Q42C(int bSkip, ILTStream* pStream, void* pData, uint32 nSize)
+void dtx_ReadOrSkipQ42C(int bSkip, ILTStream* pStream, void* pData, uint32 nSize)
 {
 	if (bSkip)
 	{

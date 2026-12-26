@@ -111,83 +111,11 @@
 #include "ltpvalue.h"          // PValue, CP_ALPHA..CP_BLUE, PValue_Get/Set
 #include "ltcodes.h"           // LT_OK
 
-class FMFormatQ460
-{
-public:
-	uint32 m_pVTable;                        // 0x00
-	uint32 m_nCode;                          // 0x04
-	uint32 m_Masks[NUM_COLORPLANES];         // 0x08
-	uint32 m_nBits[NUM_COLORPLANES];         // 0x18
-	uint32 m_nShifts[NUM_COLORPLANES];       // 0x28
-};                                           // 0x38
+#include "fmconvert.h"
 
-class FMConvertMgrQ460
-{
-public:
-	FMFormatQ460 m_FormatPValue;             // 0x000
-	FMFormatQ460 m_Format565;                // 0x038
-	uint8        m_ToTables[9][256];         // 0x070
-	uint8*       m_pFromTables[9];           // 0x970
-	uint8        m_TableData[511];           // 0x994
-};                                           // 0xb94
 
-class FMConvertRequestQ460
-{
-public:
-	FMFormatQ460* m_pSrcFormat;              // 0x00
-	uint8*        m_pSrcData;                // 0x04
-	int32         m_nSrcPitch;               // 0x08
-	uint8*        m_pSrcPalette;             // 0x0c
-	FMFormatQ460* m_pDestFormat;             // 0x10
-	uint8*        m_pDestData;               // 0x14
-	int32         m_nDestPitch;              // 0x18
-	uint32        m_nWidth;                  // 0x1c
-	uint32        m_nHeight;                 // 0x20
-	uint32        m_Flags;                   // 0x24
-};
 
-class FMFormatConvert
-{
-public:
-	// fmconvert.cpp's 0x0045d530, repeated so the stand-alone build gets the
-	// inline expansion at 0x0046020b..0x00460257.  DROP ON SPLICE.
-	void Init(FMConvertMgrQ460* pMgr, FMFormatQ460* pFormat)
-	{
-		m_pFormat = pFormat;
 
-		m_pTables[CP_ALPHA] = pMgr->m_ToTables[pFormat->m_nBits[CP_ALPHA]];
-		m_pTables[CP_RED]   = pMgr->m_ToTables[pFormat->m_nBits[CP_RED]];
-		m_pTables[CP_GREEN] = pMgr->m_ToTables[pFormat->m_nBits[CP_GREEN]];
-		m_pTables[CP_BLUE]  = pMgr->m_ToTables[pFormat->m_nBits[CP_BLUE]];
-	}
-
-	PValue Convert32(PValue* pValue);                            // 0x0045d9c0
-
-public:
-	uint8*        m_pTables[NUM_COLORPLANES];   // 0x00
-	FMFormatQ460* m_pFormat;                    // 0x10
-};
-
-class FMFormatRead
-{
-public:
-	// fmconvert.cpp's 0x0045dbb0, same reason.  DROP ON SPLICE.
-	void Init(FMConvertMgrQ460* pMgr, FMFormatQ460* pFormat)
-	{
-		m_pTables[CP_ALPHA] = pMgr->m_pFromTables[pFormat->m_nBits[CP_ALPHA]];
-		m_pTables[CP_RED]   = pMgr->m_pFromTables[pFormat->m_nBits[CP_RED]];
-		m_pTables[CP_GREEN] = pMgr->m_pFromTables[pFormat->m_nBits[CP_GREEN]];
-		m_pTables[CP_BLUE]  = pMgr->m_pFromTables[pFormat->m_nBits[CP_BLUE]];
-
-		m_pFormat = pFormat;
-	}
-
-	PValue Read16(uint16* pSrc);                                 // 0x0045e0d0
-
-public:
-	FMFormatQ460* m_pFormat;                    // 0x00
-	uint8*        m_pTables[NUM_COLORPLANES];   // 0x04
-};
 
 // The sixteen-step alpha ramp 0x0045d130 lays down at 0x004b40e8.
 // partfm.cpp DEFINES it (g_AlphaPValuesQ45C); declared here, under that
@@ -200,7 +128,7 @@ extern PValue g_AlphaPValuesQ45C[16];                            // 0x004b40e8
 #define FMCODE_DXT5Q460   6
 
 
-LTRESULT fm_BlitDXTTo32Q460(FMConvertMgrQ460* pMgr, FMConvertRequestQ460* pRequest,
+LTRESULT fm_BlitDXTTo32Q460(FMConvertMgr* pMgr, FMConvertRequest* pRequest,
                             uint32 nUnused1, uint32 nUnused2)
 {
 	FMFormatRead        read;
@@ -255,8 +183,8 @@ LTRESULT fm_BlitDXTTo32Q460(FMConvertMgrQ460* pMgr, FMConvertRequestQ460* pReque
 	// writer on the request's destination format.  The mask first: it is
 	// loaded and inverted inside the reader's Init (0x004601c3/0x004601d0).
 	nAlphaMaskInv = ~pRequest->m_pDestFormat->m_Masks[CP_ALPHA];
-	read.Init(pMgr, &pMgr->m_Format565);
-	convert.Init(pMgr, pRequest->m_pDestFormat);
+	read.InitInline(pMgr, &pMgr->m_Format565);
+	convert.InitInline(pMgr, pRequest->m_pDestFormat);
 
 	if (bHasAlphaBlock)
 	{
@@ -497,7 +425,7 @@ LTRESULT fm_BlitDXTTo32Q460(FMConvertMgrQ460* pMgr, FMConvertRequestQ460* pReque
 // this forwards the two it is given and two literal zeros, `add $0x10`
 // after the call (0x0045ed38..0x0045ed43).  Byte-for-byte the 16-bit
 // forwarder at 0x0045ed10 bar the call target.
-LTRESULT fm_BlitDXTTo32EntryQ460(FMConvertMgrQ460* pMgr, FMConvertRequestQ460* pRequest)
+LTRESULT fm_BlitDXTTo32EntryQ460(FMConvertMgr* pMgr, FMConvertRequest* pRequest)
 {
 	return fm_BlitDXTTo32Q460(pMgr, pRequest, 0, 0);
 }

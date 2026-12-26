@@ -102,8 +102,8 @@ public:
 	virtual LTRESULT GetNumFrames(uint32 iAnim, uint32& nFrames);   // 0x10035940
 	virtual LTRESULT GetCurPos(uint32& iAnim, uint32& iFrame);      // 0x1003599a
 	virtual LTRESULT SetCurPos(uint32 iAnim, uint32 iFrame);        // 0x100359d8
-	virtual LTRESULT GetUnknown1b8(uint32& val);                    // 0x10035a67
-	virtual LTRESULT SetUnknown1b8(uint32 val);                     // 0x10035a7b
+	virtual LTRESULT GetFlags(uint32& val);                         // 0x10035a67
+	virtual LTRESULT SetFlags(uint32 val);                          // 0x10035a7b
 
 public:
 	class CObjSprite* m_pInstance;           // +0x04
@@ -134,7 +134,7 @@ void at_Init(LTAnimTracker* pTracker, class Model* pModel,
 
 // One of the model's four twenty-byte records at 0x274 (AvP2 0x260; name
 // ours): the constructor clears all five dwords, in address order.
-struct CModelSlot274Q521
+struct CSpriteTrackerQ521
 {
 	uint32 m_Unknown[5];
 };
@@ -177,7 +177,7 @@ public:
 	char*  GetFilename();                    // 0x100250b7
 
 public:
-	void*             m_pUnknown1a8;         // 0x1b0  not touched here
+	void*             m_pLineBank;           // 0x1b0  not touched here
 	void*             m_pUnknown1ac;         // 0x1b4
 	void*             m_pUnknown1b0;         // 0x1b8
 	void*             m_pHookFn;             // 0x1bc
@@ -199,23 +199,23 @@ public:
 #endif
 	LTAnimTracker     m_AnimTracker;         // 0x1d4 (AvP2 0x1d0)  the SDK's tracker, 0x50 bytes
 	LTAnimTracker*    m_pTrackerList;        // 0x224 (AvP2 0x220)
-	CMoArray<FrameLocator, NoCache> m_Array228;  // 0x228 (AvP2 0x224)  vtable 0x004d5f00
+	CMoArray<FrameLocator, NoCache> m_FrameLocators; // 0x228 (AvP2 0x224)  vtable 0x004d5f00
 #ifdef PRIMAL_HUNT
-	CMoArray<uint16, NoCache>   m_Array238;  // 0x238  vtable 0x004d5ed0
+	CMoArray<uint16, NoCache>   m_InterpolationTimes; // 0x238  vtable 0x004d5ed0
 #endif
-	CMoArray<LTMatrix, NoCache> m_Array248;  // 0x248 (AvP2 0x234)  vtable 0x004d5aa8
-	uint32            m_Unknown1fc;          // 0x258 (AvP2 0x244)
-	uint32            m_Unknown200;          // 0x25c (AvP2 0x248)
+	CMoArray<LTMatrix, NoCache> m_NodeTransforms; // 0x248 (AvP2 0x234)  vtable 0x004d5aa8
+	uint32            m_pfnNodeHook;         // 0x258 (AvP2 0x244)
+	uint32            m_pNodeHookUser;       // 0x25c (AvP2 0x248)
 	uint32            m_HiddenPieces;        // 0x260 (AvP2 0x24c)
 	// Four pointers and four twenty-byte records, cleared together by one
 	// loop (0x0046cbe6..0x0046cbfd, server.dll 0x1002edfb..0x1002ee12; AvP2
 	// 0x1002cffa..0x1002d011).
-	void*             m_pUnknown264[4];      // 0x264 (AvP2 0x250)
-	CModelSlot274Q521 m_Slots274[4];         // 0x274 .. 0x2c3 (AvP2 0x260 ..)
-	LTVector          m_v2c4;                // 0x2c4 (AvP2 0x2b0)  starts at zero
-	float             m_f244;                // 0x2d0 (AvP2 0x2bc)  starts at minus one
-	LTVector          m_v2d4;                // 0x2d4 (AvP2 0x2c0)  starts at minus one
-	uint32            m_Unknown2e0;          // 0x2e0 (AvP2 0x2cc)  starts at one
+	void*             m_pSprites[4];         // 0x264 (AvP2 0x250)
+	CSpriteTrackerQ521 m_SpriteRecs[4];      // 0x274 .. 0x2c3 (AvP2 0x260 ..)
+	LTVector          m_vLastSunPos;         // 0x2c4 (AvP2 0x2b0)  starts at zero
+	float             m_fLastSunVis;         // 0x2d0 (AvP2 0x2bc)  starts at minus one
+	LTVector          m_vColorSum;           // 0x2d4 (AvP2 0x2c0)  starts at minus one
+	uint32            m_bTransformsInvalid;  // 0x2e0 (AvP2 0x2cc)  starts at one
 	// 0x2e4 bytes in Primal Hunt (CObjectBank<CObjModel>::Init's element
 	// size: lithtech.exe 0x004152a0, server.dll 0x10030578), 0x2d0 in AvP2
 	// 1.0.9.6 (lithtech.exe 0x00413eb0, server.dll 0x1002e30e).
@@ -239,12 +239,12 @@ public:
 	virtual ~CObjParticleSystem();          // 0x10025349
 
 public:
-	uint8  m_Data1a8[0x1c8 - 0x1a8];         // 0x1b0
-	void*  m_p1c8;                           // 0x1d0  -> m_Data1a8
+	uint8  m_ParticleHead[0x1c8 - 0x1a8];    // 0x1b0
+	void*  m_pFirstParticle;                 // 0x1d0  -> m_ParticleHead
 	uint8  m_pad_1d4[0x1e8 - 0x1d4];
-	void*  m_p1e0;                           // 0x1e8  -> m_Data1a8
-	void*  m_p1e4;                           // 0x1ec  -> pManager + 0x14
-	uint32 m_u1e8;                           // 0x1f0
+	void*  m_p1e0;                           // 0x1e8  -> m_ParticleHead
+	void*  m_pParticleBank;                  // 0x1ec  -> pManager + 0x14
+	uint32 m_pCurTexture;                    // 0x1f0
 	uint8  m_u1ec;                           // 0x1f4
 	uint8  m_u1ed;                           // 0x1f5
 	uint8  m_u1ee;                           // 0x1f6
@@ -254,15 +254,15 @@ public:
 	uint8  m_u1ef;                           // 0x1f7
 	uint32 m_u1f0;                           // 0x1f8
 	uint32 m_u1f4[5];                        // 0x1fc .. 0x20c
-	float  m_f208;                           // 0x210
-	float  m_f20c;                           // 0x214
-	float  m_f210;                           // 0x218
-	float  m_f214;                           // 0x21c  starts at one
+	float  m_fSystemCenterX;                 // 0x210
+	float  m_fSystemCenterY;                 // 0x214
+	float  m_fSystemCenterZ;                 // 0x218
+	float  m_fSystemRadius;                  // 0x21c  starts at one
 	float  m_f218;                           // 0x220
 	float  m_f21c;                           // 0x224
 	float  m_f220;                           // 0x228
 	float  m_f224;                           // 0x22c  starts at one
-	uint32 m_u228;                           // 0x230
+	uint32 m_nParticles;                     // 0x230
 	uint32 m_u22c;                           // 0x234
 	// 0x230 and 0x23c are two LTVectors, not six floats: the destructor
 	// resets them through LTVector::Init, whose inlined `this` is the `lea`
@@ -295,22 +295,22 @@ public:
 	virtual float GetBoundingRadius();       // 0x10025461
 
 public:
-	void*  m_pUnknown1a8;                    // 0x1b0
-	void*  m_pUnknown1ac;                    // 0x1b4
-	void*  m_pUnknown1b0;                    // 0x1b8
+	void*  m_pData;                          // 0x1b0
+	void*  m_pIndices;                       // 0x1b4
+	void*  m_pSprite;                        // 0x1b8
 	// AVP2: as Primal Hunt -- five dwords the constructor clears (server.dll
 	// 0x1002f75f..0x1002f77d, lithtech 0x0046da7c..0x0046da94).
-	uint32 m_Unknown1bc[5];                  // 0x1bc .. 0x1cc
+	uint32 m_SpriteTracker[5];               // 0x1bc .. 0x1cc
 	uint32 m_Unknown1c8;                     // 0x1d0
-	float  m_f1cc;                           // 0x1d4
-	float  m_f1d0;                           // 0x1d8
-	float  m_f1d4;                           // 0x1dc  starts at one
-	float  m_f1d8;                           // 0x1e0  starts at one
-	void*  m_pUnknown1dc;                    // 0x1e4
-	void*  m_pUnknown1e0;                    // 0x1e8
-	LTLink m_Link1e4;                        // 0x1ec  a tied-off head
-	uint32 m_Unknown1f0;                     // 0x1f8
-	uint32 m_Unknown1f4;                     // 0x1fc
+	float  m_xPan;                           // 0x1d4
+	float  m_yPan;                           // 0x1d8
+	float  m_xScale;                         // 0x1dc  starts at one
+	float  m_yScale;                         // 0x1e0  starts at one
+	void*  m_nTris;                         // 0x1e4
+	void*  m_nIndices;                       // 0x1e8
+	LTLink m_LeafLinks;                      // 0x1ec  a tied-off head
+	uint32 m_Width;                          // 0x1f8
+	uint32 m_Height;                         // 0x1fc
 	// AVP2: as Primal Hunt -- cleared whole by the constructor (server.dll
 	// `push 0x1000; call memset` at 0x1002f79a, lithtech `rep stos` of 0x400
 	// dwords at 0x0046dabd).
@@ -330,12 +330,12 @@ public:
 	virtual ~CObjSprite();
 
 public:
-	uint32             m_n1a8;                     // 0x1b0
-	uint32             m_n1ac;                     // 0x1b4
-	uint32             m_n1b0;                     // 0x1b8
-	uint32             m_n1b4;                     // 0x1bc
-	uint32             m_n1b8;                     // 0x1c0
-	int                m_n1bc;                     // 0x1c4  starts at -1
+	uint32             m_pSprite;                  // 0x1b0
+	uint32             m_pCurAnim;                 // 0x1b4
+	uint32             m_pCurFrame;                // 0x1b8
+	uint32             m_FrameTime;                // 0x1bc
+	uint32             m_SpriteFlags;              // 0x1c0
+	int                m_ClipperPoly;              // 0x1c4  starts at -1
 	SpriteControl      m_Control;                  // 0x1c8
 };
 
@@ -463,7 +463,7 @@ CObjModel::~CObjModel() {}
 // tracker's time reference points at.
 float CObjModel::_v2c()
 {
-	return m_AnimTracker.m_TimeRef.m_pModel->m_f0a8;
+	return m_AnimTracker.m_TimeRef.m_pModel->m_fVisRadius;
 }
 
 // 0x10024f4b — slot 0x44: the same radius scaled by the object's largest
@@ -478,7 +478,7 @@ float CObjModel::_v2c()
 float CObjModel::GetScaledRadius()
 {
 	return LTMAX(m_Scale.x, LTMAX(m_Scale.y, m_Scale.z))
-	       * m_AnimTracker.m_TimeRef.m_pModel->m_f0a8;
+	       * m_AnimTracker.m_TimeRef.m_pModel->m_fVisRadius;
 }
 
 // 0x10024fda — slot 0x38: copy every extra tracker's time reference into the
@@ -491,20 +491,20 @@ void CObjModel::SetupModelWalker(ModelWalker* pOut)
 {
 	LTAnimTracker* pTracker;
 
-	pOut->m_Unknown_e0 = 0;
+	pOut->m_nTimeRefs = 0;
 
 	for (pTracker = m_pTrackerList; pTracker;
 	     pTracker = pTracker->GetNext())
 	{
-		if (pOut->m_Unknown_e0 >= 8)
+		if (pOut->m_nTimeRefs >= 8)
 			return;
 
-		pTracker->SetupTimeRef(&pOut->m_TimeRefs[pOut->m_Unknown_e0]);
-		pOut->m_Unknown_e0++;
+		pTracker->SetupTimeRef(&pOut->m_TimeRefs[pOut->m_nTimeRefs]);
+		pOut->m_nTimeRefs++;
 	}
 
-	pOut->m_Unknown_ec = m_Unknown1fc;
-	pOut->m_Unknown_f0 = m_Unknown200;
+	pOut->m_pfnHook = m_pfnNodeHook;
+	pOut->m_pHookUser = m_pNodeHookUser;
 }
 
 // 0x10025035 — slot 0x3c: the same gather without the two trailing fields,
@@ -513,16 +513,16 @@ void CObjModel::SetupModelWalkerRefsOnly(ModelWalker* pOut)
 {
 	LTAnimTracker* pTracker;
 
-	pOut->m_Unknown_e0 = 0;
+	pOut->m_nTimeRefs = 0;
 
 	for (pTracker = m_pTrackerList; pTracker;
 	     pTracker = pTracker->GetNext())
 	{
-		if (pOut->m_Unknown_e0 >= 8)
+		if (pOut->m_nTimeRefs >= 8)
 			return;
 
-		pTracker->SetupTimeRef(&pOut->m_TimeRefs[pOut->m_Unknown_e0]);
-		pOut->m_Unknown_e0++;
+		pTracker->SetupTimeRef(&pOut->m_TimeRefs[pOut->m_nTimeRefs]);
+		pOut->m_nTimeRefs++;
 	}
 }
 
@@ -583,13 +583,13 @@ uint32 CObjModel::GetTrackerCount()
 // Placed in the shipped order: server.dll 0x1002f074 .. 0x1002f38e and
 // lithtech.exe 0x0046cf70 .. 0x0046d647, between GetTrackerCount and
 // GetFilename; AvP2 1.0.9.6's server.dll 0x1002d224 .. 0x1002d4c4, which
-// has no interpolation array (Primal Hunt's m_Array238).
+// has no interpolation array (Primal Hunt's m_InterpolationTimes).
 
 // 0x1008cbb8 / 0x004f5788 -- what an out-of-range node gets: set to the
 // identity every time it is handed out (name ours).
 static LTMatrix g_mOutOfRangeQ521;
 
-// Signature of the hook at 0x258 (m_Unknown1fc): cdecl, four arguments, the
+// Signature of the hook at 0x258 (m_pfnNodeHook): cdecl, four arguments, the
 // last the dword at 0x25c (0x1002f1a6..0x1002f1b5).
 // Primal Hunt's model walker, as UpdateTransforms builds it: 0x2a8 bytes
 // (its frame is `sub $0x330`, the walker at -0x330 and the two matrices above
@@ -606,22 +606,22 @@ public:
 	ModelWalkerQ521()
 	{
 		m_pObjTransform = LTNULL;
-		m_Unknown_e8 = 0;
-		m_Unknown_ec = 0;
-		m_Unknown_f0 = 0;
-		m_Unknown_f4 = 0;
-		m_Unknown_e0 = 0;
+		m_pTransforms = 0;
+		m_pfnHook = 0;
+		m_pHookUser = 0;
+		m_pInstance = 0;
+		m_nTimeRefs = 0;
 	}
 
-	LTBOOL sub_100386c6();                   // 0x1004879f / NOLF 0x100386c6
+	LTBOOL SetupTransforms();                   // 0x1004879f / NOLF 0x100386c6
 
 	AnimTimeRef m_TimeRefs[8];               // 0x000 .. 0x120
-	uint32     m_Unknown_e0;                 // 0x120
+	uint32     m_nTimeRefs;                  // 0x120
 	LTMatrix*  m_pObjTransform;              // 0x124
-	uint32     m_Unknown_e8;                 // 0x128
-	uint32     m_Unknown_ec;                 // 0x12c
-	uint32     m_Unknown_f0;                 // 0x130
-	uint32     m_Unknown_f4;                 // 0x134
+	uint32     m_pTransforms;                // 0x128
+	uint32     m_pfnHook;                    // 0x12c
+	uint32     m_pHookUser;                  // 0x130
+	uint32     m_pInstance;                  // 0x134
 	uint8      m_pad_138[0x2a8 - 0x138];
 };
 
@@ -636,7 +636,7 @@ LTMatrix* CObjModel::GetNodeTransforms()
 	if (!AreTransformsValid())
 		UpdateTransforms();
 
-	return m_Array248.GetArray();
+	return m_NodeTransforms.GetArray();
 }
 
 // slot 0x4c -- one node's transform, or the identity past the end.
@@ -645,8 +645,8 @@ LTMatrix& CObjModel::GetNodeTransform(uint32 iNode)
 	if (!AreTransformsValid())
 		UpdateTransforms();
 
-	if (iNode < m_Array248.GetSize())
-		return m_Array248.GetArray()[iNode];
+	if (iNode < m_NodeTransforms.GetSize())
+		return m_NodeTransforms.GetArray()[iNode];
 
 	g_mOutOfRangeQ521.Identity();
 	return g_mOutOfRangeQ521;
@@ -668,21 +668,21 @@ LTBOOL CObjModel::AreTransformsValid()
 	LTAnimTracker* pTracker;
 	uint32         i;
 
-	if (m_Unknown2e0)
+	if (m_bTransformsInvalid)
 	{
-		m_Unknown2e0 = 0;
+		m_bTransformsInvalid = 0;
 		return LTFALSE;
 	}
 
-	if (m_Array248.GetSize() != m_AnimTracker.m_TimeRef.m_pModel->m_NodeTransforms.GetSize())
+	if (m_NodeTransforms.GetSize() != m_AnimTracker.m_TimeRef.m_pModel->m_NodeTransforms.GetSize())
 		return LTFALSE;
 
-	if (m_Array228.GetSize() != GetTrackerCount())
+	if (m_FrameLocators.GetSize() != GetTrackerCount())
 		return LTFALSE;
 
 #ifdef PRIMAL_HUNT
-	if (m_Array238.GetSize() != GetTrackerCount())
-		m_Array238.SetSize(GetTrackerCount());
+	if (m_InterpolationTimes.GetSize() != GetTrackerCount())
+		m_InterpolationTimes.SetSize(GetTrackerCount());
 #endif
 
 	for (pTracker = m_pTrackerList, i = 0; pTracker;
@@ -693,16 +693,16 @@ LTBOOL CObjModel::AreTransformsValid()
 		// an LTBOOL narrowed at the call. A bool or uint8 return type changes
 		// the callee instead (`xor %al,%al` / `mov $1,%al`).
 		if ((uint8)ml_FrameLocatorDiffersQ521(&pTracker->m_TimeRef.m_Cur,
-		                                      &m_Array228[i]))
+		                                      &m_FrameLocators[i]))
 			return LTFALSE;
 
 #ifdef PRIMAL_HUNT
-		if (pTracker->m_InterpolationMS != m_Array238[i])
+		if (pTracker->m_InterpolationMS != m_InterpolationTimes[i])
 			return LTFALSE;
 #endif
 	}
 
-	if (m_Unknown1fc)
+	if (m_pfnNodeHook)
 	{
 		LTMatrix mIdent;
 		LTMatrix mHook;
@@ -711,7 +711,7 @@ LTBOOL CObjModel::AreTransformsValid()
 		mIdent.Identity();
 		mHook = mIdent;
 
-		((ModelHookFnQ521)m_Unknown1fc)(this, -1, &mHook, m_Unknown200);
+		((ModelHookFnQ521)m_pfnNodeHook)(this, -1, &mHook, m_pNodeHookUser);
 
 		nDiff = memcmp(&mIdent, &mHook, sizeof(LTMatrix));
 		if (nDiff)
@@ -751,23 +751,23 @@ void CObjModel::UpdateTransforms()
 	LTMatrix       mTemp;
 	LTMatrix       mBase;
 
-	if (m_Array248.GetSize() != m_AnimTracker.m_TimeRef.m_pModel->m_NodeTransforms.GetSize())
-		m_Array248.SetSize(m_AnimTracker.m_TimeRef.m_pModel->m_NodeTransforms.GetSize());
+	if (m_NodeTransforms.GetSize() != m_AnimTracker.m_TimeRef.m_pModel->m_NodeTransforms.GetSize())
+		m_NodeTransforms.SetSize(m_AnimTracker.m_TimeRef.m_pModel->m_NodeTransforms.GetSize());
 
-	if (m_Array228.GetSize() != GetTrackerCount())
-		m_Array228.SetSize(GetTrackerCount());
+	if (m_FrameLocators.GetSize() != GetTrackerCount())
+		m_FrameLocators.SetSize(GetTrackerCount());
 
 #ifdef PRIMAL_HUNT
-	if (m_Array238.GetSize() != GetTrackerCount())
-		m_Array238.SetSize(GetTrackerCount());
+	if (m_InterpolationTimes.GetSize() != GetTrackerCount())
+		m_InterpolationTimes.SetSize(GetTrackerCount());
 #endif
 
 	for (pTracker = m_pTrackerList, i = 0; pTracker;
 	     pTracker = pTracker->GetNext(), i++)
 	{
-		m_Array228[i] = pTracker->m_TimeRef.m_Cur;
+		m_FrameLocators[i] = pTracker->m_TimeRef.m_Cur;
 #ifdef PRIMAL_HUNT
-		m_Array238[i] = pTracker->m_InterpolationMS;
+		m_InterpolationTimes[i] = pTracker->m_InterpolationMS;
 #endif
 	}
 
@@ -778,7 +778,7 @@ void CObjModel::UpdateTransforms()
 	{
 		LTMatrix* pBase = &mBase;
 
-		if (m_Unknown1fc)
+		if (m_pfnNodeHook)
 			GetTransform(pBase);
 		else
 			pBase->Identity();
@@ -787,17 +787,17 @@ void CObjModel::UpdateTransforms()
 	ModelWalkerQ521 walker;
 
 	walker.m_pObjTransform = &mBase;
-	walker.m_Unknown_e8    = (uint32)m_Array248.GetArray();
-	walker.m_Unknown_f4    = (uint32)this;
+	walker.m_pTransforms    = (uint32)m_NodeTransforms.GetArray();
+	walker.m_pInstance    = (uint32)this;
 
 	SetupModelWalker((ModelWalker*)&walker);
 
-	if (walker.sub_100386c6() && m_Unknown1fc && mBase.Inverse())
+	if (walker.SetupTransforms() && m_pfnNodeHook && mBase.Inverse())
 	{
-		for (i = 0; i < m_Array248.GetSize(); i++)
+		for (i = 0; i < m_NodeTransforms.GetSize(); i++)
 		{
-			MatMul(&mTemp, &mBase, &m_Array248.GetArray()[i]);
-			m_Array248.GetArray()[i] = mTemp;
+			MatMul(&mTemp, &mBase, &m_NodeTransforms.GetArray()[i]);
+			m_NodeTransforms.GetArray()[i] = mTemp;
 		}
 	}
 }
@@ -833,13 +833,13 @@ CObjSprite::CObjSprite() : CObjBase(OT_SPRITE)
 	m_ColorG = 255;
 	m_ColorR = 255;
 
-	m_n1a8 = 0;
-	m_n1ac = 0;
-	m_n1b0 = 0;
-	m_n1b4 = 0;
-	m_n1b8 = 0;
+	m_pSprite = 0;
+	m_pCurAnim = 0;
+	m_pCurFrame = 0;
+	m_FrameTime = 0;
+	m_SpriteFlags = 0;
 
-	m_n1bc = -1;
+	m_ClipperPoly = -1;
 
 	m_Control.m_pInstance = this;
 }
@@ -913,24 +913,24 @@ CObjModel::CObjModel() : CObjBase(OT_MODEL)
 	m_AnimTracker.m_Link.m_pNext = LTNULL;
 	m_AnimTracker.m_Link.m_pData = this;
 
-	m_Unknown1fc   = 0;
-	m_Unknown200   = 0;
+	m_pfnNodeHook   = 0;
+	m_pNodeHookUser   = 0;
 	m_HiddenPieces = 0;
 
 	for (i = 0; i < 4; i++)
 	{
-		m_pUnknown264[i] = LTNULL;
-		m_Slots274[i].m_Unknown[0] = 0;
-		m_Slots274[i].m_Unknown[1] = 0;
-		m_Slots274[i].m_Unknown[2] = 0;
-		m_Slots274[i].m_Unknown[3] = 0;
-		m_Slots274[i].m_Unknown[4] = 0;
+		m_pSprites[i] = LTNULL;
+		m_SpriteRecs[i].m_Unknown[0] = 0;
+		m_SpriteRecs[i].m_Unknown[1] = 0;
+		m_SpriteRecs[i].m_Unknown[2] = 0;
+		m_SpriteRecs[i].m_Unknown[3] = 0;
+		m_SpriteRecs[i].m_Unknown[4] = 0;
 	}
 
-	m_v2c4 = LTVector(0.0f, 0.0f, 0.0f);
-	m_f244 = -1.0f;
-	m_v2d4 = LTVector(-1.0f, -1.0f, -1.0f);
-	m_Unknown2e0 = 1;
+	m_vLastSunPos = LTVector(0.0f, 0.0f, 0.0f);
+	m_fLastSunVis = -1.0f;
+	m_vColorSum = LTVector(-1.0f, -1.0f, -1.0f);
+	m_bTransformsInvalid = 1;
 }
 
 // 0x10025229 (NOLF); Primal Hunt's server.dll 0x1002f528, 296 bytes,
@@ -943,11 +943,11 @@ CObjModel::CObjModel() : CObjBase(OT_MODEL)
 // 1f4/94..96 group and the constants after the zeros.
 CObjParticleSystem::CObjParticleSystem() : CObjBase(OT_PARTICLESYSTEM)
 {
-	m_p1e0 = m_Data1a8;
-	m_p1c8 = m_Data1a8;
+	m_p1e0 = m_ParticleHead;
+	m_pFirstParticle = m_ParticleHead;
 
-	m_p1e4 = LTNULL;
-	m_u1e8 = 0;
+	m_pParticleBank = LTNULL;
+	m_pCurTexture = 0;
 
 	m_u1ee = 255;
 	m_u1ed = 255;
@@ -965,17 +965,17 @@ CObjParticleSystem::CObjParticleSystem() : CObjBase(OT_PARTICLESYSTEM)
 	m_u1f4[3] = 0;
 	m_u1f4[4] = 0;
 
-	m_f210 = 0.0f;
-	m_f20c = 0.0f;
-	m_f208 = 0.0f;
-	m_f214 = 1.0f;
+	m_fSystemCenterZ = 0.0f;
+	m_fSystemCenterY = 0.0f;
+	m_fSystemCenterX = 0.0f;
+	m_fSystemRadius = 1.0f;
 
 	m_f220 = 0.0f;
 	m_f21c = 0.0f;
 	m_f218 = 0.0f;
 	m_f224 = 1.0f;
 
-	m_u228 = 0;
+	m_nParticles = 0;
 	m_u22c = 0;
 
 	m_vBoxMin.z = 0.0f;
@@ -1015,28 +1015,28 @@ CObjParticleSystem::CObjParticleSystem() : CObjBase(OT_PARTICLESYSTEM)
 // off after them (0x1002f795) and the grid's 0x1000 bytes are cleared last.
 CObjPolyGrid::CObjPolyGrid() : CObjBase(OT_POLYGRID)
 {
-	m_pUnknown1a8 = LTNULL;
-	m_pUnknown1ac = LTNULL;
-	m_pUnknown1b0 = LTNULL;
-	m_Unknown1bc[0] = 0;
-	m_Unknown1bc[1] = 0;
-	m_Unknown1bc[2] = 0;
-	m_Unknown1bc[3] = 0;
-	m_Unknown1bc[4] = 0;
+	m_pData = LTNULL;
+	m_pIndices = LTNULL;
+	m_pSprite = LTNULL;
+	m_SpriteTracker[0] = 0;
+	m_SpriteTracker[1] = 0;
+	m_SpriteTracker[2] = 0;
+	m_SpriteTracker[3] = 0;
+	m_SpriteTracker[4] = 0;
 	m_Unknown1c8  = 0;
 
-	m_f1d0 = 0.0f;
-	m_f1cc = 0.0f;
-	m_f1d8 = 1.0f;
-	m_f1d4 = 1.0f;
+	m_yPan = 0.0f;
+	m_xPan = 0.0f;
+	m_yScale = 1.0f;
+	m_xScale = 1.0f;
 
-	m_pUnknown1dc = LTNULL;
-	m_pUnknown1e0 = LTNULL;
+	m_nTris = LTNULL;
+	m_nIndices = LTNULL;
 
-	m_Link1e4.TieOff();
+	m_LeafLinks.TieOff();
 
-	m_Unknown1f4  = 0;
-	m_Unknown1f0  = 0;
+	m_Height  = 0;
+	m_Width  = 0;
 
 	memset(m_Grid200, 0, sizeof(m_Grid200));
 }
@@ -1056,7 +1056,7 @@ struct CParticle
 // the object's own storage rather than a null, and both cursors are reset to
 // it afterwards. What differs is where the bank comes from: the line system
 // keeps its own pointer at 0x1a8, and this one recomputes m_pAttachMgr + 0x14
-// each time round -- the same +0x14 its _v20 stored into m_p1e4, which it does
+// each time round -- the same +0x14 its _v20 stored into m_pParticleBank, which it does
 // not use here.
 //
 // The whole walk is guarded on m_pAttachMgr, so a particle system whose
@@ -1066,12 +1066,12 @@ CObjParticleSystem::~CObjParticleSystem()
 	m_vBoxMin.Init(1.0e+37f, 1.0e+37f, 1.0e+37f);
 	m_vBoxMax.Init(-1.0e+37f, -1.0e+37f, -1.0e+37f);
 
-	m_u1e8 = 0;
+	m_pCurTexture = 0;
 
 	if (m_pAttachMgr)
 	{
-		CParticle* pSentinel = (CParticle*)m_Data1a8;
-		CParticle* pCur = (CParticle*)m_p1c8;
+		CParticle* pSentinel = (CParticle*)m_ParticleHead;
+		CParticle* pCur = (CParticle*)m_pFirstParticle;
 
 		while (pCur != pSentinel)
 		{
@@ -1083,9 +1083,9 @@ CObjParticleSystem::~CObjParticleSystem()
 		}
 	}
 
-	m_u228 = 0;
-	m_p1e0 = m_Data1a8;
-	m_p1c8 = m_Data1a8;
+	m_nParticles = 0;
+	m_p1e0 = m_ParticleHead;
+	m_pFirstParticle = m_ParticleHead;
 }
 
 // 0x100253d0 — slot 0x20.
@@ -1094,7 +1094,7 @@ void CObjParticleSystem::_v20(CAttachMgrView* pAttachMgr,
 {
 	CObjBase::_v20(pAttachMgr, pStruct);
 
-	m_p1e4 = (uint8*)pAttachMgr + 0x14;
+	m_pParticleBank = (uint8*)pAttachMgr + 0x14;
 }
 
 // 0x1002511f — slot 0x38: a sprite's radius. TWO axes, not three -- a sprite
@@ -1128,9 +1128,9 @@ float CObjSprite::GetScaledRadius()
 // (`1.0f + ...`) do not move it.
 float CObjPolyGrid::GetBoundingRadius()
 {
-	float fx = (float)(m_Unknown1f0 >> 1) * m_Scale.x;
+	float fx = (float)(m_Width >> 1) * m_Scale.x;
 	float fy = m_Scale.y * 128.0f;
-	float fz = (float)(m_Unknown1f4 >> 1) * m_Scale.z;
+	float fz = (float)(m_Height >> 1) * m_Scale.z;
 
 	// The cast is INSIDE the add, not around it: `(float)(sqrt(..) + 1.0f)`
 	// promotes the literal to double and gets `faddl`, where the shipped code
@@ -1144,16 +1144,16 @@ float CObjPolyGrid::GetBoundingRadius()
 // reload through a `lea` of the field's own address.
 CObjPolyGrid::~CObjPolyGrid()
 {
-	if (m_pUnknown1a8)
+	if (m_pData)
 	{
-		dfree(m_pUnknown1a8);
-		m_pUnknown1a8 = LTNULL;
+		dfree(m_pData);
+		m_pData = LTNULL;
 	}
 
-	if (m_pUnknown1ac)
+	if (m_pIndices)
 	{
-		dfree(m_pUnknown1ac);
-		m_pUnknown1ac = LTNULL;
+		dfree(m_pIndices);
+		m_pIndices = LTNULL;
 	}
 }
 
@@ -1292,13 +1292,10 @@ template class CObjectBank<CBankElem70>;
 template class CLockedObjectBank<CBankElem0c>;
 
 
-
-
-
 // *********************************************************************** //
 //  Three functions from the *neighbouring* translation unit.
 //
-//  0x1002592e, 0x10025984 and 0x10025a1b sit between un390_Term (0x100257f2,
+//  0x1002592e, 0x10025984 and 0x10025a1b sit between objmgr_Term (0x100257f2,
 //  objtypes.cpp) and the bank Free/Init run above (0x10025ae7 and up), so by
 //  address they belong to objtypes.cpp — the file that already models the
 //  0x390 manager. They are reconstructed here because that file is not ours
@@ -1306,26 +1303,13 @@ template class CLockedObjectBank<CBankElem0c>;
 //  be folded into it when the two files meet.
 // *********************************************************************** //
 
-// The four LTObject fields these reach, at their own offsets. The link is
-// the one the per-type object lists hold the object on (ltobject_internal.h
-// leaves 0x7c inside m_pad_07c), and the type is a *signed* char — both uses
-// sign-extend it, and the bound test against eleven is a signed `jge`.
-class CObjLinked
-{
-public:
-	uint8             m_pad_00[0x7c];
-	LTLink            m_Link7c;              // 0x07c
-	uint8             m_pad_88[0x098 - 0x088];
-	class Attachment* m_pAttachments;        // 0x098  singly linked
-	uint8             m_pad_9c[0x0b8 - 0x09c];
-	uint16            m_ObjectID;            // 0x0b8
-	uint8             m_pad_ba[0x0bc - 0x0ba];
-	char              m_ObjectType;          // 0x0bc  OT_*
-};
+// The per-type object lists hold an object on its link at +0x7c, and the type
+// is a *signed* char: both uses sign-extend it, and the bound test against
+// eleven is a signed `jge`.
 
 // The 0x390 manager, as far as these three need it: the eleven bank
 // pointers and the eleven per-type lists. Named apart from servermgr.h's
-// CUnknown390 (which is a four-byte stand-in) and objtypes.cpp's full view.
+// CObjectMgr (which is a four-byte stand-in) and objtypes.cpp's full view.
 // THE TWO TABLES AT OFFSET ZERO, and why neither is a C++ vptr here.
 //
 // The constructor at 0x1002449b writes offset zero TWICE: 0x1004df68 before
@@ -1339,7 +1323,7 @@ public:
 // (%esi) at all.
 //
 // So the pointer is modelled as plain data, the way servermgr.h's
-// CUnknown8FC already models its own. The FIRST store still cannot live in
+// CObjectMap already models its own. The FIRST store still cannot live in
 // the constructor's body -- it has to precede eleven member constructors --
 // so it goes in a one-member base whose inline constructor is nothing else;
 // /O1 implies /Ob1 and expands it in place. Written instead as a real
@@ -1374,7 +1358,7 @@ public:
 	uint8                      m_pad_14[0x4c - 0x14];
 	// The 0x28-byte records the attachments come out of; its own intrusive
 	// free list at +0x18 (manager +0x64) is where a removed one goes back.
-	StructBank                 m_Bank4c;       // +0x04c
+	StructBank                 m_AttachmentBank; // +0x04c
 	// The eleven per-object-type banks, which used to be a pad here.
 	CObjectBank<CObjNormal>         m_Normal;          // 0x068
 	CObjectBank<CObjModel>          m_Model;           // 0x08c
@@ -1405,7 +1389,7 @@ public:
 // which an array of one type could not produce and which is why
 // objtypes.cpp's opaque CObjBankSlot stand-in is right to be opaque.
 //
-// A third view rather than an extension of servermgr.h's CUnknown390 stub,
+// A third view rather than an extension of servermgr.h's CObjectMgr stub,
 // for two reasons: the bank template lives in this file and servermgr.h
 // cannot see it, and this way CServerMgr's own layout is untouched. The
 // wide view with the lock, the three struct banks and the eleven per-type
@@ -1483,9 +1467,9 @@ CObjMgrView::~CObjMgrView()
 //
 // The bound test guards only the Free, so an object whose type is eleven or
 // more is unlinked and then leaked. That is what shipped.
-LTRESULT un390_RemoveObject(CObjMgrView* p, CObjLinked* pObject)
+LTRESULT objmgr_RemoveObject(CObjMgrView* p, CObjBase* pObject)
 {
-	dl_RemoveAt(&p->m_Lists[pObject->m_ObjectType], &pObject->m_Link7c);
+	dl_RemoveAt(&p->m_Lists[pObject->m_ObjectType], &pObject->m_TypeLink);
 
 	if (pObject->m_ObjectType < 11)
 		p->m_pBanks[pObject->m_ObjectType]->FreeVoid((CObjBase*)pObject);
@@ -1509,7 +1493,7 @@ LTRESULT un390_RemoveObject(CObjMgrView* p, CObjLinked* pObject)
 //
 // The record's own free link is its first dword, not m_pNext: the spare list
 // threads through offset zero while a live record threads through 0x24.
-LTRESULT am_RemoveAttachment(CObjMgrView* pAttachMgr, CObjLinked* pParent,
+LTRESULT am_RemoveAttachment(CObjMgrView* pAttachMgr, CObjBase* pParent,
                              Attachment* pAttachment)
 {
 	Attachment** ppLink = &pParent->m_pAttachments;
@@ -1521,7 +1505,7 @@ LTRESULT am_RemoveAttachment(CObjMgrView* pAttachMgr, CObjLinked* pParent,
 		{
 			*ppLink = pCur->m_pNext;
 
-			sb_Free(&pAttachMgr->m_Bank4c, pAttachment);
+			sb_Free(&pAttachMgr->m_AttachmentBank, pAttachment);
 
 			return LT_OK;
 		}
@@ -1535,7 +1519,7 @@ LTRESULT am_RemoveAttachment(CObjMgrView* pAttachMgr, CObjLinked* pParent,
 
 
 // 0x10025984 — hang a child object off a parent. The record comes out of the
-// manager's 0x28-byte bank (its m_Bank4c, which is what says sizeof
+// manager's 0x28-byte bank (its m_AttachmentBank, which is what says sizeof
 // (Attachment) is 0x28), goes on the front of the parent's singly linked
 // list, and is filled in from the arguments.
 //
@@ -1547,11 +1531,11 @@ LTRESULT am_RemoveAttachment(CObjMgrView* pAttachMgr, CObjLinked* pParent,
 // them, while a null rotation is written out as the identity quaternion
 // through LTRotation::Init's defaults (fldz/fldz/fldz/fld1, interleaved with
 // their stores, which is four assignments and not one Init(x,y,z,w) call).
-LTRESULT am_CreateAttachment(CObjMgrView* pAttachMgr, CObjLinked* pParent,
+LTRESULT am_CreateAttachment(CObjMgrView* pAttachMgr, CObjBase* pParent,
                              uint16 nChildID, int iNode, LTVector* pOffset,
                              LTRotation* pRotOffset, Attachment** ppAttachment)
 {
-	Attachment* pAttachment = (Attachment*)sb_Allocate(&pAttachMgr->m_Bank4c);
+	Attachment* pAttachment = (Attachment*)sb_Allocate(&pAttachMgr->m_AttachmentBank);
 
 	if (!pAttachment)
 		return LT_ERROR;
