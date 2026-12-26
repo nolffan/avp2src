@@ -16,7 +16,8 @@ the newest modern build.
 
 - The game starts again on Windows when its directory has the retail
   `MP3DEC.ASI`. A nightly of December 2026 stopped at the start with a
-  stack overflow in `mss32.dll` (an OpenMiles fix).
+  stack overflow in `mss32.dll` (an OpenMiles fix). The game now ignores
+  the Miles plugins in its directory.
 - Internet play uses the 333networks master server. OpenSpy, the master
   server before, closed in December 2026. A setting that still names
   `master.openspy.net` gets the new one (M-17).
