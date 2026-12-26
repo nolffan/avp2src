@@ -19,30 +19,19 @@
 #include "ltbasedefs.h"
 #include "../../LT2/lithshared/stdlith/dynarray.h"
 #include "../../LT2/lithshared/stdlith/object_bank.h"
+#include "consolevar.h"
+#include "renderworld.h"
+#include "sharedtexture.h"
+#include "texpair.h"
+#include "viewparams.h"
+#include "worldpoly.h"
+// Not used below, but wanted: VC6 orders registers and x87 additions by the
+// set of declarations a unit has seen, and without these two the clipping
+// functions lose the bytes they had.
+#include "modelvert.h"
+#include "visibleset.h"
 
 
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
-
-
-struct SharedTexture
-{
-	uint8			m_pad_00[0x28];
-	SharedTexture*	m_pDetail;                          // +0x28
-};
 
 struct TextureData
 {
@@ -51,46 +40,6 @@ struct TextureData
 	SharedTexture*	m_pShared;                          // +0x2c
 };
 
-struct Surface
-{
-	uint8			m_pad_00[0x2c];
-	SharedTexture*	m_pTexture;                         // +0x2c
-	uint8			m_pad_30[0x48 - 0x30];
-	uint32			m_Flags;                            // +0x48
-};
-
-struct PolyVert;
-
-struct WorldPoly
-{
-	CheapLTLink		m_Link;                             // +0x00
-	uint32			m_BatchInfo;                        // +0x08 (first stored vertex << 16 | count)
-	uint8			m_pad_0c[0x14 - 0x0c];
-	uint16			m_ClipFlags;                        // +0x14
-	uint8			m_pad_16[0x2c - 0x16];
-	Surface*		m_pSurface;                         // +0x2c
-	void*			m_pLights;                          // +0x30
-	uint8			m_pad_34[0x50 - 0x34];
-	PolyVert*		m_pTJuncVerts;                      // +0x50
-	uint16			m_nVerts;                           // +0x54
-	uint16			m_nTJuncVerts;                      // +0x56
-	uint8			m_Verts[1];                         // +0x58 (PolyVert)
-};
-
-struct PolyVert
-{
-	LTVector*		m_pVec;                             // +0x00
-	float			m_U;                                // +0x04
-	float			m_V;                                // +0x08
-	float			m_LMU;                              // +0x0c
-	float			m_LMV;                              // +0x10
-	uint8			m_Color[3];                         // +0x14
-};
-
-struct TexPair
-{
-	float	u, v;
-};
 
 // ---------------------------------------------------------------------- //
 //  The material DrawPolyMgr draws with, and its per-pass device state.
@@ -215,15 +164,15 @@ struct PolyNode                                         // 0x28 bytes
 };
 
 class DrawPolyMgr;
-typedef void (DrawPolyMgr::*TexCoordFn)(PolyVert* pSrc, TexPair* pDest, uint32 iStage);
+typedef void (DrawPolyMgr::*TexCoordFn)(SPolyVertex* pSrc, TexPair* pDest, uint32 iStage);
 
 class DrawPolyMgr
 {
 public:
-	void		GenTexCoords_Base(PolyVert* pSrc, TexPair* pDest, uint32 iStage);
-	void		GenTexCoords_Lightmap(PolyVert* pSrc, TexPair* pDest, uint32 iStage);
-	void		GenTexCoords_Detail(PolyVert* pSrc, TexPair* pDest, uint32 iStage);
-	void		GenTexCoords_Scaled(PolyVert* pSrc, TexPair* pDest, uint32 iStage);
+	void		GenTexCoords_Base(SPolyVertex* pSrc, TexPair* pDest, uint32 iStage);
+	void		GenTexCoords_Lightmap(SPolyVertex* pSrc, TexPair* pDest, uint32 iStage);
+	void		GenTexCoords_Detail(SPolyVertex* pSrc, TexPair* pDest, uint32 iStage);
+	void		GenTexCoords_Scaled(SPolyVertex* pSrc, TexPair* pDest, uint32 iStage);
 	void		GenTexCoords2(void* pPoly, TexPair* pDest, void* pVert);
 	void		GenTexCoords3(void* pPoly, TexPair* pDest, void* pVert);
 	uint32		SetTexture_Base(WorldPoly* pPoly, uint32 iStage);
@@ -235,8 +184,8 @@ public:
 	uint32		SetTexture_Detail(WorldPoly* pPoly, uint32 iStage, uint32 flags);
 	uint32		SetTexture_None2(WorldPoly* pPoly, uint32 iStage, uint32 flags);
 	void		SetColor_None(WorldPoly* pPoly, uint32* pColor);
-	void		SetColor_Lightmap(PolyVert* pSrc, uint8* pDest);
-	void		SetColor_Scaled(PolyVert* pSrc, uint8* pDest);
+	void		SetColor_Lightmap(SPolyVertex* pSrc, uint8* pDest);
+	void		SetColor_Scaled(SPolyVertex* pSrc, uint8* pDest);
 
 	void		AddPoly(WorldPoly* pPoly, uint32 iPass);
 	void		SetPassStates(PassDesc* pDesc, PassState* pState);
@@ -369,21 +318,21 @@ DrawPolyMgr::~DrawPolyMgr()
 // ---------------------------------------------------------------------- //
 
 // 0x1002a932
-void DrawPolyMgr::GenTexCoords_Base(PolyVert* pSrc, TexPair* pDest, uint32 iStage)
+void DrawPolyMgr::GenTexCoords_Base(SPolyVertex* pSrc, TexPair* pDest, uint32 iStage)
 {
 	pDest->u = m_TexScale[iStage].u * pSrc->m_U;
 	pDest->v = m_TexScale[iStage].v * pSrc->m_V;
 }
 
 // 0x1002a95c
-void DrawPolyMgr::GenTexCoords_Lightmap(PolyVert* pSrc, TexPair* pDest, uint32 iStage)
+void DrawPolyMgr::GenTexCoords_Lightmap(SPolyVertex* pSrc, TexPair* pDest, uint32 iStage)
 {
 	pDest->u = pSrc->m_LMU;
 	pDest->v = pSrc->m_LMV;
 }
 
 // 0x1002a972
-void DrawPolyMgr::GenTexCoords_Detail(PolyVert* pSrc, TexPair* pDest, uint32 iStage)
+void DrawPolyMgr::GenTexCoords_Detail(SPolyVertex* pSrc, TexPair* pDest, uint32 iStage)
 {
 	pDest->u = m_DetailSizeU * m_DetailOffsetU + pSrc->m_pVec->x;
 	pDest->v = m_DetailSizeV * m_DetailOffsetV + pSrc->m_pVec->z;
@@ -392,7 +341,7 @@ void DrawPolyMgr::GenTexCoords_Detail(PolyVert* pSrc, TexPair* pDest, uint32 iSt
 }
 
 // 0x1002a9bf
-void DrawPolyMgr::GenTexCoords_Scaled(PolyVert* pSrc, TexPair* pDest, uint32 iStage)
+void DrawPolyMgr::GenTexCoords_Scaled(SPolyVertex* pSrc, TexPair* pDest, uint32 iStage)
 {
 	pDest->u = m_DetailScaleU * pSrc->m_U;
 	pDest->v = m_DetailScaleV * pSrc->m_V;
@@ -404,15 +353,15 @@ void DrawPolyMgr::GenTexCoords_Scaled(PolyVert* pSrc, TexPair* pDest, uint32 iSt
 // ---------------------------------------------------------------------- //
 void DrawPolyMgr::GenTexCoords2(void* pPoly, TexPair* pDest, void* pVert)
 {
-	(this->*m_GenTexCoords[0])((PolyVert*)pPoly, pDest, 0);
-	(this->*m_GenTexCoords[1])((PolyVert*)pPoly, pDest + 1, 1);
+	(this->*m_GenTexCoords[0])((SPolyVertex*)pPoly, pDest, 0);
+	(this->*m_GenTexCoords[1])((SPolyVertex*)pPoly, pDest + 1, 1);
 }
 
 void DrawPolyMgr::GenTexCoords3(void* pPoly, TexPair* pDest, void* pVert)
 {
-	(this->*m_GenTexCoords[0])((PolyVert*)pPoly, pDest, 0);
-	(this->*m_GenTexCoords[1])((PolyVert*)pPoly, pDest + 1, 1);
-	(this->*m_GenTexCoords[2])((PolyVert*)pPoly, pDest + 2, 2);
+	(this->*m_GenTexCoords[0])((SPolyVertex*)pPoly, pDest, 0);
+	(this->*m_GenTexCoords[1])((SPolyVertex*)pPoly, pDest + 1, 1);
+	(this->*m_GenTexCoords[2])((SPolyVertex*)pPoly, pDest + 2, 2);
 }
 
 
@@ -438,9 +387,9 @@ uint32 DrawPolyMgr::SetTexture_DetailScale(WorldPoly* pPoly, uint32 iStage)
 {
 	SharedTexture* pTexture = pPoly->m_pSurface->m_pTexture;
 
-	if (pTexture && pTexture->m_pDetail)
+	if (pTexture && pTexture->m_pLinkedTexture)
 	{
-		if (d3d_GetTextureScale(pTexture->m_pDetail, iStage, &m_TexScale[iStage].u, &m_TexScale[iStage].v))
+		if (d3d_GetTextureScale(pTexture->m_pLinkedTexture, iStage, &m_TexScale[iStage].u, &m_TexScale[iStage].v))
 		{
 			m_DetailScaleU = g_CV_DetailTextureScale.m_fValue * m_TexScale[iStage].u;
 			m_DetailScaleV = g_CV_DetailTextureScale.m_fValue * m_TexScale[iStage].v;
@@ -474,9 +423,9 @@ uint32 DrawPolyMgr::SetTexture_Detail(WorldPoly* pPoly, uint32 iStage, uint32 fl
 {
 	SharedTexture* pTexture = pPoly->m_pSurface->m_pTexture;
 
-	if (pTexture && pTexture->m_pDetail)
+	if (pTexture && pTexture->m_pLinkedTexture)
 	{
-		if (d3d_SetTexture(pTexture->m_pDetail, iStage, 0))
+		if (d3d_SetTexture(pTexture->m_pLinkedTexture, iStage, 0))
 		{
 			m_DetailScaleU = g_CV_DetailTextureScale.m_fValue * g_TexelSize[iStage].u;
 			m_DetailScaleV = g_CV_DetailTextureScale.m_fValue * g_TexelSize[iStage].v;
@@ -500,7 +449,7 @@ void DrawPolyMgr::SetColor_None(WorldPoly* pPoly, uint32* pColor)
 }
 
 // 0x1002ab8b
-void DrawPolyMgr::SetColor_Lightmap(PolyVert* pSrc, uint8* pDest)
+void DrawPolyMgr::SetColor_Lightmap(SPolyVertex* pSrc, uint8* pDest)
 {
 	pDest[0x12] = g_LightTableR[pSrc->m_Color[2]];
 	pDest[0x11] = g_LightTableG[pSrc->m_Color[1]];
@@ -523,7 +472,7 @@ inline int RoundFloatToInt(float f)
 }
 
 // 0x1002abc6
-void DrawPolyMgr::SetColor_Scaled(PolyVert* pSrc, uint8* pDest)
+void DrawPolyMgr::SetColor_Scaled(SPolyVertex* pSrc, uint8* pDest)
 {
 	pDest[0x12] = (uint8)RoundFloatToInt((float)pSrc->m_Color[2] * m_ColorScale[0]);
 	pDest[0x11] = (uint8)RoundFloatToInt((float)pSrc->m_Color[1] * m_ColorScale[1]);
@@ -543,7 +492,7 @@ void d3d_GetTextureFlags(WorldPoly* pPoly, uint32* pType, uint32* pFlags)
 
 void d3d_GetSurfaceFlags(Surface* pSurface, uint32* pType, uint32* pFlags)
 {
-	*pFlags = pSurface->m_Flags;
+	*pFlags = pSurface->m_BatchFlags;
 	*pType = (*pFlags >> 2) & 0x1f;
 }
 
@@ -551,14 +500,6 @@ void d3d_GetSurfaceFlags(Surface* pSurface, uint32* pType, uint32* pFlags)
 // ---------------------------------------------------------------------- //
 //  The clippers (0x1004dc58..0x1004dc84).
 // ---------------------------------------------------------------------- //
-// The view (common_draw.cpp's), as far as the clippers read it.
-struct ViewParams
-{
-	uint8		m_pad_000[0x88];
-	float		m_NearZ;                                // +0x088
-	uint8		m_pad_08c[0x90 - 0x8c];
-	float		m_FarZ2;                                // +0x090 (the far clip)
-};
 extern ViewParams	g_ViewParams;                     // 0x1005b790
 extern uint32		g_ClipFlags;                        // 0x1005bd0c
 extern CD3DConVar	g_CV_UseD3DClip;                    // 0x100622b0 (d3d_init.cpp)
@@ -568,10 +509,9 @@ extern CD3DConVar	g_CV_UseD3DClip;                    // 0x100622b0 (d3d_init.cp
 
 struct TLVertex;
 extern LTBOOL	d3d_ClipTLVerts(TLVertex** ppVerts, int* pnVerts, ViewParams* pParams, uint32 flags);  // 0x1000aec6 (drawworld.cpp)
-struct RenderPoly;
 extern LTBOOL	d3d_ClipLMVerts(ClipVert2** ppVerts, int32* pnVerts, ViewParams* pContext, uint32 flags);  // 0x100085f2 (drawmodel_clip.cpp)
 // ClipPoly<ClipVert> (d3d_clip.h's, 0x1000af61) is drawworld.cpp's copy.
-extern void	d3d_LightLMPoly(RenderPoly* pPoly, ClipVert2* pVerts, uint32 nVerts);  // 0x100083ec (drawmodel_clip.cpp)
+extern void	d3d_LightLMPoly(WorldPoly* pPoly, ClipVert2* pVerts, uint32 nVerts);  // 0x100083ec (drawmodel_clip.cpp)
 
 // 0x1002ac73
 int __fastcall d3d_ClipTL(uint32 clipFlags, void* ppVerts, void* pnVerts)
@@ -626,7 +566,7 @@ void DrawPolyMgr::DrawNone(PolyBatch* pBatch)
 // 0x1002acd7
 void DrawPolyMgr::DrawBatch(PolyBatch* pBatch)
 {
-	d3d_LightLMPoly((RenderPoly*)pBatch->m_pList, (ClipVert2*)pBatch->m_Verts, pBatch->m_nVerts);
+	d3d_LightLMPoly((WorldPoly*)pBatch->m_pList, (ClipVert2*)pBatch->m_Verts, pBatch->m_nVerts);
 }
 
 
@@ -722,7 +662,7 @@ CD3DConVar	g_CV_TestLightmap("TestLightmap", 1.0f, LTNULL, LTNULL);	// 0x1007427
 struct TLVertex;
 typedef uint32 (DrawPolyMgr::*SetTextureFn)(WorldPoly* pPoly, uint32 iStage);
 typedef uint32 (DrawPolyMgr::*SetTextureFn2)(WorldPoly* pPoly, uint32 iStage, uint32 flags);
-typedef void (DrawPolyMgr::*SetColorFn)(PolyVert* pSrc, uint8* pDest);
+typedef void (DrawPolyMgr::*SetColorFn)(SPolyVertex* pSrc, uint8* pDest);
 typedef void (__fastcall *SpecularFn)(const LTVector* pPos, uint32* pSpecular);
 typedef int (__fastcall *ClipFn)(uint32 clipFlags, void* ppVerts, void* pnVerts);
 typedef void (DrawPolyMgr::*DrawBatchFn)(PolyBatch* pBatch);
@@ -812,11 +752,6 @@ uint32 g_PassFVFs[3] = { 0x1c4, 0x2c4, 0x3c4 };         // 0x1004dc88
 //  0x1002aee2 -- draw everything queued, a material, a pass and a
 //  texture at a time.
 // ---------------------------------------------------------------------- //
-struct RenderWorld
-{
-	uint8		m_pad_00[0x0c];
-	uint16		m_FrameCode;                            // +0x0c
-};
 
 extern RenderWorld*	g_pRenderWorld;                     // 0x1005bd1c
 extern int32		g_CV_FixTJunc;                      // 0x1005dbb4
@@ -989,7 +924,7 @@ NextNode:
 //  0x1002b22f -- a polygon's first pass: build its vertices, clip them,
 //  draw, and keep the projected positions for the passes after.
 // ---------------------------------------------------------------------- //
-inline void d3d_GetPolyVerts(WorldPoly* pPoly, PolyVert** ppVerts, int* pnVerts)
+inline void d3d_GetPolyVerts(WorldPoly* pPoly, SPolyVertex** ppVerts, int* pnVerts)
 {
 	if (g_CV_FixTJunc)
 	{
@@ -998,7 +933,7 @@ inline void d3d_GetPolyVerts(WorldPoly* pPoly, PolyVert** ppVerts, int* pnVerts)
 	}
 	else
 	{
-		*ppVerts = (PolyVert*)pPoly->m_Verts;
+		*ppVerts = (SPolyVertex*)pPoly->m_Verts;
 		*pnVerts = pPoly->m_nVerts;
 	}
 }
@@ -1012,7 +947,7 @@ struct StoredVert
 void DrawPolyMgr::DrawPolyFirstPass(WorldPoly* pPoly, PassDesc* pDesc, uint32 iNextPass)
 {
 	PolyBatch batch;
-	PolyVert* pPolyVerts;
+	SPolyVertex* pPolyVerts;
 	uint8* pOut;
 	uint8* pVerts;
 	StoredVert* pStored;
@@ -1043,14 +978,14 @@ void DrawPolyMgr::DrawPolyFirstPass(WorldPoly* pPoly, PassDesc* pDesc, uint32 iN
 	batch.m_TexResult[1] = 0;
 	batch.m_TexResult[0] = 0;
 
-	if (pPoly->m_pLights && pDesc->m_0c)
+	if (((void *)pPoly->m_pLights) && pDesc->m_0c)
 	{
 		for (iStage=0; iStage < pDesc->m_1c; iStage++)
 			(this->*g_DrawBatchFns[pDesc->m_Stages[iStage].m_20])(&batch);
 	}
 
 	pVerts = batch.m_Verts;
-	if (!g_ClipFns[pDesc->m_1c - 1](pPoly->m_ClipFlags & 0x3f, &pVerts, &batch.m_nVerts))
+	if (!g_ClipFns[pDesc->m_1c - 1](pPoly->m_PageFlags & 0x3f, &pVerts, &batch.m_nVerts))
 		return;
 
 	for (iStage=0; iStage < pDesc->m_1c; iStage++)
@@ -1069,7 +1004,7 @@ void DrawPolyMgr::DrawPolyFirstPass(WorldPoly* pPoly, PassDesc* pDesc, uint32 iN
 
 	pPoly->m_BatchInfo = (m_7d0 << 16) | (batch.m_nVerts & 0xFFFF);
 	if (pVerts == batch.m_Verts)
-		pPoly->m_ClipFlags &= ~0x3f;
+		pPoly->m_PageFlags &= ~0x3f;
 
 	pStored = (StoredVert*)&m_Batches[m_7d0];
 	for (i=0; i < batch.m_nVerts; i++)
@@ -1092,7 +1027,7 @@ void DrawPolyMgr::DrawPolyFirstPass(WorldPoly* pPoly, PassDesc* pDesc, uint32 iN
 void DrawPolyMgr::DrawPolyAdditionalPass(WorldPoly* pPoly, PassDesc* pDesc, uint32 iNextPass)
 {
 	uint8 verts[MAX_PASS_VERTS * 0x28];
-	PolyVert* pPolyVerts;
+	SPolyVertex* pPolyVerts;
 	uint8* pOut;
 	uint8* pVerts;
 	StoredVert* pStored;
@@ -1111,7 +1046,7 @@ void DrawPolyMgr::DrawPolyAdditionalPass(WorldPoly* pPoly, PassDesc* pDesc, uint
 	pStored = (StoredVert*)&m_Batches.GetArray()[pPoly->m_BatchInfo >> 16];
 	pVerts = verts;
 
-	if (pPoly->m_ClipFlags & 0x3f)
+	if (pPoly->m_PageFlags & 0x3f)
 	{
 		for (i=0; i < nVerts; i++)
 		{
@@ -1124,7 +1059,7 @@ void DrawPolyMgr::DrawPolyAdditionalPass(WorldPoly* pPoly, PassDesc* pDesc, uint
 		}
 
 		pVerts = verts;
-		if (!g_ClipFns[pDesc->m_1c - 1](pPoly->m_ClipFlags & 0x3f, &pVerts, &nVerts))
+		if (!g_ClipFns[pDesc->m_1c - 1](pPoly->m_PageFlags & 0x3f, &pVerts, &nVerts))
 			return;
 
 		if (nStored != nVerts)
@@ -1186,7 +1121,7 @@ void DrawPolyMgr::DrawNodeFlat(PolyNode* pNode)
 	FlatVert verts[MAX_PASS_VERTS];
 	int nVerts, i;
 	FlatVert* pVerts;
-	PolyVert* pPolyVerts;
+	SPolyVertex* pPolyVerts;
 	WorldPoly* pPoly;
 
 	d3d_DisableTexture(0);

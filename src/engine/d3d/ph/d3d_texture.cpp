@@ -53,130 +53,24 @@
 #include "ltpvalue.h"
 #include "../../LT2/lithshared/stdlith/struct_bank.h"
 #include "../../LT2/lithshared/stdlith/object_bank.h"
+#include "consolevar.h"
+#include "countadder.h"
+#include "d3dcaps.h"
+#include "lmdrawdesc.h"
+#include "scenedesc.h"
+#include "sharedtexture.h"
+#include "texpair.h"
+#include "textureformat.h"
+#include "worldpoly.h"
+#include "lightmappages.h"
+#include "pixelformat.h"
+#include "renderstruct.h"
 
 
 // ------------------------------------------------------------------------------ //
 // Declarations.
 // ------------------------------------------------------------------------------ //
 
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
-
-// The pixel format and conversion request (ph/pixelformat.cpp's shapes).
-enum BPPIdent
-{
-	BPP_8P=0,
-	BPP_8,
-	BPP_16,
-	BPP_32,
-	BPP_S3TC_DXT1,
-	BPP_S3TC_DXT3,
-	BPP_S3TC_DXT5
-};
-
-class PFormat
-{
-public:
-	virtual void	Init(BPPIdent Type, uint32 aMask, uint32 rMask, uint32 gMask, uint32 bMask);
-
-	void			InitPValueFormat();                 // 0x100374a6
-	BPPIdent		GetType();                          // 0x100374cc
-
-	BPPIdent	m_eType;
-	uint32		m_Masks[4];
-	uint32		m_nBits[4];
-	uint32		m_FirstBits[4];
-};
-
-class FMConvertRequest
-{
-public:
-					FMConvertRequest();             // 0x10037511
-
-	PFormat			*m_pSrcFormat;
-	uint8			*m_pSrc;
-	long			m_SrcPitch;
-	void			*m_pSrcPalette;
-
-	PFormat			*m_pDestFormat;
-	uint8			*m_pDest;
-	long			m_DestPitch;
-
-	uint32			m_Width;
-	uint32			m_Height;
-
-	uint32			m_Flags;
-
-	PFormat			m_DefaultSrcFormat;
-	PFormat			m_DefaultDestFormat;
-};
-
-union GenericColor
-{
-	uint32	dwVal;
-	uint16	wVal;
-	uint8	bVal;
-};
-
-class FormatMgr
-{
-public:
-					FormatMgr();                    // 0x10037600
-	LTRESULT		ConvertPixels(FMConvertRequest *pRequest);  // 0x1003764c
-	LTRESULT		PValueToFormatColor(PFormat *pFormat, PValue in, GenericColor &out);  // 0x10037780
-
-	// pixelformat.cpp's FormatMgr: the two PFormats (0x70), the nine
-	// 256-byte scale-from-8 tables (to 0x970), the nine scale-to-8 pointers
-	// (to 0x994) and the 0..8-bit tables they point at, 1+2+...+256 bytes
-	// (to 0xb93). Its constructor (0x10037600) fills all of it; 0x9a8 here
-	// let it write the pointers and tables over the texture globals that
-	// followed (AvP2: g_FormatMgr 0x10060710, the next global referenced
-	// +0xc98 on).
-	uint8			m_Data[0xb94];
-};
-
-// The lightmap page manager (TU17's object at 0x1008067c).
-class CLightmapPages
-{
-public:
-	void		Reset();                                // 0x10035c00 (lmsurfaces.cpp; its body overwrites ecx, never reads this)
-	void		Term();                                 // 0x10035c24
-	void		SetAllocator(void* (*fn)(uint32 width, uint32 height, uint32 caps));  // 0x10035b7b
-};
-
-struct SharedTexture;
-
-// One texture format the device offers (0xa4 bytes).
-struct D3DTextureFormat
-{
-	LTLink			m_Link;                             // +0x00
-	DDPIXELFORMAT	m_PF;                               // +0x0c
-	uint32			m_PixelShift;                       // +0x2c
-	uint32			m_PixelSize;                        // +0x30
-	uint32			m_nRBits;                           // +0x34
-	uint32			m_nGBits;                           // +0x38
-	uint32			m_nBBits;                           // +0x3c
-	uint32			m_nABits;                           // +0x40
-	uint32			m_8888Shifts[4][2];                 // +0x44 (right, left) R,G,B,A
-	uint32			m_565Shifts[3][2];                  // +0x64
-	uint32			m_555Shifts[3][2];                  // +0x7c
-	uint16			m_Masks[4];                         // +0x94
-	uint32			m_b1555;                            // +0x9c
-	uint32			m_b565;                             // +0xa0
-};
 
 // One entry of the format picker's wish lists.
 struct FormatSpec
@@ -265,24 +159,6 @@ public:
 };
 
 
-// The engine's RenderStruct, as far as the texture code uses it.
-struct RenderStruct
-{
-	uint8		m_Reserved00[0x08];
-	class TextureData*	(*GetTexture)(SharedTexture *pTexture, LTBOOL *bFound);  // +0x08
-	void		(*FreeTexture)(SharedTexture *pTexture);    // +0x0c
-	uint8		m_Reserved10[0x14 - 0x10];
-	void		(*ConsolePrint)(char *pMsg, ...);           // +0x14
-	uint8		m_Reserved18[0x50 - 0x18];
-	uint32		m_SystemTextureMemory;                      // +0x50
-};
-
-struct SharedTexture
-{
-	uint8		m_Reserved00[0x0c];
-	RTexture*	m_pRenderData;                              // +0x0c
-};
-
 // The engine's texture data, as far as the renderer reads it.
 struct TextureMipData
 {
@@ -351,14 +227,6 @@ struct TextureRequest
 #define TEXSTAGE_BUMPMAP	0x100
 
 // The profiling counters (TU14: 0x10013fb7).
-#define CSTART_NONE			0
-
-class CounterFinal
-{
-public:
-					CounterFinal(unsigned long startMode=CSTART_NONE);
-	unsigned long	m_Data[2];
-};
 
 // Other modules.
 extern RenderStruct*		g_pStruct;                  // 0x1005df08
@@ -369,26 +237,6 @@ extern uint32				g_TextureStage;             // 0x100622d0
 extern LTBOOL				g_bLightmapPages;           // 0x100638b8
 extern CLightmapPages		g_LightmapPages;            // 0x1008067c
 extern int32				g_CV_MaxTextureSize;        // 0x1005d998 (common_stuff.cpp)
-// The device's capabilities (d3d_init.cpp's g_D3DCaps, 0x100622d8).
-struct D3DCaps
-{
-	LTBOOL          m_bSrcBlendSrcColor;                    // +0x000
-	LTBOOL          m_bDestBlendSrcAlpha;                   // +0x004
-	LTBOOL          m_bTBlendAdd;                           // +0x008
-	LTBOOL          m_bTBlendModulate;                      // +0x00c
-	LTBOOL          m_bDither;                              // +0x010
-	LTBOOL          m_bDrawPrim;                            // +0x014
-	LTBOOL          m_bVidMemTextures;                      // +0x018
-	LTBOOL          m_bSysMemTextures;                      // +0x01c
-	LTBOOL          m_bAGPTextures;                         // +0x020
-	int32           m_nZBufferBits;                         // +0x024
-	int32           m_nDeviceBits;                          // +0x028
-	uint32          m_dwTextureMem;                         // +0x02c
-	uint32          m_dwVideoMem;                           // +0x030
-	LTBOOL          m_bSurfacesLargerThanScreen;            // +0x034
-	D3DDEVICEDESC7  m_Desc;                                 // +0x038
-	D3DPRIMCAPS     m_TriCaps;                              // +0x124
-};
 
 extern D3DCaps				g_D3DCaps;                  // 0x100622d8
 extern uint32				g_ScreenWidth;              // 0x1005d8cc
@@ -422,12 +270,6 @@ CD3DConVar		g_CV_S3TCEnable("S3TCEnable", 1.0f, LTNULL, LTNULL);  // 0x10067250 
 
 D3DTextureFormat*	g_TextureFormats[NUM_TEXTUREFORMATS];   // 0x100682c8
 RTexture*		g_pCurTextures[MAX_TEXTURESTAGES];      // 0x10067270
-
-// A texture stage's texel size (1 / the bound texture's width, height).
-struct TexPair
-{
-	float	u, v;
-};
 
 TexPair			g_TexelSize[MAX_TEXTURESTAGES];         // 0x100672a8
 uint32			g_bS3TCDXT5;                            // 0x100682e4
@@ -1660,60 +1502,13 @@ inline int32 d3d_GetFirstUsableMipmap(TextureData *pTexture)
 // texture bound on the current stage, or into a scratch lightmap texture
 // (lmsurfaces.cpp's LMDrawDesc) that is then loaded and bound.
 // ------------------------------------------------------------------------------ //
-typedef CounterFinal Counter;
 
-void			cnt_StartCounterFinal(CounterFinal &cCounter);  // 0x10013fd5
-unsigned long	cnt_EndCounterFinal(CounterFinal &cCounter);    // 0x10013fe0
 
-inline void cnt_StartCounter(Counter &cCounter) { cnt_StartCounterFinal(cCounter); }
-inline unsigned long cnt_EndCounter(Counter &cCounter) { return cnt_EndCounterFinal(cCounter); }
-
-class CountAdder
-{
-	public:
-		CountAdder(uint32 *pNum)
-		{
-			m_pNum = pNum;
-			cnt_StartCounter(m_Counter);
-		}
-		~CountAdder()
-		{
-			*m_pNum += cnt_EndCounter(m_Counter);
-		}
-		Counter m_Counter;
-		uint32 *m_pNum;
-};
-
-struct SceneDesc
-{
-	uint8		m_pad_00[0x18];
-	uint32*		m_pLightmapTicks;                       // +0x18
-};
 
 struct SceneWorld;
-struct WorldPoly
-{
-	uint8		m_Pad[0x4c];
-	uint8		m_LMWidth;                              // +0x4c
-	uint8		m_LMHeight;                             // +0x4d
-};
 
 // A lightmap being drawn (lmsurfaces.cpp).
 struct LMTextureList;
-struct LMDrawDesc
-{
-	LTBOOL		Begin(WorldPoly *pPoly, LTBOOL bCopy, uint32 width, uint32 height);   // 0x100358b3
-	LTBOOL		End(LTBOOL bChanged);                   // 0x10035a3f
-
-	void		*m_pData;                               // +0x00
-	uint32		m_Pitch;                                // +0x04
-	uint32		m_iSize;                                // +0x08
-	PFormat		m_Format;                               // +0x0c
-	uint32		m_Width;                                // +0x44
-	uint32		m_Height;                               // +0x48
-	LMTextureList	*m_pList;                           // +0x4c
-	RTexture	*m_pScratch;                            // +0x50
-};
 
 extern SceneDesc*	g_pSceneDesc;                   // 0x1005c14c (common_draw.cpp)
 extern SceneWorld*		g_pSceneWorld;                  // 0x1005c208
@@ -1727,7 +1522,7 @@ uint32	d3d_DrawAnimatedLightmap(SceneWorld *pWorld, WorldPoly *pPoly, void *pDat
 
 LTBOOL d3d_DrawPolyLightmap(WorldPoly *pPoly, LTBOOL bToTexture)
 {
-	CountAdder cntLightmap(g_pSceneDesc->m_pLightmapTicks);
+	CountAdder cntLightmap(g_pSceneDesc->m_pLightTicks);
 
 	if (bToTexture)
 	{

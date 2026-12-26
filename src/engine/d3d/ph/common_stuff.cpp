@@ -21,40 +21,13 @@
 #include <stdarg.h>
 #include "ltbasedefs.h"
 #include "ph_decls.h"
+#include "colors.h"
+#include "consolevar.h"
+#include "renderstruct.h"
 
 
 // The engine's RenderStruct, as far as the renderer calls into it here.
-typedef void* HLTPARAM;
 
-struct RenderStruct
-{
-	uint8     m_Reserved00[0x10];
-	void    (*RunConsoleString)(char* pString);             // +0x10
-	void    (*ConsolePrint)(char* pMsg);                    // +0x14
-	HLTPARAM (*GetParameter)(char* pName);                  // +0x18
-	float   (*GetParameterValueFloat)(HLTPARAM hParam);     // +0x1c
-	uint8     m_Reserved20[0x34 - 0x20];
-	void*   (*Alloc)(uint32 size);                          // +0x34
-	void    (*Free)(void* ptr);                             // +0x38
-};
-
-
-// A console variable: its value is read back into the int and/or float it
-// names whenever the console variables are read.
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32       m_nValue;                                   // +0x00
-	float       m_fValue;                                   // +0x04
-	float       m_fDefault;                                 // +0x08
-	int32*      m_pnValue;                                  // +0x0c
-	float*      m_pfValue;                                  // +0x10
-	const char* m_pName;                                    // +0x14
-	HLTPARAM    m_hParam;                                   // +0x18
-	CD3DConVar* m_pNext;                                    // +0x1c
-};
 
 
 // Round to nearest in the current FPU mode (LithTech's RoundFloatToInt).
@@ -158,12 +131,6 @@ int32 g_CV_ShowPolyCounts;                       // 0x1005df70
 int32 g_CV_DrawFlat;                             // 0x1005df74
 int32 g_CV_LightmapsOnly;                        // 0x1005df78
 int32 g_CV_GroupOffset[10];                      // 0x1005d7dc
-
-// The render states d3d_ReadExtraConsoleVariables (d3d_init.cpp) last set.
-struct FogColor
-{
-	uint8   r, g, b;
-};
 
 LTBOOL   g_bFogStatesSet;                        // 0x1005df80
 LTBOOL   g_bDitherStateSet;                      // 0x1005df84
@@ -326,7 +293,7 @@ void* dalloc_z(uint32 size)
 	else
 	{
 		if (g_pStruct)
-			g_pStruct->ConsolePrint("d3drender.dll: out of memory");
+			((void (*)(char *))g_pStruct->ConsolePrint)("d3drender.dll: out of memory");
 	}
 
 	return ptr;
@@ -351,7 +318,7 @@ void dd_ConsolePrint(const char* pMsg, ...)
 	_vsnprintf(msg, 255, pMsg, marker);
 	va_end(marker);
 
-	g_pStruct->ConsolePrint(msg);
+	((void (*)(char *))g_pStruct->ConsolePrint)(msg);
 }
 
 // 0x10013b13 -- the same, when RenderDebug is at least the message's level.
@@ -366,7 +333,7 @@ void AddDebugMessage(int32 debugLevel, const char* pMsg, ...)
 		_vsnprintf(msg, 255, pMsg, marker);
 		va_end(marker);
 
-		g_pStruct->ConsolePrint(msg);
+		((void (*)(char *))g_pStruct->ConsolePrint)(msg);
 	}
 }
 

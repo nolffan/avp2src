@@ -27,6 +27,14 @@
 
 #include <d3d.h>
 #include "ltbasedefs.h"
+#include "countadder.h"
+#include "ltobject.h"
+#include "rendertexture.h"
+#include "scenedesc.h"
+#include "sharedtexture.h"
+#include "texpair.h"
+#include "viewparams.h"
+#include "renderstatelist.h"
 
 
 #define MAX_PARTICLE_BATCH  128
@@ -67,140 +75,11 @@ struct PSQuad
 	TLVertex    m_Verts[4];
 };
 
-// A texture's per-stage device copy (d3d_texture.cpp's RTexture).
-class RTexture
-{
-public:
-	virtual void    Slot00();
-	virtual void    Slot04();
-	virtual void    Slot08();
-	virtual uint32  GetWidth();                             // +0x0c
-	virtual uint32  GetHeight();                            // +0x10
-
-	float       m_fInvWidth;                                // +0x04
-	float       m_fInvHeight;                               // +0x08
-	LPDIRECTDRAWSURFACE7 m_pSurface;                        // +0x0c
-	uint8       m_Reserved10[0x30 - 0x10];
-	RTexture*   m_pNext;                                    // +0x30
-	uint8       m_Reserved34[0x42 - 0x34];
-	uint16      m_iStage;                                   // +0x42
-	uint16      m_LOD;                                      // +0x44
-};
-
-class CRenderStateList
-{
-public:
-	void        Restore();                                  // 0x10022a86
-	void        Apply(CRenderStateList* pList, uint32 iStage); // 0x10022a97
-};
-
-struct SharedTexture
-{
-	uint8       m_Reserved00[0x0c];
-	RTexture*   m_pRenderData;                              // +0x0c
-	uint8       m_Reserved10[0x30 - 0x10];
-	uint16      m_FrameCode;                                // +0x30
-	uint8       m_Reserved32[0x34 - 0x32];
-	CRenderStateList* m_pStateList;                         // +0x34
-};
-
 
 // A particle system, as its draw reads it.
 
-class LTObject
-{
-public:
-	uint8       m_Reserved000[0x88];
-	uint8       m_Flags;                                    // +0x088
-	uint8       m_Reserved089[0x94 - 0x89];
-	uint8       m_ColorR;                                   // +0x094
-	uint8       m_ColorG;                                   // +0x095
-	uint8       m_ColorB;                                   // +0x096
-	uint8       m_ColorA;                                   // +0x097
-	uint8       m_Reserved098[0x9c - 0x98];
-	LTRotation    m_Rotation;                                 // +0x09c
-	LTVector    m_Scale;                                    // +0x0ac
-	uint8       m_Reserved0b8[0x194 - 0xb8];
-	LTVector    m_SystemCenter;                             // +0x194
-	uint8       m_Reserved1a0[0x1d0 - 0x1a0];
-	PSParticle* m_pFirstParticle;                           // +0x1d0
-	uint8       m_Reserved1d4[0x1f0 - 0x1d4];
-	SharedTexture* m_pCurTexture;                           // +0x1f0
-	uint8       m_Reserved1f4[0x230 - 0x1f4];
-	int32       m_nParticles;                               // +0x230
-};
-
-// The scene's view (common_draw.cpp's g_ViewParams).
-struct ViewParams
-{
-	uint8       m_Reserved000[0x1c];
-	int32       m_Left;                                     // +0x01c
-	int32       m_Top;                                      // +0x020
-	int32       m_Right;                                    // +0x024
-	int32       m_Bottom;                                   // +0x028
-	float       m_fScreenMinX;                              // +0x02c
-	float       m_fScreenMaxX;                              // +0x030
-	float       m_fScreenMinY;                              // +0x034
-	float       m_fScreenMaxY;                              // +0x038
-	uint8       m_Reserved03c[0x88 - 0x3c];
-	float       m_fNearZ;                                   // +0x088
-	float       m_fFarZ;                                    // +0x08c
-	uint8       m_Reserved090[0x94 - 0x90];
-	float       m_fParticleScale;                           // +0x094
-	uint8       m_Reserved098[0x15c - 0x98];
-	LTMatrix    m_mWorldToCamera;                           // +0x15c
-	LTMatrix    m_mProjection;                              // +0x19c
-	uint8       m_Reserved1dc[0x2dc - 0x1dc];
-	LTMatrix    m_mReallyCloseToCamera;                     // +0x2dc
-};
-
 // The profiling counters (TU14: 0x10013fb7, 0x10013fd5, 0x10013fe0).
-#define CSTART_NONE         0
 
-class CounterFinal
-{
-public:
-	CounterFinal(unsigned long startMode=CSTART_NONE);
-	unsigned long   m_Data[2];
-};
-
-typedef CounterFinal Counter;
-
-void            cnt_StartCounterFinal(CounterFinal& cCounter);
-unsigned long   cnt_EndCounterFinal(CounterFinal& cCounter);
-
-inline void cnt_StartCounter(Counter& cCounter) { cnt_StartCounterFinal(cCounter); }
-inline unsigned long cnt_EndCounter(Counter& cCounter) { return cnt_EndCounterFinal(cCounter); }
-
-class CountAdder
-{
-public:
-	CountAdder(uint32* pNum)
-	{
-		m_pNum = pNum;
-		cnt_StartCounter(m_Counter);
-	}
-	~CountAdder()
-	{
-		*m_pNum += cnt_EndCounter(m_Counter);
-	}
-
-	Counter     m_Counter;
-	uint32*     m_pNum;
-};
-
-struct SceneDesc
-{
-	uint8       m_Reserved00[0x14];
-	uint32*     m_pTicks_Render_ParticleSystems;            // +0x14
-};
-
-// A texture stage's texel size (lmsurfaces.cpp's TexPair).
-struct TexPair
-{
-	float       u;
-	float       v;
-};
 
 extern LPDIRECT3DDEVICE7 g_pD3DDevice;                      // 0x100638c8
 extern SceneDesc*       g_pSceneDesc;                       // 0x1005c14c
@@ -353,7 +232,7 @@ void d3d_DrawParticles(LTObject* pSystem)
 
 	CountAdder cntParticles(g_pSceneDesc->m_pTicks_Render_ParticleSystems);
 
-	pTexture = pSystem->m_pCurTexture;
+	pTexture = ((ParticleSystem*)pSystem)->m_pCurTexture;
 	if (pTexture && d3d_BindTexture(pTexture, g_iCurTextureStage, 0))
 	{
 		g_fParticleUScale = g_TexelSize[0].u * 2.0f;
@@ -372,23 +251,23 @@ void d3d_DrawParticles(LTObject* pSystem)
 		d3d_UnbindTexture(g_iCurTextureStage);
 	}
 
-	d3d_SetupTransformation(&pSystem->m_SystemCenter, &pSystem->m_Rotation, &pSystem->m_Scale, &mTransform);
+	d3d_SetupTransformation(&pSystem->m_Pos, &pSystem->m_Rotation, &pSystem->m_Scale, &mTransform);
 
-	if (pSystem->m_Flags & FLAG_REALLYCLOSE)
+	if ((*(uint8*)&pSystem->m_Flags) & FLAG_REALLYCLOSE)
 		MatMul(&mFull, &g_ViewParams.m_mReallyCloseToCamera, &mTransform);
 	else
 		MatMul(&mFull, &g_ViewParams.m_mWorldToCamera, &mTransform);
 
-	g_pfnCalcFog(&pSystem->m_SystemCenter, &g_ParticleSpecular);
+	g_pfnCalcFog(&pSystem->m_Pos, &g_ParticleSpecular);
 
 	g_vParticleColorScale.x = 1.0f / 255.0f;
 	g_vParticleColorScale.y = 1.0f / 255.0f;
 	g_vParticleColorScale.z = 1.0f / 255.0f;
 
-	nBatches = pSystem->m_nParticles / MAX_PARTICLE_BATCH;
-	nLeft = pSystem->m_nParticles - nBatches * MAX_PARTICLE_BATCH;
+	nBatches = ((ParticleSystem*)pSystem)->m_nParticles / MAX_PARTICLE_BATCH;
+	nLeft = ((ParticleSystem*)pSystem)->m_nParticles - nBatches * MAX_PARTICLE_BATCH;
 
-	pParticle = pSystem->m_pFirstParticle;
+	pParticle = ((ParticleSystem*)pSystem)->m_pFirstParticle;
 	for (i=0; i < nBatches; i++)
 		pParticle = d3d_DrawParticleBatch(pSystem, pParticle, MAX_PARTICLE_BATCH, &mFull, LTTRUE, 0.0f);
 
@@ -442,7 +321,7 @@ RTexture* d3d_GetStageTexture(RTexture* pTexture, uint8 iStage)
 {
 	while (pTexture)
 	{
-		if (pTexture->m_iStage == (uint16)iStage)
+		if (pTexture->m_Stage == (uint16)iStage)
 			return pTexture;
 
 		pTexture = pTexture->m_pNext;
@@ -493,7 +372,7 @@ PSParticle* d3d_DrawParticleBatch(LTObject* pSystem, PSParticle* pParticle, int3
 	alpha.m_n = 0;
 	pQuad = quads;
 
-	fScreenScale = (float)(g_ViewParams.m_Right - g_ViewParams.m_Left) * g_ViewParams.m_fParticleScale;
+	fScreenScale = (float)(g_ViewParams.m_Rect.right - g_ViewParams.m_Rect.left) * g_ViewParams.m_fFovXScale;
 	fSize = fScreenScale * fSizeScale;
 
 	if (bScreenSize != LTTRUE || !nParticles)
@@ -504,7 +383,7 @@ PSParticle* d3d_DrawParticleBatch(LTObject* pSystem, PSParticle* pParticle, int3
 		MatVMul_H(&vPos, pMat, &pParticle->m_Pos);
 
 		fLimit = vPos.z * 1.2f;
-		if (vPos.z > g_ViewParams.m_fNearZ && vPos.z < g_ViewParams.m_fFarZ &&
+		if (vPos.z > g_ViewParams.m_NearZ && vPos.z < g_ViewParams.m_FarZ &&
 			vPos.x > -fLimit && vPos.x < fLimit && vPos.y < fLimit && vPos.y > -fLimit)
 		{
 			rhw = MatVMul_H(&vScreen, &g_ViewParams.m_mProjection, &vPos);

@@ -22,23 +22,15 @@
 #include <math.h>
 
 #include "ltbasedefs.h"
+#include "consolevar.h"
+#include "lightanimation.h"
+#include "lmdrawdesc.h"
+#include "ltobject.h"
+#include "tables.h"
+#include "worldpoly.h"
+#include "pixelformat.h"
+#include "sceneworld.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
 
 
 // ---------------------------------------------------------------------- //
@@ -100,68 +92,8 @@ inline int32 MulHigh(int32 a, int32 b)
 	return r;
 }
 
-// The world, as the lightmap code reads it: its light animations and the
-// lightmap texel size.
-struct LightAnimFrame
-{
-	uint8*		m_pData;                                // +0x00 (compressed)
-	uint16		m_DataLen;                              // +0x04
-	uint8		m_pad_06[0x18 - 0x06];
-};
-
-struct LightAnim
-{
-	uint8			m_pad_00[0x20];
-	LTBOOL			m_bDynamic;                         // +0x20 (an intensity mask lit by a light)
-	LightAnimFrame**	m_Frames;                       // +0x24 (per frame, one per polygon)
-	uint32			m_nFrames;                          // +0x28
-	uint32			m_pad_2c;
-	uint16			m_nPolies;                          // +0x30
-	uint16			m_pad_32;
-	int32			m_iFrames[2];                       // +0x34 (the two frames blended)
-	int32			m_Blend;                            // +0x3c (0..255)
-	float			m_fBrightness;                      // +0x40
-	LTVector		m_vLightPos;                        // +0x44 (dynamic: the light)
-	float			m_fLightR, m_fLightG, m_fLightB;    // +0x50
-	float			m_fLightRadius;                     // +0x5c
-};
-
-struct SceneWorld
-{
-	uint8		m_pad_00[0x08];
-	LightAnim*	m_Lights;                               // +0x08
-	uint32		m_nLights;                              // +0x0c
-	uint8		m_pad_10[0xf8 - 0x10];
-	float		m_fLMTexelSize;                         // +0xf8 (world units per texel)
-};
-
-// A dynamic light on a polygon's list (the light and where it is).
-struct LightObject
-{
-	uint8		m_pad_000[0x88];
-	uint32		m_Flags;                                // +0x088
-	uint8		m_pad_08c[0x94 - 0x8c];
-	uint8		m_ColorR, m_ColorG, m_ColorB, m_ColorA;     // +0x094
-	uint8		m_pad_098[0x1b0 - 0x98];
-	float		m_LightRadius;                          // +0x1b0
-};
-
 
 #define LFLAG_ONLYLIGHTWORLD	0x10
-
-struct DynLightNode
-{
-	DynLightNode*	m_pNext;                            // +0x00
-	LightObject*	m_pLight;                           // +0x04
-	LTVector		m_Pos;                              // +0x08
-};
-
-// A polygon's reference to a light animation and its index there.
-struct LightAnimRef
-{
-	uint16		m_iLight;                               // +0x00
-	uint16		m_iPoly;                                // +0x02
-};
 
 // A polygon's lightmap page record.
 struct LMRecord
@@ -169,25 +101,6 @@ struct LMRecord
 	uint8					m_pad_00[0x1c];
 	LPDIRECTDRAWSURFACE7	m_pSurface;                 // +0x1c
 	LTBOOL					m_bDirty;                   // +0x20
-};
-
-struct WorldPoly
-{
-	uint8			m_pad_00[0x0c];
-	LightAnimRef*	m_pLightIndices;                    // +0x0c
-	uint32			m_nLightIndices;                    // +0x10
-	uint16			m_PageFlags;                        // +0x14 (bits 11..13 the lightmap basis)
-	uint8			m_pad_16[0x28 - 0x16];
-	LTVector*		m_pNormal;                          // +0x28
-	uint8			m_pad_2c[0x30 - 0x2c];
-	DynLightNode*	m_pLights;                          // +0x30
-	uint8			m_pad_34[0x38 - 0x34];
-	LTVector		m_vLMOrigin;                        // +0x38 (texel (0,0))
-	uint8			m_pad_44[0x48 - 0x44];
-	LMRecord*		m_pLMPage;                          // +0x48
-	uint8			m_LMWidth;                          // +0x4c
-	uint8			m_LMHeight;                         // +0x4d
-	uint8			m_LMX, m_LMY;                       // +0x4e (its place on the page)
 };
 
 #define WPF_LMUPLOADED		0x8000
@@ -212,99 +125,11 @@ struct LMLightInfo
 	uint32		m_Color32;                              // +0x60
 };
 
-// The pixel format and conversion request (ph/pixelformat.cpp's shapes).
-enum BPPIdent
-{
-	BPP_8P=0,
-	BPP_8,
-	BPP_16,
-	BPP_32,
-	BPP_S3TC_DXT1,
-	BPP_S3TC_DXT3,
-	BPP_S3TC_DXT5
-};
-
-class PFormat
-{
-public:
-	virtual void	Init(BPPIdent Type, uint32 aMask, uint32 rMask, uint32 gMask, uint32 bMask);
-
-	void			InitPValueFormat();                 // 0x100374a6
-
-	BPPIdent	m_eType;
-	uint32		m_Masks[4];
-	uint32		m_nBits[4];
-	uint32		m_FirstBits[4];
-};
-
-class FMConvertRequest
-{
-public:
-					FMConvertRequest();             // 0x10037511
-
-	PFormat			*m_pSrcFormat;
-	uint8			*m_pSrc;
-	long			m_SrcPitch;
-	void			*m_pSrcPalette;
-
-	PFormat			*m_pDestFormat;
-	uint8			*m_pDest;
-	long			m_DestPitch;
-
-	uint32			m_Width;
-	uint32			m_Height;
-
-	uint32			m_Flags;
-
-	PFormat			m_DefaultSrcFormat;
-	PFormat			m_DefaultDestFormat;
-};
-
-class FormatMgr
-{
-public:
-	LTRESULT		ConvertPixels(FMConvertRequest *pRequest);  // 0x1003764c
-};
-
 // A lightmap being drawn (lmsurfaces.cpp).
 struct LMTextureList;
 class RTexture;
-struct LMDrawDesc
-{
-	LTBOOL		Begin(WorldPoly *pPoly, LTBOOL bCopy, uint32 width, uint32 height);   // 0x100358b3
-	LTBOOL		End(LTBOOL bChanged);                   // 0x10035a3f
 
-	void		*m_pData;                               // +0x00
-	uint32		m_Pitch;                                // +0x04
-	uint32		m_iSize;                                // +0x08
-	PFormat		m_Format;                               // +0x0c
-	uint32		m_Width;                                // +0x44
-	uint32		m_Height;                               // +0x48
-	LMTextureList	*m_pList;                           // +0x4c
-	RTexture	*m_pScratch;                            // +0x50
-};
 
-class CMulTable
-{
-public:
-	CMulTable();
-
-	uint8		m_Table[256][256];
-};
-
-extern CMulTable	g_MulTable;                         // 0x10087c00 (d3d_tables.cpp): a * b / 255
-// d3d_tables.cpp's saturating add: an identity table, then 256 bytes of
-// 0xFF, so a sum of two bytes indexes it (into m_Full) clamped.
-class CIdentTable
-{
-public:
-			CIdentTable();
-
-	uint8	m_Ident[256];
-	uint8	m_Full[256];
-};
-
-extern CIdentTable	g_IdentTable;                       // 0x10097c00 (d3d_tables.cpp)
 extern FormatMgr	g_FormatMgr;                        // 0x100661a8 (d3d_texture.cpp)
 extern LPDIRECTDRAWSURFACE7	g_pLightmapScratch;         // 0x10068310 (d3d_texture.cpp)
 extern int32		g_CV_FastLight;                     // 0x1005df58 (common_stuff.cpp)
@@ -332,16 +157,16 @@ void d3d_SetupLMLight(SceneWorld *pWorld, WorldPoly *pPoly, LTVector *pPos,
 	int32 full[3];
 	float fInv;
 
-	d3d_GetLMAxes((pPoly->m_PageFlags >> 11) & 7, pPoly->m_pNormal, &vRight, &vUp);
+	d3d_GetLMAxes((pPoly->m_PageFlags >> 11) & 7, ((LTVector *)pPoly->m_pPlane), &vRight, &vUp);
 
 	pInfo->m_vLight = *pPos;
-	pInfo->m_vOrigin = pPoly->m_vLMOrigin;
+	pInfo->m_vOrigin = pPoly->m_LMOrigin;
 
 	fInv = 1.0f / vRight.Mag();
-	pInfo->m_vU = vRight * (fInv * fInv * pWorld->m_fLMTexelSize);
+	pInfo->m_vU = vRight * (fInv * fInv * pWorld->m_LMGridSize);
 
 	fInv = 1.0f / vUp.Mag();
-	pInfo->m_vV = vUp * (fInv * fInv * pWorld->m_fLMTexelSize);
+	pInfo->m_vV = vUp * (fInv * fInv * pWorld->m_LMGridSize);
 
 	pInfo->m_fRadius = fRadius * fRadius;
 	pInfo->m_fInvRadius = 1.0f / pInfo->m_fRadius;
@@ -380,8 +205,8 @@ uint32 d3d_DrawAnimatedLightmap(SceneWorld *pWorld, WorldPoly *pPoly, void *pDat
 	uint32 width, uint32 height, bool b16Bit)
 {
 	LMLightInfo info;
-	DynLightNode *pNode;
-	LightObject *pLight;
+	LightLink *pNode;
+	DynamicLight *pLight;
 	LTVector vRow, vPos;
 	uint8 *pRow;
 	uint16 *pTexel16;
@@ -393,7 +218,7 @@ uint32 d3d_DrawAnimatedLightmap(SceneWorld *pWorld, WorldPoly *pPoly, void *pDat
 	for (pNode = pPoly->m_pLights; pNode; pNode = pNode->m_pNext)
 	{
 		pLight = pNode->m_pLight;
-		d3d_SetupLMLight(pWorld, pPoly, &pNode->m_Pos, pData, pitch, width, height,
+		d3d_SetupLMLight(pWorld, pPoly, &pNode->m_vPos, pData, pitch, width, height,
 			pLight->m_LightRadius, pLight->m_ColorR, pLight->m_ColorG, pLight->m_ColorB, &info);
 
 		pRow = info.m_pData;
@@ -538,7 +363,7 @@ LTBOOL d3d_UpdateAnimatedLightmap(SceneWorld *pWorld, WorldPoly *pPoly, LTBOOL b
 	uint32 src, dest;
 	uint8 scale;
 
-	pPage = pPoly->m_pLMPage;
+	pPage = ((LMRecord *)pPoly->m_pLMPage);
 	if (!pPage || !g_pLightmapScratch)
 		return LTFALSE;
 
@@ -620,7 +445,7 @@ LTBOOL d3d_UpdateAnimatedLightmap(SceneWorld *pWorld, WorldPoly *pPoly, LTBOOL b
 		rcSrc.top = 0;
 		rcSrc.right = pPoly->m_LMWidth;
 		rcSrc.bottom = pPoly->m_LMHeight;
-		return pPage->m_pSurface->BltFast(pPoly->m_LMX, pPoly->m_LMY, g_pLightmapScratch,
+		return pPage->m_pSurface->BltFast(pPoly->m_LMPageX, pPoly->m_LMPageY, g_pLightmapScratch,
 			&rcSrc, DDBLTFAST_WAIT) == DD_OK;
 	}
 
@@ -672,24 +497,24 @@ LTBOOL d3d_DrawDynamicLMLayer(SceneWorld *pWorld, WorldPoly *pPoly, LightAnim *p
 
 	iFrameA = pAnim->m_iFrames[0];
 	iFrameB = pAnim->m_iFrames[1];
-	blend = pAnim->m_Blend;
+	blend = pAnim->m_nBlend;
 
 	if (iFrameA == iFrameB || blend <= 0)
 	{
-		pFrameA = &pAnim->m_Frames[iFrameA][pRef->m_iPoly];
+		pFrameA = &pAnim->m_Frames[iFrameA][pRef->m_iVert];
 		if (!pFrameA->m_DataLen || !d3d_DecompressLMMask(pFrameA->m_pData, pFrameA->m_DataLen, mask))
 			return LTFALSE;
 	}
 	else if (blend >= 0xff)
 	{
-		pFrameB = &pAnim->m_Frames[iFrameB][pRef->m_iPoly];
+		pFrameB = &pAnim->m_Frames[iFrameB][pRef->m_iVert];
 		if (!pFrameB->m_DataLen || !d3d_DecompressLMMask(pFrameB->m_pData, pFrameB->m_DataLen, mask))
 			return LTFALSE;
 	}
 	else
 	{
-		pFrameA = &pAnim->m_Frames[iFrameA][pRef->m_iPoly];
-		pFrameB = &pAnim->m_Frames[iFrameB][pRef->m_iPoly];
+		pFrameA = &pAnim->m_Frames[iFrameA][pRef->m_iVert];
+		pFrameB = &pAnim->m_Frames[iFrameB][pRef->m_iVert];
 		if (!pFrameA->m_DataLen && !pFrameB->m_DataLen)
 			return LTFALSE;
 
@@ -758,25 +583,25 @@ LTBOOL d3d_BlendLMFrames(WorldPoly *pPoly, LightAnim *pAnim, LightAnimRef *pRef,
 	uint32 n, a, b, *pSrc;
 	int32 cr, cg, cb;
 
-	if (pRef->m_iPoly >= pAnim->m_nPolies)
+	if (pRef->m_iVert >= pAnim->m_nPolies)
 		return LTFALSE;
 
 	iFrameA = pAnim->m_iFrames[0];
 	iFrameB = pAnim->m_iFrames[1];
-	blend = pAnim->m_Blend;
+	blend = pAnim->m_nBlend;
 
 	if (iFrameA == iFrameB || blend <= 0)
 	{
-		pFrame = &pAnim->m_Frames[iFrameA][pRef->m_iPoly];
+		pFrame = &pAnim->m_Frames[iFrameA][pRef->m_iVert];
 	}
 	else if (blend >= 0xff)
 	{
-		pFrame = &pAnim->m_Frames[iFrameB][pRef->m_iPoly];
+		pFrame = &pAnim->m_Frames[iFrameB][pRef->m_iVert];
 	}
 	else
 	{
-		pFrameA = &pAnim->m_Frames[iFrameA][pRef->m_iPoly];
-		pFrameB = &pAnim->m_Frames[iFrameB][pRef->m_iPoly];
+		pFrameA = &pAnim->m_Frames[iFrameA][pRef->m_iVert];
+		pFrameB = &pAnim->m_Frames[iFrameB][pRef->m_iVert];
 		if (!pFrameA->m_DataLen && !pFrameB->m_DataLen)
 			return LTFALSE;
 

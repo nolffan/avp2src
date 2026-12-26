@@ -13,52 +13,19 @@
 #include <d3d.h>
 #include "ltbasedefs.h"
 #include "../../LT2/lithshared/stdlith/struct_bank.h"
+#include "countadder.h"
+#include "ltobject.h"
+#include "scenedesc.h"
+#include "tlvertex.h"
+#include "viewparams.h"
+#include "worldpoly.h"
+#include "objectdrawlist.h"
+#include "sceneworld.h"
+#include "visibleset.h"
 
 
-struct LTObject;
-struct ViewParams;
-typedef void (*DrawObjectFn)(ViewParams* pContext, LTObject* pObject);
 
 extern void		AddDebugMessage(int32 level, const char* pMsg, ...);  // 0x10013b13
-
-class BaseObjectSet
-{
-public:
-	void		Add(LTObject *pObject)
-	{
-		if(m_nObjects < m_nMaxObjects)
-		{
-			m_pObjects[m_nObjects] = pObject;
-			m_nObjects++;
-		}
-		else
-		{
-			AddDebugMessage(1, "Set '%s' overflowed", m_pSetName);
-		}
-	}
-
-	void		Draw(ViewParams* pContext, DrawObjectFn fn);  // 0x100397e0
-
-	LTObject	**m_pObjects;                           // +0x00
-	uint32		m_nObjects;                             // +0x04
-	LTLink		m_Link;                                 // +0x08
-	uint32		m_nMaxObjects;                          // +0x14
-	const char	*m_pSetName;                            // +0x18
-};
-
-struct VisibleSet
-{
-	uint8			m_pad_000[0x244];
-	BaseObjectSet	m_Lights;                           // +0x244
-	uint8			m_pad_260[0x2a4 - 0x260];
-	BaseObjectSet	m_LineSystems;                      // +0x2a4
-};
-
-class ObjectDrawList
-{
-public:
-	void	Add(LTObject* pObject, DrawObjectFn fn);    // 0x10029980
-};
 
 extern ObjectDrawList*	g_pObjectDrawList;              // 0x100713cc
 extern ViewParams		g_ViewParams;                 // 0x1005b790
@@ -81,63 +48,6 @@ void d3d_ProcessLight(LTObject *pObject)
 // ---------------------------------------------------------------------- //
 //  The light walk.
 // ---------------------------------------------------------------------- //
-struct WorldPoly
-{
-	uint8		m_pad_00[0x18];
-	LTVector	m_vCenter;                              // +0x18
-	float		m_fRadius;                              // +0x24
-	LTPlane*	m_pPlane;                               // +0x28
-	void*		m_pSurface;                             // +0x2c
-	struct LightLink*	m_pLights;                      // +0x30
-	uint8		m_pad_34[0x46 - 0x34];
-	uint16		m_FrameCode;                            // +0x46
-};
-
-struct Node
-{
-	WorldPoly*	m_pPoly;                                // +0x00
-	Node*		m_Sides[2];                             // +0x04
-	uint8		m_pad_0c[0x16 - 0x0c];
-	uint8		m_Flags;                                // +0x16
-};
-
-class WorldBsp
-{
-public:
-	virtual void	Slot0();
-	virtual Node*	GetRootNode();
-};
-
-struct LightLink
-{
-	LightLink*	m_pNext;                                // +0x00
-	LTObject*	m_pLight;                               // +0x04
-	LTVector	m_vPos;                                 // +0x08
-};
-
-struct LitObjectRef
-{
-	WorldPoly*	m_pPoly;                                // +0x00
-	LitObjectRef*	m_pNext;                                // +0x04
-};
-
-struct LTObject
-{
-	uint8		m_pad_000[0x88];
-	uint32		m_Flags;                                // +0x088
-	uint8		m_pad_08c[0xbc - 0x8c];
-	uint8		m_BspType;                              // +0x0bc
-	uint8		m_pad_0bd[0x194 - 0xbd];
-	LTVector	m_Pos;                                  // +0x194
-	uint8		m_pad_1a0[0x1b0 - 0x1a0];
-	union
-	{
-		float		m_LightRadius;                      // +0x1b0 (lights)
-		WorldBsp*	m_pWorldBsp;                        // +0x1b0 (world models)
-	};
-	uint8		m_pad_1b4[0x238 - 0x1b4];
-	LTMatrix	m_BackTransform;                        // +0x238
-};
 
 #define NODE_FLAGS_LEAF		3
 
@@ -165,10 +75,10 @@ void d3d_LightWorldModel(LTObject* pLight, LTObject* pWorldModel)
 	LitObjectRef* pLitPoly;
 
 	vPos = pLight->m_Pos;
-	d3d_MatVMul_H(&vLightPos, &pWorldModel->m_BackTransform, &vPos);
+	d3d_MatVMul_H(&vLightPos, &((WorldModelInstance*)pWorldModel)->m_BackTransform, &vPos);
 
 	pStack = nodeStack;
-	pNode = pWorldModel->m_pWorldBsp->GetRootNode();
+	pNode = ((WorldModelInstance*)pWorldModel)->m_pWorldBsp->GetRootNode();
 
 	for (;;)
 	{
@@ -181,16 +91,16 @@ void d3d_LightWorldModel(LTObject* pLight, LTObject* pWorldModel)
 		}
 
 		pPoly = pNode->m_pPoly;
-		pPlane = (pPoly && pPoly->m_pSurface) ? pPoly->m_pPlane : LTNULL;
+		pPlane = (pPoly && ((void *)pPoly->m_pSurface)) ? pPoly->m_pPlane : LTNULL;
 		fDist = pPlane->m_Normal.Dot(vLightPos) - pPlane->m_Dist;
 
-		if (fDist < -pLight->m_LightRadius)
+		if (fDist < -((DynamicLight*)pLight)->m_LightRadius)
 		{
 			pNode = pNode->m_Sides[0];
 			continue;
 		}
 
-		if (fDist > pLight->m_LightRadius)
+		if (fDist > ((DynamicLight*)pLight)->m_LightRadius)
 		{
 			pNode = pNode->m_Sides[1];
 			continue;
@@ -199,7 +109,7 @@ void d3d_LightWorldModel(LTObject* pLight, LTObject* pWorldModel)
 		if (pPoly->m_FrameCode == g_CurFrameCode &&
 			!((pLight->m_Flags & 0x40) && fDist < 0.01f))
 		{
-			fRadius = pPoly->m_fRadius + pLight->m_LightRadius;
+			fRadius = pPoly->m_fRadius + ((DynamicLight*)pLight)->m_LightRadius;
 			if (!((vLightPos - pPoly->m_vCenter).MagSqr() > fRadius * fRadius))
 			{
 				if (!pPoly->m_pLights)
@@ -216,7 +126,7 @@ void d3d_LightWorldModel(LTObject* pLight, LTObject* pWorldModel)
 				{
 					for (pLink = pPoly->m_pLights; pLink; pLink = pLink->m_pNext)
 					{
-						if (pLink->m_pLight == pLight)
+						if (((LTObject *)pLink->m_pLight) == pLight)
 							goto NextNode;
 					}
 				}
@@ -225,7 +135,7 @@ void d3d_LightWorldModel(LTObject* pLight, LTObject* pWorldModel)
 				if (!pLink)
 					goto NextNode;
 
-				pLink->m_pLight = pLight;
+				pLink->m_pLight = (DynamicLight*)pLight;
 				pLink->m_vPos = vLightPos;
 				pLink->m_pNext = pPoly->m_pLights;
 				pPoly->m_pLights = pLink;
@@ -250,7 +160,7 @@ NextNode:
 // ---------------------------------------------------------------------- //
 void d3d_LightWorldModelCB(LTObject* pWorldModel, LTObject* pLight)
 {
-	if (pWorldModel->m_BspType == 2)
+	if ((uint8)pWorldModel->m_ObjectType == 2)
 		d3d_LightWorldModel(pLight, pWorldModel);
 }
 
@@ -261,44 +171,7 @@ void d3d_LightWorldModelCB(LTObject* pWorldModel, LTObject* pLight)
 // ---------------------------------------------------------------------- //
 
 // The profiling counters (TU14: 0x10013fb7, 0x10013fd5, 0x10013fe0).
-#define CSTART_NONE			0
 
-class CounterFinal
-{
-public:
-					CounterFinal(unsigned long startMode=CSTART_NONE);
-	unsigned long	m_Data[2];
-};
-
-typedef CounterFinal Counter;
-
-void			cnt_StartCounterFinal(CounterFinal &cCounter);
-unsigned long	cnt_EndCounterFinal(CounterFinal &cCounter);
-
-inline void cnt_StartCounter(Counter &cCounter) { cnt_StartCounterFinal(cCounter); }
-inline unsigned long cnt_EndCounter(Counter &cCounter) { return cnt_EndCounterFinal(cCounter); }
-
-class CountAdder
-{
-	public:
-		CountAdder(uint32 *pNum)
-		{
-			m_pNum = pNum;
-			cnt_StartCounter(m_Counter);
-		}
-		~CountAdder()
-		{
-			*m_pNum += cnt_EndCounter(m_Counter);
-		}
-		Counter m_Counter;
-		uint32 *m_pNum;
-};
-
-struct SceneDesc
-{
-	uint8		m_pad_00[0x18];
-	uint32*		m_pLightTicks;                          // +0x18
-};
 
 // The world tree's box query.
 typedef void (*WTObjCallback)(LTObject *pObj, LTObject *pUser);
@@ -324,21 +197,6 @@ public:
 	LTVector		m_Pos;                              // +0x20
 	WTObjCallback	m_CB;                               // +0x2c
 	LTObject*		m_pCBUser;                          // +0x30
-};
-
-class WorldTree
-{
-public:
-	virtual void	Slot00();
-	virtual void	Slot04();
-	virtual void	FindObjectsInBox(FindBoxInfo *pInfo);   // +0x08
-};
-
-struct SceneWorld
-{
-public:
-	uint8		m_pad_00[0x6c];
-	WorldTree	m_WorldTree;                            // +0x6c
 };
 
 #define MAX_VISIBLE_LIGHTS	40
@@ -368,8 +226,8 @@ void d3d_ProcessLightSet(ViewParams* pContext, LTObject* pLight)
 
 	if (g_pSceneWorld)
 	{
-		info.m_Min = pLight->m_Pos - LTVector(pLight->m_LightRadius, pLight->m_LightRadius, pLight->m_LightRadius);
-		info.m_Max = pLight->m_Pos + LTVector(pLight->m_LightRadius, pLight->m_LightRadius, pLight->m_LightRadius);
+		info.m_Min = pLight->m_Pos - LTVector(((DynamicLight*)pLight)->m_LightRadius, ((DynamicLight*)pLight)->m_LightRadius, ((DynamicLight*)pLight)->m_LightRadius);
+		info.m_Max = pLight->m_Pos + LTVector(((DynamicLight*)pLight)->m_LightRadius, ((DynamicLight*)pLight)->m_LightRadius, ((DynamicLight*)pLight)->m_LightRadius);
 		info.m_CB = d3d_LightWorldModelCB;
 		info.m_pCBUser = pLight;
 		g_pSceneWorld->m_WorldTree.FindObjectsInBox(&info);
@@ -428,20 +286,6 @@ static void d3d_QueueLineSystem(ViewParams* pContext, LTObject* pObject)
 //  0x10024a60 -- draw one line system: every line transformed, clipped
 //  and projected here, then drawn as a TL line list.
 // ---------------------------------------------------------------------- //
-struct TLVertex
-{
-	LTVector	m_Vec;                                  // +0x00
-	float		rhw;                                    // +0x0c
-	uint8		m_Color[4];                             // +0x10 (b, g, r, a)
-	uint32		specular;                               // +0x14
-	float		tu, tv;                                 // +0x18
-};
-
-struct ViewParams
-{
-	uint8		m_pad_000[0x15c];
-	LTMatrix	m_mWorldToCamera;                      // +0x15c
-};
 
 
 struct LSLinePoint

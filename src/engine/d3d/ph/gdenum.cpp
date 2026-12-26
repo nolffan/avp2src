@@ -15,18 +15,8 @@
 #include <string.h>
 
 #include "ltbasedefs.h"
+#include "d3ddeviceinfo.h"
 
-
-// One DirectDraw device (common_init.cpp's D3DDeviceInfo).
-struct D3DDeviceInfo
-{
-	LTLink		m_Link;                                 // +0x00
-	LTBOOL		m_bHardware;                            // +0x0c
-	GUID		m_DriverGUID;                           // +0x10
-	GUID		*m_pDriverGUID;                         // +0x20
-	char		m_Name[100];                            // +0x24
-	char		m_Desc[100];                            // +0x88
-};
 
 extern LTLink	g_Devices;                              // 0x1005d298 (common_init.cpp)
 

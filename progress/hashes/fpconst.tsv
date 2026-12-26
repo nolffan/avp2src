@@ -1006,11 +1006,11 @@ d3d.ren	d3d_modelvb.obj	?ClipTop@@YAIPAEPAPAUClipVert2@@PAJ1@Z	251	4	e6540c5b326
 d3d.ren	d3d_modelvb.obj	?ClipRight@@YAIPAEPAPAUClipVert2@@PAJ1@Z	235	4	1eba4bc2c431b4eeaa2c4df2e7605822168580c6257e0be6a816e88d2c3f1338
 d3d.ren	d3d_modelvb.obj	?ClipRight@@YAIPAEPAPAUClipVert2@@PAJ1@Z	248	4	e6540c5b3269d9a6e3646dd482c2a7fe6b58e101e80007556892bb770099a68c
 d3d.ren	drawmodel_clip.obj	?Apply4x4@LTMatrix@@QAEXABV?$_CVector@M@@AAV2@@Z	34	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z	88	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z	105	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z	129	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z	168	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
-d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z	309	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z	88	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z	105	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z	129	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z	168	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z	309	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 d3d.ren	drawmodel_clip.obj	?MatVMul_InPlace_H@@YAMPAVLTMatrix@@PAV?$_CVector@M@@@Z	43	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 d3d.ren	drawmodel_clip.obj	?d3d_MatVMul_InPlace_H@@YAMPAVLTMatrix@@PAV?$_CVector@M@@@Z	43	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 d3d.ren	drawmodel_clip.obj	?ClipEdgeNear@@YAMPAV?$_CVector@M@@00@Z	16	4	1eba4bc2c431b4eeaa2c4df2e7605822168580c6257e0be6a816e88d2c3f1338
@@ -1031,8 +1031,8 @@ d3d.ren	d3d_matrix.obj	?d3d_SetupTransformation@@YAXPAV?$_CVector@M@@PAVLTRotati
 d3d.ren	d3d_matrix.obj	?d3d_SetupTransformation@@YAXPAV?$_CVector@M@@PAVLTRotation@@0PAVLTMatrix@@@Z	94	4	087b198632f489a66e182e0528ae729428db629827cf09f24d9e0f6b4475dbff
 d3d.ren	d3d_matrix.obj	?d3d_SetupTransformation@@YAXPAV?$_CVector@M@@PAVLTRotation@@0PAVLTMatrix@@@Z	113	4	79570bd9722fc4a8f0f0b8db6aa3c9ed1b4e3b0f9e28e7b6a0aecc641249c31a
 d3d.ren	d3d_matrix.obj	?d3d_SetupTransformation@@YAXPAV?$_CVector@M@@PAVLTRotation@@0PAVLTMatrix@@@Z	129	4	087b198632f489a66e182e0528ae729428db629827cf09f24d9e0f6b4475dbff
-d3d.ren	drawworld.obj	?d3d_SetupLMVertsCalc@@YAXKPAUWorldPoly@@PAULMVertex@@PAUWorldVertex@@H@Z	175	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
-d3d.ren	drawworld.obj	?d3d_SetupLMVertsCalc@@YAXKPAUWorldPoly@@PAULMVertex@@PAUWorldVertex@@H@Z	220	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
+d3d.ren	drawworld.obj	?d3d_SetupLMVertsCalc@@YAXKPAUWorldPoly@@PAULMVertex@@PAUSPolyVertex@@H@Z	175	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
+d3d.ren	drawworld.obj	?d3d_SetupLMVertsCalc@@YAXKPAUWorldPoly@@PAULMVertex@@PAUSPolyVertex@@H@Z	220	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
 d3d.ren	drawworld.obj	?MatVMul_InPlace_H@@YAMPAVLTMatrix@@PAV?$_CVector@M@@@Z	43	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 d3d.ren	drawworld.obj	?ClipEdgeNear@@YAMPAV?$_CVector@M@@00@Z	16	4	1eba4bc2c431b4eeaa2c4df2e7605822168580c6257e0be6a816e88d2c3f1338
 d3d.ren	drawworld.obj	?ClipEdgeNear@@YAMPAV?$_CVector@M@@00@Z	27	4	e6540c5b3269d9a6e3646dd482c2a7fe6b58e101e80007556892bb770099a68c
@@ -1081,7 +1081,7 @@ d3d.ren	common_draw.obj	?d3d_CalcEnvMapUV@@YAXPBV?$_CVector@M@@00PAM1@Z	146	4	dd
 d3d.ren	common_draw.obj	?d3d_CalcEnvMapUV@@YAXPBV?$_CVector@M@@00PAM1@Z	183	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
 d3d.ren	common_draw.obj	?d3d_CalcEnvMapUV@@YAXPBV?$_CVector@M@@00PAM1@Z	194	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
 d3d.ren	common_draw.obj	?Norm@?$_CVector@M@@QAEXM@Z	10	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
-d3d.ren	d3d_draw.obj	?d3d_DrawPolyFlat@@YAIPAURenderPoly@@@Z	169	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+d3d.ren	d3d_draw.obj	?d3d_DrawPolyFlat@@YAIPAUWorldPoly@@@Z	169	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 d3d.ren	d3d_draw.obj	?d3d_Clear@@YAXPAVLTRect@@KPAV?$_CVector@M@@@Z	38	4	52c37b242f7ae8185a2b223b5b9d0b8772d97180a46b1d6a4d6c8b018c803d64
 d3d.ren	d3d_draw.obj	?d3d_Clear@@YAXPAVLTRect@@KPAV?$_CVector@M@@@Z	44	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
 d3d.ren	d3d_draw.obj	?d3d_Clear@@YAXPAVLTRect@@KPAV?$_CVector@M@@@Z	58	4	52c37b242f7ae8185a2b223b5b9d0b8772d97180a46b1d6a4d6c8b018c803d64
@@ -1105,11 +1105,11 @@ d3d.ren	d3d_draw.obj	?d3d_DrawLightScalePoly@@YAXPBV?$_CVector@M@@@Z	167	4	27069
 d3d.ren	d3d_draw.obj	?d3d_DrawLightScalePoly@@YAXPBV?$_CVector@M@@@Z	175	4	9fd754fbfd833f369da0edb7281537450886af202d6d3cd1912c4af4fb9a176d
 d3d.ren	d3d_skyobjects.obj	?d3d_DrawSkyWorldModel@@YAXPAVLTObject@@@Z	39	4	52c37b242f7ae8185a2b223b5b9d0b8772d97180a46b1d6a4d6c8b018c803d64
 d3d.ren	d3d_skyobjects.obj	?d3d_DrawSkyWorldModel@@YAXPAVLTObject@@@Z	241	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
-d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	88	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	105	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	129	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	168	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
-d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	309	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	88	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	105	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	129	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	168	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	309	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 d3d.ren	d3d_init.obj	?d3d_ReadExtraConsoleVariables@@YAXXZ	150	8	47d27faeed819a8e5abdfdc96bde21ce4860a85d231dd1cf75c935253b1030e8
 d3d.ren	d3d_init.obj	?d3d_ReadExtraConsoleVariables@@YAXXZ	177	8	47d27faeed819a8e5abdfdc96bde21ce4860a85d231dd1cf75c935253b1030e8
 d3d.ren	d3d_init.obj	?d3d_InitDevice@@YAIPAUD3DDeviceInfo@@PAURenderStructInit@@@Z	370	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
@@ -1131,9 +1131,9 @@ d3d.ren	d3d_texture.obj	?d3d_CreateFalloffTexture@@YAXXZ	150	4	e00e5eb9444182f35
 d3d.ren	d3d_texture.obj	?d3d_CreateFalloffTexture@@YAXXZ	156	4	65976ae680ec977455f796e26bd4fde07c508df0ae4a4fa4b3779574a344f04a
 d3d.ren	d3d_texture.obj	?d3d_CreateTextureSurface@@YAIPAUTextureRequest@@PAVRTextureHandle@@KKK@Z	1046	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 d3d.ren	d3d_texture.obj	?d3d_CreateTextureSurface@@YAIPAUTextureRequest@@PAVRTextureHandle@@KKK@Z	1059	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAURenderPoly@@PAUTLVertex@@H@Z	387	4	d88c86f15bbea365d658ad95a81d45367c465f7af6f7264fb077f01747ddc77d
-d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAURenderPoly@@PAUTLVertex@@H@Z	464	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAURenderPoly@@PAUTLVertex@@H@Z	540	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
+d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAUWorldPoly@@PAUTLVertex@@H@Z	387	4	d88c86f15bbea365d658ad95a81d45367c465f7af6f7264fb077f01747ddc77d
+d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAUWorldPoly@@PAUTLVertex@@H@Z	464	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAUWorldPoly@@PAUTLVertex@@H@Z	540	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
 d3d.ren	drawgouraud.obj	?Apply4x4@LTMatrix@@QAEXABV?$_CVector@M@@AAV2@@Z	34	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 d3d.ren	drawmodel_env.obj	?d3d_GenUVQuarter@@YIXPAUUVVert@@0PAM@Z	9	4	75e253f50979177eba47b2d0805ad36038789108924514d2a761a70de057d16f
 d3d.ren	drawmodel_env.obj	?d3d_GenUVQuarter@@YIXPAUUVVert@@0PAM@Z	17	4	75e253f50979177eba47b2d0805ad36038789108924514d2a761a70de057d16f
@@ -1202,9 +1202,9 @@ d3d.ren	intersect_line.obj	?InternalIntersectLineNode@@YAIPAUNode@@PAUIntersectR
 d3d.ren	intersect_line.obj	?InternalIntersectLineNode@@YAIPAUNode@@PAUIntersectRequest@@PAV?$_CVector@M@@2@Z	457	4	5f8618f85b706805a449be464fb9446b864b08dc5f23bf7e53be320f3448dba7
 d3d.ren	intersect_line.obj	?InsideConvex@@YAIPAUWorldPoly@@PAV?$_CVector@M@@@Z	294	4	4ea7d926a2904d1009eac6fe956a796ec347ef9bfa5923d539fc182ec63515f3
 d3d.ren	intersect_line.obj	?Norm@?$_CVector@M@@QAEXM@Z	10	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
-d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULMDynamicLight@@M@Z	97	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULMDynamicLight@@M@Z	103	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULMDynamicLight@@M@Z	198	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULightLink@@M@Z	97	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULightLink@@M@Z	103	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULightLink@@M@Z	198	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 d3d.ren	lmdynamic.obj	?d3d_FillDynamicLM16@@YAXPAGPAULMDrawDesc@@MPAULMColor@@K@Z	48	4	d88c86f15bbea365d658ad95a81d45367c465f7af6f7264fb077f01747ddc77d
 d3d.ren	lmdynamic.obj	?d3d_FillDynamicLM16@@YAXPAGPAULMDrawDesc@@MPAULMColor@@K@Z	155	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 d3d.ren	lmdynamic.obj	?d3d_LitPixel16@@YAGMPAULMColor@@@Z	6	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
@@ -11522,14 +11522,14 @@ AvP2 d3d.ren	d3d_modelvb.obj	?ClipTop@@YAIPAEPAPAUClipVert2@@PAJ1@Z	238	4	1eba4b
 AvP2 d3d.ren	d3d_modelvb.obj	?ClipTop@@YAIPAEPAPAUClipVert2@@PAJ1@Z	251	4	e6540c5b3269d9a6e3646dd482c2a7fe6b58e101e80007556892bb770099a68c
 AvP2 d3d.ren	d3d_modelvb.obj	?ClipRight@@YAIPAEPAPAUClipVert2@@PAJ1@Z	235	4	1eba4bc2c431b4eeaa2c4df2e7605822168580c6257e0be6a816e88d2c3f1338
 AvP2 d3d.ren	d3d_modelvb.obj	?ClipRight@@YAIPAEPAPAUClipVert2@@PAJ1@Z	248	4	e6540c5b3269d9a6e3646dd482c2a7fe6b58e101e80007556892bb770099a68c
-AvP2 d3d.ren	drawmodel_clip.obj	?d3d_DrawLMPolyLights@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	482	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-AvP2 d3d.ren	drawmodel_clip.obj	?d3d_DrawLMPolyLights@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	558	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
+AvP2 d3d.ren	drawmodel_clip.obj	?d3d_DrawLMPolyLights@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	482	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+AvP2 d3d.ren	drawmodel_clip.obj	?d3d_DrawLMPolyLights@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	558	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
 AvP2 d3d.ren	drawmodel_clip.obj	?Apply4x4@LTMatrix@@QAEXABV?$_CVector@M@@AAV2@@Z	34	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-AvP2 d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z	88	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-AvP2 d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z	105	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-AvP2 d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z	129	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-AvP2 d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z	168	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
-AvP2 d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z	309	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+AvP2 d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z	88	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+AvP2 d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z	105	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+AvP2 d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z	129	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+AvP2 d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z	168	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+AvP2 d3d.ren	drawmodel_clip.obj	?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z	309	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 AvP2 d3d.ren	drawmodel_clip.obj	?MatVMul_InPlace_H@@YAMPAVLTMatrix@@PAV?$_CVector@M@@@Z	43	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 AvP2 d3d.ren	drawmodel_clip.obj	?d3d_MatVMul_InPlace_H@@YAMPAVLTMatrix@@PAV?$_CVector@M@@@Z	43	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 AvP2 d3d.ren	drawmodel_clip.obj	?ClipEdgeNear@@YAMPAV?$_CVector@M@@00@Z	16	4	1eba4bc2c431b4eeaa2c4df2e7605822168580c6257e0be6a816e88d2c3f1338
@@ -11550,8 +11550,8 @@ AvP2 d3d.ren	d3d_matrix.obj	?d3d_SetupTransformation@@YAXPAV?$_CVector@M@@PAVLTR
 AvP2 d3d.ren	d3d_matrix.obj	?d3d_SetupTransformation@@YAXPAV?$_CVector@M@@PAVLTRotation@@0PAVLTMatrix@@@Z	94	4	087b198632f489a66e182e0528ae729428db629827cf09f24d9e0f6b4475dbff
 AvP2 d3d.ren	d3d_matrix.obj	?d3d_SetupTransformation@@YAXPAV?$_CVector@M@@PAVLTRotation@@0PAVLTMatrix@@@Z	113	4	79570bd9722fc4a8f0f0b8db6aa3c9ed1b4e3b0f9e28e7b6a0aecc641249c31a
 AvP2 d3d.ren	d3d_matrix.obj	?d3d_SetupTransformation@@YAXPAV?$_CVector@M@@PAVLTRotation@@0PAVLTMatrix@@@Z	129	4	087b198632f489a66e182e0528ae729428db629827cf09f24d9e0f6b4475dbff
-AvP2 d3d.ren	drawworld.obj	?d3d_SetupLMVertsCalc@@YAXKPAUWorldPoly@@PAULMVertex@@PAUWorldVertex@@H@Z	175	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
-AvP2 d3d.ren	drawworld.obj	?d3d_SetupLMVertsCalc@@YAXKPAUWorldPoly@@PAULMVertex@@PAUWorldVertex@@H@Z	220	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
+AvP2 d3d.ren	drawworld.obj	?d3d_SetupLMVertsCalc@@YAXKPAUWorldPoly@@PAULMVertex@@PAUSPolyVertex@@H@Z	175	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
+AvP2 d3d.ren	drawworld.obj	?d3d_SetupLMVertsCalc@@YAXKPAUWorldPoly@@PAULMVertex@@PAUSPolyVertex@@H@Z	220	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
 AvP2 d3d.ren	drawworld.obj	?MatVMul_InPlace_H@@YAMPAVLTMatrix@@PAV?$_CVector@M@@@Z	43	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 AvP2 d3d.ren	drawworld.obj	?ClipEdgeNear@@YAMPAV?$_CVector@M@@00@Z	16	4	1eba4bc2c431b4eeaa2c4df2e7605822168580c6257e0be6a816e88d2c3f1338
 AvP2 d3d.ren	drawworld.obj	?ClipEdgeNear@@YAMPAV?$_CVector@M@@00@Z	27	4	e6540c5b3269d9a6e3646dd482c2a7fe6b58e101e80007556892bb770099a68c
@@ -11590,7 +11590,7 @@ AvP2 d3d.ren	common_draw.obj	?d3d_CalcEnvMapUV@@YAXPBV?$_CVector@M@@00PAM1@Z	155
 AvP2 d3d.ren	common_draw.obj	?d3d_CalcEnvMapUV@@YAXPBV?$_CVector@M@@00PAM1@Z	192	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
 AvP2 d3d.ren	common_draw.obj	?d3d_CalcEnvMapUV@@YAXPBV?$_CVector@M@@00PAM1@Z	203	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
 AvP2 d3d.ren	common_draw.obj	?Norm@?$_CVector@M@@QAEXM@Z	10	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
-AvP2 d3d.ren	d3d_draw.obj	?d3d_DrawPolyFlat@@YAIPAURenderPoly@@@Z	169	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+AvP2 d3d.ren	d3d_draw.obj	?d3d_DrawPolyFlat@@YAIPAUWorldPoly@@@Z	169	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 AvP2 d3d.ren	d3d_draw.obj	?d3d_Clear@@YAXPAVLTRect@@KPAV?$_CVector@M@@@Z	38	4	52c37b242f7ae8185a2b223b5b9d0b8772d97180a46b1d6a4d6c8b018c803d64
 AvP2 d3d.ren	d3d_draw.obj	?d3d_Clear@@YAXPAVLTRect@@KPAV?$_CVector@M@@@Z	44	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
 AvP2 d3d.ren	d3d_draw.obj	?d3d_Clear@@YAXPAVLTRect@@KPAV?$_CVector@M@@@Z	58	4	52c37b242f7ae8185a2b223b5b9d0b8772d97180a46b1d6a4d6c8b018c803d64
@@ -11614,11 +11614,11 @@ AvP2 d3d.ren	d3d_draw.obj	?d3d_DrawLightScalePoly@@YAXPBV?$_CVector@M@@@Z	167	4	
 AvP2 d3d.ren	d3d_draw.obj	?d3d_DrawLightScalePoly@@YAXPBV?$_CVector@M@@@Z	175	4	9fd754fbfd833f369da0edb7281537450886af202d6d3cd1912c4af4fb9a176d
 AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_DrawSkyWorldModel@@YAXPAVLTObject@@@Z	39	4	52c37b242f7ae8185a2b223b5b9d0b8772d97180a46b1d6a4d6c8b018c803d64
 AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_DrawSkyWorldModel@@YAXPAVLTObject@@@Z	241	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
-AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	88	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	105	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	129	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
-AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	168	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
-AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z	309	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	88	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	105	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	129	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
+AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	168	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+AvP2 d3d.ren	d3d_skyobjects.obj	?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z	309	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 AvP2 d3d.ren	d3d_init.obj	?d3d_ReadExtraConsoleVariables@@YAXXZ	150	8	47d27faeed819a8e5abdfdc96bde21ce4860a85d231dd1cf75c935253b1030e8
 AvP2 d3d.ren	d3d_init.obj	?d3d_ReadExtraConsoleVariables@@YAXXZ	177	8	47d27faeed819a8e5abdfdc96bde21ce4860a85d231dd1cf75c935253b1030e8
 AvP2 d3d.ren	d3d_init.obj	?d3d_InitDevice@@YAIPAUD3DDeviceInfo@@PAURenderStructInit@@@Z	370	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
@@ -11640,9 +11640,9 @@ AvP2 d3d.ren	d3d_texture.obj	?d3d_CreateFalloffTexture@@YAXXZ	150	4	e00e5eb94441
 AvP2 d3d.ren	d3d_texture.obj	?d3d_CreateFalloffTexture@@YAXXZ	156	4	65976ae680ec977455f796e26bd4fde07c508df0ae4a4fa4b3779574a344f04a
 AvP2 d3d.ren	d3d_texture.obj	?d3d_CreateTextureSurface@@YAIPAUTextureRequest@@PAVRTextureHandle@@KKK@Z	1046	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 AvP2 d3d.ren	d3d_texture.obj	?d3d_CreateTextureSurface@@YAIPAUTextureRequest@@PAVRTextureHandle@@KKK@Z	1059	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-AvP2 d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAURenderPoly@@PAUTLVertex@@H@Z	387	4	d88c86f15bbea365d658ad95a81d45367c465f7af6f7264fb077f01747ddc77d
-AvP2 d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAURenderPoly@@PAUTLVertex@@H@Z	464	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-AvP2 d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAURenderPoly@@PAUTLVertex@@H@Z	540	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
+AvP2 d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAUWorldPoly@@PAUTLVertex@@H@Z	387	4	d88c86f15bbea365d658ad95a81d45367c465f7af6f7264fb077f01747ddc77d
+AvP2 d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAUWorldPoly@@PAUTLVertex@@H@Z	464	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+AvP2 d3d.ren	drawgouraud.obj	?d3d_DrawPolyLights@@YAXPAUWorldPoly@@PAUTLVertex@@H@Z	540	4	d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57
 AvP2 d3d.ren	drawgouraud.obj	?Apply4x4@LTMatrix@@QAEXABV?$_CVector@M@@AAV2@@Z	34	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 AvP2 d3d.ren	drawmodel_env.obj	?DrawPasses@CD3DModelDraw@@QAEXXZ	215	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995
 AvP2 d3d.ren	drawmodelshadows.obj	?Norm@?$_CVector@M@@QAEXM@Z	10	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
@@ -11710,9 +11710,9 @@ AvP2 d3d.ren	intersect_line.obj	?InternalIntersectLineNode@@YAIPAUNode@@PAUInter
 AvP2 d3d.ren	intersect_line.obj	?InternalIntersectLineNode@@YAIPAUNode@@PAUIntersectRequest@@PAV?$_CVector@M@@2@Z	457	4	5f8618f85b706805a449be464fb9446b864b08dc5f23bf7e53be320f3448dba7
 AvP2 d3d.ren	intersect_line.obj	?InsideConvex@@YAIPAUWorldPoly@@PAV?$_CVector@M@@@Z	294	4	4ea7d926a2904d1009eac6fe956a796ec347ef9bfa5923d539fc182ec63515f3
 AvP2 d3d.ren	intersect_line.obj	?Norm@?$_CVector@M@@QAEXM@Z	10	4	df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
-AvP2 d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULMDynamicLight@@M@Z	97	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-AvP2 d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULMDynamicLight@@M@Z	103	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
-AvP2 d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULMDynamicLight@@M@Z	198	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+AvP2 d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULightLink@@M@Z	97	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+AvP2 d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULightLink@@M@Z	103	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
+AvP2 d3d.ren	lmdynamic.obj	?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULightLink@@M@Z	198	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 AvP2 d3d.ren	lmdynamic.obj	?d3d_FillDynamicLM16@@YAXPAGPAULMDrawDesc@@MPAULMColor@@K@Z	48	4	d88c86f15bbea365d658ad95a81d45367c465f7af6f7264fb077f01747ddc77d
 AvP2 d3d.ren	lmdynamic.obj	?d3d_FillDynamicLM16@@YAXPAGPAULMDrawDesc@@MPAULMColor@@K@Z	155	4	e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c
 AvP2 d3d.ren	lmdynamic.obj	?d3d_LitPixel16@@YAGMPAULMColor@@@Z	6	4	270696d298cc689d8e5bd75897918aa617a25a5030ccae98017053dddd974995

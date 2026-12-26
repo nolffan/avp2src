@@ -31,23 +31,23 @@
 #include <math.h>
 
 #include "ltbasedefs.h"
+#include "consolevar.h"
+#include "tlvertex.h"
+#include "viewparams.h"
+#include "worldpoly.h"
+#include "d3ddevice7.h"
+#include "clipvert.h"
+#include "renderstruct.h"
+#include "sceneworld.h"
+#include "model.h"
+#include "modelvert.h"
+#include "stateset.h"
+// Not used below, but wanted: VC6 orders registers and x87 additions by the
+// set of declarations a unit has seen, and without these two the clipping
+// functions lose the bytes they had.
+#include "colors.h"
+#include "visibleset.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
 
 
 // ---------------------------------------------------------------------- //
@@ -56,12 +56,6 @@ public:
 // ---------------------------------------------------------------------- //
 #define CLIP_EPSILON	0.00001f
 #define CLIP_MAX_VERTS	50
-
-union VColor
-{
-	uint32		m_n;
-	uint8		m_b[4];
-};
 
 struct ShadowVert                                       // 0x24 bytes
 {
@@ -72,27 +66,6 @@ struct ShadowVert                                       // 0x24 bytes
 	float		m_fU;                                   // +0x18
 	float		m_fV;                                   // +0x1c
 	float		m_fQ;                                   // +0x20
-};
-
-struct TLVertex
-{
-	LTVector	m_Vec;                                  // +0x00
-	float		rhw;                                    // +0x0c
-};
-
-struct ViewParams
-{
-	uint8		m_pad_000[0x15c];
-	LTMatrix	m_mWorldToCamera;                       // +0x15c
-	uint8		m_pad_19c[0x1dc - 0x19c];
-	LTMatrix	m_mFullTransform;                       // +0x1dc
-	uint8		m_pad_21c[0x31c - 0x21c];
-	float		m_fProjScaleX;                          // +0x31c
-	float		m_fProjCenterX;                         // +0x320
-	float		m_fProjScaleY;                          // +0x324
-	float		m_fProjCenterY;                         // +0x328
-	float		m_fProjScaleZ;                          // +0x32c
-	float		m_fProjOffsetZ;                         // +0x330
 };
 
 extern uint32	g_ClipFlags;                            // 0x1005bd0c
@@ -259,74 +232,12 @@ public:
 };
 #endif
 
-// IDirect3DDevice7, the slots used here (drawmodel_env.cpp's view).
-struct IDirect3DDevice7
-{
-public:
-	virtual long __stdcall QueryInterface(void*, void**) = 0;
-	virtual uint32  __stdcall AddRef() = 0;
-	virtual uint32  __stdcall Release() = 0;
-	virtual long __stdcall GetCaps(void*) = 0;
-	virtual long __stdcall EnumTextureFormats(void*, void*) = 0;
-	virtual long __stdcall BeginScene() = 0;
-	virtual long __stdcall EndScene() = 0;
-	virtual long __stdcall GetDirect3D(void**) = 0;
-	virtual long __stdcall SetRenderTarget(void*, uint32) = 0;
-	virtual long __stdcall GetRenderTarget(void**) = 0;
-	virtual long __stdcall Clear(uint32, void*, uint32, uint32, float, uint32) = 0;
-	virtual long __stdcall SetTransform(uint32, void*) = 0;
-	virtual long __stdcall GetTransform(uint32, void*) = 0;
-	virtual long __stdcall SetViewport(void*) = 0;
-	virtual long __stdcall MultiplyTransform(uint32, void*) = 0;
-	virtual long __stdcall GetViewport(void*) = 0;
-	virtual long __stdcall SetMaterial(void*) = 0;
-	virtual long __stdcall GetMaterial(void*) = 0;
-	virtual long __stdcall SetLight(uint32, void*) = 0;
-	virtual long __stdcall GetLight(uint32, void*) = 0;
-	virtual long __stdcall SetRenderState(uint32 state, uint32 value) = 0;
-	virtual long __stdcall GetRenderState(uint32 state, uint32* pValue) = 0;
-	virtual long __stdcall BeginStateBlock() = 0;
-	virtual long __stdcall EndStateBlock(uint32*) = 0;
-	virtual long __stdcall PreLoad(void*) = 0;
-	virtual long __stdcall DrawPrimitive(uint32, uint32, void*, uint32, uint32) = 0;
-	virtual long __stdcall DrawIndexedPrimitive(uint32, uint32, void*, uint32, uint16*, uint32, uint32) = 0;
-	virtual long __stdcall SetClipStatus(void*) = 0;
-	virtual long __stdcall GetClipStatus(void*) = 0;
-	virtual long __stdcall DrawPrimitiveStrided(uint32, uint32, void*, uint32, uint32) = 0;
-	virtual long __stdcall DrawIndexedPrimitiveStrided(uint32, uint32, void*, uint32, uint16*, uint32, uint32) = 0;
-	virtual long __stdcall DrawPrimitiveVB(void*, uint32, uint32, uint32) = 0;
-	virtual long __stdcall DrawIndexedPrimitiveVB(void*, uint32, uint32, uint16*, uint32, uint32) = 0;
-	virtual long __stdcall ComputeSphereVisibility(void*, float*, uint32, uint32, uint32*) = 0;
-	virtual long __stdcall GetTexture(uint32, void**) = 0;
-	virtual long __stdcall SetTexture(uint32, void*) = 0;
-	virtual long __stdcall GetTextureStageState(uint32 stage, uint32 type, uint32* pValue) = 0;
-	virtual long __stdcall SetTextureStageState(uint32 stage, uint32 type, uint32 value) = 0;
-};
 
-#define D3DPT_TRIANGLEFAN		6
-#define D3DFVF_TLVERTEX			0x1c4
 
 // A world vertex, and a polygon's reference to one.
 struct WorldVert
 {
 	LTVector	m_Vec;                                  // +0x00
-};
-
-struct PolyVert                                         // 0x18 bytes
-{
-	WorldVert*	m_pVert;                                // +0x00
-	uint8		m_pad_04[0x18 - 0x04];
-};
-
-struct WorldPoly
-{
-	uint8		m_pad_00[0x28];
-	LTPlane*	m_pPlane;                               // +0x28
-	uint8		m_pad_2c[0x50 - 0x2c];
-	PolyVert*	m_pFixedVerts;                          // +0x50
-	uint16		m_nVerts;                               // +0x54
-	uint16		m_nFixedVerts;                          // +0x56
-	PolyVert	m_Verts[1];                             // +0x58
 };
 
 // The shadow being cast: its frustum and its texture projection.  Its
@@ -360,98 +271,10 @@ struct ShadowTLVert                                     // 0x20 bytes
 	float		m_fV;                                   // +0x1c
 };
 
-// The model's geometry: its pieces, each its own first LOD (the vertex
-// and triangle arrays) followed by its lower ones.
-struct ShadowModelTri                                   // 0x20 bytes
-{
-	uint16		m_Indices[3];                           // +0x00
-	uint8		m_pad_06[0x20 - 0x06];
-};
-
-struct ModelVertSet                                         // 0x24 bytes
-{
-	void*		m_pVertsVTable;                         // +0x00 CMoArray<ModelVert>
-	void*		m_pVerts;                               // +0x04
-	uint32		m_nVerts;                               // +0x08
-	uint32		m_nVertsAlloc;                          // +0x0c
-	void*		m_pTrisVTable;                          // +0x10 CMoArray<ModelTri>
-	ShadowModelTri*	m_pTris;                            // +0x14
-	uint32		m_nTris;                                // +0x18
-	uint8		m_pad_1c[0x24 - 0x1c];
-};
-
-struct ModelPiece : public ModelVertSet
-{
-	ModelVertSet*	GetLOD(uint32 iLOD)
-	{
-		if (iLOD == 0)
-			return this;
-
-		iLOD--;
-		if (iLOD < m_nLODs)
-			return &m_pLODs[iLOD];
-
-		return LTNULL;
-	}
-
-	uint8		m_pad_24[0x38 - 0x24];
-	ModelVertSet*	m_pLODs;                                // +0x38
-	uint32		m_nLODs;                                // +0x3c
-};
-
-struct ShadowModel
-{
-	uint8		m_pad_00[0x38];
-	ModelPiece**	m_pPieces;                          // +0x38
-	uint32		m_nPieces;                              // +0x3c
-	uint8		m_pad_40[0x74 - 0x40];
-	LTMatrix*	m_pTransforms;                          // +0x74 (CMoArray<LTMatrix>'s array)
-	uint8		m_pad_78[0x94 - 0x78];
-	uint32		m_nLODs;                                // +0x94
-	uint8		m_pad_98[0xd4 - 0x98];
-	uint32		m_bShadow;                              // +0xd4
-	float		m_fShadowLength;                        // +0xd8
-	float		m_fShadowStart;                         // +0xdc
-	float		m_fShadowSizeX;                         // +0xe0
-	float		m_fShadowSizeY;                         // +0xe4
-	LTVector	m_vShadowOffset;                        // +0xe8
-};
-
-// The model being drawn.
-struct ShadowModelInstance
-{
-	uint8		m_pad_000[0x194];
-	LTVector	m_Pos;                                  // +0x194
-	LTVector	m_Dims;                                 // +0x1a0
-#ifdef PRIMAL_HUNT
-	uint8		m_pad_1ac[0x260 - 0x1ac];
-#else
-	uint8		m_pad_1ac[0x24c - 0x1ac];
-#endif
-	uint32		m_HiddenPieces;                         // +0x260 (AvP2 +0x24c)
-};
-
-// A light the model is lit by.
-struct ShadowModelLight                                 // 0x28 bytes
-{
-	LTVector	m_Pos;                                  // +0x00
-	float		m_fRadius;                              // +0x0c
-	uint8		m_pad_10[0x28 - 0x10];
-};
-
-// A transformed model vertex.
-struct ModelTLVert                                // 0x20 bytes
-{
-	LTVector	m_Vec;                                  // +0x00
-	uint8		m_pad_0c[0x20 - 0x0c];
-};
-
 #define MAX_MODEL_SHADOWS		8
 
 // d3d_modelvb.cpp's per-vertex texture coordinate hook.
 class CD3DModelDraw;
-struct ModelVert;
-struct UVVert;
 typedef void (__fastcall *GenSpecularFn)(CD3DModelDraw* pDraw, ModelVert* pVert, UVVert* pOut);
 
 // The model drawer (TU02's CD3DModelDraw), the members the shadows use.
@@ -468,10 +291,10 @@ public:
 					GenSpecularFn pfnGenSpecular, LTMatrix* pTransforms, LTVector* pColorSum,
 					bool bBounds, LTVector* pMin, LTVector* pMax);
 
-	ShadowModel*	m_pModel;                           // +0x000
-	ShadowModelInstance* m_pInstance;                   // +0x004
+	Model*	m_pModel;                           // +0x000
+	ModelInstance* m_pInstance;                   // +0x004
 	uint8		m_pad_008[0x3c - 0x08];
-	ShadowModelLight m_Lights[16];                      // +0x03c
+	ModelLight m_Lights[16];                      // +0x03c
 	uint32		m_nLights;                              // +0x2bc
 	uint8		m_pad_2c0[0x4d0 - 0x2c0];
 	LTMatrix	m_mLightTransform;                      // +0x4d0
@@ -487,7 +310,6 @@ public:
 	ModelTLVert*	m_pTLVerts;                     // +0x82c
 };
 
-struct ViewParams;
 
 extern IDirect3DDevice7*	g_pD3DDevice;               // 0x100638c8
 extern ViewParams			g_ViewParams;             // 0x1005b790
@@ -500,14 +322,14 @@ LTBOOL d3d_TransformShadowPoly(ShadowVert** ppVerts, int32* pnVerts, ViewParams*
 #define MAX_SHADOWPOLY_VERTS	128
 
 // The polygon's vertices: the T-junction-fixed set, or its own.
-inline int32 d3d_GetPolyVerts(WorldPoly* pPoly, PolyVert** ppVerts)
+inline int32 d3d_GetPolyVerts(WorldPoly* pPoly, SPolyVertex** ppVerts)
 {
 	int32 nVerts;
 
 	if (g_CV_FixTJunc)
 	{
-		*ppVerts = pPoly->m_pFixedVerts;
-		nVerts = pPoly->m_nFixedVerts;
+		*ppVerts = pPoly->m_pTJuncVerts;
+		nVerts = pPoly->m_nTJuncVerts;
 	}
 	else
 	{
@@ -568,21 +390,6 @@ struct SegmentObject;
 struct SegmentQuery;
 typedef void (*SegmentQueryFn)(SegmentObject* pObject, SegmentQuery* pQuery);
 
-class ShadowObjectMgr
-{
-public:
-	virtual void	Slot00();
-	virtual void	Slot04();
-	virtual void	Slot08();
-	virtual void	FindObjectsInSphere(LTVector* pPos, SegmentQueryFn fn, void* pUser, uint32 flags); // +0x0c
-};
-
-struct SceneWorld
-{
-	uint8			m_pad_00[0x6c];
-	ShadowObjectMgr	m_ObjectMgr;                        // +0x6c
-};
-
 extern SceneWorld*	g_pSceneWorld;                      // 0x1005c208
 extern void		d3d_GetSegmentPolies(SegmentObject* pObject, SegmentQuery* pQuery);  // 0x100366da
 
@@ -625,7 +432,7 @@ void CD3DModelDraw::DrawShadowPoly(ModelShadowInfo* pInfo, WorldPoly* pPoly)
 	ShadowVert verts[MAX_SHADOWPOLY_VERTS];
 	ShadowTLVert tlVerts[MAX_SHADOWPOLY_VERTS];
 	int32 nVerts, i;
-	PolyVert* pSrc;
+	SPolyVertex* pSrc;
 	ShadowVert *pVerts, *pVert;
 
 	nVerts = d3d_GetPolyVerts(pPoly, &pSrc);
@@ -634,7 +441,7 @@ void CD3DModelDraw::DrawShadowPoly(ModelShadowInfo* pInfo, WorldPoly* pPoly)
 
 	for (i=0; i < nVerts; i++)
 	{
-		verts[i].m_vPos = pSrc[i].m_pVert->m_Vec;
+		verts[i].m_vPos = ((WorldVert *)pSrc[i].m_pVec)->m_Vec;
 		verts[i].m_vPos += pPoly->m_pPlane->m_Normal * g_CV_ModelShadowOffset.m_fValue;
 	}
 
@@ -691,22 +498,6 @@ void CD3DModelDraw::DrawShadowPoly(ModelShadowInfo* pInfo, WorldPoly* pPoly)
 // ---------------------------------------------------------------------- //
 #define MAX_PROJ_SHADOWS		8
 
-#define D3DPT_TRIANGLELIST		4
-
-#define D3DTSS_COLOROP			1
-#define D3DTSS_COLORARG1		2
-#define D3DTSS_COLORARG2		3
-#define D3DTSS_ALPHAOP			4
-#define D3DTSS_ALPHAARG1		5
-#define D3DTSS_ALPHAARG2		6
-#define D3DTSS_ADDRESS			12
-
-#define D3DRENDERSTATE_ZENABLE			7
-#define D3DRENDERSTATE_ZWRITEENABLE		14
-#define D3DRENDERSTATE_SRCBLEND			19
-#define D3DRENDERSTATE_DESTBLEND		20
-#define D3DRENDERSTATE_ALPHABLENDENABLE	27
-#define D3DRENDERSTATE_FOGENABLE		28
 
 extern int32				g_CV_MaxModelShadows;       // 0x1004a77c
 extern LTBOOL				g_bCanDoShadows;            // 0x100622a8
@@ -802,7 +593,7 @@ void CD3DModelDraw::DrawShadows()
 		query.m_vEnd = query.m_vPos + query.m_vDir * fLength;
 		query.m_fRadius = LTMAX(fSizeY, fSizeX);
 
-		g_pSceneWorld->m_ObjectMgr.FindObjectsInSphere(&m_pInstance->m_Pos, d3d_GetSegmentPolies, &query, 0);
+		g_pSceneWorld->m_WorldTree.FindObjectsInSphere(&m_pInstance->m_Pos, d3d_GetSegmentPolies, &query, 0);
 		nTotal += polyLists[i].m_nPolies;
 	}
 
@@ -1074,7 +865,7 @@ void CD3DModelDraw::DrawProjShadowPoly(ModelShadowInfo* pInfo, WorldPoly* pPoly,
 	ShadowVert verts[MAX_SHADOWPOLY_VERTS];
 	ShadowTLVert tlVerts[MAX_SHADOWPOLY_VERTS];
 	int32 nVerts, i;
-	PolyVert* pSrc;
+	SPolyVertex* pSrc;
 	ShadowVert *pVerts, *pVert;
 	float fAlpha;
 	LTMatrix* pMat;
@@ -1085,7 +876,7 @@ void CD3DModelDraw::DrawProjShadowPoly(ModelShadowInfo* pInfo, WorldPoly* pPoly,
 
 	for (i=0; i < nVerts; i++)
 	{
-		verts[i].m_vPos = pSrc[i].m_pVert->m_Vec;
+		verts[i].m_vPos = ((WorldVert *)pSrc[i].m_pVec)->m_Vec;
 		verts[i].m_vPos += pPoly->m_pPlane->m_Normal * g_CV_ModelShadowOffset.m_fValue;
 	}
 
@@ -1163,12 +954,6 @@ public:
 extern void*	d3d_GetLMBuffer(uint32 width, uint32 height);   // 0x100331d7
 extern void*	d3d_GetLMBuffer2(uint32 width, uint32 height);  // 0x10033227
 
-struct RenderStruct
-{
-	uint8		m_pad_00[0x14];
-	void		(*ConsolePrint)(char* pMsg);            // +0x14
-};
-
 extern RenderStruct*	g_pStruct;                      // 0x1005df08
 
 
@@ -1186,13 +971,13 @@ void CD3DModelDraw::DrawProjShadows(uint32 nMaxShadows)
 	LTVector vObjPos, vDims, vLight, vTemp, vDir, vRight, vUp, vPos;
 	LTVector vRightS, vUpS, vUpHalf, vLeft, vRightP, vTop, vBottom;
 	LTVector vColorSum[2], vMin, vMax;
-	ShadowModelLight* pLight;
+	ModelLight* pLight;
 	ShadowPolyList* pList;
 	float* pRadius;
 	ModelPiece* pPiece;
 	ModelVertSet *pLOD, *pPrevLOD;
 	ModelTLVert *pTLVerts, *pVert;
-	ShadowModelTri* pTri;
+	ModelTri* pTri;
 	ShadowTarget *pTarget, *pBuffer;
 	WorldPoly** ppPoly;
 	LTPlane* pPlane;
@@ -1239,7 +1024,7 @@ void CD3DModelDraw::DrawProjShadows(uint32 nMaxShadows)
 		VEC_COPY(vLightPositions[j], vLightPos);
 		VEC_COPY(vLightDirs[j], vLightDir);
 		fLightDist[j] = fDist;
-		fLightRadius[j] = (float)sqrt(pLight->m_fRadius);
+		fLightRadius[j] = (float)sqrt(pLight->m_fRadiusSqr);
 
 		if (nShadows < nMaxShadows)
 			nShadows++;
@@ -1252,7 +1037,7 @@ void CD3DModelDraw::DrawProjShadows(uint32 nMaxShadows)
 		((g_CV_ModelShadowProjRes.m_nValue > 256) ? 256 : g_CV_ModelShadowProjRes.m_nValue);
 	if (nRes & (nRes - 1))
 	{
-		g_pStruct->ConsolePrint("Invalid texture size for shadows -- must be power of 2...");
+		((void (*)(char *))g_pStruct->ConsolePrint)("Invalid texture size for shadows -- must be power of 2...");
 		nRes = 128;
 		g_CV_ModelShadowProjRes.m_nValue = 128;
 		g_CV_ModelShadowProjRes.m_fValue = 128.0f;
@@ -1313,7 +1098,7 @@ void CD3DModelDraw::DrawProjShadows(uint32 nMaxShadows)
 		query.m_vEnd = vPos + vDir * fRadius;
 		query.m_fRadius = fSize;
 
-		g_pSceneWorld->m_ObjectMgr.FindObjectsInSphere(&vObjPos, d3d_GetSegmentPolies, &query, 0);
+		g_pSceneWorld->m_WorldTree.FindObjectsInSphere(&vObjPos, d3d_GetSegmentPolies, &query, 0);
 
 		if (pList->m_nPolies)
 		{
@@ -1365,7 +1150,7 @@ void CD3DModelDraw::DrawProjShadows(uint32 nMaxShadows)
 
 			for (iPiece=0; iPiece < m_pModel->m_nPieces; iPiece++)
 			{
-				pPiece = m_pModel->m_pPieces[iPiece];
+				pPiece = m_pModel->m_Pieces[iPiece];
 				pLOD = pPiece->GetLOD(iLOD);
 				if (!pLOD)
 					continue;
@@ -1381,7 +1166,7 @@ void CD3DModelDraw::DrawProjShadows(uint32 nMaxShadows)
 				if (!pPrevLOD)
 					m_bBlendLOD = LTFALSE;
 #endif
-				TransformVerts(pLOD, pPrevLOD, pTLVerts, m_pfnGenSpecular, m_pModel->m_pTransforms,
+				TransformVerts(pLOD, pPrevLOD, pTLVerts, m_pfnGenSpecular, m_pModel->m_Transforms,
 					vColorSum, false, &vMin, &vMax);
 #ifdef AVP2SRC_MODERN
 				m_bBlendLOD = bBlendLOD;
@@ -1394,18 +1179,18 @@ void CD3DModelDraw::DrawProjShadows(uint32 nMaxShadows)
 					fScale = fRes / fMag;
 					do
 					{
-						MatVMul_InPlace(&mCamToWorld, &pVert->m_Vec);
+						MatVMul_InPlace(&mCamToWorld, &pVert->m_vPos);
 
-						vTemp = pVert->m_Vec - vObjPos;
-						pVert->m_Vec.x = vRight.Dot(vTemp) * fScale * 0.5f;
-						pVert->m_Vec.y = vUp.Dot(vTemp) * fScale * 0.5f;
-						pVert->m_Vec.z = 0.0f;
+						vTemp = pVert->m_vPos - vObjPos;
+						pVert->m_vPos.x = vRight.Dot(vTemp) * fScale * 0.5f;
+						pVert->m_vPos.y = vUp.Dot(vTemp) * fScale * 0.5f;
+						pVert->m_vPos.z = 0.0f;
 
-						if (fabs(pVert->m_Vec.x) > fMaxX)
-							fMaxX = (float)fabs(pVert->m_Vec.x);
+						if (fabs(pVert->m_vPos.x) > fMaxX)
+							fMaxX = (float)fabs(pVert->m_vPos.x);
 
-						if (fabs(pVert->m_Vec.y) > fMaxY)
-							fMaxY = (float)fabs(pVert->m_Vec.y);
+						if (fabs(pVert->m_vPos.y) > fMaxY)
+							fMaxY = (float)fabs(pVert->m_vPos.y);
 
 						pVert++;
 					}
@@ -1421,7 +1206,7 @@ void CD3DModelDraw::DrawProjShadows(uint32 nMaxShadows)
 			pTLVerts = m_pTLVerts;
 			for (iPiece=0; iPiece < m_pModel->m_nPieces; iPiece++)
 			{
-				pPiece = m_pModel->m_pPieces[iPiece];
+				pPiece = m_pModel->m_Pieces[iPiece];
 				pLOD = pPiece->GetLOD(iLOD);
 				if (!pLOD)
 					continue;
@@ -1436,9 +1221,9 @@ void CD3DModelDraw::DrawProjShadows(uint32 nMaxShadows)
 					fHalf = fRes * 0.5f;
 					do
 					{
-						verts[0].m_vPos = pTLVerts[pTri->m_Indices[0]].m_Vec;
-						verts[1].m_vPos = pTLVerts[pTri->m_Indices[1]].m_Vec;
-						verts[2].m_vPos = pTLVerts[pTri->m_Indices[2]].m_Vec;
+						verts[0].m_vPos = pTLVerts[pTri->m_Indices[0]].m_vPos;
+						verts[1].m_vPos = pTLVerts[pTri->m_Indices[1]].m_vPos;
+						verts[2].m_vPos = pTLVerts[pTri->m_Indices[2]].m_vPos;
 
 						verts[0].m_vPos.x *= fUScale;
 						verts[1].m_vPos.x *= fUScale;

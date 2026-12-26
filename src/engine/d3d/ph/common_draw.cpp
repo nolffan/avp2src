@@ -22,24 +22,13 @@
 #include <math.h>
 #include <string.h>
 #include "../../LT2/lithshared/stdlith/struct_bank.h"
-
-
-// The renderer's console variable (common_stuff.cpp's, 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32       m_nValue;                                   // +0x00
-	float       m_fValue;                                   // +0x04
-	float       m_fDefault;                                 // +0x08
-	int32*      m_pnValue;                                  // +0x0c
-	float*      m_pfValue;                                  // +0x10
-	const char* m_pName;                                    // +0x14
-	void*       m_hParam;                                   // +0x18
-	CD3DConVar* m_pNext;                                    // +0x1c
-};
-
+#include "colors.h"
+#include "consolevar.h"
+#include "renderworld.h"
+#include "scenedesc.h"
+#include "worldpoly.h"
+#include "renderstruct.h"
+#include "sceneworld.h"
 
 
 // The frame's colours, set by d3d_InitFrame: their (empty) constructors
@@ -171,55 +160,7 @@ ViewParams::ViewParams()
 }
 
 
-// The world's blocks, as the frame-code reset walks them.
-struct RenderPoly
-{
-	uint8       m_Reserved00[0x2c];
-	uint16      m_FrameCode;                                // +0x2c
-	uint16      m_Pad2e;
-};
-
-struct RenderLeaf
-{
-	uint8       m_Reserved00[0x46];
-	uint16      m_FrameCode;                                // +0x46
-};
-
-struct RenderBlock
-{
-	uint8       m_Reserved00[0x88];
-	RenderPoly* m_Polies;                                   // +0x88
-	uint32      m_nPolies;                                  // +0x8c
-	uint8       m_Reserved90[0xa0 - 0x90];
-	RenderLeaf** m_Leaves;                                  // +0xa0
-	uint32      m_nLeaves;                                  // +0xa4
-};
-
-struct WorldBsp
-{
-	uint8       m_Reserved00[0x04];
-	RenderBlock* m_pBlock;                                  // +0x04
-};
-
-struct SceneWorld
-{
-	uint8       m_Reserved00[0x144];
-	LTVector    m_ExtentsMin;                               // +0x144
-	LTVector    m_ExtentsMax;                               // +0x150
-	uint8       m_Reserved15c[0x18c - 0x15c];
-	WorldBsp**  m_WorldModels;                              // +0x18c
-	uint32      m_nWorldModels;                             // +0x190
-};
-
-struct RenderWorld
-{
-	uint8       m_Reserved00[0x08];
-	SceneWorld* m_pSceneWorld;                              // +0x08
-	uint16      m_FrameCode;                                // +0x0c
-};
-
 class LTObject;
-struct SceneDesc;
 
 uint32      g_nDynamicLights;                               // 0x1005bcb0
 uint32      g_ClipFlags;                                    // 0x1005bd0c
@@ -231,7 +172,7 @@ uint16      g_CurFrameCode;                                 // 0x1005d238
 LTObject*   g_DynamicLights[40];                            // 0x1005c168
 SceneWorld* g_pSceneWorld;                                  // 0x1005c208
 
-void d3d_ClearBlockFrameCodes(RenderBlock* pBlock);
+void d3d_ClearBlockFrameCodes(WorldBsp* pBlock);
 
 // 0x10010160 -- next frame code; when it wraps, clear every block's.
 void d3d_IncFrameCode(RenderWorld* pWorld)
@@ -244,7 +185,7 @@ void d3d_IncFrameCode(RenderWorld* pWorld)
 
 		for (i = 0; i < g_pSceneWorld->m_nWorldModels; i++)
 		{
-			d3d_ClearBlockFrameCodes(g_pSceneWorld->m_WorldModels[i]->m_pBlock);
+			d3d_ClearBlockFrameCodes(g_pSceneWorld->m_WorldModels[i]->m_pWorldBsp);
 		}
 	}
 
@@ -252,15 +193,15 @@ void d3d_IncFrameCode(RenderWorld* pWorld)
 }
 
 // 0x100101aa
-void d3d_ClearBlockFrameCodes(RenderBlock* pBlock)
+void d3d_ClearBlockFrameCodes(WorldBsp* pBlock)
 {
 	uint32 i;
 
-	for (i = 0; i < pBlock->m_nPolies; i++)
-		pBlock->m_Polies[i].m_FrameCode = 0;
+	for (i = 0; i < pBlock->m_nHeaders; i++)
+		pBlock->m_Headers[i].m_FrameCode = 0;
 
-	for (i = 0; i < pBlock->m_nLeaves; i++)
-		pBlock->m_Leaves[i]->m_FrameCode = 0;
+	for (i = 0; i < pBlock->m_nPolies; i++)
+		pBlock->m_Polies[i]->m_FrameCode = 0;
 }
 
 
@@ -617,28 +558,6 @@ void d3d_SetupPerspectiveMatrix(LTMatrix *pMatrix, float nearZ, float farZ)
 }
 
 
-// The frame's scene, as the game describes it.
-struct SceneDesc
-{
-	int32       m_DrawMode;                                 // +0x00
-	uint8       m_pad_04[0x34 - 0x04];
-	RenderWorld* m_pRenderWorld;                            // +0x34
-	LTVector    m_v38;                                      // +0x38
-	LTVector    m_v44;                                      // +0x44
-	LTVector    m_GlobalLightAdd;                           // +0x50
-	LTVector    m_GlobalLightColor;                         // +0x5c
-	LTVector    m_FogColor;                                 // +0x68
-	uint8       m_pad_74[0x84 - 0x74];
-	SkyDef      m_SkyDef;                                   // +0x84 (its view box +0x9c)
-	uint8       m_pad_b4[0xbc - 0xb4];
-	LTRect      m_Rect;                                     // +0xbc
-	float       m_xFov;                                     // +0xcc
-	float       m_yFov;                                     // +0xd0
-	float       m_FarZ;                                     // +0xd4
-	LTVector    m_Pos;                                      // +0xd8
-	LTRotation  m_Rotation;                                 // +0xe4
-};
-
 #define DRAWMODE_NORMAL     1
 
 
@@ -670,28 +589,11 @@ void d3d_SetupSkyStuff()
 // ---------------------------------------------------------------------- //
 
 // The engine's render structure, as the frame set-up reads it.
-struct RenderContext;
-
-struct RenderStruct
-{
-	uint8       m_pad_000[0x28];
-	uint32      (*m_GetTime)();                             // +0x28
-	uint8       m_pad_02c[0x30 - 0x2c];
-	uint32      (*m_GetTextureFrameCode)();                 // +0x30
-	uint8       m_pad_034[0x110 - 0x34];
-	uint8       m_Context[4];                               // +0x110
-};
 
 extern RenderStruct*    g_pStruct;                          // 0x1005df08 (common_stuff.cpp)
 extern uint32           g_1005d5f0;                         // 0x1005d5f0: the frames begun
 
 extern CD3DConVar       g_CV_NearZ;                         // 0x1005b748 (d3d_viewparams.cpp)
-
-// A colour's bytes.
-struct ColorBytes
-{
-	uint8       b, g, r, a;
-};
 
 #define COLORBYTES(c)   (*(ColorBytes*)&(c))
 
@@ -780,7 +682,7 @@ int32 d3d_InitFrame(SceneDesc* pDesc, void* pClipScratch, uint32 param3)
 	g_1005d240 = pDesc->m_v38;
 	g_1005c138 = pDesc->m_v44;
 
-	g_vLightAdd = pDesc->m_GlobalLightAdd;
+	g_vLightAdd = pDesc->m_GlobalLightScale;
 	g_vLightAdd255 = g_vLightAdd * 255.0f;
 	g_vLightAddScale = LTVector(g_vLightAdd.x, g_vLightAdd.y, g_vLightAdd.z) / 255.0f;
 	COLORBYTES(g_LightAddColor).r = (uint8)RoundFloatToInt(g_vLightAdd.x * 255.0f);
@@ -847,26 +749,6 @@ int32 d3d_InitFrame(SceneDesc* pDesc, void* pClipScratch, uint32 param3)
 //  The dynamic lights touching the frame's objects.
 // ---------------------------------------------------------------------- //
 
-// A link from an object to a light touching it.
-struct LightLink
-{
-	LightLink*  m_pNext;                                    // +0x00
-	uint8       m_Reserved04[0x10];
-};
-
-struct LitObject
-{
-	uint8       m_Reserved00[0x30];
-	LightLink*  m_pLightLinks;                              // +0x30
-};
-
-// The frame's list of lit objects.
-struct LitObjectRef
-{
-	LitObject*      m_pObject;                              // +0x00
-	LitObjectRef*   m_pNext;                                // +0x04
-};
-
 StructBank      g_LightLinkBank;                            // 0x1005bcb8
 StructBank      g_LitObjectBank;                            // 0x1005bcd8
 StructBank      g_WorldPolyBank;                            // 0x1005d210
@@ -899,7 +781,7 @@ void d3d_FreeLightLinks(LitObjectRef* pRef)
 {
 	LightLink *pCur, *pNext;
 
-	pCur = pRef->m_pObject->m_pLightLinks;
+	pCur = pRef->m_pPoly->m_pLights;
 	while (pCur)
 	{
 		pNext = pCur->m_pNext;
@@ -907,7 +789,7 @@ void d3d_FreeLightLinks(LitObjectRef* pRef)
 		pCur = pNext;
 	}
 
-	pRef->m_pObject->m_pLightLinks = LTNULL;
+	pRef->m_pPoly->m_pLights = LTNULL;
 }
 
 // 0x1001159b -- at the start of a frame.

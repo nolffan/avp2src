@@ -63,14 +63,14 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x10007976,110,0x10007976,?d3d_DrawDeferredPieces@@YAXXZ,drawmodel_clip,identical bytes (relocations masked); in link order; callees 3/3,high
 0x100079e4,165,0x100079e4,?d3d_SetTexture@@YAHPAUSharedTexture@@KK@Z [near],drawmodel_clip,identical bytes (relocations masked); in link order; callees 3/3,high
 0x10007a89,184,0x10007a89,?d3d_SetTextureDirect@@YAXPAVRTexture@@@Z,drawmodel_clip,identical bytes (relocations masked); in link order,high
-0x10007b41,666,0x10007b41,?d3d_DrawDeferredPiece@@YAXPAURenderPoly@@@Z [near],drawmodel_clip,identical bytes (relocations masked); in link order; callees 11/11; strings agree,high
+0x10007b41,666,0x10007b41,?d3d_DrawDeferredPiece@@YAXPAUWorldPoly@@@Z [near],drawmodel_clip,identical bytes (relocations masked); in link order; callees 11/11; strings agree,high
 0x10007ddb,91,0x10007ddb,?d3d_QueuePoly@@YAPAUQueuedPoly@@PAX0K@Z,drawmodel_clip,identical bytes (relocations masked); in link order; callees 2/2,high
 0x10007e36,39,0x10007e36,?sb_Allocate@@YAPAXPAUStructBank_t@@@Z,drawmodel_clip,identical bytes (relocations masked); in link order; callees 1/1,high
-0x10007e5d,826,0x10007e5d,?d3d_DrawLMPolyLights@@YAXPAURenderPoly@@PAUTLVertex@@K@Z [near],drawmodel_clip,similar 1.00; size 826 vs 826; in link order; callees 10/10,high
+0x10007e5d,826,0x10007e5d,?d3d_DrawLMPolyLights@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z [near],drawmodel_clip,similar 1.00; size 826 vs 826; in link order; callees 10/10,high
 0x10008197,407,0x10008197,?Inverse@LTMatrix@@QAEIXZ,drawmodel_clip,identical bytes (relocations masked); in link order; callees 1/1,high
 0x1000832e,128,0x1000832e,?Apply4x4@LTMatrix@@QAEXABV?$_CVector@M@@AAV2@@Z,drawmodel_clip,identical bytes (relocations masked); in link order,high
 0x100083ae,62,0x100083ae,??1CountAdder@@QAE@XZ,drawmodel_clip,identical bytes (relocations masked); in link order; callees 2/2,high
-0x100083ec,487,0x100083ec,?d3d_LightSkyPoly@@YAXPAURenderPoly@@PAUTLVertex@@K@Z [near],d3d_skyobjects,identical bytes (relocations masked); in link order; callees 5/5,high
+0x100083ec,487,0x100083ec,?d3d_LightSkyPoly@@YAXPAUWorldPoly@@PAUTLVertex@@K@Z [near],d3d_skyobjects,identical bytes (relocations masked); in link order; callees 5/5,high
 0x100085d3,31,0x100085d3,?MagSqr@?$_CVector@M@@QBEMXZ,drawmodel_clip,identical bytes (relocations masked); in link order,high
 0x100085f2,155,0x100085f2,?d3d_ClipLMVerts@@YAIPAPAUClipVert2@@PAJPAUViewParams@@K@Z,drawmodel_clip,identical bytes (relocations masked); in link order; callees 4/4,high
 0x1000868d,140,0x1000868d,?MatVMul_InPlace_H@@YAMPAVLTMatrix@@PAV?$_CVector@M@@@Z,drawmodel_clip,identical bytes (relocations masked); in link order,high
@@ -106,14 +106,14 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x1000998f,26,0x1000993f,_$E1,drawworld,identical bytes (relocations masked); in link order; callees 1/1; strings agree,high
 0x100099a9,10,0x10009959,?d3d_SetWorldFlags@@YAXK@Z,drawworld,identical bytes (relocations masked); in link order,high
 0x100099b3,6,0x10009963,?d3d_GetWorldFlags@@YAKXZ,drawworld,identical bytes (relocations masked); in link order,high
-0x100099b9,1223,0x10009969,?d3d_DrawLightmappedPoly@@YAXPAURenderPoly@@@Z [near],drawworld,identical bytes (relocations masked); in link order; callees 19/19; strings agree,high
+0x100099b9,1223,0x10009969,?d3d_DrawLightmappedPoly@@YAXPAUWorldPoly@@@Z [near],drawworld,identical bytes (relocations masked); in link order; callees 19/19; strings agree,high
 0x10009e80,37,0x10009e30,?d3d_CheckLightmap@@YAXPAUSceneWorld@@PAUWorldPoly@@@Z,drawworld,identical bytes (relocations masked); in link order; callees 1/1,high
 0x10009ea5,102,0x10009e55,?d3d_SetLightmapTexture@@YAKPAUWorldPoly@@K@Z [near],drawworld,identical bytes (relocations masked); in link order,high
-0x10009f0b,97,0x10009ebb,?d3d_SetupLMVerts@@YAXKPAULMVertex@@PAUWorldVertex@@H@Z,drawworld,identical bytes (relocations masked); in link order,high
-0x10009f6c,250,0x10009f1c,?d3d_SetupLMVertsCalc@@YAXKPAUWorldPoly@@PAULMVertex@@PAUWorldVertex@@H@Z,drawworld,identical bytes (relocations masked); in link order; callees 1/1,high
-0x1000a066,206,0x1000a016,?d3d_SetupLMUVs@@YAXPAUWorldPoly@@PAULMVertex@@PAUWorldVertex@@H@Z,drawworld,identical bytes (relocations masked); in link order; callees 1/1,high
+0x10009f0b,97,0x10009ebb,?d3d_SetupLMVerts@@YAXKPAULMVertex@@PAUSPolyVertex@@H@Z,drawworld,identical bytes (relocations masked); in link order,high
+0x10009f6c,250,0x10009f1c,?d3d_SetupLMVertsCalc@@YAXKPAUWorldPoly@@PAULMVertex@@PAUSPolyVertex@@H@Z,drawworld,identical bytes (relocations masked); in link order; callees 1/1,high
+0x1000a066,206,0x1000a016,?d3d_SetupLMUVs@@YAXPAUWorldPoly@@PAULMVertex@@PAUSPolyVertex@@H@Z,drawworld,identical bytes (relocations masked); in link order; callees 1/1,high
 0x1000a134,55,0x1000a0e4,?d3d_GetTLVerts@@YAPAUTLVertex@@K@Z,drawworld,identical bytes (relocations masked); in link order; callees 1/1,high
-0x1000a16b,87,0x1000a11b,?d3d_DrawTexturedPoly@@YAXPAURenderPoly@@@Z,drawworld,identical bytes (relocations masked); in link order; callees 2/2,high
+0x1000a16b,87,0x1000a11b,?d3d_DrawTexturedPoly@@YAXPAUWorldPoly@@@Z,drawworld,identical bytes (relocations masked); in link order; callees 2/2,high
 0x1000a1c2,79,0x1000a172,?d3d_SetDetailTextureStage@@YAXH@Z,drawworld,identical bytes (relocations masked); in link order,high
 0x1000a211,41,0x1000a1c1,?d3d_UnsetDetailTextureStage@@YAXXZ,drawworld,identical bytes (relocations masked); in link order,high
 0x1000a23a,36,0x1000a1ea,?d3d_SetDetailTextureOp@@YAXXZ,drawworld,identical bytes (relocations masked); in link order,high
@@ -187,7 +187,7 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x1000bd4f,156,0x1000bcff,?d3d_SegmentHitsSky@@YAIPAV?$_CVector@M@@0@Z [near],drawmodel,identical bytes (relocations masked); in link order; callees 4/4,high
 0x1000bdeb,61,0x1000bd9b,??0IntersectQuery@@QAE@XZ,drawmodel,identical bytes (relocations masked); in link order,high
 0x1000be28,49,0x1000bdd8,??0IntersectInfo@@QAE@XZ,drawmodel,identical bytes (relocations masked); in link order,high
-0x1000be59,47,0x1000be09,?GetPolyFromHPoly@SceneWorld@@QAEPAUModelWorldPoly@@K@Z,drawmodel,identical bytes (relocations masked); in link order,high
+0x1000be59,47,0x1000be09,?GetPolyFromHPoly@SceneWorld@@QAEPAUWorldPoly@@K@Z,drawmodel,identical bytes (relocations masked); in link order,high
 0x1000be88,567,0x1000be38,,drawmodel,similar 0.85; size 567 vs 519; in link order; callees 6/6,medium
 0x1000c0bf,65,0x1000c03f,?sub_1001e4d0@Mat1001e480@@QAEXPAVVec1004b6f0@@00@Z [near],nolf:d3dr2a,identical bytes (relocations masked); in link order,high
 0x1000c100,1597,0x1000c080,,drawmodel,similar 0.98; size 1597 vs 1653; in link order; callees 14/16; float constants differ: AvP2 [] PH [255.0],high
@@ -274,7 +274,7 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x1000f3a5,10,0x10010145,_$E17,common_draw,identical bytes (relocations masked); in link order; callees 1/1,high
 0x1000f3af,17,0x1001014f,??0ViewParams@@QAE@XZ,common_draw,identical bytes (relocations masked); in link order,high
 0x1000f3c0,74,0x10010160,?d3d_IncFrameCode@@YAXPAURenderWorld@@@Z,common_draw,identical bytes (relocations masked); in link order; callees 1/1,high
-0x1000f40a,78,0x100101aa,?d3d_ClearBlockFrameCodes@@YAXPAURenderBlock@@@Z,common_draw,identical bytes (relocations masked); in link order,high
+0x1000f40a,78,0x100101aa,?d3d_ClearBlockFrameCodes@@YAXPAVWorldBsp@@@Z,common_draw,identical bytes (relocations masked); in link order,high
 0x1000f458,249,0x100101f8,?d3d_NodeFilter@@YAHPAUVisNode@@@Z,common_draw,identical bytes (relocations masked); in link order,high
 0x1000f551,146,0x100102f1,?d3d_InitViewBox@@YAXPAUViewBox@@MMMM@Z,common_draw,identical bytes (relocations masked); in link order; callees 4/4,high
 0x1000f5e3,251,0x10010383,?d3d_InitViewBox@@YAXPAUViewBox@@MMPAUViewParams@@MMMM@Z,common_draw,identical bytes (relocations masked); in link order,high
@@ -534,14 +534,14 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x10013e00,63,0x10014880,?d3d_EnablePunchThrough@@YAXXZ,d3d_draw,identical bytes (relocations masked); in link order; callees 2/2,high
 0x10013e40,52,0x100148c0,?d3d_DisablePunchThrough@@YAXXZ,d3d_draw,identical bytes (relocations masked); in link order; callees 2/2,high
 0x10013e80,102,0x10014900,?d3d_GrowTLVertPool@@YAIK@Z,d3d_draw,identical bytes (relocations masked); in link order; callees 2/2,high
-0x10013ef0,75,0x10014970,?d3d_DeferPoly@@YAXPAURenderPoly@@@Z,d3d_draw,identical bytes (relocations masked); in link order; callees 1/1,high
-0x10013f40,439,0x100149c0,?d3d_DrawPolyFillInfo@@YAXPAURenderPoly@@@Z [near],d3d_draw,identical bytes (relocations masked); in link order; callees 5/5,high
-0x10014100,431,0x10014b80,?d3d_DrawPolyFlat@@YAIPAURenderPoly@@@Z [near],d3d_draw,identical bytes (relocations masked); in link order; callees 1/1,high
+0x10013ef0,75,0x10014970,?d3d_DeferPoly@@YAXPAUWorldPoly@@@Z,d3d_draw,identical bytes (relocations masked); in link order; callees 1/1,high
+0x10013f40,439,0x100149c0,?d3d_DrawPolyFillInfo@@YAXPAUWorldPoly@@@Z [near],d3d_draw,identical bytes (relocations masked); in link order; callees 5/5,high
+0x10014100,431,0x10014b80,?d3d_DrawPolyFlat@@YAIPAUWorldPoly@@@Z [near],d3d_draw,identical bytes (relocations masked); in link order; callees 1/1,high
 0x100142b0,49,0x10014d30,?d3d_FreeDeferredPolies@@YAXPAUDeferredPoly@@@Z,d3d_draw,identical bytes (relocations masked); in link order,high
 0x100142f0,442,0x10014d70,?d3d_Clear@@YAXPAVLTRect@@KPAV?$_CVector@M@@@Z,d3d_draw,identical bytes (relocations masked); in link order; callees 6/6,high
 0x100144b0,312,0x10014f30,?d3d_SetDrawMode@@YAXJ@Z,d3d_draw,identical bytes (relocations masked); in link order; callees 1/2,high
 0x100145f0,444,0x10015070,?d3d_FlushDeferredPolies@@YAXI@Z [near],d3d_draw,identical bytes (relocations masked); in link order; callees 13/15,high
-0x100147b0,57,0x10015230,?d3d_GetPolyVerts@@YAXPAURenderPoly@@PAPAURenderPolyVert@@PAH@Z,d3d_draw,identical bytes (relocations masked); in link order,high
+0x100147b0,57,0x10015230,?d3d_GetPolyVerts@@YAXPAUWorldPoly@@PAPAUSPolyVertex@@PAH@Z,d3d_draw,identical bytes (relocations masked); in link order,high
 0x100147f0,396,0x10015270,?d3d_DrawTLPoly@@YAIPAPAUTLVertex@@PAH@Z [near],d3d_draw,identical bytes (relocations masked); in link order; callees 3/3,high
 0x10014980,179,0x10015400,?d3d_SetD3DMat@@YAXPAVLTMatrix@@PAU_D3DMATRIX@@@Z [near],d3d_draw,identical bytes (relocations masked); in link order,high
 0x10014a40,672,0x100154c0,?d3d_FullDrawScene@@YAXPAUSceneDesc@@@Z [near],d3d_draw,identical bytes (relocations masked); in link order; callees 34/37,high
@@ -551,7 +551,7 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x10015230,1,0x10015cb0,_$E52,d3d_draw,identical bytes (relocations masked); in link order,high
 0x10015240,856,0x10015cc0,?d3d_DrawLightScalePoly@@YAXPBV?$_CVector@M@@@Z,d3d_draw,identical bytes (relocations masked); in link order; callees 4/4,high
 0x100155a0,1,0x10016020,_$E52,d3d_draw,identical bytes (relocations masked); in link order,high
-0x100155b0,609,0x10016030,?d3d_DrawPortalPoly@@YAXPAURenderPoly@@PAVLTMatrix@@@Z [near],d3d_draw,identical bytes (relocations masked); in link order; callees 11/11,high
+0x100155b0,609,0x10016030,?d3d_DrawPortalPoly@@YAXPAUWorldPoly@@PAVLTMatrix@@@Z [near],d3d_draw,identical bytes (relocations masked); in link order; callees 11/11,high
 0x10015820,2346,0x100162a0,,d3d_draw,similar 0.99; size 2346 vs 2365; in link order; callees 27/28,high
 0x10016150,3,0x10019260,??0ModelLight@@QAE@XZ,drawmodel,"identical bytes (relocations masked); ICF-folded twin, placed elsewhere in PH",low
 0x10016160,24,0x10016be0,?sub_1001e4a0@LTMat@@QAEXMMM@Z,nolf:w4_1001e4a0_os,identical bytes (relocations masked); in link order,high
@@ -564,7 +564,7 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x10017aa0,2639,0x10018520,?d3d_RenderScene@@YAIPAUSceneDesc@@@Z [near],nolf:w28_100256d0_qipni,similar 0.96; size 2639 vs 2671; in link order; callees 34/37; strings agree,high
 0x100184f0,92,0x10018f90,?d3d_InitDraw@@YAXXZ,d3d_draw,identical bytes (relocations masked); in link order; callees 4/4,high
 0x10018550,67,0x10018ff0,?d3d_TermDraw@@YAXXZ,d3d_draw,identical bytes (relocations masked); in link order; callees 5/5,high
-0x100185a0,536,0x10019040,?d3d_AddLightAnim@@YAIPAULitVertex@@KPAULightAnim@@PAULightAnimRef@@@Z [near],d3d_draw,identical bytes (relocations masked); in link order,high
+0x100185a0,536,0x10019040,?d3d_AddLightAnim@@YAIPAUSPolyVertex@@KPAULightAnim@@PAULightAnimRef@@@Z [near],d3d_draw,identical bytes (relocations masked); in link order,high
 0x100187c0,27,0x1000fe94,?Dot@?$_CVector@M@@QBEMV1@@Z,fogvolume,"identical bytes (relocations masked); ICF-folded twin, placed elsewhere in PH",medium
 0x100187e0,253,0x100192a0,??0?$vector@URenderState@@V?$allocator@URenderState@@@_STL@@@_STL@@QAE@IABURenderState@@ABV?$allocator@URenderState@@@1@@Z,d3d_draw,identical bytes (relocations masked); in link order; callees 3/3,high
 0x100188e0,87,0x100193a0,??1?$vector@URenderState@@V?$allocator@URenderState@@@_STL@@@_STL@@QAE@XZ,d3d_draw,identical bytes (relocations masked); in link order; callees 1/2,high
@@ -580,7 +580,7 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x100190c0,350,0x10019cd0,?_S_refill@?$__node_alloc@$00$0A@@_STL@@CAPAXI@Z,d3d_draw,identical bytes (relocations masked); in link order; callees 3/3,high
 0x10019220,289,0x10019e30,?_S_chunk_alloc@?$__node_alloc@$00$0A@@_STL@@CAPADIAAH@Z,d3d_draw,identical bytes (relocations masked); in link order; callees 2/2,high
 0x10019350,1,0x10019f60,_$E4,d3d_skyobjects,identical bytes (relocations masked); in link order,high
-0x10019351,524,0x10019f61,?d3d_DrawSkyPoly@@YAXPAURenderPoly@@@Z [near],d3d_skyobjects,identical bytes (relocations masked); in link order; callees 11/11; strings agree,high
+0x10019351,524,0x10019f61,?d3d_DrawSkyPoly@@YAXPAUWorldPoly@@@Z [near],d3d_skyobjects,identical bytes (relocations masked); in link order; callees 11/11; strings agree,high
 0x1001955d,1,0x1001a16d,_$E4,d3d_skyobjects,identical bytes (relocations masked); in link order,high
 0x1001955e,307,0x1001a16e,?d3d_DrawSkyWorldModel@@YAXPAVLTObject@@@Z,d3d_skyobjects,identical bytes (relocations masked); in link order,high
 0x10019691,495,0x1001a2a1,?d3d_DrawSkyObjects@@YAXXZ [near],d3d_skyobjects,identical bytes (relocations masked); in link order; callees 20/21,high
@@ -588,7 +588,7 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x100198bc,41,0x1001a4cc,??1CRenderStateList@@QAE@XZ,d3d_skyobjects,identical bytes (relocations masked); in link order; callees 3/3,high
 0x100198e5,27,0x1001a4f5,??1?$_Vector_base@URenderState@@V?$allocator@URenderState@@@_STL@@@_STL@@QAE@XZ,d3d_skyobjects,identical bytes (relocations masked); in link order; callees 1/1,high
 0x10019900,35,0x1001a510,??1?$_Vector_base@UStageState@@V?$allocator@UStageState@@@_STL@@@_STL@@QAE@XZ,d3d_skyobjects,identical bytes (relocations masked); in link order; callees 1/1,high
-0x10019923,487,0x1001a533,?d3d_LightLMPoly@@YAXPAURenderPoly@@PAUClipVert2@@K@Z [near],drawmodel_clip,identical bytes (relocations masked); in link order; callees 5/5,high
+0x10019923,487,0x1001a533,?d3d_LightLMPoly@@YAXPAUWorldPoly@@PAUClipVert2@@K@Z [near],drawmodel_clip,identical bytes (relocations masked); in link order; callees 5/5,high
 0x10019b10,2147,0x1001a720,?d3d_GetErrorString@@YAPADJ@Z,d3d_init,identical bytes (relocations masked); in link order; callees 1/3; strings agree,high
 0x1001a380,22,0x1001af90,_$E1,d3d_init,identical bytes (relocations masked); in link order; callees 1/1; strings agree,high
 0x1001a3a0,22,0x1001afb0,_$E1,d3d_init,identical bytes (relocations masked); in link order; callees 1/1; strings agree,high
@@ -773,19 +773,19 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x10022b50,117,0x10023831,?DrawFiltered@BaseObjectSet@@QAEXPAUViewParams@@P6AX0PAVLTObject@@@ZPAVTester_Canvas@@PAV1@@Z,draw_canvas,identical bytes (relocations masked); in link order; callees 1/1,high
 0x10022bc5,5,0x100238a6,_$E2,drawgouraud,identical bytes (relocations masked); in link order; callees 1/1,high
 0x10022bca,55,0x100238ab,_$E1,drawgouraud,identical bytes (relocations masked); in link order; callees 2/2; strings agree,high
-0x10022c01,900,0x100238e2,?d3d_DrawMultipassGouraud@@YAXPAURenderPoly@@I@Z,drawgouraud,identical bytes (relocations masked); in link order; callees 19/19; strings agree,high
-0x10022f85,794,0x10023c66,?d3d_DrawPolyLights@@YAXPAURenderPoly@@PAUTLVertex@@H@Z,drawgouraud,identical bytes (relocations masked); in link order; callees 13/13,high
+0x10022c01,900,0x100238e2,?d3d_DrawMultipassGouraud@@YAXPAUWorldPoly@@I@Z,drawgouraud,identical bytes (relocations masked); in link order; callees 19/19; strings agree,high
+0x10022f85,794,0x10023c66,?d3d_DrawPolyLights@@YAXPAUWorldPoly@@PAUTLVertex@@H@Z,drawgouraud,identical bytes (relocations masked); in link order; callees 13/13,high
 0x1002329f,124,0x10023f80,?d3d_SetupGouraudVerts@@YAXPAUTLVertex@@PAUSPolyVertex@@H@Z,drawgouraud,identical bytes (relocations masked); in link order,high
 0x1002331b,124,0x10023ffc,?d3d_SetupGouraudVerts@@YAXPAUTLVertex@@PAUSPolyVertex@@H@Z,drawgouraud,identical bytes (relocations masked); in link order,high
 0x10023397,1,0x10024078,_$E5,drawgouraud,identical bytes (relocations masked); in link order,high
-0x10023398,499,0x10024079,?d3d_DrawGouraudPoly@@YAXPAURenderPoly@@@Z [near],drawgouraud,identical bytes (relocations masked); in link order; callees 11/11; strings agree,high
+0x10023398,499,0x10024079,?d3d_DrawGouraudPoly@@YAXPAUWorldPoly@@@Z [near],drawgouraud,identical bytes (relocations masked); in link order; callees 11/11; strings agree,high
 0x1002358b,48,0x1002426c,?d3d_ScaleTexCoords@@YAXPAUTLVertex@@K@Z,drawgouraud,identical bytes (relocations masked); in link order,high
 0x100235bb,38,0x1002429c,?d3d_SetGouraudBlend@@YAXI@Z,drawgouraud,identical bytes (relocations masked); in link order,high
 0x100235e1,1,0x1002377f,?d3d_CanvasPreFrame@@YAXXZ,draw_canvas,"identical bytes (relocations masked); ICF-folded twin, placed elsewhere in PH",low
 0x100235e2,72,0x100242c2,?d3d_FlushGouraudPolies@@YAXXZ,drawgouraud,identical bytes (relocations masked); in link order; callees 1/1,high
 0x1002362a,132,0x1002430a,?d3d_DrawGouraudList@@YAXPAUQueuedPoly@@@Z,drawgouraud,identical bytes (relocations masked); in link order; callees 4/4,high
-0x100236ae,181,0x1002438e,?d3d_DrawGouraudEnvMap@@YAXPAURenderPoly@@@Z,drawgouraud,identical bytes (relocations masked); in link order; callees 6/6,high
-0x10023763,241,0x10024443,?d3d_DrawGouraudDetail@@YAXPAURenderPoly@@@Z,drawgouraud,identical bytes (relocations masked); in link order; callees 8/8,high
+0x100236ae,181,0x1002438e,?d3d_DrawGouraudEnvMap@@YAXPAUWorldPoly@@@Z,drawgouraud,identical bytes (relocations masked); in link order; callees 6/6,high
+0x10023763,241,0x10024443,?d3d_DrawGouraudDetail@@YAXPAUWorldPoly@@@Z,drawgouraud,identical bytes (relocations masked); in link order; callees 8/8,high
 0x10023860,74,0x10024540,?d3d_ProcessLight@@YAXPAVLTObject@@@Z,drawlight,identical bytes (relocations masked); in link order; callees 2/2; strings agree,high
 0x100238b0,592,0x10024590,?d3d_LightWorldModel@@YAXPAVLTObject@@0@Z [near],drawlight,identical bytes (relocations masked); in link order; callees 4/4,high
 0x10023b00,28,0x100247e0,?d3d_LightWorldModelCB@@YAXPAVLTObject@@0@Z,drawlight,identical bytes (relocations masked); in link order; callees 1/1,high
@@ -889,10 +889,10 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x10029a80,70,0x1002a8a0,?Init@DrawPolyMgr@@QAEXXZ,drawpolymgr,identical bytes (relocations masked); in link order; callees 1/1; strings agree,high
 0x10029ac6,10,0x1002a8e6,_$E8,drawpolymgr,identical bytes (relocations masked); in link order; callees 1/1,high
 0x10029ad0,66,0x1002a8f0,??1DrawPolyMgr@@QAE@XZ,drawpolymgr,identical bytes (relocations masked); in link order; callees 2/2,high
-0x10029b12,42,0x1002a932,?GenTexCoords_Base@DrawPolyMgr@@QAEXPAUPolyVert@@PAUTexPair@@K@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
-0x10029b3c,22,0x1002a95c,?GenTexCoords_Lightmap@DrawPolyMgr@@QAEXPAUPolyVert@@PAUTexPair@@K@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
-0x10029b52,77,0x1002a972,?GenTexCoords_Detail@DrawPolyMgr@@QAEXPAUPolyVert@@PAUTexPair@@K@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
-0x10029b9f,34,0x1002a9bf,?GenTexCoords_Scaled@DrawPolyMgr@@QAEXPAUPolyVert@@PAUTexPair@@K@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
+0x10029b12,42,0x1002a932,?GenTexCoords_Base@DrawPolyMgr@@QAEXPAUSPolyVertex@@PAUTexPair@@K@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
+0x10029b3c,22,0x1002a95c,?GenTexCoords_Lightmap@DrawPolyMgr@@QAEXPAUSPolyVertex@@PAUTexPair@@K@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
+0x10029b52,77,0x1002a972,?GenTexCoords_Detail@DrawPolyMgr@@QAEXPAUSPolyVertex@@PAUTexPair@@K@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
+0x10029b9f,34,0x1002a9bf,?GenTexCoords_Scaled@DrawPolyMgr@@QAEXPAUSPolyVertex@@PAUTexPair@@K@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
 0x10029bc1,44,0x1002a9e1,?GenTexCoords2@DrawPolyMgr@@QAEXPAXPAUTexPair@@0@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
 0x10029bed,62,0x1002aa0d,?GenTexCoords3@DrawPolyMgr@@QAEXPAXPAUTexPair@@0@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
 0x10029c2b,42,0x1002aa4b,?SetTexture_Base@DrawPolyMgr@@QAEKPAUWorldPoly@@K@Z,drawpolymgr,identical bytes (relocations masked); in link order; callees 1/1,high
@@ -904,8 +904,8 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x10029cf8,98,0x1002ab18,?SetTexture_Detail@DrawPolyMgr@@QAEKPAUWorldPoly@@KK@Z,drawpolymgr,identical bytes (relocations masked); in link order; callees 1/1,high
 0x10029d5a,6,0x1002ab7a,?SetTexture_None2@DrawPolyMgr@@QAEKPAUWorldPoly@@KK@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
 0x10029d60,11,0x1002ab80,?SetColor_None@DrawPolyMgr@@QAEXPAUWorldPoly@@PAK@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
-0x10029d6b,59,0x1002ab8b,?SetColor_Lightmap@DrawPolyMgr@@QAEXPAUPolyVert@@PAE@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
-0x10029da6,118,0x1002abc6,?SetColor_Scaled@DrawPolyMgr@@QAEXPAUPolyVert@@PAE@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
+0x10029d6b,59,0x1002ab8b,?SetColor_Lightmap@DrawPolyMgr@@QAEXPAUSPolyVertex@@PAE@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
+0x10029da6,118,0x1002abc6,?SetColor_Scaled@DrawPolyMgr@@QAEXPAUSPolyVertex@@PAE@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
 0x10029e1c,29,0x1002ac3c,?d3d_GetTextureFlags@@YAXPAUWorldPoly@@PAK1@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
 0x10029e39,26,0x1002ac59,?d3d_GetSurfaceFlags@@YAXPAUSurface@@PAK1@Z,drawpolymgr,identical bytes (relocations masked); in link order,high
 0x10029e53,29,0x1002ac73,?d3d_ClipLM@@YIHKPAX0@Z,drawpolymgr,identical bytes (relocations masked); in link order; callees 1/1,high
@@ -1034,7 +1034,7 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x100325a7,30,0x1003337f,_$E4,lmdynamic,identical bytes (relocations masked); in link order; callees 1/1; strings agree,high
 0x100325c5,5,0x1003339d,_$E2,lmdynamic,identical bytes (relocations masked); in link order; callees 1/1,high
 0x100325ca,30,0x100333a2,_$E4,lmdynamic,identical bytes (relocations masked); in link order; callees 1/1; strings agree,high
-0x100325e8,338,0x100333c0,?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULMDynamicLight@@M@Z [near],lmdynamic,identical bytes (relocations masked); in link order; callees 6/6,high
+0x100325e8,338,0x100333c0,?d3d_DrawDynamicLM@@YAIPAULMDrawDesc@@PAULMPoly@@PAULightLink@@M@Z [near],lmdynamic,identical bytes (relocations masked); in link order; callees 6/6,high
 0x1003273a,235,0x10033512,?d3d_FillDynamicLM16@@YAXPAGPAULMDrawDesc@@MPAULMColor@@K@Z,lmdynamic,identical bytes (relocations masked); in link order; callees 2/2,high
 0x10032825,85,0x100335fd,?d3d_LitPixel16@@YAGMPAULMColor@@@Z,lmdynamic,identical bytes (relocations masked); in link order; callees 1/1,high
 0x1003287a,236,0x10033652,?d3d_FillDynamicLM32@@YAXPAKPAULMDrawDesc@@MPAULMColor@@K@Z,lmdynamic,identical bytes (relocations masked); in link order; callees 2/2,high
@@ -1179,7 +1179,7 @@ avp2_addr,size,ph_addr,ph_symbol,ph_file,evidence,confidence
 0x10038cd0,23,0x10039a80,??0AllocSet@@QAE@XZ,tagnodes,identical bytes (relocations masked); in link order,high
 0x10038cf0,977,0x10039aa0,?Init@VisibleSet@@QAEIXZ,tagnodes,identical bytes (relocations masked); in link order; strings agree,high
 0x100390d0,37,0x10039e80,?ClearSet@VisibleSet@@QAEXXZ,tagnodes,identical bytes (relocations masked); in link order,high
-0x10039100,820,0x10039eb0,?d3d_QueueAllObjects@@YAXPAUWorldBsp@@@Z,tagnodes,identical bytes (relocations masked); in link order; callees 4/4,high
+0x10039100,820,0x10039eb0,?d3d_QueueAllObjects@@YAXPAVWorldBsp@@@Z,tagnodes,identical bytes (relocations masked); in link order; callees 4/4,high
 0x10039440,196,0x1003a1f0,?d3d_ProcessAttachments@@YAXPAVLTObject@@K@Z,tagnodes,identical bytes (relocations masked); in link order,high
 0x10039510,43,0x1003a2c0,?d3d_QueueVisibleObjects@@YAXXZ,tagnodes,identical bytes (relocations masked); in link order; callees 2/2,high
 0x10039540,953,0x1003a2f0,?d3d_TagVisibleLeaves@@YAXI@Z,tagnodes,identical bytes (relocations masked); in link order; callees 8/8; strings agree,high

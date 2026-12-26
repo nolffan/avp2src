@@ -41,224 +41,22 @@
 #include <d3d.h>
 #include "../../LT2/lithshared/stdlith/dynarray.h"
 #include <math.h>
+#include "consolevar.h"
+#include "ltobject.h"
+#include "scenedesc.h"
+#include "texpair.h"
+#include "viewparams.h"
+#include "renderstruct.h"
+#include "sceneworld.h"
+#include "model.h"
+#include "tlvert.h"
 #ifdef AVP2SRC_MODERN
 #include "../../modern/engine/m1_horplus.h"         // M-1
 extern uint32 g_ScreenWidth, g_ScreenHeight;        // common_stuff.cpp
 #endif
 
 
-// A console variable (common_stuff.cpp's registrar, 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32       m_nValue;                                   // +0x00
-	float       m_fValue;                                   // +0x04
-	float       m_fDefault;                                 // +0x08
-	int32*      m_pnValue;                                  // +0x0c
-	float*      m_pfValue;                                  // +0x10
-	const char* m_pName;                                    // +0x14
-	void*       m_hParam;                                   // +0x18
-	CD3DConVar* m_pNext;                                    // +0x1c
-};
-
-
-
-
 struct SharedTexture;
-
-// A piece of a model, and its LODs.
-struct PieceLOD
-{
-	uint8       m_pad_00[0x18];
-	uint32      m_nTris;                                    // +0x18
-	uint8       m_pad_1c[0x24 - 0x1c];
-};
-
-struct ModelPiece
-{
-	uint8       m_pad_00[0x18];
-	uint32      m_nTris;                                    // +0x18 (LOD 0)
-	uint8       m_pad_1c[0x38 - 0x1c];
-	PieceLOD*   m_LODs;                                     // +0x38 (LODs 1..)
-	uint32      m_nLODs;                                    // +0x3c
-
-	// LOD 0 is the piece itself, LOD i its m_LODs[i - 1].
-	PieceLOD*   GetLOD(uint32 iLOD)
-	{
-		if (iLOD == 0)
-			return (PieceLOD*)this;
-
-		iLOD--;
-		if (iLOD < m_nLODs)
-			return &m_LODs[iLOD];
-
-		return LTNULL;
-	}
-};
-
-// What the model drawer reads of a model (the engine's Model).
-struct Model
-{
-	uint8       m_pad_00[0x38];
-	ModelPiece** m_Pieces;                                  // +0x38
-	uint32      m_nPieces;                                  // +0x3c
-	uint8       m_pad_40[0x64 - 0x40];
-	uint32      m_nVerts;                                   // +0x64
-	uint8       m_pad_68[0x74 - 0x68];
-	LTMatrix*   m_Transforms;                               // +0x74 (one per node)
-	uint32      m_nNodes;                                   // +0x78
-	uint8       m_pad_7c[0x90 - 0x7c];
-	float*      m_LODDists;                                 // +0x90 (LODs 1..)
-	uint32      m_nLODs;                                    // +0x94
-	uint8       m_pad_98[0xa0 - 0x98];
-	float       m_fLODDist0;                                // +0xa0
-	float       m_fRadius;                                  // +0xa4
-	float       m_fVisRadius;                               // +0xa8
-	uint8       m_pad_ac[0xb0 - 0xac];
-	float       m_fSpriteNear;                              // +0xb0
-	float       m_fSpriteNearSqr;                           // +0xb4
-	float       m_fSpriteFar;                               // +0xb8
-	float       m_fSpriteFarSqr;                            // +0xbc
-	SharedTexture* m_pSpriteTexture;                        // +0xc0
-	float       m_fSpriteWidth;                             // +0xc4
-	float       m_fSpriteHeight;                            // +0xc8
-	uint8       m_pad_cc[0xf4 - 0xcc];
-	uint32      m_iSocketNode;                              // +0xf4
-	uint8       m_pad_f8[0xfc - 0xf8];
-	LTMatrix    m_mSocket;                                  // +0xfc
-	LTBOOL      m_bSocketLit;                               // +0x13c
-	LTBOOL      m_bFovScale;                                // +0x140
-	float       m_fFovX;                                    // +0x144
-	float       m_fFovY;                                    // +0x148
-	uint8       m_pad_14c[0x150 - 0x14c];
-	LTBOOL      m_bRigid;                                   // +0x150
-	uint8       m_pad_154[0x16c - 0x154];
-	uint32      m_nAnims;                                   // +0x16c
-
-	// LOD 0's distance is the model's own, LOD i's its m_LODDists[i - 1].
-	float*      GetLODDist(uint32 iLOD)
-	{
-		if (iLOD == 0)
-			return &m_fLODDist0;
-
-		iLOD--;
-		if (iLOD < m_nLODs)
-			return &m_LODDists[iLOD];
-
-		return LTNULL;
-	}
-};
-
-// A model instance's animation tracker.
-struct AnimTracker
-{
-	uint8       m_pad_00[0x28];
-	Model*      m_pModel;                                   // +0x28
-	uint16      m_iAnim;                                    // +0x2c
-	uint8       m_pad_2e[0x38 - 0x2e];
-	uint16      m_iDestAnim;                                // +0x38
-	uint8       m_pad_3a[0x3c - 0x3a];
-
-	LTBOOL IsValid()
-	{
-		if (m_pModel && m_iDestAnim < m_pModel->m_nAnims &&
-			m_iAnim < m_pModel->m_nAnims)
-		{
-			return LTTRUE;
-		}
-		return LTFALSE;
-	}
-};
-
-// What the model drawer reads of a model instance (the engine's
-// ModelInstance, an LTObject).
-struct ModelInstance
-{
-	virtual void        Slot00();
-	virtual void        Slot04();
-	virtual void        Slot08();
-	virtual void        Slot0c();
-	virtual void        Slot10();
-	virtual void        Slot14();
-	virtual void        Slot18();
-	virtual void        Slot1c();
-	virtual void        Slot20();
-	virtual void        Slot24();
-	virtual void        Slot28();
-	virtual void        Slot2c();
-	virtual void        Slot30();
-	virtual void        Slot34();
-	virtual void        Slot38();
-	virtual void        Slot3c();
-	virtual void        Slot40();
-	virtual float       GetRadius();                        // +0x44
-	virtual LTMatrix*   GetNodeTransforms();                // +0x48
-
-	uint8       m_pad_004[0x88 - 0x04];
-	uint32      m_Flags;                                    // +0x88
-	uint32      m_Flags2;                                   // +0x8c
-	uint8       m_pad_090[0x94 - 0x90];
-	uint8       m_ColorR;                                   // +0x94
-	uint8       m_ColorG;                                   // +0x95
-	uint8       m_ColorB;                                   // +0x96
-	uint8       m_ColorA;                                   // +0x97
-	uint8       m_pad_098[0x9c - 0x98];
-	LTRotation  m_Rotation;                                 // +0x9c
-	LTVector    m_Scale;                                    // +0xac
-	uint8       m_pad_0b8[0x188 - 0xb8];
-	uint32      m_Flags3;                                   // +0x188
-	uint8       m_pad_18c[0x194 - 0x18c];
-	LTVector    m_Pos;                                      // +0x194
-	uint8       m_pad_1a0[0x1bc - 0x1a0];
-	ModelInstanceHookFn m_InstanceHookFn;                   // +0x1bc
-	uint8       m_pad_1c0[0x1d0 - 0x1c0];
-#ifdef PRIMAL_HUNT
-	SharedTexture* m_pEnvMap;                               // +0x1d0
-	AnimTracker m_AnimTracker;                              // +0x1d4
-	uint8       m_pad_210[0x258 - 0x210];
-	void*       m_pAttachments;                             // +0x258
-	uint8       m_pad_25c[0x2c4 - 0x25c];
-	LTVector    m_LastSunPos;                               // +0x2c4
-	float       m_fLastSunVis;                              // +0x2d0
-#else
-	AnimTracker m_AnimTracker;                              // +0x1d0
-	uint8       m_pad_20c[0x244 - 0x20c];
-	void*       m_pAttachments;                             // +0x244
-	uint8       m_pad_248[0x2b0 - 0x248];
-	LTVector    m_LastSunPos;                               // +0x2b0
-	float       m_fLastSunVis;                              // +0x2bc
-#endif
-
-	Model*      GetModel() { return m_AnimTracker.m_pModel; }
-};
-
-// The view (common_draw.cpp's): the view frustum's six planes, and a set
-// for the really close view.
-struct ViewParams
-{
-	uint8       m_pad_000[0x4c];
-	float       m_xFov;                                     // +0x04c
-	float       m_yFov;                                     // +0x050
-	uint8       m_pad_054[0x88 - 0x54];
-	float       m_fNearZ;                                   // +0x088
-	uint8       m_pad_08c[0x9c - 0x8c];
-	LTMatrix    m_mInvView;                                 // +0x09c
-	LTMatrix    m_mView;                                    // +0x0dc
-	uint8       m_pad_11c[0x15c - 0x11c];
-	LTMatrix    m_mWorldToCamera;                           // +0x15c
-	LTMatrix    m_mProjection;                              // +0x19c
-	uint8       m_pad_1dc[0x25c - 0x1dc];
-	LTMatrix    m_mReallyCloseFov;                          // +0x25c
-	LTMatrix    m_mFov;                                     // +0x29c
-	LTMatrix    m_mReallyCloseToCamera;                     // +0x2dc
-	uint8       m_pad_31c[0x3d0 - 0x31c];
-	LTPlane     m_ClipPlanes[6];                            // +0x3d0
-	LTPlane     m_ReallyClosePlanes[6];                     // +0x430
-	uint8       m_pad_490[0x4b4 - 0x490];
-	LTVector    m_Pos;                                      // +0x4b4
-};
 
 extern ViewParams g_ViewParams;                             // 0x1005b790
 extern uint32   g_ClipFlags;                                // 0x1005bd0c
@@ -273,31 +71,7 @@ void d3d_InitModelVBs();                                    // 0x10001230
 void d3d_TermModelVBs();                                    // 0x10001340
 
 
-// What the model drawer reads of the frame's scene (the engine's
-// SceneDesc).
-struct SceneDesc
-{
-	uint8       m_pad_000[0x1c];
-	LTVector    m_GlobalModelLightAdd;                      // +0x1c
-	uint8       m_pad_028[0x80 - 0x28];
-	float       m_FrameTime;                                // +0x80
-	uint8       m_pad_084[0xfc - 0x84];
-	ModelHookFn m_ModelHookFn;                              // +0xfc
-	void*       m_ModelHookUser;                            // +0x100
-};
-
 extern SceneDesc*   g_pSceneDesc;                           // 0x1005c14c
-
-// A light the model is lit by.
-struct ModelLight
-{
-	ModelLight();                                           // 0x1000b981
-
-	LTVector    m_Pos;                                      // +0x00 (model space)
-	float       m_fRadiusSqr;                               // +0x0c
-	LTVector    m_Dir;                                      // +0x10
-	LTVector    m_Color;                                    // +0x1c
-};
 
 // One texture pass of the model's render state.
 struct ModelPass
@@ -369,7 +143,6 @@ struct ModelClipVert
 };
 
 
-struct TLVert;
 
 // The vertex transform the drawer calls for each vertex (plain, or with
 // the model warble).
@@ -636,34 +409,7 @@ void CD3DModelDraw::CallModelHook()
 //  Ray tests against the world.
 // ---------------------------------------------------------------------- //
 
-struct ModelWorldSurface
-{
-	uint8       m_pad_00[0x30];
-	uint8       m_Flags;                                    // +0x30
-};
-
 #define SURFFLAG_SKY    0x10
-
-struct ModelWorldPoly
-{
-	uint8       m_pad_00[0x2c];
-	ModelWorldSurface* m_pSurface;                          // +0x2c
-};
-
-class ModelWorldBsp
-{
-public:
-	virtual void        Slot00();
-	virtual void        Slot04();
-	virtual void        Slot08();
-	virtual ModelWorldPoly* GetPolyFromHPoly(HPOLY hPoly);  // +0x0c
-};
-
-struct ModelWorldModel
-{
-	uint8       m_pad_00[0x04];
-	ModelWorldBsp* m_pBsp;                                  // +0x04
-};
 
 // A box query of the world tree: the callback is called for each object
 // whose box meets [m_Min, m_Max].
@@ -691,69 +437,6 @@ struct FindObjectsQuery
 	void*       m_pUser;                                    // +0x30
 };
 
-class WorldTree
-{
-public:
-	virtual void        Slot00();
-	virtual void        Slot04();
-	virtual void        FindObjectsInBox(FindObjectsQuery* pQuery);   // +0x08
-
-	uint8       m_pad_04[0x4c - 0x04];
-	float       m_fRootSize;                                // +0x4c
-	uint8       m_pad_50[0x90 - 0x50];
-};
-
-// The world's light grid: one b, g, r sample per cell.
-struct LightSample
-{
-	uint8       m_b;
-	uint8       m_g;
-	uint8       m_r;
-	uint8       m_a;
-};
-
-struct LightTable
-{
-	LightSample* m_pData;                                   // +0x00
-	uint32      m_n04;                                      // +0x04
-	int         m_nYStride;                                 // +0x08
-	uint32      m_n0c;                                      // +0x0c
-	uint32      m_n10;                                      // +0x10
-	int         m_nMaxX;                                    // +0x14
-	int         m_nMaxY;                                    // +0x18
-	int         m_nMaxZ;                                    // +0x1c
-	int         m_nZStride;                                 // +0x20
-	LTVector    m_vCellSize;                                // +0x24
-	LTVector    m_vScale;                                   // +0x30
-	LTVector    m_vBase;                                    // +0x3c
-};
-
-struct SceneWorld
-{
-	ModelWorldPoly* GetPolyFromHPoly(HPOLY hPoly)           // 0x1000be09
-	{
-		uint32 iWorld;
-		ModelWorldModel* pModel;
-
-		iWorld = hPoly >> 16;
-		if (iWorld >= m_nWorldModels)
-			return LTNULL;
-
-		pModel = m_WorldModels[iWorld];
-		if (!pModel)
-			return LTNULL;
-
-		return pModel->m_pBsp->GetPolyFromHPoly(hPoly);
-	}
-
-	uint8       m_pad_000[0x6c];
-	WorldTree   m_WorldTree;                                // +0x06c
-	LightTable  m_LightTable;                               // +0x0fc
-	uint8       m_pad_144[0x18c - 0x144];
-	ModelWorldModel** m_WorldModels;                        // +0x18c
-	uint32      m_nWorldModels;                             // +0x190
-};
-
 extern SceneWorld* g_pSceneWorld;                      // 0x1005c208
 
 LTBOOL  i_IntersectSegment(IntersectQuery* pQuery, IntersectInfo* pInfo,
@@ -764,7 +447,7 @@ LTBOOL d3d_SegmentHitsSky(LTVector* pPos, LTVector* pDir)
 {
 	IntersectQuery iQuery;
 	IntersectInfo iInfo;
-	ModelWorldPoly* pPoly;
+	WorldPoly* pPoly;
 
 	iQuery.m_From = *pPos;
 	iQuery.m_To = *pPos + *pDir;
@@ -775,7 +458,7 @@ LTBOOL d3d_SegmentHitsSky(LTVector* pPos, LTVector* pDir)
 		pPoly = g_pSceneWorld->GetPolyFromHPoly(iInfo.m_hPoly);
 		if (pPoly)
 		{
-			if (pPoly->m_pSurface->m_Flags & SURFFLAG_SKY)
+			if ((*(uint8*)&pPoly->m_pSurface->m_Flags) & SURFFLAG_SKY)
 				return LTTRUE;
 			else
 				return LTFALSE;
@@ -807,29 +490,6 @@ inline int32 RoundFloatToInt(float f)
 // ---------------------------------------------------------------------- //
 
 extern LTVector g_vGlobalLightColor;                        // 0x1005b780
-
-// What the lighting reads of the engine's render struct.
-struct RenderStruct
-{
-	uint8       m_pad_000[0x10c];
-	LTBOOL      m_bEnvMapEnable;                            // +0x10c
-	uint8       m_pad_110[0x138 - 0x110];
-	LTVector    m_vSunDir;                                  // +0x138
-	LTVector    m_vSunColor;                                // +0x144
-};
-
-// A dynamic light (an LTObject).
-struct DynamicLight
-{
-	uint8       m_pad_000[0x94];
-	uint8       m_ColorR;                                   // +0x94
-	uint8       m_ColorG;                                   // +0x95
-	uint8       m_ColorB;                                   // +0x96
-	uint8       m_pad_097[0x194 - 0x97];
-	LTVector    m_Pos;                                      // +0x194
-	uint8       m_pad_1a0[0x1b0 - 0x1a0];
-	float       m_LightRadius;                              // +0x1b0
-};
 
 // A static light of the world (an object of its tree).
 struct StaticLight
@@ -1081,7 +741,7 @@ float CD3DModelDraw::CalcSunVis()
 #ifdef PRIMAL_HUNT
 	// Primal Hunt's: the ray and the perpendicular constructed in place and
 	// the sums through the vector macros, so no temporaries are copied.
-	LTVector vRay = g_pStruct->m_vSunDir * (g_pSceneWorld->m_WorldTree.m_fRootSize * -2.0f);
+	LTVector vRay = g_pStruct->m_vSunDir * (g_pSceneWorld->m_WorldTree.m_RootNode.m_fSize * -2.0f);
 	LTVector vPoint, vTest, vRight, vForward, vUp;
 	float fLo, fMid, fHi, fStep, fVis;
 	LTBOOL bHitLo, bHitHi, bHit;
@@ -1134,7 +794,7 @@ float CD3DModelDraw::CalcSunVis()
 	float fMid, fLo, fHi, fStep, fVis;
 	LTBOOL bHitLo, bHitHi, bHit;
 
-	vSunDir = g_pStruct->m_vSunDir * (g_pSceneWorld->m_WorldTree.m_fRootSize * -2.0f);
+	vSunDir = g_pStruct->m_vSunDir * (g_pSceneWorld->m_WorldTree.m_RootNode.m_fSize * -2.0f);
 	vRay = vSunDir;
 
 	if (g_CV_ModelSunVariance.m_fValue == 0.0f)
@@ -1362,12 +1022,6 @@ struct ModelSrcVert
 	LTVector    m_Vec;                                      // +0x08
 };
 
-struct TLVert
-{
-	LTVector    m_Vec;                                      // +0x00
-	float       m_RHW;                                      // +0x0c
-};
-
 // A transformed, lit vertex (D3DFVF_TLVERTEX).
 struct ModelSpriteVert
 {
@@ -1403,11 +1057,6 @@ extern CD3DConVar g_CV_ReallyCloseNearZ;                    // 0x1005a328 (d3d_v
 extern uint8    g_LightTableR[256];                         // 0x1005fa9c
 extern uint8    g_LightTableG[256];
 extern uint8    g_LightTableB[256];
-// A texture stage's texel size (d3d_texture.cpp's, one per stage).
-struct TexPair
-{
-	float   u, v;
-};
 
 extern TexPair  g_TexelSize[];                              // 0x100672a8 (d3d_texture.cpp)
 extern void     (__fastcall *g_pfnCalcFog)(const LTVector* pPos, uint32* pSpecular); // 0x1005e1c4
@@ -1502,7 +1151,7 @@ HRESULT d3d_DrawPrimitive(D3DPRIMITIVETYPE type, DWORD fvf, LPVOID pVerts,
 uint32 CD3DModelDraw::GetNumIndices()
 {
 	uint32 i, nTris;
-	PieceLOD* pLOD;
+	ModelVertSet* pLOD;
 
 	nTris = 0;
 	for (i = 0; i < m_pModel->m_nPieces; i++)
@@ -1686,9 +1335,9 @@ void CD3DModelDraw::DrawModel(ModelInstance* pInstance)
 			0.0f, 0.0f, 0.0f, 1.0f);
 
 		if (pInstance->m_Flags & FLAG_REALLYCLOSE)
-			mProj = mFov * g_ViewParams.m_mReallyCloseFov;
+			mProj = mFov * g_ViewParams.m_mShear;
 		else
-			mProj = mFov * g_ViewParams.m_mFov;
+			mProj = mFov * g_ViewParams.m_mShearView;
 
 		g_ViewParams.m_mProjection * mProj;
 		m_mModelToCamera = mProj * m_mTransform;
@@ -1731,11 +1380,11 @@ void CD3DModelDraw::DrawModel(ModelInstance* pInstance)
 	if (!AllocVerts())
 		return;
 
-	fSaveNearZ = g_ViewParams.m_fNearZ;
+	fSaveNearZ = g_ViewParams.m_NearZ;
 	if (m_pInstance->m_Flags & FLAG_REALLYCLOSE)
 	{
 		g_ClipFlags |= 1;
-		g_ViewParams.m_fNearZ = g_CV_ReallyCloseNearZ.m_fValue;
+		g_ViewParams.m_NearZ = g_CV_ReallyCloseNearZ.m_fValue;
 	}
 
 	if (m_iCacheState != MCS_CACHED)
@@ -1782,7 +1431,7 @@ void CD3DModelDraw::DrawModel(ModelInstance* pInstance)
 
 	DrawPasses();
 
-	g_ViewParams.m_fNearZ = fSaveNearZ;
+	g_ViewParams.m_NearZ = fSaveNearZ;
 	if (g_ClipFlags)
 		g_nModelsClipped++;
 	else
@@ -1796,7 +1445,7 @@ void d3d_BeginTransform()
 
 void __fastcall d3d_Transform(void* pVert, TLVert* pOut, LTMatrix* pMat)
 {
-	pOut->m_RHW = MatVMul_H(&pOut->m_Vec, pMat, &((ModelSrcVert*)pVert)->m_Vec);
+	pOut->m_fRHW = MatVMul_H(&pOut->m_vPos, pMat, &((ModelSrcVert*)pVert)->m_Vec);
 }
 
 // 0x1000ddb4, 0x1000ddc5 -- the warbling one: each vertex scaled by the
@@ -1816,7 +1465,7 @@ void __fastcall d3d_WarbleTransform(void* pVert, TLVert* pOut, LTMatrix* pMat)
 	fScale = g_fWarbleFrac * g_fModelSunDelta[i] + g_fModelSun[i];
 	g_iModelWarble++;
 	VEC_MULSCALAR(vScaled, ((ModelSrcVert*)pVert)->m_Vec, fScale);
-	pOut->m_RHW = MatVMul_H(&pOut->m_Vec, pMat, &vScaled);
+	pOut->m_fRHW = MatVMul_H(&pOut->m_vPos, pMat, &vScaled);
 }
 
 // 0x1000de56 -- the LOD for the model's distance, and whether to blend

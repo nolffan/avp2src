@@ -10,23 +10,22 @@
 
 #include "ltbasedefs.h"
 #include <math.h>
+#include "consolevar.h"
+#include "ltobject.h"
+#include "rendertexture.h"
+#include "sharedtexture.h"
+#include "texpair.h"
+#include "tlvertex.h"
+#include "viewparams.h"
+#define OBJECTSET_ADD_OUT_OF_LINE
+#include "d3ddevice7.h"
+#include "objectdrawlist.h"
+#include "renderstruct.h"
+#include "stateset.h"
+#include "visibleset.h"
+#include "model.h"
+#include "modelvert.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
 
 
 // The bump environment map's rotation, from the camera's heading.
@@ -39,130 +38,9 @@ CD3DConVar	g_CV_ModelTexture("ModelTexture", 1.0f, LTNULL, LTNULL);	// 0x1006d68
 
 // IDirect3DDevice7, the slots used here.
 typedef struct IDirect3DDevice7 CD3DDevice;	// g_pD3DDevice's real type, for its link name
-struct IDirect3DDevice7
-{
-public:
-	virtual long __stdcall QueryInterface(void*, void**) = 0;
-	virtual uint32  __stdcall AddRef() = 0;
-	virtual uint32  __stdcall Release() = 0;
-	virtual long __stdcall GetCaps(void*) = 0;
-	virtual long __stdcall EnumTextureFormats(void*, void*) = 0;
-	virtual long __stdcall BeginScene() = 0;
-	virtual long __stdcall EndScene() = 0;
-	virtual long __stdcall GetDirect3D(void**) = 0;
-	virtual long __stdcall SetRenderTarget(void*, uint32) = 0;
-	virtual long __stdcall GetRenderTarget(void**) = 0;
-	virtual long __stdcall Clear(uint32, void*, uint32, uint32, float, uint32) = 0;
-	virtual long __stdcall SetTransform(uint32, void*) = 0;
-	virtual long __stdcall GetTransform(uint32, void*) = 0;
-	virtual long __stdcall SetViewport(void*) = 0;
-	virtual long __stdcall MultiplyTransform(uint32, void*) = 0;
-	virtual long __stdcall GetViewport(void*) = 0;
-	virtual long __stdcall SetMaterial(void*) = 0;
-	virtual long __stdcall GetMaterial(void*) = 0;
-	virtual long __stdcall SetLight(uint32, void*) = 0;
-	virtual long __stdcall GetLight(uint32, void*) = 0;
-	virtual long __stdcall SetRenderState(uint32 state, uint32 value) = 0;
-	virtual long __stdcall GetRenderState(uint32 state, uint32* pValue) = 0;
-	virtual long __stdcall BeginStateBlock() = 0;
-	virtual long __stdcall EndStateBlock(uint32*) = 0;
-	virtual long __stdcall PreLoad(void*) = 0;
-	virtual long __stdcall DrawPrimitive(uint32, uint32, void*, uint32, uint32) = 0;
-	virtual long __stdcall DrawIndexedPrimitive(uint32, uint32, void*, uint32, uint16*, uint32, uint32) = 0;
-	virtual long __stdcall SetClipStatus(void*) = 0;
-	virtual long __stdcall GetClipStatus(void*) = 0;
-	virtual long __stdcall DrawPrimitiveStrided(uint32, uint32, void*, uint32, uint32) = 0;
-	virtual long __stdcall DrawIndexedPrimitiveStrided(uint32, uint32, void*, uint32, uint16*, uint32, uint32) = 0;
-	virtual long __stdcall DrawPrimitiveVB(void*, uint32, uint32, uint32) = 0;
-	virtual long __stdcall DrawIndexedPrimitiveVB(void*, uint32, uint32, uint16*, uint32, uint32) = 0;
-	virtual long __stdcall ComputeSphereVisibility(void*, float*, uint32, uint32, uint32*) = 0;
-	virtual long __stdcall GetTexture(uint32, void**) = 0;
-	virtual long __stdcall SetTexture(uint32, void*) = 0;
-	virtual long __stdcall GetTextureStageState(uint32 stage, uint32 type, uint32* pValue) = 0;
-	virtual long __stdcall SetTextureStageState(uint32 stage, uint32 type, uint32 value) = 0;
-};
 
 extern CD3DDevice*	g_pD3DDevice;                       // 0x100638c8
 
-#define D3DRS_FILLMODE		8
-#define D3DRS_SRCBLEND		19
-#define D3DRS_DESTBLEND		20
-#define D3DRS_FOGENABLE		28
-#define D3DRS_FOGCOLOR		34
-#define D3DTSS_COLOROP		1
-#define D3DTSS_COLORARG1	2
-#define D3DTSS_COLORARG2	3
-#define D3DTSS_ADDRESS		12
-#define D3DTOP_DISABLE		1
-#define D3DTOP_ADD			7
-#define D3DTA_CURRENT		1
-#define D3DTA_TEXTURE		2
-#define D3DTADDRESS_CLAMP	3
-#define D3DBLEND_ZERO		1
-#define D3DBLEND_ONE		2
-#define D3DBLEND_SRCCOLOR	3
-#define D3DBLEND_SRCALPHA	5
-#define D3DBLEND_INVSRCALPHA	6
-
-// Sets a render state for its lifetime, restoring the old value after.
-class StateSet
-{
-public:
-	StateSet(uint32 state, uint32 val)
-	{
-		m_State = state;
-		g_pD3DDevice->GetRenderState(state, &m_OldVal);
-		g_pD3DDevice->SetRenderState(state, val);
-	}
-
-	~StateSet()
-	{
-		g_pD3DDevice->SetRenderState(m_State, m_OldVal);
-	}
-
-	uint32	m_State;
-	uint32	m_OldVal;
-};
-
-
-struct LTObject
-{
-	uint8		m_pad_000[0x88];
-	uint32		m_Flags;                                // +0x088
-	uint32		m_Flags2;                               // +0x08c
-	uint8		m_pad_090[0x97 - 0x90];
-	uint8		m_ColorA;                               // +0x097
-	uint8		m_pad_098[0xbc - 0x98];
-	uint8		m_ObjectType;                           // +0x0bc
-};
-
-struct ViewParams;
-typedef void (*DrawObjectFn)(ViewParams* pContext, LTObject* pObject);
-
-class BaseObjectSet
-{
-public:
-	void		Add(LTObject *pObject);                 // 0x10023797
-	void		Draw(ViewParams* pContext, DrawObjectFn fn);  // 0x100397e0
-
-	LTObject	**m_pObjects;                           // +0x00
-	uint32		m_nObjects;                             // +0x04
-	uint8		m_pad_08[0x20 - 0x08];
-};
-
-struct VisibleSet
-{
-	uint8			m_pad_000[0x144];
-	BaseObjectSet	m_SolidModels;                      // +0x144
-	BaseObjectSet	m_TranslucentModels;                // +0x164
-	BaseObjectSet	m_ChromakeyModels;                  // +0x184
-};
-
-class ObjectDrawList
-{
-public:
-	void	Add(LTObject* pObject, DrawObjectFn fn);    // 0x10029980
-};
 
 extern ObjectDrawList*	g_pObjectDrawList;              // 0x100713cc
 extern ViewParams		g_ViewParams;                 // 0x1005b790
@@ -176,38 +54,8 @@ extern VisibleSet*	d3d_GetVisibleSet();                // 0x1003abb0
 // ---------------------------------------------------------------------- //
 //  The model drawer (TU07's CD3DModelDraw): what these members read.
 // ---------------------------------------------------------------------- //
-#define D3DRS_ZENABLE		7
-#define D3DRS_ZWRITEENABLE	14
-#define D3DRS_ALPHABLENDENABLE	27
-#define D3DFILL_WIREFRAME	2
-#define D3DPT_LINELIST		2
 #define FVF_TLVERTEX		0x1c4
 #define CLIPFLAGS_ALL		0x3f
-
-struct TLVertex
-{
-	LTVector	m_Vec;                                  // +0x00
-	float		rhw;                                    // +0x0c
-	uint32		color;                                  // +0x10
-	uint32		specular;                               // +0x14
-	float		tu, tv;                                 // +0x18
-};
-
-struct ViewParams
-{
-	uint8		m_pad_000[0x88];
-	float		m_NearZ;                                // +0x88
-	uint8		m_pad_08c[0x15c - 0x8c];
-	LTMatrix	m_mWorldToCamera;                      // +0x15c
-	uint8		m_pad_19c[0x4a8 - 0x19c];
-	LTVector	m_Forward;                              // +0x4a8
-};
-
-struct SharedTexture
-{
-	uint8			m_pad_00[0x28];
-	SharedTexture*	m_pEnvMap;                          // +0x28
-};
 
 struct ModelAnim
 {
@@ -216,65 +64,7 @@ struct ModelAnim
 	uint8		m_pad_14[0x20 - 0x14];
 };
 
-struct Model
-{
-	uint8		m_pad_000[0x168];
-	ModelAnim*	m_Anims;                                // +0x168
-};
-
-struct ModelInstance
-{
-	uint8			m_pad_000[0x8c];
-	uint32			m_Flags2;                           // +0x08c
-	uint8			m_pad_090[0x194 - 0x90];
-	LTVector		m_Pos;                              // +0x194
-	uint8			m_pad_1a0[0x1c0 - 0x1a0];
-	SharedTexture*	m_pSkins[4];                        // +0x1c0
-#ifdef PRIMAL_HUNT
-	SharedTexture*	m_pEnvMap;                          // +0x1d0
-	uint8			m_pad_1d4[0x1fc - 0x1d4];
-	Model*			m_pModel;                           // +0x1fc
-	uint8			m_pad_200[0x20c - 0x200];
-	uint16			m_iCurAnim;                         // +0x20c
-#else
-	// AvP2's has no per-instance environment map.
-	uint8			m_pad_1d0[0x1f8 - 0x1d0];
-	Model*			m_pModel;                           // +0x1f8
-	uint8			m_pad_1fc[0x208 - 0x1fc];
-	uint16			m_iCurAnim;                         // +0x208
-#endif
-};
-
 extern void d3d_DrawModel(void* pParams, ModelInstance* pInstance);  // 0x1000b4d8 (drawmodel.cpp)
-
-struct ModelVert
-{
-	uint8		m_pad_00[0x14];
-	LTVector	m_vNormal;                              // +0x14
-};
-
-struct UVVert
-{
-	uint8		m_pad_00[0x18];
-	float		m_fU;                                   // +0x18
-	float		m_fV;                                   // +0x1c
-
-	void SetUV(float fU, float fV) { m_fU = fU; m_fV = fV; }
-};
-
-class RTexture
-{
-public:
-	virtual void	Slot00();
-	virtual void	Slot04();
-	virtual LTBOOL	IsTranslucent();                    // +0x08
-};
-
-struct ModelDrawParams
-{
-	uint8		m_pad_000[0x14c];
-	uint32		m_bSpecular;                            // +0x14c
-};
 
 class CD3DModelDraw
 {
@@ -289,7 +79,7 @@ public:
 	void		DrawLOD();                              // 0x10005700
 	void		DrawPiece(uint32 nValue);               // 0x100045a0 (d3d_modelvb.cpp)
 
-	ModelDrawParams*	m_pParams;                      // +0x000
+	Model*	m_pParams;                      // +0x000
 	ModelInstance*	m_pInstance;                        // +0x004
 	uint8			m_pad_008[0x30 - 0x8];
 	uint32			m_bEnvMap;                          // +0x030
@@ -328,11 +118,6 @@ public:
 extern ViewParams	g_ViewParams;                       // 0x1005b790
 extern uint32		g_iCurTextureStage;                 // 0x100638c0 (d3d_init.cpp)
 extern RTexture*	g_pCurTextures[];                   // 0x10067270
-// A texture stage's texel size (d3d_texture.cpp's, one per stage).
-struct TexPair
-{
-	float	u, v;
-};
 
 extern TexPair		g_TexelSize[];                      // 0x100672a8 (d3d_texture.cpp)
 extern float		g_fTexelOffsetU;                    // 0x10052b70
@@ -372,7 +157,7 @@ void CD3DModelDraw::DrawModelBox()
 
 	pInstance = m_pInstance;
 	pPos = &pInstance->m_Pos;
-	pDims = &pInstance->m_pModel->m_Anims[pInstance->m_iCurAnim].m_vDims;
+	pDims = &pInstance->m_AnimTracker.m_pModel->m_Anims[pInstance->m_AnimTracker.m_iDestAnim].m_vDims;
 
 	box[0].Init(pPos->x - pDims->x, pPos->y + pDims->y, pPos->z - pDims->z);
 	box[1].Init(pPos->x + pDims->x, pPos->y + pDims->y, pPos->z - pDims->z);
@@ -485,10 +270,10 @@ void CD3DModelDraw::SetupSkin(uint32 iSkin)
 		if (m_iDetailStage != (uint32)-1)
 			d3d_SetTexture(pSkin, m_iDetailStage, m_TextureFlags);
 
-		if (m_bEnvMap && pSkin->m_pEnvMap)
+		if (m_bEnvMap && pSkin->m_pLinkedTexture)
 		{
 			g_pD3DDevice->SetTextureStageState(1, D3DTSS_COLOROP, g_EnvMapColorOp);
-			d3d_SetTexture(pSkin->m_pEnvMap, 1, 0);
+			d3d_SetTexture(pSkin->m_pLinkedTexture, 1, 0);
 		}
 		else if (m_nEnvMapPasses < 2)
 		{
@@ -564,35 +349,9 @@ void __fastcall d3d_GenUVEnvMapOffset(CD3DModelDraw* pDraw, ModelVert* pVert, UV
 //  (EnvMapAll), then the bump-mapped specular pass, the specular pass,
 //  the environment map pass or the plain one; then its shadow and box.
 // ---------------------------------------------------------------------- //
-#define D3DTSS_ALPHAOP			4
-#define D3DTSS_BUMPENVMAT00		7
-#define D3DTSS_BUMPENVMAT01		8
-#define D3DTSS_BUMPENVMAT10		9
-#define D3DTSS_BUMPENVMAT11		10
-#define D3DTSS_TEXCOORDINDEX	11
-#define D3DTSS_MAGFILTER		16
-#define D3DTSS_MINFILTER		17
-#define D3DTOP_SELECTARG1		2
-#define D3DTOP_ADDSIGNED		8
-#define D3DTOP_BUMPENVMAP		22
-#define D3DTFG_LINEAR			2
-#define D3DTFN_LINEAR			2
 
 // Save a texture stage state, set it, and put it back when the scope closes
 // (drawworld.cpp's, 0x1000a48c and 0x1000a4d1, out of line).
-enum _D3DTEXTURESTAGESTATETYPE { D3DTSS_FORCE_DWORD = 0x7fffffff };
-typedef enum _D3DTEXTURESTAGESTATETYPE D3DTEXTURESTAGESTATETYPE;
-
-class StageStateSet
-{
-public:
-	StageStateSet(uint32 stage, D3DTEXTURESTAGESTATETYPE state, uint32 val);
-	~StageStateSet();
-
-	uint32						m_Stage;
-	D3DTEXTURESTAGESTATETYPE	m_State;
-	uint32						m_OldVal;
-};
 
 #define TSS(x)	((D3DTEXTURESTAGESTATETYPE)(x))
 
@@ -612,15 +371,8 @@ extern LTBOOL				g_bCanValidateEnvMap;       // 0x100622a4 (d3d_init.cpp)
 extern IDirectDrawSurface7*	g_pGammaTexture;            // 0x10068318 (d3d_texture.cpp)
 extern CD3DConVar			g_CV_NearZ;                 // 0x1005b748 (d3d_viewparams.cpp)
 
-struct RenderStruct
-{
-	uint8			m_pad_000[0x10c];
-	SharedTexture*	m_pEnvMap;                          // +0x10c
-};
 extern RenderStruct*		g_pStruct;                  // 0x1005df08
 
-struct UVVert;
-struct ModelVert;
 void __fastcall d3d_GenUV(UVVert* pOut, UVVert* pSrc, float* pUV);                // 0x10001370
 void __fastcall d3d_GenUVDetail(UVVert* pOut, UVVert* pSrc, float* pUV);          // 0x10001390
 void __fastcall d3d_GenUVVert(UVVert* pOut, UVVert* pSrc, float* pUV);            // 0x100013d0
@@ -752,7 +504,7 @@ void CD3DModelDraw::DrawPasses()
 			StageStateSet ssColorArg11(1, TSS(D3DTSS_COLORARG1), D3DTA_TEXTURE);
 			StageStateSet ssColorArg21(1, TSS(D3DTSS_COLORARG2), D3DTA_CURRENT);
 
-			fAngle = atan2(g_ViewParams.m_Forward.x, g_ViewParams.m_Forward.z);
+			fAngle = atan2(g_ViewParams.m_vForward.x, g_ViewParams.m_vForward.z);
 			g_fBumpMat00 = (float)cos(fAngle);
 			g_fBumpMat01 = -(float)sin(fAngle);
 			g_fBumpMat10 = (float)sin(fAngle);
@@ -980,7 +732,7 @@ void d3d_GetBlendStates(LTObject* pObject, uint32* pSrcBlend, uint32* pDestBlend
 	g_pD3DDevice->GetRenderState(D3DRS_FOGCOLOR, pFogColor);
 	g_pD3DDevice->GetRenderState(D3DRS_FOGENABLE, pFogEnable);
 
-	if ((pObject->m_Flags & FLAG_FOGDISABLE) && pObject->m_ObjectType != OT_MODEL)
+	if ((pObject->m_Flags & FLAG_FOGDISABLE) && (uint8)pObject->m_ObjectType != OT_MODEL)
 		*pFogEnable = 0;
 
 	if (pObject->m_Flags2 & 4)
