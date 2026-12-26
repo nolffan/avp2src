@@ -1245,12 +1245,7 @@ CDepRecord g_ModelHashCleanup =
 // (from its 0x108 path buffer into argument two) is what says the second
 // slot is the path. Declared here rather than by including stdlith's
 // helpers.h, as sharedcommon.cpp does for CHelpers::UpperStrcmp.
-class CHelpers
-{
-public:
-	static int ExtractNames(const char* pFullPath, char* pPathname,
-	                        char* pFilename, char* pFiletitle, char* pExt);
-};
+#include "../../LT2/lithshared/stdlith/helpers.h"
 
 // What closed the gap from the old 14-block near, each from the shipped
 // bytes:
@@ -1543,49 +1538,8 @@ LTRESULT se_RegisterModel(CServerMgr* pMgr, Model* pModel, void* pFile,
 // allocates se_LoadFile's registers around a callee defined earlier in the
 // same file. The call below casts to the views.
 
-// stdlith's LTLink, as src/engine uses it.
-class LTLinkQ468
-{
-public:
-	LTLinkQ468* m_pPrev;                     // 0x00
-	LTLinkQ468* m_pNext;                     // 0x04
-	void*       m_pData;                     // 0x08
-};
+#include "filesearch.h"
 
-// src/engine/server/filemgr.cpp:66.
-class CFileFindStateQ468
-{
-public:
-	int    m_Type;                           // 0x000
-	char   m_Name[0x100];                    // 0x004
-	uint32 m_Time;                           // 0x104
-	uint32 m_nSize;                          // 0x108
-	void*  m_pCursor;                        // 0x10c
-#ifdef PRIMAL_HUNT
-	char   m_Unknown110[0x104];              // 0x110 (PH)
-#endif
-};                                           // 0x110, PH: 0x214
-
-// src/engine/server/serverengine.h:70.
-class CFileTreeRecQ468
-{
-public:
-	uint8 m_pad_00[0x0c];
-	void* m_pTree;                           // 0x0c
-};
-
-// src/engine/server/servermgr.h:1527, first field only.
-class CFileMgrQ468
-{
-public:
-	LTLinkQ468 m_Trees;                      // 0x00
-};
-
-// 0x00420d50 / server 0x10006fb4.
-int ar_GetFileInfoQ468(void* pTree, char* pFilename, CFileFindStateQ468* pState);
-
-int fs_FindFileInTreesQ468(CFileMgrQ468* pFileMgr, char* pFilename,
-                           CFileTreeRecQ468** ppTreeRec, uint32* pUnknown);
 
 
 int fs_FindFileInTreesQ468(CFileMgrQ468* pFileMgr, char* pFilename,

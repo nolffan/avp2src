@@ -247,28 +247,7 @@ public:
 };
 
 
-// ----------------------------------------------------------------------- //
-//  CClientMgr.  predobj.cpp's +0x4c0 and +0x61c, plus one field this
-//  function adds: +0x125c, which src/engine/lithtech/cltrest.cpp line 384
-//  already names `float m_Time` (ILTCSBase slot 53, GetTime).  Read here at
-//  0x0046129b as `flds 0x125c(%ecx)`.
-// ----------------------------------------------------------------------- //
-class CClientMgrQ1S
-{
-public:
-	// AVP2: CClientMgr's layout is AvP2's (clientmgr2.cpp's CClientMgr
-	// view: 0x4c4, 0x620, 0x136c; AvP2 1.0.9.6 0x0046e260..0x0046e2b4 reads
-	// them here), not NOLF's 0x4c0, 0x61c and 0x125c this view had: a
-	// client that predicted (every multiplayer client) read the time and
-	// the interfaces from the wrong fields and crashed at the first frame
-	// in a server's world (0x0fe84796, GetGlobalForce's interface).
-	uint8             m_pad_000[0x4c4];
-	CLTClientQ1S*     m_pClientDE;                           // 0x4c4
-	uint8             m_pad_4c8[0x620 - 0x4c8];
-	IClientShellQ1S*  m_pClientShell;                        // 0x620
-	uint8             m_pad_624[0x136c - 0x624];
-	float             m_Time;                                // 0x136c
-};
+#include "clientmgrlayout.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -294,7 +273,7 @@ public:
 	LTLink           m_PosPredictList;                       // 0x044
 	LTLink           m_RotPredictList;                       // 0x050
 	uint8            m_pad_05c[0x78 - 0x5c];
-	CClientMgrQ1S*   m_pClientMgr;                           // 0x078
+	CClientMgr*   m_pClientMgr;                           // 0x078
 };
 
 
@@ -397,17 +376,16 @@ LTVector sub_4619a0Q460(LTObjectQ460* pObj, SPredictRecQ460* pRec,
 // predobj.cpp / clientmgr.h line 237 and 543.
 //  Defined in clienttexmgr.cpp as cm_SetObjectPos / cm_SetObjectRotation
 //  over its own view classes.
-class CClientMgrObjView;
 class CObjSetView;
-void cm_SetObjectPos(CClientMgrObjView* pClientMgr, CObjSetView* hObj,
+void cm_SetObjectPos(CClientMgr* pClientMgr, CObjSetView* hObj,
                      LTVector* pPos, int nUnknown);          // 0x004207a0
-void cm_SetObjectRotation(CClientMgrObjView* pClientMgr, CObjSetView* hObj,
+void cm_SetObjectRotation(CClientMgr* pClientMgr, CObjSetView* hObj,
                           LTRotation* pRotation);            // 0x00420880
 #define sub_4207a0Q1S(pClientMgr, hObj, pPos, nUnknown) \
-	cm_SetObjectPos((CClientMgrObjView*)(pClientMgr), (CObjSetView*)(hObj), \
+	cm_SetObjectPos((CClientMgr*)(pClientMgr), (CObjSetView*)(hObj), \
 	                (pPos), (nUnknown))
 #define sub_420880Q1S(pClientMgr, hObj, pRotation) \
-	cm_SetObjectRotation((CClientMgrObjView*)(pClientMgr), \
+	cm_SetObjectRotation((CClientMgr*)(pClientMgr), \
 	                     (CObjSetView*)(hObj), (pRotation))
 
 // src/engine/lithtech/transform.cpp already pins 0x00444b20 as
@@ -564,7 +542,7 @@ HLTLINE ci_AddLine(HLOCALOBJ hObj, LTLine* pLine);           // 0x0043d1c0  (cli
 // declared outside the loop and rTarget in it (the 0xb4 frame).
 void sub_461270Q1S(CClientShellQ1S* pShell)
 {
-	IClientShellQ1S* pShellIface = pShell->m_pClientMgr->m_pClientShell;
+	IClientShellQ1S* pShellIface = (IClientShellQ1S*)pShell->m_pClientMgr->m_pClientShell;
 
 	if (g_CV_PredictionQ1S)
 	{
@@ -574,7 +552,7 @@ void sub_461270Q1S(CClientShellQ1S* pShell)
 		LTVector        vGlobalForce;
 		LTRotation      rNew;
 
-		float fTime      = pShell->m_pClientMgr->m_Time;
+		float fTime      = pShell->m_pClientMgr->m_fTime;
 		float fFrameTime = fTime - pShell->m_fLastTime2c;
 
 		if (fFrameTime < 0.0f)
@@ -583,7 +561,7 @@ void sub_461270Q1S(CClientShellQ1S* pShell)
 		pShell->m_fTime28    += fFrameTime;
 		pShell->m_fLastTime2c = fTime;
 
-		pShell->m_pClientMgr->m_pClientDE->m_pPhysicsLT->
+		((CLTClientQ1S*)pShell->m_pClientMgr->m_pClientDE)->m_pPhysicsLT->
 			GetGlobalForce(vGlobalForce);
 
 		pCur = pShell->m_PosPredictList.m_pNext;
@@ -656,7 +634,7 @@ void sub_461270Q1S(CClientShellQ1S* pShell)
 
 			if ((pObj->m_Flags & FLAG_SOLID) && !bStopped)
 			{
-				pShell->m_pClientMgr->m_pClientDE->m_pPhysicsLT->
+				((CLTClientQ1S*)pShell->m_pClientMgr->m_pClientDE)->m_pPhysicsLT->
 					MoveObject(pObj, &vNewPos, bStopped);
 			}
 			else

@@ -13,13 +13,6 @@
 //  Symbols introduced here carry the Q440 suffix.
 // =======================================================================
 
-typedef unsigned char  uint8;
-typedef unsigned short uint16;
-typedef unsigned int   uint32;
-typedef int            int32;
-typedef int            LTBOOL;
-typedef unsigned long  LTRESULT;
-
 #if defined(PRIMAL_HUNT)
 // PH: Primal Hunt's engine saw the STL's <string> here, through a header
 // not yet identified (AvP2 1.0.9.6's did not): its translation unit ends
@@ -28,9 +21,7 @@ typedef unsigned long  LTRESULT;
 #include <string>
 #endif
 
-#define LTNULL  0
-#define LTTRUE  1
-#define LTFALSE 0
+#include "ltbasedefs.h"
 
 #ifndef _MSC_VER
 #define __int64      long long
@@ -214,8 +205,6 @@ CClassInfo* CClassMgrQ440::FindClassQ440(const char* pName)
 //  `cmp %esi,%ecx` = cmp(count, max) puts the count on the left.
 // =======================================================================
 
-typedef void* HLOCALOBJ;
-
 // clientmgr.h's CClientObject, cut to the one field this body reads.
 class CClientObjectQ440
 {
@@ -255,7 +244,7 @@ static void ci_FindObjectsInSphereCBQ440(CClientObjectQ440* pObject,
 	// is what says both statements were written out against the members.
 	if (*pInfo->m_pnOutObjects < pInfo->m_nMaxObjects)
 	{
-		pInfo->m_pObjects[*pInfo->m_pnOutObjects] = pObject;
+		pInfo->m_pObjects[*pInfo->m_pnOutObjects] = (HLOCALOBJ)pObject;
 		(*pInfo->m_pnOutObjects)++;
 	}
 
@@ -288,7 +277,6 @@ static void ci_FindObjectsInSphereCBQ440(CClientObjectQ440* pObject,
 //      right operand BY VALUE.
 // =======================================================================
 
-extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
 
 template<class T>
@@ -299,7 +287,7 @@ public:
 	_CVectorQ440(T mx, T my, T mz) { x = mx; y = my; z = mz; }
 
 	T MagSqr() const { return (x * x) + (y * y) + (z * z); }
-	T Mag() const { return (T)sqrt((x * x) + (y * y) + (z * z)); }
+	T Mag() const { return (T)sqrt((double)((x * x) + (y * y) + (z * z))); }
 
 	_CVectorQ440<T> operator + (const _CVectorQ440<T> v) const
 		{ return _CVectorQ440<T>(x + v.x, y + v.y, z + v.z); }
@@ -400,18 +388,8 @@ public:
 	uint8 m_pad_04[0x3a0 - 0x04];
 };
 
-class CClientMgrSphereQ440
-{
-public:
-	uint8          m_pad_00[0x6c];
-	CWorldTreeQ440 m_WorldTree;              // 0x06c
-	// AVP2: four more bytes ahead of the lists, +0x410 (NOLF's +0x40c;
-	// Primal Hunt 0x0040b04a `0x418(%ebx,%ecx)`).
-	uint8          m_pad_40c[0x410 - 0x40c];
-	LTListQ440     m_ObjectLists[11];        // 0x410
-};
+#include "clientmgrlayout.h"
 
-extern CClientMgrSphereQ440* g_pClientMgrQ440;  // 0x004b17e0
 
 #define LT_OK_Q440 0
 
@@ -435,7 +413,7 @@ LTRESULT ci_FindObjectsInSphereQ440(LTVectorQ440* pCenter, float radius,
 	*nOutObjects = 0;
 	*nFound      = 0;
 
-	CWorldTreeQ440* pTree = &g_pClientMgrQ440->m_WorldTree;
+	CWorldTreeQ440* pTree = (CWorldTreeQ440*)g_pClientMgr->m_WorldTree;
 	if (pTree)
 	{
 		info.m_pnOutObjects = nOutObjects;
@@ -457,7 +435,7 @@ LTRESULT ci_FindObjectsInSphereQ440(LTVectorQ440* pCenter, float radius,
 
 	for (uint32 i = 0; i < 11; i++)
 	{
-		LTLinkQ440* pHead = &g_pClientMgrQ440->m_ObjectLists[i].m_Head;
+		LTLinkQ440* pHead = &((LTListQ440*)g_pClientMgr->m_ObjectLists)[i].m_Head;
 
 		for (LTLinkQ440* pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 		{
@@ -510,46 +488,16 @@ void dsi_ServerError(char* pFormat, ...);        // 0x0042e6f0
 #define LT_INVALIDPARAMS_Q440 60
 
 // clientmgr.h's CClientFileRef.
-class CClientFileRefQ440
-{
-public:
-	CClientFileRefQ440() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
+#include "clientfileref.h"
 
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
+#include "renderstruct.h"
 
-// clientmgr.h's PanInfo; +0 is the texture this sets.
-class PanInfoQ440
-{
-public:
-	void*  m_pTexture;                       // 0x00
-	float  m_xOffset;                        // 0x04
-	float  m_zOffset;                        // 0x08
-	float  m_xScale;                         // 0x0c
-	float  m_zScale;                         // 0x10
-};
-
-// 0x004b4460 is not a global of its own: it is clientrender.cpp's
-// g_RenderStruct (0x004b4358) +0x108, the PanInfo[2] the renderer reads
-// (clientrender.cpp's layout notes).  A view of that struct, cut to it.
-class RenderStruct
-{
-public:
-	// AVP2 and Primal Hunt: +0x110, NOLF's +0x108 plus 8 (clientrender.cpp)
-	uint8       m_pad_000[0x110];
-	PanInfoQ440 m_GlobalPanInfo[2];          // 0x110  (NOLF 0x108, 0x004b4460)
-};
-
-extern RenderStruct g_RenderStruct;              // 0x004b4358
-
-void* sub_41ff90Q440(CClientMgrSphereQ440* pClientMgr, CClientFileRefQ440* pRef); // 0x0041ff90
+void* sub_41ff90Q440(CClientMgr* pClientMgr, CClientFileRef* pRef); // 0x0041ff90
 
 LTRESULT ci_SetGlobalPanTextureQ440(uint32 index, char* pFilename)
 {
-	CClientFileRefQ440 ref;
-	PanInfoQ440* pInfo;
+	CClientFileRef ref;
+	PanInfo* pInfo;
 
 	if (index >= 2)
 	{
@@ -566,7 +514,7 @@ LTRESULT ci_SetGlobalPanTextureQ440(uint32 index, char* pFilename)
 		ref.m_nFileType = 1;
 		ref.m_pFilename = pFilename;
 
-		pInfo->m_pTexture = sub_41ff90Q440(g_pClientMgrQ440, &ref);
+		pInfo->m_pTexture = (SharedTexture*)sub_41ff90Q440(g_pClientMgr, &ref);
 		if (!pInfo->m_pTexture)
 		{
 			dsi_OnReturnError(LT_NOTFOUND_Q440);
@@ -626,13 +574,7 @@ void* dalloc(unsigned long nSize);            // 0x004290b0  (ccline.cpp:90)
 void  dfree(void* pMem);                      // 0x004290c0  (ccline.cpp:91)
 
 // ccline.cpp's CcnTextLine.
-class CcnTextLineQ440
-{
-public:
-	CcnTextLineQ440* m_pPrev;                // 0x000
-	CcnTextLineQ440* m_pNext;                // 0x004
-	uint8            m_Rest[0x10c - 0x008];  // 0x008
-};
+#include "consoletypes.h"
 
 // ccline.cpp's CcnHistory, only the entry this body calls.
 class CcnHistoryQ440
@@ -685,7 +627,7 @@ public:
 	uint32           m_Unknown3b4;           // 0x3b4
 	uint8            m_pad_3b8[0x3bc - 0x3b8];
 	int              m_nNumLines;            // 0x3bc
-	CcnTextLineQ440* m_pLines;               // 0x3c0
+	CcnTextLine* m_pLines;               // 0x3c0
 	uint8            m_pad_3c4[0x3cc - 0x3c4];
 	CcnHistoryQ440   m_History;              // 0x3cc
 	void           (*m_pfnCommand)(char*);   // 0x3e4
@@ -699,12 +641,12 @@ void CcnConsoleQ440::TermQ440(LTBOOL bFreeLines)
 
 	if (bFreeLines)
 	{
-		CcnTextLineQ440* pCur = m_pLines;
+		CcnTextLine* pCur = m_pLines;
 
 		// 0x0041c4fa is the rotated pre-test, 0x0041c51c the bottom test.
 		while (pCur)
 		{
-			CcnTextLineQ440* pLine = pCur;
+			CcnTextLine* pLine = pCur;
 
 			pCur = (pCur->m_pNext == m_pLines) ? LTNULL : pCur->m_pNext;
 
@@ -764,23 +706,8 @@ void CcnConsoleQ440::TermQ440(LTBOOL bFreeLines)
 //  dalloc/dfree; `new T[n]` emits the same three bytes of `push/call/add`.
 // =======================================================================
 
-class CDMChunkQ440
-{
-public:
-	CDMChunkQ440* m_pNext;                   // 0x000
-	CDMChunkQ440* m_pPrev;                   // 0x004
-	void*         m_pRecords;                // 0x008
-};
+#include "musicbanks.h"
 
-class CDMChunkListQ440
-{
-public:
-	CDMChunkQ440* m_pHead;                   // 0x000
-	CDMChunkQ440* m_pTail;                   // 0x004
-
-	void AddHead(CDMChunkQ440* pChunk);      // 0x00442cc0 (already identical)
-	void Remove(CDMChunkQ440* pChunk);       // 0x00442c90 -- ROW 8
-};
 
 class CDMBankQ440
 {
@@ -1165,13 +1092,6 @@ int CDMRec50BankQ440::Grow()
 // ----------------------------------------------------------------------
 
 // dmextra.cpp:103 already has this, with these field offsets.
-struct DMUS_WAVES_REVERB_PARAMS_Q440
-{
-	float fInGain;                           // 0x000
-	float fReverbMix;                        // 0x004
-	float fReverbTime;                       // 0x008
-	float fHighFreqRTRatio;                  // 0x00c
-};
 
 // controlfile.cpp:311 already has this class with both overloads.
 class CControlFileMgr
@@ -1201,7 +1121,7 @@ class CLTDirectMusicMgrQ440
 {
 public:
 	LTBOOL ReadReverbParametersQ440(CControlFileMgr* pControlFile); // 0x004425b0
-	LTBOOL SetReverbParamsQ440(DMUS_WAVES_REVERB_PARAMS_Q440 params);   // 0x00442340
+	LTBOOL SetReverbParamsQ440(DMUS_WAVES_REVERB_PARAMS params);   // 0x00442340
 	LTBOOL EnableReverbQ440();                                          // 0x004423e0
 
 	uint32 EnactToSegFlagsQ440(const LTDMEnactTypesQ440 nEnact);         // 0x004422e0
@@ -1210,7 +1130,7 @@ public:
 	// AVP2: as Primal Hunt (PH addresses) -- 0x14 more bytes below here (0x0044e869 stores m_bReverbOn at +0xfc).
 	uint8 m_padExtra[0x14];
 	LTBOOL m_bReverbOn;                      // 0x0e8
-	DMUS_WAVES_REVERB_PARAMS_Q440 m_ReverbParams;  // 0x0ec .. 0x0fb
+	DMUS_WAVES_REVERB_PARAMS m_ReverbParams;  // 0x0ec .. 0x0fb
 };
 
 LTBOOL CLTDirectMusicMgrQ440::ReadReverbParametersQ440(CControlFileMgr* pControlFile)

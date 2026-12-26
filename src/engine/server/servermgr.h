@@ -166,7 +166,8 @@ public:
 		class SoundObjectRef* m_pObjectRef;  // 0x38  PLAYSOUND_ATTACHED
 		class LTObject*       m_pObject;     // 0x38  PLAYSOUND_CLIENTLOCAL
 	};
-	uint8    m_pad_3c[0x60 - 0x3c];          // record size from m_Bank28's sb_Init2
+	uint8    m_pad_3c[0x5c - 0x3c];
+	float    m_fFadeOutTime;                 // 0x5c  record size from m_Bank28's sb_Init2
 };
 
 // One queued play-sound record for the clients (from 0x1002980d).
@@ -248,18 +249,7 @@ void sb_Term(class StructBank* pBank);                                       // 
 void sb_Init2(class StructBank* pBank, uint32 structSize, uint32 cacheSize,
               uint32 growSize);                                              // 0x1003d1c0
 
-class StructBank
-{
-public:
-	// +0x00 — the record size the CLEARED allocate memsets, which is not the
-	// stride sb_Grow multiplies by (that is 0x04). Named from
-	// sb_AllocateCleared, the only thing that reads it.
-	uint32 m_StructSize;                     // +0x00
-	uint32 m_Unknown04;                      // +0x04  sb_Grow's stride
-	uint32 m_Unknown08;                      // Init pokes the message bank's to 0x40
-	uint8  m_pad_0c[0x18 - 0x0c];
-	void*  m_pFreeList;                      // +0x18  intrusive free list
-};
+#include "structbank.h"
 
 // The free is inline in the header the engine used — the freed struct's first
 // dword becomes the next-free link — which is why si_RemoveObjectFromList
@@ -267,14 +257,6 @@ public:
 // AVP2: both pointers are tested before the two stores, the record first
 // (lithtech.exe 0x00433b7d then 0x00433bb1, 0x0046dcb2; server.dll
 // 0x1001160d); NOLF's had only the stores.
-inline void sb_Free(StructBank* pBank, void* pStruct)
-{
-	if (pStruct && pBank)
-	{
-		*(void**)pStruct = pBank->m_pFreeList;
-		pBank->m_pFreeList = pStruct;
-	}
-}
 
 // 0x1003e1e0 -- grows the bank by one chunk. Declared here only so the inline
 // below can reach it; the body stays in structbank.cpp, which is right --
@@ -294,22 +276,6 @@ void sb_Grow(StructBank* pBank, uint32 nCount);
 // `inline` does not cost server.dll the out-of-line body: /Os declines the
 // expansion, so each TU that calls it still emits the COMDAT and each still
 // matches 0x10001c86.
-inline void* sb_Allocate(StructBank* pBank)
-{
-	void* pStruct = pBank->m_pFreeList;
-
-	if (!pStruct)
-	{
-		sb_Grow(pBank, pBank->m_Unknown08);
-
-		pStruct = pBank->m_pFreeList;
-		if (!pStruct)
-			return LTNULL;
-	}
-
-	pBank->m_pFreeList = *(void**)pStruct;
-	return pStruct;
-}
 
 // The thread-message bank (name ours): one global instance behind every
 // LThreadQueue. Allocate hands out a constructed LThreadMessage; the frees
@@ -443,13 +409,7 @@ public:
 
 // One slot of the object-id map at CUnknown8FC+0x04: a flag byte and the
 // record the id resolves to (names ours).
-class CObjectMapEntry
-{
-public:
-	uint8  m_nFlags;                         // +0x00  zeroed on removal
-	uint8  m_pad_01[0x04 - 0x01];
-	void*  m_pRecord;                        // +0x04  zeroed on removal
-};
+#include "serverinfo.h"
 
 // The object map, CServerMgr+0x8fc: collection.h's CMoArray<CObjectMapEntry>
 // itself, as CConnList and CDriverList already are, and not a look-alike of
@@ -490,12 +450,7 @@ public:
 
 // The attachment manager's spare-record list head sits 0x64 into the 0x390
 // object; a freed Attachment's first dword becomes its free link.
-class CAttachMgrView
-{
-public:
-	uint8 m_pad_00[0x64];
-	class Attachment* m_pFreeList;           // +0x64
-};
+#include "attachments.h"
 
 // The server's worker thread (constructed 0x1003512f); its outgoing queue at
 // +0x2c is what sm_ProcessThreadMessages drains.
@@ -653,24 +608,6 @@ public:
 // Per-class info reached from SObjData+0x24: the name is the first field and
 // the per-server stats records sit at +0x24 (indexed by the manager's 0x834
 // slot). Name ours.
-class CClassInfo
-{
-public:
-	char*        m_pClassName;               // 0x00
-	uint8        m_pad_04[0x24 - 0x04];
-	// 0x24: one internal pointer table. Slot 0 is the SDK ClassDef — HCLASS
-	// is a CClassInfo*, and the reflection methods (GetNumClassProps,
-	// GetClassProp, GetClassName) walk the property chain through it —
-	// while CClassMgr::m_nIndex indexes the same table for the
-	// per-class tick records, so the stats slot is never zero.
-	union {
-		struct ClassDef* m_pClassDef;        // 0x24
-		CClassStats*     m_Stats[1];         // 0x24 + 4*m_ClassStatsSlot
-	};
-	uint8        m_pad_28[0x48 - 0x28];
-	class LTObject* m_pStaticObject;         // 0x48  si_GetStaticObject's answer;
-	                                         //       null for most classes
-};
 
 #include "countadder.h"      // CBaseCounter, CountAdder
 
@@ -910,13 +847,6 @@ public:
 
 // One entry in a client's per-object table (dword stride at Client+0x190):
 // the low word collects the change flags the client still has to hear about.
-class CObjInfo
-{
-public:
-	uint16 m_ChangeFlags;                    // +0x00
-	uint8  m_Unknown02;                      // +0x02  cleared at world entry
-	uint8  m_Unknown03;                      // +0x03
-};
 
 // The per-client send-rate governor at Client+0x118 (names ours): Update
 // says whether it is time to send, Get/SetRate carry the smoothed rate.
@@ -999,7 +929,7 @@ public:
 	float           m_Unknown12C;            // 0x12c  35.0f at the handshake
 	float           m_Unknown130;            // 0x130
 	ClientPacketSet m_PacketSets[2][2];      // 0x134
-	LTLink          m_AttachLink;            // 0x164  smgr.cpp's CClientAttachView
+	LTLink          m_AttachLink;            // 0x164  filed on the viewed client
 	Client*         m_pViewClient;           // 0x170  whose eyes this client uses;
 	                                         //        set skips the first update send
 	LTVector        m_Position;              // 0x174  the update gather centers here
@@ -1620,22 +1550,7 @@ void   con_PrintVar(ConsoleState* pState, LTCommandVar* pVar);                  
 // argPointers, nArgs), with the object itself as argPointers — so the
 // pointers open the object, the count sits after them, and the buffer runs
 // to the end (names ours).
-class CommandParser
-{
-public:
-	int Next();                              // 0x10005d3d
-
-	// 0x10005d74 — walk on until a command whose first argument is the given
-	// name turns up. A zero minimum still means one: a command with no
-	// arguments at all has nothing to match against (name ours).
-	// The flag is CASE SENSITIVE, not ignore-case; see console.cpp.
-	LTBOOL Find(char* pName, LTBOOL bCaseSensitive, int nMinArgs);
-
-	char* m_ArgPointers[64];                 // 0x0000
-	int   m_nArgs;                           // 0x0100
-	char* m_pPos;                            // 0x0104
-	char  m_ArgBuffer[0x1400];               // 0x0108
-};
+#include "commandparser.h"
 
 
 // 0x10035a8d — open a file by name and wrap the handle in the 12-byte
@@ -1706,6 +1621,7 @@ public:
 class CServerMgr : public CBaseMgr, public CServerSoundMgr
 {
 public:
+	void ClearWantedFlags();                 // 0x10034702
 	CServerMgr();                            // 0x1002c761
 	// 0x1002c929, with the deleting form at 0x1002c90d that both exports
 	// delete through. The body is Term(); the nine sub-objects are the
@@ -2764,7 +2680,6 @@ extern int g_bComInitialized;
 // and anything else for a general failure.
 int  dsi_Init();
 void dsi_Term();
-
 
 
 class MyServerInterface : public ServerInterface

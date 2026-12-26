@@ -131,40 +131,7 @@ void ModernApplyCommandToggles(uint8* pActions);         // M-P5-19, clientconso
 //
 // ======================================================================= //
 
-// CClientMgr, only the fields this block reaches.  All five are already
-// named by address elsewhere in src/engine/lithtech (clientmgr3.cpp puts
-// m_DemoMgr itself at +0x158c, cchandler.cpp puts the file manager at
-// +0x1534).  Offsets read at 0x0042c0c2 (+0x125c), 0x0042c0c8 (+0x1254),
-// 0x0042c0f6 (+0x1258), 0x0042c101 (+0x14f4), 0x0042c214 (+0x14ac) and
-// 0x0042c226 (+0x12ac).
-class CDemoClientMgrQ42C
-{
-public:
-	uint8  m_pad_0000[0x1254];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 longer below here (0x00436cb1 reads +0x136c).
-	uint8 m_padExtra[0x110];
-	float  m_fPrevTime;                      // +0x1254
-	uint32 m_n1258;                          // +0x1258
-	float  m_fCurTime;                       // +0x125c
-	uint8  m_pad_1260[0x12ac - 0x1260];
-	// Two 255-byte action-state buffers, double-buffered by the +0x14ac
-	// index (GatherInput below reads them as [2][255]: 0x0042c46f's
-	// `shl $8; sub` is the *255).
-	union
-	{
-		uint8  m_Buf12ac[0x14ac - 0x12ac];   // +0x12ac, cleared 0xff bytes
-		uint8  m_Actions[2][255];
-	};
-	uint32 m_n14ac;                          // +0x14ac  which buffer is current
-	uint8  m_pad_14b0[0x14f4 - 0x14b0];
-	uint32 m_n14f4;                          // +0x14f4
-	uint8  m_pad_14f8[0x14fc - 0x14f8];
-	float  m_fAxisOffsets[3];                // +0x14fc  (GatherInput)
-	class InputMgrQC5* m_pInputMgr;          // +0x1508
-	uint8  m_pad_150c[0x151c - 0x150c];
-	uint32 m_n151c;                          // +0x151c
-	uint32 m_n1520;                          // +0x1520  nonzero: do not read
-};
+#include "clientmgrlayout.h"
 
 class CDemoMgrQ42C
 {
@@ -185,7 +152,7 @@ public:
 	uint32              m_nFrames;           // +0x00
 	float               m_fElapsed;          // +0x04
 	float               m_fStartTime;        // +0x08
-	CDemoClientMgrQ42C* m_pClientMgr;        // +0x0c
+	CClientMgr* m_pClientMgr;        // +0x0c
 	ILTStream*          m_pStream;           // +0x10
 	ILTStream*          m_pMemStream;        // +0x14
 	uint32              m_nMode;             // +0x18
@@ -267,11 +234,11 @@ LTRESULT CDemoMgrQ42C::StartRecording(char* pShellName, char* pFilename)
 
 	m_pStream->WriteString(pShellName);               // slot +0x28
 
-	m_pClientMgr->m_fPrevTime = m_pClientMgr->m_fCurTime;          // 0x0042c0c8
-	m_pStream->Write(&m_pClientMgr->m_fCurTime, 4);                // 0x0042c0dc
+	m_pClientMgr->m_fPrevTime = m_pClientMgr->m_fTime;          // 0x0042c0c8
+	m_pStream->Write(&m_pClientMgr->m_fTime, 4);                // 0x0042c0dc
 	m_pStream->Write(&m_pClientMgr->m_fPrevTime, 4);               // 0x0042c0ef
-	m_pClientMgr->m_n1258 = 0;                                     // 0x0042c0f6
-	m_pClientMgr->m_n14f4 = 0;                                     // 0x0042c101
+	(*(uint32*)&m_pClientMgr->m_fFrameTime) = 0;                                     // 0x0042c0f6
+	m_pClientMgr->m_Unknown1604 = 0;                                     // 0x0042c101
 
 	m_nMode = 1;                                                   // 0x0042c10b
 
@@ -350,17 +317,17 @@ LTRESULT CDemoMgrQ42C::StartPlayback(char* pFilename, char* pShellName,
 		return LT_ERROR;
 	}
 
-	m_pStream->Read(&m_pClientMgr->m_fCurTime, 4);        // 0x0042c1e6
+	m_pStream->Read(&m_pClientMgr->m_fTime, 4);        // 0x0042c1e6
 	m_pStream->Read(&m_pClientMgr->m_fPrevTime, 4);       // 0x0042c1fa
 
-	m_pClientMgr->m_n1258 = 0;                            // 0x0042c205
-	m_pClientMgr->m_n14ac = 0;                            // 0x0042c214
-	memset(m_pClientMgr->m_Buf12ac, 0, 0xff);             // 0x0042c22c
+	(*(uint32*)&m_pClientMgr->m_fFrameTime) = 0;                            // 0x0042c205
+	m_pClientMgr->m_nCurCommandSet = 0;                            // 0x0042c214
+	memset(m_pClientMgr->m_CommandOn[0], 0, 0xff);             // 0x0042c22c
 
 	m_nMode = 2;                                          // 0x0042c234
 	m_fStartTime = -1.0f;                                 // 0x0042c23b
 	m_nFrames = 0;                                        // 0x0042c242
-	m_pClientMgr->m_n14f4 = 0;                            // 0x0042c248
+	m_pClientMgr->m_Unknown1604 = 0;                            // 0x0042c248
 
 	m_pMemStream = sub_484170Q42C(0x100);                 // 0x0042c252
 
@@ -503,12 +470,12 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 				// Spelled out twice, not through a pointer local: the
 				// shipped code loads the manager before the index
 				// (0x0042c3f6); through `pNew` it loads the index first.
-				m_pClientMgr->m_Buf12ac[pChanged[i]] = !m_pClientMgr->m_Buf12ac[pChanged[i]];
+				m_pClientMgr->m_CommandOn[0][pChanged[i]] = !m_pClientMgr->m_CommandOn[0][pChanged[i]];
 			}
 
 			for (i = 0; i < 0xff; i++)
 			{
-				if (m_pClientMgr->m_Buf12ac[i])
+				if (m_pClientMgr->m_CommandOn[0][i])
 				{
 					pOn[*pnOn] = i;
 					(*pnOn)++;
@@ -519,16 +486,16 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 		}
 	}
 
-	pOld = m_pClientMgr->m_Actions[m_pClientMgr->m_n14ac];
-	pNew = m_pClientMgr->m_Actions[!m_pClientMgr->m_n14ac];
+	pOld = (uint8*)m_pClientMgr->m_CommandOn[m_pClientMgr->m_nCurCommandSet];
+	pNew = (uint8*)m_pClientMgr->m_CommandOn[!m_pClientMgr->m_nCurCommandSet];
 
 	memset(pNew, 0, 0xff);
 
-	if (!m_pClientMgr->m_n1520)
-		m_pClientMgr->m_pInputMgr->m_ReadInput(m_pClientMgr->m_pInputMgr, pNew,
+	if (!m_pClientMgr->m_bTrackingDevices)
+		((InputMgrQC5*)m_pClientMgr->m_pInput)->m_ReadInput((InputMgrQC5*)m_pClientMgr->m_pInput, pNew,
 		                                       m_pClientMgr->m_fAxisOffsets);
 
-	if (!m_pClientMgr->m_n151c || bClear)
+	if (!(*(uint32*)&m_pClientMgr->m_bInputEnabled) || bClear)
 	{
 		memset(pNew, 0, 0xff);
 
@@ -538,7 +505,7 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 	}
 #ifdef AVP2SRC_MODERN
 	// M-P5-19: toggled commands (clientconsole.cpp), on live input only
-	else if (!m_pClientMgr->m_n1520)
+	else if (!m_pClientMgr->m_bTrackingDevices)
 		ModernApplyCommandToggles(pNew);
 #endif
 
@@ -557,7 +524,7 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 		}
 	}
 
-	m_pClientMgr->m_n14ac = !m_pClientMgr->m_n14ac;
+	m_pClientMgr->m_nCurCommandSet = !m_pClientMgr->m_nCurCommandSet;
 
 	if (m_nMode == 1)
 	{
@@ -600,16 +567,7 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 // ----------------------------------------------------------------------- //
 // collelem.cpp's seventeen-record counter table (0x004b3098 .. 0x004b31a7),
 // declared with that file's class so the reference is its definition.
-class CCounterEntryQ428
-{
-public:
-	CCounterEntryQ428(uint32* pCounter, const char* pName);
-
-	uint32*     m_pCounter;                  // +0x00  its first dword is the count
-	const char* m_pName;                     // +0x04
-	uint32      m_nMin;                      // +0x08
-	uint32      m_nMax;                      // +0x0c
-};
+#include "countertypes.h"
 
 extern CCounterEntryQ428 g_CounterTableQ428[17];   // 0x004b3098 (collelem.cpp)
 
@@ -715,7 +673,7 @@ LTRESULT CDemoMgrQ42C::Sub42c6d0(int nFlag)
 
 		Stop();
 
-		m_fElapsed = m_pClientMgr->m_fCurTime - cmg_GetClockQC5();
+		m_fElapsed = m_pClientMgr->m_fTime - cmg_GetClockQC5();
 
 		return LT_FINISHED;
 	}
@@ -839,13 +797,7 @@ public:
 // clientworldinfo.cpp already models it for the same callee: a type word,
 // a name and a 16-bit id.  0x0042d42e writes zero through the FIRST word
 // and 0x004048cf reads that word against 2, which is what types it.
-class CClientFileRefQ42C
-{
-public:
-	uint32 m_nType;                          // +0x00
-	char*  m_pFilename;                      // +0x04
-	uint16 m_nID;                            // +0x08
-};
+#include "clientfileref.h"
 
 class CLockedItemQ42C
 {
@@ -859,28 +811,19 @@ public:
 	ILTStream*         m_pStream;            // +0x08
 	CLockedOwnerQ42C*  m_pOwner;             // +0x0c
 	uint32             m_nRefs;              // +0x10
-	CClientFileRefQ42C m_Ref;                // +0x14
+	CClientFileRef m_Ref;                // +0x14
 	uint32             m_nOffset;            // +0x20
 };
 
 // 0x004048c0 — src/engine/lithtech/clientworldinfo.cpp already declares
 // this one, with this exact prototype, for the same purpose.
-ILTStream* sub_4048c0Q42C(void* pFileMgr, CClientFileRefQ42C* pRef);
+ILTStream* sub_4048c0Q42C(void* pFileMgr, CClientFileRef* pRef);
 
 // The client manager global.  ccclient.cpp / clientmgr2.cpp / cltnew.cpp
 // all already pin 0x004b17e0 as g_pClientMgr and 0x1534 as its file
 // manager; only those two facts are needed here.
-class CFileMgrHolderQ42C
-{
-public:
-	uint8  m_pad_0000[0x1534];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 longer below here (0x004377b9 reads +0x1644).
-	uint8 m_padExtra[0x110];
-	void*  m_pFileMgr;                       // +0x1534
-};
-
-extern CFileMgrHolderQ42C* g_pClientMgrQ42C;               // 0x004b17e0
-CFileMgrHolderQ42C* g_pClientMgrQ42C;
+#include "clientmgrlayout.h"
+CClientMgr* g_pClientMgr;
 
 // ----------------------------------------------------------------------- //
 // 0x0042d3f0 — 179 bytes, thiscall, no arguments.  Open this item's file
@@ -929,8 +872,8 @@ LTBOOL CLockedItemQ42C::Load()
 		return LTFALSE;
 	}
 
-	m_Ref.m_nType = 0;                               // 0x0042d42e
-	m_pStream = sub_4048c0Q42C(g_pClientMgrQ42C->m_pFileMgr, &m_Ref);
+	m_Ref.m_nFileType = 0;                               // 0x0042d42e
+	m_pStream = sub_4048c0Q42C(g_pClientMgr->m_pFileMgr, &m_Ref);
 
 	if (!m_pStream)                                  // 0x0042d44d
 	{

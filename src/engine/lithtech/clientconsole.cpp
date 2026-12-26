@@ -35,9 +35,9 @@
 // already named in src/engine/lithtech/clientmgr2.cpp.  Both are this TU's
 // .bss (the console's block runs 0x004b2af0..0x004b2f47) and are DEFINED
 // below, in front of the command handlers.
-class CClientMgrView;
+class CClientMgr;
 extern ConsoleState    g_ClientConsoleState;                // 0x004b2f00
-extern CClientMgrView* g_pConsoleClientMgr;                 // 0x004b2f44
+extern CClientMgr* g_pConsoleClientMgr;                 // 0x004b2f44
 
 // The console printer every command handler in this range reports through.
 // It is variadic and cdecl; the format is its first argument.  (name ours)
@@ -56,7 +56,7 @@ void  con_ConsolePrint(char* pFormat, ...);                 // 0x0042e6f0
 LTRESULT ci_DeleteSurface(HSURFACE hSurface);               // 0x0040c4b0
 
 // src/engine/lithtech/clientmgr2.cpp names this one.
-void  cm_FreeList1110AndMore(CClientMgrView* pClientMgr);   // 0x00411a50
+void  cm_FreeList1110AndMore(CClientMgr* pClientMgr);   // 0x00411a50
 
 // src/engine/server/console.cpp is where these live; they are reached from
 // the client's console command handlers.
@@ -67,61 +67,23 @@ void* dhash_GetFirst(void* hHash);                          // 0x0042d0a0
 void* dhash_GetNext(void** phIter);                          // 0x0042d0f0
 void* dhash_GetData(void* hElement);                        // 0x0042d080
 
-// The input-device table at CClientMgr+0x1508; src/engine/lithtech/clientmgr.h
-// already lays it out (the entries are cdecl function pointers, and
-// EnableDevice at +0x24 is handed the table as its own first argument).  This
-// is the two-field local view of it, because this TU does not include that
-// header.  (names clientmgr.h's)
-class CClientInput
-{
-public:
-	uint8  m_pad_00[0x24];
-	LTBOOL (*EnableDevice)(CClientInput* pInput, char* strDeviceName);  // 0x24
-};
+#include "clientinputview.h"
 
 // clientmgr.h's CClientConnection, the object at CClientMgr+0x150c: the
 // game mode it reports and the console-string sender ccclient.cpp names.
-class CClientConnectionView
-{
-public:
-	void RunConsoleString(char* pCommand);             // 0x00413c60
-
-	uint8  m_pad_00[0x84];
-	int    m_nGameMode;                      // 0x084  GetGameMode
-};
+#include "connections.h"
 
 // clientmgr.h's CClientFileRef: a type, the name, and a word the lookup
 // fills in; the constructor zeroes all three in that order.
-class CClientFileRefView
-{
-public:
-	CClientFileRefView() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
+#include "clientfileref.h"
 
 // 0x00404680 -- the file manager's lookup (clientwin.cpp's clu_fm_GetFileRec,
 // cchandler.cpp's fm_GetFileRec); cdecl, a byte flag last.
-class CClientFileMgrView;
-void* fm_GetFileRec(CClientFileMgrView* pMgr, CClientFileRefView* pRef,
+class CluFileMgr;
+void* fm_GetFileRec(CluFileMgr* pMgr, CClientFileRef* pRef,
                     uint8 nFlag);                           // 0x00404680
 
-// The fields of CClientMgr this run reads, at clientmgr.h's offsets.
-class CClientMgrView
-{
-public:
-	LTRESULT StartGame(StartGameRequest* pRequest);    // 0x0040fd90
-
-	uint8                  m_pad_0000[0x1508];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 longer below here (0x00424f55 reads +0x1618).
-	uint8 m_padExtra[0x110];
-	CClientInput*          m_pInput;         // 0x1508
-	CClientConnectionView* m_pConnection;    // 0x150c
-	uint8                  m_pad_1510[0x1534 - 0x1510];
-	CClientFileMgrView*    m_pFileMgr;       // 0x1534
-};
+#include "clientmgrlayout.h"
 
 // The world starter behind the console's "World" command; 450 bytes at
 // 0x0041d870 building "worlds\\%s.dat" and running "world %s".  (name ours)
@@ -1587,7 +1549,7 @@ void con_Sub41b8e0(int p1)
 // constructor, so VC6 emits an initialiser that does nothing: the image has
 // it, 0x0041d5e0 (`jmp 0x0041d5f0`) onto the bare `ret` at 0x0041d5f0.
 ConsoleState    g_ClientConsoleState;                       // 0x004b2f00
-CClientMgrView* g_pConsoleClientMgr;                        // 0x004b2f44
+CClientMgr* g_pConsoleClientMgr;                        // 0x004b2f44
 
 // 0x004b2ee8 — the completion enumerator (initialiser group 0x0041d600).
 CConsoleCompletion g_ConsoleCompletion;                      // 0x004b2ee8
@@ -1688,7 +1650,7 @@ void cc_World(int argc, char** argv)
 //     is set once.
 void cc_DoStartWorld(char* pWorldName, char* pRecordFilename)
 {
-	CClientFileRefView     ref;
+	CClientFileRef     ref;
 	char                   szFile[200];
 	char                   szCmd[200];
 	StartGameRequest       req;
@@ -1718,7 +1680,7 @@ void cc_DoStartWorld(char* pWorldName, char* pRecordFilename)
 		req.m_RecordFilename[MAX_SGR_STRINGLEN - 1] = 0;
 	}
 
-	pConn = g_pConsoleClientMgr->m_pConnection;
+	pConn = (CClientConnectionView*)g_pConsoleClientMgr->m_pConnection;
 
 	if (pConn &&
 	    (pConn->m_nGameMode == STARTGAME_NORMAL || pConn->m_nGameMode == STARTGAME_HOST) &&
@@ -1971,12 +1933,6 @@ void cc_SaveModelVars(FILE* pFile)
 // count 0x004b179c), its system copy and renderer data are released
 // (0x0040c5d0 then 0x0040c5a0, cissurf.cpp's order) and it goes back on the
 // surface bank's free list (0x004b1600 + 0x18), stdlith's sb_Free expanded.
-class CSurfaceM12
-{
-public:
-	CSurfaceM12* m_pPrev;                    // 0x00  (the bank's free link once freed)
-	CSurfaceM12* m_pNext;                    // 0x04
-};
 
 class CStructBankM12
 {
@@ -2004,30 +1960,29 @@ class CSurfaceListM12
 public:
 	void*        m_pVTable;                  // 0x00
 	uint32       m_nElements;                // 0x04  0x004b179c
-	CSurfaceM12* m_pHead;                    // 0x08  0x004b17a0
+	CSurfaceQ40C* m_pHead;                    // 0x08  0x004b17a0
 };
 
 // The objects themselves are cissurf.cpp's, under its names (it is their
 // home TU): the views above are laid over them, not separate globals.
-class RenderStructQ40C;
 class CSurfaceQ40C;
 class CGLinkedListQ40C;
 class CStructBankQ40C;
-extern RenderStructQ40C* g_pRender;                         // 0x004b17a4
+#include "renderstruct.h"
 extern CSurfaceQ40C      g_ScreenSurface;                   // 0x004b1620
 extern CGLinkedListQ40C  g_SurfaceListQ40C;                 // 0x004b1798
 extern CStructBankQ40C   g_SurfaceBankQ40C;                 // 0x004b1600
 
-#define g_ScreenSurfaceM12 (*(CSurfaceM12*)&g_ScreenSurface)
+#define g_ScreenSurfaceM12 (*(CSurfaceQ40C*)&g_ScreenSurface)
 #define g_SurfaceListM12   (*(CSurfaceListM12*)&g_SurfaceListQ40C)
 #define g_SurfaceBankM12   (*(CStructBankM12*)&g_SurfaceBankQ40C)
 
-void cis_FreeSysMemM12(CSurfaceM12* pSurface);              // 0x0040c5d0
-void cis_FreeRenderDataM12(CSurfaceM12* pSurface);          // 0x0040c5a0
+void cis_FreeSysMemM12(CSurfaceQ40C* pSurface);              // 0x0040c5d0
+void cis_FreeRenderDataM12(CSurfaceQ40C* pSurface);          // 0x0040c5a0
 
 LTRESULT ci_DeleteSurface(HSURFACE hSurface)
 {
-	CSurfaceM12* pSurface = (CSurfaceM12*)hSurface;
+	CSurfaceQ40C* pSurface = (CSurfaceQ40C*)hSurface;
 
 	if (!pSurface)
 		RETURN_ERROR_INFO(1, "ILTClient::DeleteSurface", LT_ERROR, "(null surface)");

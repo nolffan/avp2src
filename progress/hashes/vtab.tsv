@@ -17,7 +17,7 @@ T	lithtech.exe	??_7?$CMoArray@PAVCModelSub20C@Model@@VNoCache@@@@6B@	12	0b7614cb
 T	lithtech.exe	??_7?$CMoArray@PAVCServerWorldRec@@VDefaultCache@@@@6B@	12	b510ac6ad87eca3a9614b617489d3d40d2c8665b2b36ff8211f873f6aa159839
 T	lithtech.exe	??_7?$CMoArray@PAVCUnknownD974@@VNoCache@@@@6B@	12	0b7614cb2a4ca73dfef81416b5f23708893a87d93c14f775500e76af33113d50
 T	lithtech.exe	??_7?$CMoArray@PAVCWorldPart@@VDefaultCache@@@@6B@	12	b510ac6ad87eca3a9614b617489d3d40d2c8665b2b36ff8211f873f6aa159839
-T	lithtech.exe	??_7?$CMoArray@PAVCWorldPolyRec@@VDefaultCache@@@@6B@	12	b510ac6ad87eca3a9614b617489d3d40d2c8665b2b36ff8211f873f6aa159839
+T	lithtech.exe	??_7?$CMoArray@PAVWorldPolyOwner@@VDefaultCache@@@@6B@	12	b510ac6ad87eca3a9614b617489d3d40d2c8665b2b36ff8211f873f6aa159839
 T	lithtech.exe	??_7?$CMoArray@PAVNetConnection@@VDefaultCache@@@@6B@	12	b510ac6ad87eca3a9614b617489d3d40d2c8665b2b36ff8211f873f6aa159839
 T	lithtech.exe	??_7?$CMoArray@VAnimKeyFrame@@VNoCache@@@@6B@	12	011c92bdb474b6d424de8c003c8e538db5e18487f652e4b43d841edecd161eb4
 T	lithtech.exe	??_7?$CMoArray@VCChildNodeXform@@VDefaultCache@@@@6B@	12	4cd945f1f06e90331716793657d2740bb7f42fa97b51c89c8c4c638350b5a978
@@ -397,7 +397,7 @@ W	lithtech.exe	?BaseNew@@YAPAVCWorldSimple@@PAVLAlloc@@PAV1@K@Z	97	9dcd14f51a23c
 W	lithtech.exe	?BaseNew@@YAPAVModelPieceDataQ444@@PAVLAlloc@@PAV1@K@Z	97	c12d60cd5be63a5a6b805c5a0719ca413aba7e363e480f172b5e822e9b210d9b
 W	lithtech.exe	?BaseNew@@YAPAVModelSocket@@PAVLAlloc@@PAV1@K@Z	100	5dfd05051a9c2e6680f814afdc5815e0d91cb7435586c185aefeebca72e53cdb
 W	lithtech.exe	?BaseNew@@YAPAVModelWeightSet@@PAVLAlloc@@PAV1@KPAVModel@@@Z	102	a0ccbc71135707963b794be7cef83ade5b705364dee0e74e4842c32ab27521f9
-W	lithtech.exe	?BindAllTextures@CClientMgrView@@QAEXXZ	1+68,15+256,48,54	60c3482f10cf38b549a08e44af2fe415b43b93490556b570d9b410e16dcca3df
+W	lithtech.exe	?BindAllTextures@CClientMgr@@QAEXXZ	1+68,15+256,48,54	60c3482f10cf38b549a08e44af2fe415b43b93490556b570d9b410e16dcca3df
 W	lithtech.exe	?BlendNode@CTransformMakerK@@QAEMKKMI@Z	6+0,25+0,53+0,121+0,131+0,144+0,180+0,193+0,210+0,245,267,360+0,388,449	e64816115b1eac6ccbc6a03c60f149082a5e5781d7d792b7e50317f8dd76d0be
 W	lithtech.exe	?BogusVerify@ElGamal@WONAPI@@ABE_NABVBigInteger@2@00@Z	42+0,54,103,136,148,181,194,209,228,241,256,278,291,306,318,330,338,346,372,380,388	d4561b1692c270781dfcd776545b2a86b5af2074a822b47279b69a9d64add892
 W	lithtech.exe	?BroadcastFileMessage@CLTServer@@QAEXKKGH@Z	126,227+0,240,287,292+0,305+0,310+0,315+0,320+0,326,387+0,400,453,458+0,472+0,477+0,482+0,487+0,493,537	466c547822d2452bc82d5dd631ad44cbe6311cf322c4597d13cfb94f03ddebbb
@@ -405,13 +405,13 @@ W	lithtech.exe	?CPrint@CLTClient@@QAAXPADZZ	47	4c6e3d065811166c2ac4e9b1a9c99ca47
 W	lithtech.exe	?CPrint@CLTServer@@QAAXPADZZ	43	a4dd653c98d2c42da6e701f0ca208320e0616d77ce278be5ffec3197cb6c3a3d
 W	lithtech.exe	?ChangeIntensity@CLTDirectMusicMgr@@UAEKHW4LTDMEnactTypes@@@Z	18+0,35,50+0,55,85+0,90,169+0,186+0,191+0,198,222,243+0,248+0,253,278,302,319+16,324+0,333,342+0,347,370,386,423,490,530+16,542+16,549+0,554,563+0,568,591,606+16,618+16,625+0,630,639+0,644,682,701+16,713+16,720+0,725,734+16,746+16,782,831+0	1c48988916fa2acd2700f9590afce222d9942dde21b2ddbf02087f3f488566d8
 W	lithtech.exe	?CheckAckTimeout@NetConnection@@QAEIXZ	14+0,26+0,47+0,52	662417f76f1969639ac5b76d00ea9c2831f039de1915c9160e13571f20993930
-W	lithtech.exe	?CheckMaxPos@CObjectMover@@UAEXPAVCMoveRequest@@PAV?$_CVector@M@@@Z	2+0,8+0,50+0,56+0,76+0,81,129+0,134	194ceb31a7d6f4b9d768d6497fa03178eb682b3b2ccb6d0a1720ff65d1873fa3
+W	lithtech.exe	?CheckMaxPos@CObjectMover@@UAEXPAUWMMoveState@@PAV?$_CVector@M@@@Z	2+0,8+0,50+0,56+0,76+0,81,129+0,134	194ceb31a7d6f4b9d768d6497fa03178eb682b3b2ccb6d0a1720ff65d1873fa3
 W	lithtech.exe	?CheckWrite@WriteBuffer@WONAPI@@AAEXK@Z	38	b19c3d0421fd7ea22ac1348f78fc630496d528e768ff68dd32804d7fb93e1a07
 W	lithtech.exe	?ClassifyPlane@CSimContext@@QAEHPAVLTPlane@@PAV?$_CVector@M@@HH@Z	149+0,248+0,264+0,386+0	1afd3aa333389d40db1e3c36a94809f89776122cc7045596551ecda1a7937145
 W	lithtech.exe	?Clear@CConsoleLine@@QAEXXZ	10	bd24a45a0bf56ed7c0a80de30b537b86f42c287d51073be2f724dda89fb19d28
 W	lithtech.exe	?Clear@CServerWorldFull@@QAEXXZ	203	5331b35f5476f15f7bfcdc672763ff15d0b1ed09f883be8a2b4f00078d7f93f9
 W	lithtech.exe	?ClearDefines@CControlFileMgr@@QAEXXZ	52,58	5aeb67b83f4315f369f590af7987f6a90f9066864757d07d7fe3714b84ca6b5d
-W	lithtech.exe	?ClearInput@CluClientMgrView@@QAEKXZ	16,21,26,31	3471db2ca2dfb9605d940fbce7ff0d007b666b449cabba9902d0e374c0b45b35
+W	lithtech.exe	?ClearInput@CClientMgr@@QAEKXZ	16,21,26,31	3471db2ca2dfb9605d940fbce7ff0d007b666b449cabba9902d0e374c0b45b35
 W	lithtech.exe	?ClearPendingList@CLTDirectMusicMgrQ7@@QAEXXZ	19,28+16,36+16,60,70+16,78+16	b61f92892104c59138071d5ce7137225bd50189882d722d8b07ee6cf3006dc17
 W	lithtech.exe	?ClearStrings@CLTServerStringSetViewQ526@@QAEXXZ	38+0,55,65,71,76+0,131,144	26226daa70284cadbc73a8d0e2345512eb96215b9ca2b7504b25afaee7a5b306
 W	lithtech.exe	?ClearStrings@CStringHolder@@QAEXXZ	23,63+0,68+0	e0d42389b2ebda3b19a4e3d0903bab6c695b5312c777804bd5a75672cc3539e4
@@ -431,17 +431,17 @@ W	lithtech.exe	?CopyArray2@?$CMoArray@VCCollElem20F@@VNoCache@@@@QAEIABV1@PAVLAl
 W	lithtech.exe	?CopyArray2@?$CMoArray@VCWorldItem18@@VDefaultCache@@@@QAEIABV1@PAVLAlloc@@@Z	87	fa24f26adaa98620c7e2ec95cbc20644dd6a86c5669657aba7162622fb9cc557
 W	lithtech.exe	?CopyFrom@CWorldTreeN48D@@QAEXPAV1@@Z	6,87,99	d18528e042d4211149dc71835659b9c5e4f2f49e7b1539da7cc1bc579c4a30d6
 W	lithtech.exe	?CopyNodes@CWorldTreeN48D@@QAEIPAVCWTNodeN48C@@0@Z	27,64	720d20d6a33b13599a61206bc3719f589e6f7051a31a81ca1346d7e0f01af56e
-W	lithtech.exe	?CountFrame@CClientMgrRateView@@QAEXXZ	8+0,30	9b55f5b38760046231ef0d23fe768b8657db7fb6816013e28b1fd0b9541bb630
+W	lithtech.exe	?CountFrame@CClientMgr@@QAEXXZ	8+0,30	9b55f5b38760046231ef0d23fe768b8657db7fb6816013e28b1fd0b9541bb630
 W	lithtech.exe	?Create@Blowfish@WONAPI@@QAE_NH@Z	62,102,124,137+0,150,187,239,297,350	fe048624d8a7299a136ba107a9bf9f28bb9e08ab84faabfc5ace386e501819cf
 W	lithtech.exe	?Create@CModelSub20C@Model@@UAEPAV12@PAV2@@Z	28,59	dc65a44598a1c10934b3641bc802497ceed32cc7938736751628da24e98af881
 W	lithtech.exe	?CreateDir@CRezDir@@QAEPAV1@PAD@Z	52,67,104,122,155	05c4d3ae8062211a706a37b0e8df5e2dabae7cb24a9c5cdebc6b8a88a34aa006
 W	lithtech.exe	?CreateObject@CServerMgr@@QAEPAVBaseClass@@PAUHCLASS_t@@PAUObjectCreateStruct@@@Z	44,118	b5d4e99829eaf794ec6ed48d454f4418ac73b61a8ff3ee03e447337de06b162b
 W	lithtech.exe	?CreatePort@CLTDirectMusicMgr@@QAEHXZ	18,102+0	3a9987c507df07e56b6c4dd29d1c6d5c32199f190f812ab6bb1b5da53b8dc6db
-W	lithtech.exe	?CreateRenderWorld@CClientMgrView@@QAEIXZ	11	7a02a7e3ec054e50567a2ea0b149b07fb3e1d1df8f4021e537e277e9d57a59df
+W	lithtech.exe	?CreateRenderWorld@CClientMgr@@QAEIXZ	11	7a02a7e3ec054e50567a2ea0b149b07fb3e1d1df8f4021e537e277e9d57a59df
 W	lithtech.exe	?CreateRenderWorld@CClientShell@@QAEIXZ	2+68,35+132	36cbc1410a82ded8126d5c187c74e86cbf24373c812caa0193545a39c5983751
 W	lithtech.exe	?CreateRezInternal@CRezDir@@AAEPAVCRezItm@@KPADPAVCRezTyp@@PAVCBaseRezFile@@@Z	8,38,68,80	6130a2673aec4abb6058a1da813359a20ebea2998e5e8b8bb77e61b060ea6ebd
 W	lithtech.exe	?CreateServerMgr@CClientShell@@QAEKXZ	35,65+0,75+0,110,126,153,165,183,216,232,243,254,270,281,297,313,329,335+0,342+0,388,419,462,467+0,480+0,485+0,490+0,495+0,501	0db1ae8760331cdcfdd2e7ce8828342a9170a6c9c28ca85c73d44b0b854fc102
-W	lithtech.exe	?CreateStringCRC@CClientMgrCRCQ558@@QAEKPADPAK@Z	70+0,114+0,303,483,563,608,668+0	4261824d2981d656c5734538d7d5ca205d39f9682327cc01b6d193a579226610
+W	lithtech.exe	?CreateStringCRC@CClientMgr@@QAEKPADPAK@Z	70+0,114+0,303,483,563,608,668+0	4261824d2981d656c5734538d7d5ca205d39f9682327cc01b6d193a579226610
 W	lithtech.exe	?CreateStringCRC@CServerMgrQ502@@QAEKXZ	70+0,114+0,292,447,531,557,617+0	6b646af25c45823ecf70e3c32db5fbbce8b872fa661868f918889bf2da9b6e44
 W	lithtech.exe	?CreateVideoMgrQ488@@YAPAVIVideoMgrQ488@@PAXPAD@Z	28+0,48,79,108,138,148+0,172,203,228,258,264,274,301,326,356,362	abcceb241c60110ffe516a3a1def79043a02ec229f38e16d8d042f17f0891a31
 W	lithtech.exe	?CreateVisContainerObjects@CClientShellQ414@@QAEIXZ	19,50,65,91,412,453,624,822	c7506e2fb7f676224f1381f6b526446b6b7ebaf7950731f8ae17e2a580113389
@@ -455,14 +455,14 @@ W	lithtech.exe	?DeflectOffHit@CSimContext@@QAEXPAVWorldPoly@@PAVCBounceState@@@Z
 W	lithtech.exe	?Delete@CBaseHash@@QAEXPAVCBaseHashItem@@@Z	30	5a73367c996f97e5ff34c136e0b559b3cce68d9d57036a46845618868c84e904
 W	lithtech.exe	?DeleteAll@CDMStreamList@@QAEXXZ	10+0,31,37,54+0	9096bf78801ed413ddb18c833990279f594f69f6189b7f231f6e29a8832f7e7b
 W	lithtech.exe	?DeleteWord@CConsoleLineQ418@@QAEXH@Z	55+0,80	f0b132fcad30fbe79f155719591dfbe682ffdfeec5e174df579a2d700d6f3a3a
-W	lithtech.exe	?DestroyRenderWorld@CClientMgrView@@QAEXXZ	11	053e36e0e487c4744ddc780c82501a991ede6bcef30a1f1ef183e0a52236f2a9
+W	lithtech.exe	?DestroyRenderWorld@CClientMgr@@QAEXXZ	11	053e36e0e487c4744ddc780c82501a991ede6bcef30a1f1ef183e0a52236f2a9
 W	lithtech.exe	?DestroyRenderWorld@CClientShell@@QAEXXZ	17+136	c35dc73d2e20de531ac0983400d54c95a963bef7922195e3c0981d6f43d5e2c7
 W	lithtech.exe	?Detach@CObjectMoverQ47C@@UAEXPAVLTObject@@@Z	14	cebbcde53524efa3b72d31301c82d5e4dcf6a0ea3f64867fd6909f4f5fe3d411
 W	lithtech.exe	?Difference@CLTTransform@@QAEKAAVLTransform@@00@Z	27,89,246,337,390	0d34caad804256b83c25fe0e8fdaa16a069a0922879959d1c1a971ea7e21cf79
 W	lithtech.exe	?DisableReverbQ440@CLTDirectMusicMgr@@QAEIXZ	30+0,47+8,66+0,72+4,89+12,144+8,162+0,172+4,189+12	ef83358ae7dc5f1b9093da5518c419fbeb74149c0de0c807f5e970d5c54b3c6f
 W	lithtech.exe	?Discard@CLockedItemQ42C@@QAEIXZ	9+0,26+0,69,84,94+0	1f30cd2cc0bd368763bdc2cc1ba40257fe42dfa763ad493d7921c73efa981f34
 W	lithtech.exe	?DiscardList@CListOwner6cView@@QAEXPAVLTLink@@@Z	26	af6e6131a31b7db77bd65a99bd21034f8286774cb5e3c7385c75379affd29380
-W	lithtech.exe	?Disconnect@CClientMgrView@@QAEXXZ	10	083dc40df039db7eff7a81a4e210ea70a3daacbb720d20864df7a73941db77e2
+W	lithtech.exe	?Disconnect@CClientMgr@@QAEXXZ	10	083dc40df039db7eff7a81a4e210ea70a3daacbb720d20864df7a73941db77e2
 W	lithtech.exe	?Disconnect@CLocalDriver@@UAEXPAVNetConnection@@K@Z	8+0,13,31	fd57b1e10365ed0f379b19f7bd108ededaecf22be10b03c87f3e54e03c936e1b
 W	lithtech.exe	?Disconnect@CNetMgr@@QAEXPAVNetConnection@@K@Z	15,25+0,34	4ff7b3dbca3a19c54b43f7750e4a1349e7fdcbe8e2fcb0ae3e96f0a651590551
 W	lithtech.exe	?Disconnect@TCPDriver@@UAEXPAVNetConnection@@K@Z	17+0,35+0,87+0,92,104,112,191,197	047b9efd378687a180d13e50918fa776e20de7a8a78cd03c392cb3671ce346b3
@@ -499,8 +499,8 @@ W	lithtech.exe	?FindByName@CDMSegmentDefListLtn1@@QAEPAVCDMSegmentDefLtn1@@PBD@Z
 W	lithtech.exe	?FindClassQ440@CClassMgrQ440@@QAEPAVCClassInfo@@PBD@Z	27,42	a4e7738bd0c2ed228fbebfcb09be5f5c0f4dc60106eb2b6236fd5de9fe16b9a4
 W	lithtech.exe	?FindObjectsCB@@YAXPAVLTObject@@PAUCFindObjectsQuery@@@Z	43+0,48,174,243,284+0,298+0,322+0	6cf54202fcd18da4d657bd7a5b225660d4d4f3277b5d0f07fc0c2a2acb84b017
 W	lithtech.exe	?FindObjectsInBox@CWorldTreeN48D@@UAEXPAVCWTBoxInfoN48D@@@Z	188,198	252f352de18e534edd39ec3895094292f3aaef3946a1ac2b31e05306c7da5e30
-W	lithtech.exe	?FindObjectsOnSegment@CWorldTreeN48D@@UAEKPAVCWTVecN48D@@0P6AKPAVCWTObjectN48D@@PAX@Z2K@Z	102	cccb054db51dc3b10b35f1748a4d9538977e62a274bfd53a1c22e4e22fface7e
-W	lithtech.exe	?FlipScreen@CClientMgrView@@QAEXK@Z	7,12+68,27+196	47d12940d44f0a7256ae43bd2c2b320cfea7ea6fc058ab1c3e9876316def6e13
+W	lithtech.exe	?FindObjectsOnSegment@CWorldTreeN48D@@UAEKPAVCWTVecN48D@@0P6AKPAVCWTObjN48C@@PAX@Z2K@Z	102	cccb054db51dc3b10b35f1748a4d9538977e62a274bfd53a1c22e4e22fface7e
+W	lithtech.exe	?FlipScreen@CClientMgr@@QAEXK@Z	7,12+68,27+196	47d12940d44f0a7256ae43bd2c2b320cfea7ea6fc058ab1c3e9876316def6e13
 W	lithtech.exe	?Flush@CLockedOwnerQ42C@@QAEXXZ	6+0,13,32,54,68+0	aeb86739858625e726be243d3a5d1d66236b229a965c3c985276c352db3a2f79
 W	lithtech.exe	?FormatString@CLTServer@@QAAPAUHSTRING_t@@HZZ	1+0,50,74,82	6f5fcbdc8efea6b2fd9ef428094ed51ddce64aa1def2554528fae52c60cfffc1
 W	lithtech.exe	?Free3DVoice@CSoundMgrView@@QAEXPAX@Z	6+0,19+0,27+0	3dc484e42f14a14a66a7bbce0b1e5dd978c9f42b82d6f5ab03965deb9804bcde
@@ -508,7 +508,7 @@ W	lithtech.exe	?Free@CSoundDataQ47C@@UAEXXZ	139,200+0,210+0,216+0,230+0,238+0	7f
 W	lithtech.exe	?FreeChildren@CWTNodeN48C@@QAEXXZ	20,26	8b98b75d60c7335231b6529fd59bf1c15f9b84efdbd43f9cb27df3d00664981e
 W	lithtech.exe	?FreeCursor@CLTCursor@@UAEKQAVILTCursorInst@@@Z	12,18	2223590de14f95f90b83766b2f44cd00434a6a353ddeabd7468868e8bc8f28ad
 W	lithtech.exe	?FreeFilename@Model@@QAEXXZ	5+0,18,23+0	42caa2ecae4aff87ee26eee88ab15b87898e4dbaf3b58fae6a7783b7a891dfad
-W	lithtech.exe	?FreeList1110Contents@CClientMgrView@@QAEXXZ	23	ce8f0e08c63cb6f4c3988a83a42fc82499f092f8519f8329e3b7291f37d70df8
+W	lithtech.exe	?FreeList1110Contents@CClientMgr@@QAEXXZ	23	ce8f0e08c63cb6f4c3988a83a42fc82499f092f8519f8329e3b7291f37d70df8
 W	lithtech.exe	?FreeRecord@CDMFileMgr@@QAEXPAVCDMFileRecord@@@Z	15+0,29,52,59+0,73,86,95	7348655e6c5cf9645d080751d85ef477ba921657b37b259decef93b6d38555d2
 W	lithtech.exe	?FreeSWVoice@CSoundMgrView@@QAEXPAX@Z	6+0,19+0,27+0	a4e30fd87b22df1db73886fb767174210ff3da5bef64c037f85b1bec7717393b
 W	lithtech.exe	?FreeServiceList@CNetMgr@@QAEKPAVNetService@@@Z	17	fa574dbdf5501ce6466165a19b6cb8e6b676f53e9aa006303c5068c4150b13cc
@@ -736,7 +736,7 @@ W	lithtech.exe	?HandleKey@CConsoleLineQ418@@QAEXK@Z	37,49+0,67,79+0,97,117,129+0
 W	lithtech.exe	?HandleRecvMsg@PeerAuthClient@WONAPI@@QAE?AW4WONStatus@2@PBXKAAV?$ConstSmartPtr@VByteBuffer@WONAPI@@@2@@Z	50+0,95,103,113,161,230	11315cdf138c101e341c3834531666eb224d11ba8e9733c42c5229732232d318
 W	lithtech.exe	?HandleRecvMsg@PeerAuthServer@WONAPI@@QAE?AW4WONStatus@2@PBXKAAV?$ConstSmartPtr@VByteBuffer@WONAPI@@@2@@Z	53+0,132,140,150,232,296,366	656428e88e4892e927bed1ba6bf2ad19f3aef00d853c527216d93b0cc1aa6bde
 W	lithtech.exe	?HandleRequest@PeerAuthServer@WONAPI@@AAE?AW4WONStatus@2@AAVReadBuffer@2@AAV?$ConstSmartPtr@VByteBuffer@WONAPI@@@2@@Z	36,47,58,150,176,215,224,248,274,300,326,352,365+0,370,382,417,426,454+0,459,485,534,573,614	5d25c27670cff9176ee66cfa019606f0a5da6c45a844d7b1ae6a682677c10592
-W	lithtech.exe	?HandleThreadMessage@CClientMgrView@@QAEXPAVCThreadMessageView@@@Z	30	30d4f18c2cc275b8cd0458d514bb02c4ca8437ad073d8086aa18e1e5361f06da
+W	lithtech.exe	?HandleThreadMessage@CClientMgr@@QAEXPAVCThreadMessageView@@@Z	30	30d4f18c2cc275b8cd0458d514bb02c4ca8437ad073d8086aa18e1e5361f06da
 W	lithtech.exe	?HashFunc@CRezItmHashByName@@MAEIXZ	15	0e048195a37a9102c0ae81946e828f95125bd76548eaf8670b724572adf24a7a
 W	lithtech.exe	?HostSession@TCPDriver@@UAEKPAUNetHost@@@Z	12,43,77,106+0,119,124+0,137+0,147+0,152+0,158,181+0,196+0,250+0,255	6fb29cfb3abfefaaad5a820555075d0edadc6bbcbcdd3315376c9ff3e1abca17
 W	lithtech.exe	?InheritWorld@CServerWorldFull@@QAEIPAV1@@Z	29,55,80+0,88,133+0,145,177+0,184,249,273,352,378,412,759,807	e67a5e40237e60e65e19a7f003affc87a778559eb6ac24dc3a3eafd04483f1ce
@@ -749,7 +749,7 @@ W	lithtech.exe	?Init@?$CMoArray@VCCollElem18PQ514@@VDefaultCache@@@@QAEIKK@Z	25+
 W	lithtech.exe	?Init@?$CMoArray@VCCollElem40@@VNoCache@@@@QAEIKK@Z	16+0,21,55+0,60+0	33e19783d5ff0dbea60e44c36bacd28e5fdea1e2363755e8ffa16fff34c6a202
 W	lithtech.exe	?Init@BigInteger@WONAPI@@IAEXXZ	17	085852dba9fc394dfc67be992c36ec83894f42dcae3717db7f12f96773462fcc
 W	lithtech.exe	?Init@CCacheRecView@@QAEHPAXPAVICacheSource@@0@Z	34,48,105+0	291c291051bb9c403837123dea14a682e5c8b3e8fb4f21bf1ce51370e3d6ce01
-W	lithtech.exe	?Init@CClientShell@@QAEIPAVCClientMgrView@@@Z	11,30+0,35	a921b15ff7293744d0bbf4e4c077161b3338783078ebb814d9ee52bdcab78612
+W	lithtech.exe	?Init@CClientShell@@QAEIPAVCClientMgr@@@Z	11,30+0,35	a921b15ff7293744d0bbf4e4c077161b3338783078ebb814d9ee52bdcab78612
 W	lithtech.exe	?Init@CCmgClientMgr@@QAEKPAPADKPADPAUCCmdArgsQ503@@@Z	37,45,52,93,99,225,258,266,273,278+0,292+0,297+0,302+0,307+0,313,350,361,368,373+0,386+0,391+0,396+0,401+0,407,434,455,478,483,495,512,526+0,542+0,547,555,570+0,591,598,603+0,617+0,622+0,627+0,632+0,638,676+0,681,697,705,710,721,732+0,741+0,746,758,767,789,808,842+0,850,923,929+0,943+0,965+0	4debedd394cb78007b3b56feb7afad202cb6cfaa7f278bab937625a4d0eb60e0
 W	lithtech.exe	?Init@CConsoleView@@QAEIPAVLTRect@@P6AXPAD@ZKPAVCConsoleNameList@@@Z	5,23,37,50,147,175,191,198	7055434edbdec671de8403e7fb5dd2038feb296508836b695044d1be5b616ef1
 W	lithtech.exe	?Init@CControlFileMgr@@QAEHPBD0@Z	34,50,107,120,129+0,142+4,175,191,257,287	5391816671e73ae1bcb3bb1392dd349ceed5df29ddcd01e89755f5257f06f349
@@ -769,7 +769,7 @@ W	lithtech.exe	?Init@LThreadQueue@@QAEKXZ	4+0,9,20,31,42,47+0,60+0,65+0,70+0,75+
 W	lithtech.exe	?Init@PFormat@@UAEXKKKKK@Z	44	844a883c7bd120cb42f275edbf3582ff3b0251a24fa51e3097a2d03e7d62ddaf
 W	lithtech.exe	?Init@SoundInstance@@QAEIPAUPlaySoundInfo@@MPAX1@Z	89+0,99,272+0,278+0,295+0,331+0,343,367+0,388+0,408+0,474,479+0,492+0,497+0,502+0,507+0,513	d70dc80bdfca9d3b2c43a4fae3627292c0d1370ede0a5054b62838fda75dd73c
 W	lithtech.exe	?Init@TCPDriver@@UAEIXZ	21+0,40+0,49+0,54,67+0,72,88+0,93,115+0,120	a3c67c6674d843efe8f678017f90f2ef55e914098e1f50916f0dadf1d1acb45c
-W	lithtech.exe	?InitClientShellDE@@YAKPAVCClientMgrQC5@@@Z	51+0,61+0,115+0,122,134+0,142,149,154+0,167+0,172+0,177+0,182+0,188,226+0,232,266+0,273,304,338+0,345,365,384,415,420+0,434+0,439+0,444+0,449+0,455,479,503,518+0,526,533,538+0,555+0,569+0,577,584,589+0,603+0,608+0,613+0,618+0,624,656+0,664,671,676+0,689+0,694+0,699+0,704+0,710,740+0,748,755,760+0,773+0,778+0,783+0,788+0,794	502a375397745f48623458763159a313a2e4267a8fc14b0594d15a9b11464f12
+W	lithtech.exe	?InitClientShellDE@@YAKPAVCClientMgr@@@Z	51+0,61+0,115+0,122,134+0,142,149,154+0,167+0,172+0,177+0,182+0,188,226+0,232,266+0,273,304,338+0,345,365,384,415,420+0,434+0,439+0,444+0,449+0,455,479,503,518+0,526,533,538+0,555+0,569+0,577,584,589+0,603+0,608+0,613+0,618+0,624,656+0,664,671,676+0,689+0,694+0,699+0,704+0,710,740+0,748,755,760+0,773+0,778+0,783+0,788+0,794	502a375397745f48623458763159a313a2e4267a8fc14b0594d15a9b11464f12
 W	lithtech.exe	?InitDirectMusicQ440@CLTDirectMusicMgr@@QAEIXZ	35+0,43+0,49+0,64,86,119,162	5ca9a2cc390b7e910e2bede2a2e6da44aaa953d0fe08a1f6267522f62935967f
 W	lithtech.exe	?InitFromCompressed@CSoundDataQ47C@@UAEKPAV1@@Z	45+0,55+0,93+0,101+0,110,120+0,129+0,135+0,159+0,167+0	6d211ee97e5d01bb7196af6ce7c6e10a1b193c871ed46176e9f4fc883b34d6aa
 W	lithtech.exe	?InitLevel@CLTDirectMusicMgr@@UAEKPBD0000@Z	56+0,63,75,83+0,103+0,108,128+0,133,150+0,155,172+0,177,195,209,227,245,334,431+0,518,532,550,599+0,632,648+0,655,671+0,678,694+0,701,707+0,718,724+0,735,751+0,758,796,803+0,813,824,841+0,847,859,872+0,877,889,907,925,950,1078,1197,1209,1221,1233,1245,1257,1273,1314,1326+0,1331,1343,1379,1404,1430	fbbacb4542d73076a77e69cd04ddb028a844efed3bb394fec8082fd187b08915
@@ -861,7 +861,7 @@ W	lithtech.exe	?PrintTime@@YAXPADU_FILETIME@@@Z	15+0,40+0,118+0,125+0	973084b9ea
 W	lithtech.exe	?ProcessAttachments@CLTClientView@@QAEKPAVLTObject@@@Z	12,17+0,30+0,35+0,40+0,45+0,51,81	8650805c8eb2b7fe556e6166ba2c19c633f1c7378863fcde2a58c4bf538563ac
 W	lithtech.exe	?ProcessFile@CControlFileMgr@@AAEHPBD@Z	63,102,115,540+0,593,639+0,680,726+0,803+0,1065,1084,1125,1138,1315,1354,1367,1643,1676,1699	ee21c7b6cf95e2a32b8983b124a9399babcaecf229189ee60592edac13c69863
 W	lithtech.exe	?ProcessKeyEvents@CCmgClientMgr@@QAEXXZ	22,41,51,70,86,105,124,138,143	a9d4d707445d15b8a95f8a16a06e635e15cbc828a9b48160074ce9eba200ce7c
-W	lithtech.exe	?ProcessMessage@CLoaderThreadView@@QAEXPAVCThreadMessageView@@@Z	30	7df46c89cee7182d8ece11e1191ae7a86a617aab2ca481b31a7d414bf1729357
+W	lithtech.exe	?ProcessMessage@CLoaderThreadQ415@@QAEXPAVCThreadMessageView@@@Z	30	7df46c89cee7182d8ece11e1191ae7a86a617aab2ca481b31a7d414bf1729357
 W	lithtech.exe	?ProcessMessage@CServerThread@@UAEXPAVLThreadMessage@@@Z	11,53,69,115	345d16de4f7a26622a3cba7f9d1e99671ba940d3072f52aee40d22fce1a18e1e
 W	lithtech.exe	?ProcessNode@CTransformMakerK@@QAEXKPAVLTMatrix@@@Z	50,150,207,307,350,396,513	d193f53a645dffee154ece8d7331b351cdd3fbaa646c8e231718b64cf2c8649d
 W	lithtech.exe	?ProcessThreadMessages@CCmgClientMgr@@QAEXXZ	12,32,48,62	34efe128f8f394ca918de06985fd69fa30178bd4ff19c85a06fed000441a4989
@@ -904,7 +904,7 @@ W	lithtech.exe	?ReadRaw@CBaseCounter@@QAEKXZ	13+0,35+4,41+0	1c010297c803754723b9
 W	lithtech.exe	?ReadRawFL@LMessageImpl@@QAEKPAXK@Z	17	e50b7f5c3c605c07221018666196539143c24aaf00258b2d8ae5f993352e124f
 W	lithtech.exe	?ReadRawString@ReadBuffer@WONAPI@@QAEXAAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@K@Z	9+0,42,70,103,150,178,184+0,260,284,305	053c261862ce1f840d45c8fbb0bcc2c0abd13bd80251fa62899b2ccb7dd91cae
 W	lithtech.exe	?ReadRawWString@ReadBuffer@WONAPI@@QAEXAAV?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@K@Z	4+0,39,57,86,104,135,145+0,175	6c29cf6a469bd65eea3bcfcd5b0b2ff5443fed742f4230e5a45e54349ad58fda
-W	lithtech.exe	?ReadReverbParametersQ440@CLTDirectMusicMgrQ440@@QAEHPAVCControlFileMgr@@@Z	33+0,85,94+0,123+0,132,138+0,147,161+0,168,182+0,189,223,240	4c9f94b0ed7de0dcbb79cd72f87de4c99bf699e05b9f34eadf6e8dc86b97b3fa
+W	lithtech.exe	?ReadReverbParametersQ440@CLTDirectMusicMgrQ440@@QAEIPAVCControlFileMgr@@@Z	33+0,85,94+0,123+0,132,138+0,147,161+0,168,182+0,189,223,240	4c9f94b0ed7de0dcbb79cd72f87de4c99bf699e05b9f34eadf6e8dc86b97b3fa
 W	lithtech.exe	?ReadSecondarySegments@CLTDirectMusicMgr@@QAEIPAVCControlFileMgr@@@Z	5+0,16,31,48,60,93	70366695f2565b451d3c15324ddd057ef7f320b2e94995d8b9c7d2ce5f4afe45
 W	lithtech.exe	?ReadString@CLMessageStrQ528@@QAEPBDXZ	7	ac18381de90e25f99992b2d2a6d55beaace92240eeb51399001f6717ce6a1169
 W	lithtech.exe	?ReadStyles@CLTDirectMusicMgrQ12@@QAEIPAVCControlFileMgrQ12@@@Z	10+0,19,32,48,55	04e3c1254bb6715afa4f54ed0c75b176c541af3e0b093a75306b9f9358b7e6f2
@@ -956,7 +956,7 @@ W	lithtech.exe	?Rollover@CRateTracker@@QAEXXZ	14+0	76c725e155c7406e153fdecf38724
 W	lithtech.exe	?RotateAroundAxis@ILTCSBase@@UAEXPAVLTRotation@@PAV?$_CVector@M@@M@Z	42,47+0,60+0,65+0,70+0,75+0,81	c9653d24979383dab1a172a203aa29a57a53f0b6fe4683943d46169e9b0fb275
 W	lithtech.exe	?RotateAroundAxis@ILTMath@@UAEKAAVLTRotation@@AAV?$_CVector@M@@M@Z	23,72,95,124	795da90c2e6c4f498987a43bde2bb92aef6d8a77e22888333536e7271d9eb6de
 W	lithtech.exe	?RotatePushObjects@CPhysicsLT@@QAEKPAVLTObject@@AAVLTRotation@@PAPAV2@K@Z	67,72+0,91+0,96+0,101+0,108,147,152+0,169+0,174+0,179+0,243,263,268+0,287+0,292+0,299+0,305	070cf489308e66284d28d84b3ab5b7356901162d63b258b20965bbaacb33b5fc
-W	lithtech.exe	?RunFrameUpdates@CClientMgrQ414@@QAEXXZ	35+0,44,56+0,62,76,82,88,94,100,106,124	109f74c7547d197506f5d999234344075191430f7fe3bb44bb752105168b328e
+W	lithtech.exe	?RunFrameUpdates@CClientMgr@@QAEXXZ	35+0,44,56+0,62,76,82,88,94,100,106,124	109f74c7547d197506f5d999234344075191430f7fe3bb44bb752105168b328e
 W	lithtech.exe	?SearchHistory@CcnConsole@@QAEXH@Z	76,143,150,180	31804b4a9d3f8b0f3857531ef8c0fb182f2ba7150b7969283254d816506f3d47
 W	lithtech.exe	?Seek@CDMFileStream@@UAGJUDMLARGE_INTEGER@@KPAUDMULARGE_INTEGER@@@Z	22,119,200,219	d1206420060c221d66e515f5604d82c38b3cbfc4163e74cc0d1e4ac2e775b973
 W	lithtech.exe	?SeekTo@CMemStream@@UAEKK@Z	13	dff6c85508e714b5faeb1803b1d54bf824f31f6150187dbf2ea386609cbc7a47
@@ -1063,7 +1063,7 @@ W	lithtech.exe	?Start@LThread@@QAEKH@Z	10,26,45+0,70+0,84,89+0,103+0,108+0,113+0
 W	lithtech.exe	?Start@PeerAuthClient@WONAPI@@QAE?AV?$ConstSmartPtr@VByteBuffer@WONAPI@@@2@PBVAuthPeerData@2@W4AuthType@2@E@Z	67+0,97+0,156,178,189,205,224,241,294,325,341,363	86bb22271645193e39c458a8ba57e67cdade13de6a90e9cd303c531d33758eb8
 W	lithtech.exe	?Start@PeerAuthServer@WONAPI@@QAEXPBVAuthPeerData@2@E@Z	25+0,55+0	196cf6d44cd721a9a2d43c5d201074e0845dc75872bd462bc4a0d545e8f714c4
 W	lithtech.exe	?StartHMessageWrite@CLTClient@@QAEPAVILTMessage@@XZ	9,60+0,68,73+0,81,92+0,114	9405000d5686dc02f0c1984d88c5270995797d006e3e8b246a5d15af3cfebfc5
-W	lithtech.exe	?StartHMessageWrite@CLTServerWriteView@@QAEPAVILTMessage@@XZ	9,60+0,68,73+0,81,92+0,114	799421b49f91c0f9f6d22bc81282d5427f0d35d4769c21e3a335163409751317
+W	lithtech.exe	?StartHMessageWrite@CLTServer@@QAEPAVILTMessage@@XZ	9,60+0,68,73+0,81,92+0,114	799421b49f91c0f9f6d22bc81282d5427f0d35d4769c21e3a335163409751317
 W	lithtech.exe	?StartInstantSpecialEffectMessage@CLTServer@@QAEPAVILTMessage@@PAV?$_CVector@M@@@Z	11,16+0,29+0,34+0,39+0,44+0,50,70	fa2804e0d4efa4db6460bcb5ddb75a812fc58916cd3c7f82228892af275f6515
 W	lithtech.exe	?StartMessage@CLTClientView3@@QAEPAVILTMessage@@E@Z	7	3ca8e41539e952d9ad914e783b0d752ebf3bbba8f0cec207b89b7b0c2de5dbcc
 W	lithtech.exe	?StartMessage@CLTServer@@QAEPAVILTMessage@@PAUHCLIENT_t@@E@Z	7	f714b4796840dd562e1f9dfac2eb370874adbbd51df40d347f14a33b553804fc
@@ -1084,7 +1084,7 @@ W	lithtech.exe	?StopNode@CDMPlayingListQ7@@QAEXPAVCLTDirectMusicMgrQ7@@PAVCDMPla
 W	lithtech.exe	?StopSecondary@CLTDirectMusicMgr@@UAEKPBDW4LTDMEnactTypes@@@Z	14+0,23,38+0,43,69+0,74,106+0,169,186+0,209,253,261,276+0	a6027fd09500c33e650bc60b76632d6a45bbc45f31865cc207fe73d6117848ef
 W	lithtech.exe	?StopSegment@CDMSegmentDefListQ7@@QAEXPAVCLTDirectMusicMgrQ7@@PAVCDMSegmentQ7@@HH@Z	89,97,110,119+16,127+16	c754a97179f6def7c920c02396bcfa22fc598246d0393ca8a4eea1b951cdbd4f
 W	lithtech.exe	?StringToEnactType@CLTDirectMusicMgr@@UAE?AW4LTDMEnactTypes@@PBD@Z	16+0,38+0,65+0,92+0,119+0,146+0,173+0,200+0,227+0,254+0,281+0,308+0,335+0	7963abc0d1f44542a612736d5ce7da30f3d427b6bd59a6ecb12d25a585f7329f
-W	lithtech.exe	?Sub4105c0@CClientMgrView@@QAEXXZ	5+64,11+60,37,42+0,57	a655d23a50c1cefc59f31e47f59c3d12ea4416e67aadcde300d2e079980f9297
+W	lithtech.exe	?Sub4105c0@CClientMgr@@QAEXXZ	5+64,11+60,37,42+0,57	a655d23a50c1cefc59f31e47f59c3d12ea4416e67aadcde300d2e079980f9297
 W	lithtech.exe	?Sub415810@CCmgClientMgr@@QAEXPAVCCmgNetMgr@@KPAKH@Z	79,133+0,170,212,241,367,403,449	0c87f7f1733ca1eaf529125d98f27e29a87aebfcdf88f3d6b5c41fcbb9e2fc6d
 W	lithtech.exe	?Sub41d1c0@CConsoleView@@QAEXKHPAD@Z	46,71+0,81+0,89+0,327	0a1df5d971c62591d04d297466e7343dc2693541e3eeed26fe0d157b3e77bcd4
 W	lithtech.exe	?Sub41d3a0@CConsoleView@@QAEXH@Z	38,51+0,65,79,92+0,106,120,131+0,147,168,178,191+0,210,229,242+0,263,284,296,305	bf991bdf1ec926481080c4cbe6424a6518138b74ab20d089423452c085b6d2c3
@@ -1178,7 +1178,7 @@ W	lithtech.exe	?UpdateCounters@CCmgClientMgr@@QAEXI@Z	24,68,85,133	21357e1dacc39
 W	lithtech.exe	?UpdateMainTracker@CommonModelLT@@UAEKPAVLTObject@@M@Z	25+0,41	89c07f47920fcddb88f3e88804c9225f95ead52fb8e264c827dcf01c7be97c6e
 W	lithtech.exe	?UpdateMovement@CPhysicsLTView@@QAEKPAVMoveInfoView@@@Z	97,136,141+0,155+0,160+0,165+0,170+0,176	46825c71b2786ee982f83e4822557f5c73e55854a256ddc45b0b38a1efd12bb8
 W	lithtech.exe	?UpdateQuery@CLTClient@@QAEKXZ	24,29+0,42+0,47+0,52+0,57+0,63	85d48afe91cbe324d03b402e914611318a24767552ca5267af1c8edee55f3960
-W	lithtech.exe	?UpdateScreen@BinkVideoInstK@@UAEHXZ	14	17f980a8fe35d4bdd0cda3e75a9302facfc6a4995bc70be436974a7f6c085aed
+W	lithtech.exe	?UpdateScreen@BinkVideoInstK@@UAEKXZ	14	17f980a8fe35d4bdd0cda3e75a9302facfc6a4995bc70be436974a7f6c085aed
 W	lithtech.exe	?UpdateSessionName@TCPDriver@@UAEKPBD@Z	90,107	cb4a9782b669e45e19be52a34b76968027180268efde0cde41b1fc5f3b6a1fd1
 W	lithtech.exe	?UpdateSounds@CCmgClientMgr@@QAEXM@Z	30,35+0,60+0,72	1d4159cfaa189dae7933969a4f34b40b55d14c5252755d0f4616600594db0886
 W	lithtech.exe	?UpdateSounds@CServerMgr@@QAEXM@Z	43	f8d289215abf781b14ce23104bb41132c540d3a2fa05125362396dfa2464033e
@@ -1271,8 +1271,8 @@ W	lithtech.exe	?_v20@CObjContainer@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct
 W	lithtech.exe	?_v20@CObjLineSystem@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct@@@Z	15	70e72d2a2b43b8f9f411e4f05777fae72b39b506eabead80acf72d83135a6293
 W	lithtech.exe	?_v20@CObjParticleSystem@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct@@@Z	15	70e72d2a2b43b8f9f411e4f05777fae72b39b506eabead80acf72d83135a6293
 W	lithtech.exe	?_v20@CObjWorldModel@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct@@@Z	11	70e72d2a2b43b8f9f411e4f05777fae72b39b506eabead80acf72d83135a6293
-W	lithtech.exe	?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z	21	9e48721d48ec52c4d39d235ea7fba383a726b54a1307a5b1f9936190b0c84e67
-W	lithtech.exe	?am_RemoveAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@PAVAttachment@@@Z	41,46+0,60+0,65+0,70+0,75+0,81	91538a65bcba57a5db1d360139edf1c561957fe8cde3b677219077fca3f29261
+W	lithtech.exe	?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z	21	9e48721d48ec52c4d39d235ea7fba383a726b54a1307a5b1f9936190b0c84e67
+W	lithtech.exe	?am_RemoveAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@PAVAttachment@@@Z	41,46+0,60+0,65+0,70+0,75+0,81	91538a65bcba57a5db1d360139edf1c561957fe8cde3b677219077fca3f29261
 W	lithtech.exe	?append@?$basic_string@EU?$char_traits@E@std@@V?$allocator@E@2@@std@@QAEAAV12@IE@Z	1+0,101,122	8c2b646a2bf14275f90688b9780511c2d21e6539fde322a75100b1cec320760a
 W	lithtech.exe	?ar_FindFile@@YAHPAVCOpenTree@@PADPAVCFileFindState@@@Z	42+0,72+0,91+0,287,378,383+0	275140378fb1c37795a4e48ee46babfc82a50a6ac200418a7801c8b67d760d9e
 W	lithtech.exe	?ar_FindNext@@YAIPAXPADPAVCFileFindState@@@Z	61+0,88+0,104+0,123,247,358,373,389,404,424,512,540,566,626,635,640+0,782,823,849	7903694b36aa070d7b11a20d3ac3084e53e45e4f94140cba00ac60fd66d34938
@@ -1322,7 +1322,7 @@ W	lithtech.exe	?cc_TraceChangeFlags@@YAXPAVCObjChangeInfoQ478@@K@Z	1+0,16+0,21,5
 W	lithtech.exe	?ci_AddLine@@YAPAUHLTLINE_t@@PAVLTObject@@PAULTLine@@@Z	63,663,673+0,711+0,734+0,766,801,807+0	e564c7d8a925148e348059e414bffc9ddb0638cdae2958e63fa1c50b7106832f
 W	lithtech.exe	?ci_AddParticles@@YAXPAVLTObject@@KPAV?$_CVector@M@@11111MM@Z	64	2e7ee5e953d09f8605d0f4bc440120c74026483e56af28cef8dae034e0a1f7ae
 W	lithtech.exe	?ci_AddSongToPlayList@@YAIPAD0@Z	4,32,50,68,86,104	e5079dc5568dc9701b405014e631674c0f08bd2188094d45dbcef1f8174f00fd
-W	lithtech.exe	?ci_CastRayQ440@@YAHPAUClientIntersectQueryQ440@@PAUClientIntersectInfoQ440@@@Z	42+0,63+0,199	bee43106309ff63653c9c8b610c1f0cb54bd59497fa6163e9bdfe68c8b91e09b
+W	lithtech.exe	?ci_CastRayQ440@@YAIPAUClientIntersectQueryQ440@@PAUClientIntersectInfoQ440@@@Z	42+0,63+0,199	bee43106309ff63653c9c8b610c1f0cb54bd59497fa6163e9bdfe68c8b91e09b
 W	lithtech.exe	?ci_ClearScreen@@YAKPAVLTRect@@KPAV?$_CVector@M@@@Z	4+68,34,39+0,52+0,57+0,62+0,67+0,73,113+60,171+64,217+60,223+64,245+0,278+140	5ad34ec29dcbafa264a0a3f4bf082ea2e8cdfa9fd11ce26ce79459e9aa967e59
 W	lithtech.exe	?ci_CreateColor@@YAKMMMI@Z	11+0,47+0,65+0	2e3b1802bca982c422d77fe7e718a44ba4e5e5db8c731554d0e357f216ad105b
 W	lithtech.exe	?ci_CreateSurfaceFromBitmap@@YAPAUHSURFACE_t@@PAD@Z	32,61,99+0,124+0,129,166,202+0,224+0,231+0	3fe4682b596562dc5281b7a31115f910b25868f219ac7f0587909e7e8d1e62db
@@ -1413,7 +1413,7 @@ W	lithtech.exe	?cis_FreeAllSurfacesQ40C@@YAXXZ	4+8,17+8,38,44,56+0,66+24,74+24,8
 W	lithtech.exe	?cis_IsColumnColorQ40C@@YAIPAEKKK@Z	1+4	f91fd0f58aa67d69860b2868be52546b0c7a62237734dc34880e0f0da1fefd2c
 W	lithtech.exe	?cis_IsRowColorQ40C@@YAIPAEKK@Z	1+4	f91fd0f58aa67d69860b2868be52546b0c7a62237734dc34880e0f0da1fefd2c
 W	lithtech.exe	?cis_LoadDIBQ40C@@YAIPADPAVCObj4a1ab4View@@@Z	9+0,46,72	1b21d7ca150ea8a9d9ef0331ff49ee6936a6c24fac9158912e1059c10bee0825
-W	lithtech.exe	?cis_SetupWarpEdgesQ438@@YAXPAUSWarpEdgeW12Q438@@0PAULTWarpPtQ438@@HPAI2@Z	172+0,186+0,209+0,232+0	756b816acbe823d5fab476c32763e73e7a2ce411cc781368691e83b78aded301
+W	lithtech.exe	?cis_SetupWarpEdgesQ438@@YAXPAUSWarpEdgeQ438@@0PAULTWarpPtQ438@@HPAK2@Z	172+0,186+0,209+0,232+0	756b816acbe823d5fab476c32763e73e7a2ce411cc781368691e83b78aded301
 W	lithtech.exe	?cis_SolidColorDrawQ40C@@YAKIPAX0KKPAVLTRect@@1@Z	14+0,79+4,103+0,114+0,149+0,159+0	4dd32f5002234d1f08ec9801ec2ff7ab2a6e0a3a20b0baf7b11732dbca723dab
 W	lithtech.exe	?cis_TermQ40C@@YAXXZ	1,6+0,11,19,25+0	9d63db2c04819fbf0f58b33dee23569623dafb1e47a1e4ed75c65fb2ed1fd8b6
 W	lithtech.exe	?cis_TransparentDrawQ40C@@YAKIPAX0KKPAVLTRect@@1@Z	14+0,80+4,107+0,146+0	a2c95c699557a8e9444849b53a14975ecbb28741a37ca39e09d85d81b7dad1dd
@@ -1423,46 +1423,46 @@ W	lithtech.exe	?clu_dsi_InitGame@@YAIPAUCluClientGlob@@PAUCluCommandLineArgs@@@Z
 W	lithtech.exe	?clu_dsi_RunClientApp@@YAHPAUHINSTANCE__@@PAUCluCommandLineArgs@@@Z	10+0,42+0,47,65+0,71+4,112+0,117,131+0,142,155+0,162+0,169+0,177+0,182,200+0,211,233+0,238,263+0,268,320+0,335+0,346+0,368+0,378+0,385+0,460+0,470,499+0,509+0,517,531+0,537+0,544+0,549,563+0,570+0,576+0,584+0,590+0,610+0,618+0,623,632+0,640+100,656+0,690+0,721+0,731+0,754,797,807,830,836,856+0,861,880+0,891+0,897+0,904+0	cd12ac2ea5a733d411e9513776bc3b3c19e2f6efc13a9e84872cb75df21ba5b6
 W	lithtech.exe	?clu_fm_AddTrees@@YAXPAVCluFileMgr@@PAPADHPAH2@Z	56,74,116	ad91af77b9eb8639fd846bfb6e980d9212e1bdab4d2ca89d35b403a9dd710e9e
 W	lithtech.exe	?clu_fm_CopyFile@@YAKPAVCluFileMgr@@PAD1@Z	44,81	1222c6e0a9c48538585494315c4916c1d964ffea68533de2fb3aa32870d37244
-W	lithtech.exe	?clu_fm_Create@@YAPAVCluFileMgr@@PAVCluClientMgrView@@@Z	32,59,72+0,90,103+0,121,147,171,205,216,231,242,260	3e69916248605b9eab1756c364b34c11bd39c4ab81fb42b65ecfb310234ab8ea
+W	lithtech.exe	?clu_fm_Create@@YAPAVCluFileMgr@@PAVCClientMgr@@@Z	32,59,72+0,90,103+0,121,147,171,205,216,231,242,260	3e69916248605b9eab1756c364b34c11bd39c4ab81fb42b65ecfb310234ab8ea
 W	lithtech.exe	?clu_fm_Destroy@@YAXPAVCluFileMgr@@@Z	14,39,48,119,125	b42619c171200286258eaead5d881f864e1337b276320d9061d35dfcf4fc427f
 W	lithtech.exe	?clu_fm_FileExistsQ511@@YAKPAVCluFileMgr@@PAD@Z	11	65958363b9e49317dd4ab2abd70748e4c80c117dad44dfb9547146e25c86db36
 W	lithtech.exe	?clu_fm_FindTreeWithFile@@YAPAUCluTreeNode@@PAVLTLink@@PAD@Z	45	399e6690864493b728b3cec2099114ab44ee026495968e493883039e17ee5bd2
-W	lithtech.exe	?clu_fm_GetFileRec@@YAPAUCluFileRec@@PAVCluFileMgr@@PAUCluFileIdent@@E@Z	53,163,353,394,463	d8d8655f1b2392a87e471a1865d232eaabd3852a772b0a6a0775f6a097a9f173
+W	lithtech.exe	?clu_fm_GetFileRec@@YAPAUCluFileRec@@PAVCluFileMgr@@PAVCClientFileRef@@E@Z	53,163,353,394,463	d8d8655f1b2392a87e471a1865d232eaabd3852a772b0a6a0775f6a097a9f173
 W	lithtech.exe	?clu_fm_Init@@YAXPAVCluFileMgr@@H@Z	36+0,41,115,128	fe0201f86474a813dac6ae5167a3db6ac10fe9510f4e637288f83eb25afb5766
 W	lithtech.exe	?clu_fm_OnServerFile@@YAHPAXPADKK@Z	18,34,51+0,56,111,125,153,181	5b4bdf9f6cb2581c8e358274bdb3b0b7c05c76ba9cd5aaa7c11de463adb3114c
-W	lithtech.exe	?clu_fm_OpenFile@@YAPAVILTStream@@PAVCluFileMgr@@PAUCluFileIdent@@@Z	27,49,81,115	2c3510baec28f66f625f29380d59dd00b008407d8f3e764ed573874601079ad6
+W	lithtech.exe	?clu_fm_OpenFile@@YAPAVILTStream@@PAVCluFileMgr@@PAVCClientFileRef@@@Z	27,49,81,115	2c3510baec28f66f625f29380d59dd00b008407d8f3e764ed573874601079ad6
 W	lithtech.exe	?clu_sub_404480@@YAXPAVCluFileMgr@@@Z	23,172	893645e79cf40f93892bf47cf82d486fc736ee242bb9456b1adf872da0c2c998
-W	lithtech.exe	?cm_AddSharedTexture2@@YAKPAVCClientMgrTexBankView@@PAVCClientFileRefView@@AAPAVSharedTextureView@@@Z	31,46	825cf1d07eb77f5f536e8954b00804005cce5addfd92575287412fd4a48b736d
-W	lithtech.exe	?cm_AddSharedTexture@@YAPAVSharedTextureView@@PAVCClientMgrTexBankView@@PAVCClientFileRefView@@@Z	16	20d7ccf967a0c25303cc69ad390860c0baa30f1786edb5e994d45f93137ac2e9
-W	lithtech.exe	?cm_AddSharedTextureIdent@@YAKPAVCClientMgrTexBankView@@PAVCFileIdentifierView@@AAPAVSharedTextureView@@@Z	50,137,143	cb0dd43d7cd4bd816fa8a998c7a42770e3bffa6b4d17baf2562ecd40ceb64a59
-W	lithtech.exe	?cm_ClearChain1264@@YAXPAVCClientMgrView@@@Z	21	b40f455d78ca1090a36675651651f346a5b315f0c21f96bc24bd94e21be97180
+W	lithtech.exe	?cm_AddSharedTexture2@@YAKPAVCClientMgr@@PAVCClientFileRef@@AAPAVSharedTextureView@@@Z	31,46	825cf1d07eb77f5f536e8954b00804005cce5addfd92575287412fd4a48b736d
+W	lithtech.exe	?cm_AddSharedTexture@@YAPAVSharedTextureView@@PAVCClientMgr@@PAVCClientFileRef@@@Z	16	20d7ccf967a0c25303cc69ad390860c0baa30f1786edb5e994d45f93137ac2e9
+W	lithtech.exe	?cm_AddSharedTextureIdent@@YAKPAVCClientMgr@@PAVCFileIdentifierView@@AAPAVSharedTextureView@@@Z	50,137,143	cb0dd43d7cd4bd816fa8a998c7a42770e3bffa6b4d17baf2562ecd40ceb64a59
+W	lithtech.exe	?cm_ClearChain1264@@YAXPAVCClientMgr@@@Z	21	b40f455d78ca1090a36675651651f346a5b315f0c21f96bc24bd94e21be97180
 W	lithtech.exe	?cm_ClearList1100@@YAXPAVLTList@@@Z	25	0fdcad3c1ac34c7c38c023e1fec1f255b1947f25afe6291d082ea414a72a5675
-W	lithtech.exe	?cm_ContainerExtraInitQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequestQ474@@K@Z	28	ac6d5541635a8ab64ad112a8cf19fe850a95b86d0431f038b6706b66904dd201
-W	lithtech.exe	?cm_FreeList1110AndMore@@YAXPAVCClientMgrView@@@Z	8,15	44dc47c251fe5071b187202e2e5b6898a62b0ff60e85903d6aa3dde0819e90fc
+W	lithtech.exe	?cm_ContainerExtraInitQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequest@@K@Z	28	ac6d5541635a8ab64ad112a8cf19fe850a95b86d0431f038b6706b66904dd201
+W	lithtech.exe	?cm_FreeList1110AndMore@@YAXPAVCClientMgr@@@Z	8,15	44dc47c251fe5071b187202e2e5b6898a62b0ff60e85903d6aa3dde0819e90fc
 W	lithtech.exe	?cm_GatherContainers@@YAXPAX0@Z	41	4f0eb613244ab08c339987cbb829b8cb4c493443396de8ddc1263fabcd7a84d2
-W	lithtech.exe	?cm_InitExtraTextureQ474@@YAKPAVCClientMgrQ474@@PAVCFileIdentQ474@@PAPAVCClientModelInstQ474@@@Z	37,68+0,125	b5877e17f6d179400ccec5e46e40cd52ec41a22b72956d1454014923641aae4a
-W	lithtech.exe	?cm_InitModelQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequestQ474@@K@Z	100,186,296,394,431	b1aecae2700075bc4a1f93b8310deaed7b844ebdf8448fc2278a1c2fa5636529
-W	lithtech.exe	?cm_InitSkinQ474@@YAKPAVCClientMgrQ474@@PAVCFileIdentQ474@@PAPAVCClientModelInstQ474@@K@Z	45,82+0,117,149,166+0,172,199,232,284	59895ac7911de34805c6033e78a1ebb5b63554ec5b3e1c8c3e51c11856de0319
-W	lithtech.exe	?cm_LoadModel2Q474@@YAKPAVCClientMgrQ474@@PAVCFileIdentQ474@@PAPAVModelQ474@@PAPAVCFileRecQ474@@II@Z	20,74,93,98+0,111+0,116+0,121+0,126+0,132	7f2461962131c17623396c228e22223da123e1c39778a1ad8808a5635d28ded3
-W	lithtech.exe	?cm_LoadModelQ474@@YAKPAVCClientMgrQ474@@PAVCFileRecQ474@@PAPAVModelQ474@@I@Z	1+0,25+0,30,59,84,112,145,166	8cd5677a8e321bed328396019e2da0fd326920d885e201b135dcc1dc3c167949
-W	lithtech.exe	?cm_LoadSpriteQ474@@YAKPAVCClientMgrQ474@@PAVCFileIdentQ474@@PAPAVCSpriteQ474@@@Z	31,52,100,122,129,134+0,158+0,174,183+0,188,198,220,227,232+0,245+0,251+0,256+0,262,344,351,356+0,371+0,376+0,381+0,387	347cffe1006870ac8b6935d4f421b4d32f20e17268ef05804de431b641a953b4
-W	lithtech.exe	?cm_OnShellInitQ46C@@YAXPAVCClientMgrQ46C@@@Z	24,67	65f848803f3e647434243d51a6b77c08a9c32c12d59186282cb488242d0b6de2
-W	lithtech.exe	?cm_OnShellTerm@@YAXPAVCClientMgrView@@PAVCClientShell@@@Z	42,54	48acf9d135140ec70d9a402e2c5fd01194b9a740fc1bd7223a1f1bfb7565578f
-W	lithtech.exe	?cm_ParseConsoleCommands@@YAXPAVCClientMgrView@@PADH@Z	17+0,22+0,27	e1c922a8951a5adc7477b4a9c3339e56a175967c2fcaec6372090e5ac0ec6f99
-W	lithtech.exe	?cm_RegisterModelQ474@@YAKPAVCClientMgrQ474@@PAVModelQ474@@PAVCFileRecQ474@@I@Z	88+0,110,144,168+0,190,200	bdf8734fe6f3c62a27cef87ffed1ada61bb02c6c654466b0c47400efcd7a058f
-W	lithtech.exe	?cm_RenderCamera@@YAIPAVCRenderMgrQ5@@PAVCCameraQ5@@HPAX2@Z	40,56,62+68,107+60,114+64,127,142,380+0,428+20,449+16,467+8,478+12,499+4,517+0,594+4,602+0,615+8,625+4,634+0,644+8,654+4,663+0,673+8,784,867,879+0,885,905,917+0,923,931+0,956+184,976,1007,1045+340	240d6c14d4bf06dfc97ad77cf0bdaaa1befafd6263a00c2dd15e950266d58acf
-W	lithtech.exe	?cm_ResetObjectPos@@YAXPAVCClientMgrObjView@@PAVCObjSetView@@@Z	20	b62a81cb3be52af2c031960f92e9713a0b0bfa751631dcadde3db183de9fb1b5
-W	lithtech.exe	?cm_RunConsoleFile@@YAXPAVCClientMgrView@@PAD@Z	20+0,25	424264b88f564cc2a88b339c934b326afaccad631f5c429afaf1550a1f927f2d
-W	lithtech.exe	?cm_RunCreateHookQ474@@YAKPAVCClientMgrQ474@@PAVCClientHookObjQ474@@PAVCClientCreateRequestQ474@@K@Z	14+0	35fb7dba303f88b2524bf791995ec0f35ee0d2e6f9151a8839e3daf82291a1ff
-W	lithtech.exe	?cm_RunPlusCommandsQ546@@YAXPAVCClientMgrView@@HPAVCCmdLineArgsQ546@@@Z	62+0,79+0,84,110+0,130+0,154+0,171+0,176,182+0,191+0	56bf8df43e8ee796e43de719f3f007b794cbed349e3fc4ac703fe9a5898bddce
-W	lithtech.exe	?cm_SetObjectPos@@YAXPAVCClientMgrObjView@@PAVCObjSetView@@PAV?$_CVector@M@@H@Z	91+0,132,144+0,167,198,212	20cfecf477f8260b171308999c52ff3d6c45cae3c0892cccbd54fe026c361b8f
-W	lithtech.exe	?cm_SetObjectRotation@@YAXPAVCClientMgrObjView@@PAVCObjSetView@@PAVLTRotation@@@Z	117,130,189	c3f91dd0b887f54c76bea87cdd366705b2ceedf7ea47da2cac7b99fd69d01baa
-W	lithtech.exe	?cm_SpriteExtraInitQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequestQ474@@K@Z	16,44	baf8d0ac64b8129d4dc5e91fb7de8998bb02df34436ea59e01eb93e9392a170f
-W	lithtech.exe	?cm_UnloadModelQ474@@YAXPAVCClientMgrQ474@@PAVModelQ474@@PAVCFileRecQ474@@@Z	45,72	5816ea54275146e5f0d9a9f328741e32dc99e1f340127f40b67525c718c9ceaf
-W	lithtech.exe	?cm_WorldModelExtraInitQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequestQ474@@K@Z	46,53,58+0,101,212+0,226+0,246+0,271,286,291+0,308+0,320+0,325+0,331	96c63b8cfbaaf742c9e77e89ad79c902ff8bec42ecf6b201a9b0ead373edef5c
+W	lithtech.exe	?cm_InitExtraTextureQ474@@YAKPAVCClientMgr@@PAVCClientFileRef@@PAPAVCClientModelInstQ474@@@Z	37,68+0,125	b5877e17f6d179400ccec5e46e40cd52ec41a22b72956d1454014923641aae4a
+W	lithtech.exe	?cm_InitModelQ474@@YAKPAVCClientMgr@@PAVCClientModelInstQ474@@PAVCClientCreateRequest@@K@Z	100,186,296,394,431	b1aecae2700075bc4a1f93b8310deaed7b844ebdf8448fc2278a1c2fa5636529
+W	lithtech.exe	?cm_InitSkinQ474@@YAKPAVCClientMgr@@PAVCClientFileRef@@PAPAVCClientModelInstQ474@@K@Z	45,82+0,117,149,166+0,172,199,232,284	59895ac7911de34805c6033e78a1ebb5b63554ec5b3e1c8c3e51c11856de0319
+W	lithtech.exe	?cm_LoadModel2Q474@@YAKPAVCClientMgr@@PAVCClientFileRef@@PAPAVModelQ474@@PAPAVCFileRecQ474@@II@Z	20,74,93,98+0,111+0,116+0,121+0,126+0,132	7f2461962131c17623396c228e22223da123e1c39778a1ad8808a5635d28ded3
+W	lithtech.exe	?cm_LoadModelQ474@@YAKPAVCClientMgr@@PAVCFileRecQ474@@PAPAVModelQ474@@I@Z	1+0,25+0,30,59,84,112,145,166	8cd5677a8e321bed328396019e2da0fd326920d885e201b135dcc1dc3c167949
+W	lithtech.exe	?cm_LoadSpriteQ474@@YAKPAVCClientMgr@@PAVCClientFileRef@@PAPAVCSpriteQ474@@@Z	31,52,100,122,129,134+0,158+0,174,183+0,188,198,220,227,232+0,245+0,251+0,256+0,262,344,351,356+0,371+0,376+0,381+0,387	347cffe1006870ac8b6935d4f421b4d32f20e17268ef05804de431b641a953b4
+W	lithtech.exe	?cm_OnShellInitQ46C@@YAXPAVCClientMgr@@@Z	24,67	65f848803f3e647434243d51a6b77c08a9c32c12d59186282cb488242d0b6de2
+W	lithtech.exe	?cm_OnShellTerm@@YAXPAVCClientMgr@@PAVCClientShell@@@Z	42,54	48acf9d135140ec70d9a402e2c5fd01194b9a740fc1bd7223a1f1bfb7565578f
+W	lithtech.exe	?cm_ParseConsoleCommands@@YAXPAVCClientMgr@@PADH@Z	17+0,22+0,27	e1c922a8951a5adc7477b4a9c3339e56a175967c2fcaec6372090e5ac0ec6f99
+W	lithtech.exe	?cm_RegisterModelQ474@@YAKPAVCClientMgr@@PAVModelQ474@@PAVCFileRecQ474@@I@Z	88+0,110,144,168+0,190,200	bdf8734fe6f3c62a27cef87ffed1ada61bb02c6c654466b0c47400efcd7a058f
+W	lithtech.exe	?cm_RenderCamera@@YAIPAVCClientMgr@@PAVCCameraQ5@@HPAX2@Z	40,56,62+68,107+60,114+64,127,142,380+0,428+20,449+16,467+8,478+12,499+4,517+0,594+4,602+0,615+8,625+4,634+0,644+8,654+4,663+0,673+8,784,867,879+0,885,905,917+0,923,931+0,956+184,976,1007,1045+340	240d6c14d4bf06dfc97ad77cf0bdaaa1befafd6263a00c2dd15e950266d58acf
+W	lithtech.exe	?cm_ResetObjectPos@@YAXPAVCClientMgr@@PAVCObjSetView@@@Z	20	b62a81cb3be52af2c031960f92e9713a0b0bfa751631dcadde3db183de9fb1b5
+W	lithtech.exe	?cm_RunConsoleFile@@YAXPAVCClientMgr@@PAD@Z	20+0,25	424264b88f564cc2a88b339c934b326afaccad631f5c429afaf1550a1f927f2d
+W	lithtech.exe	?cm_RunCreateHookQ474@@YAKPAVCClientMgr@@PAVCClientHookObjQ474@@PAVCClientCreateRequest@@K@Z	14+0	35fb7dba303f88b2524bf791995ec0f35ee0d2e6f9151a8839e3daf82291a1ff
+W	lithtech.exe	?cm_RunPlusCommandsQ546@@YAXPAVCClientMgr@@HPAVCCmdLineArgsQ546@@@Z	62+0,79+0,84,110+0,130+0,154+0,171+0,176,182+0,191+0	56bf8df43e8ee796e43de719f3f007b794cbed349e3fc4ac703fe9a5898bddce
+W	lithtech.exe	?cm_SetObjectPos@@YAXPAVCClientMgr@@PAVCObjSetView@@PAV?$_CVector@M@@H@Z	91+0,132,144+0,167,198,212	20cfecf477f8260b171308999c52ff3d6c45cae3c0892cccbd54fe026c361b8f
+W	lithtech.exe	?cm_SetObjectRotation@@YAXPAVCClientMgr@@PAVCObjSetView@@PAVLTRotation@@@Z	117,130,189	c3f91dd0b887f54c76bea87cdd366705b2ceedf7ea47da2cac7b99fd69d01baa
+W	lithtech.exe	?cm_SpriteExtraInitQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequest@@K@Z	16,44	baf8d0ac64b8129d4dc5e91fb7de8998bb02df34436ea59e01eb93e9392a170f
+W	lithtech.exe	?cm_UnloadModelQ474@@YAXPAVCClientMgr@@PAVModelQ474@@PAVCFileRecQ474@@@Z	45,72	5816ea54275146e5f0d9a9f328741e32dc99e1f340127f40b67525c718c9ceaf
+W	lithtech.exe	?cm_WorldModelExtraInitQ474@@YAKPAVCClientMgr@@PAVCClientModelInstQ474@@PAVCClientCreateRequest@@K@Z	46,53,58+0,101,212+0,226+0,246+0,271,286,291+0,308+0,320+0,325+0,331	96c63b8cfbaaf742c9e77e89ad79c902ff8bec42ecf6b201a9b0ead373edef5c
 W	lithtech.exe	?cmg_AddSurfaceEffect@@YAKPAVCCmgClientMgr@@PAUCCmgSurfaceEffectDesc@@@Z	22	6bb164cddb4ea04399d4005b4fb663f6169e9eb404d8e6964b9d3efa2817c16d
 W	lithtech.exe	?cmg_Sub41fc90@@YAKPAVCCmgClientMgr@@K@Z	73,122,134	7a2e2aad4438da7800221a33ab38a27ae6abe1f2b97bef8429b5e79488dcaa16
-W	lithtech.exe	?cnt_GetFrequencyQ440@@YAIXZ	10+0,16+4,22+0	8f3e4b8fbacfa7291343baec545e920be9a106370f14604e859c7f052e178095
+W	lithtech.exe	?cnt_GetFrequencyQ440@@YAKXZ	10+0,16+4,22+0	8f3e4b8fbacfa7291343baec545e920be9a106370f14604e859c7f052e178095
 W	lithtech.exe	?cnt_Init@@YAXXZ	10+0,16+0,26+4	8f3e4b8fbacfa7291343baec545e920be9a106370f14604e859c7f052e178095
 W	lithtech.exe	?compare@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEHABV12@@Z	19+0	9eccf0be13bf26986c08daa7a9ac31e3ccb0f6981d31949fb7d58016e8d1fd0c
 W	lithtech.exe	?compare@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QBEHABV12@@Z	20+0	cc9496c7f6c6a805715b694873e8fa6637c7405a83bc3822fb9e2359bdee14d0
@@ -1483,17 +1483,17 @@ W	lithtech.exe	?con_SetVar@@YAXPAVConsoleState@@PAD1@Z	22,47,63,100	b5454ec5c5da
 W	lithtech.exe	?con_Sub41b850@@YAXHHH@Z	18+0,23	903bc3137ffee1a15a39e165b73b478688fb4341dd3068cbffba6819f5a04c2d
 W	lithtech.exe	?con_Sub41b880@@YAXHHH@Z	16+0,21	166271aa0482f38a708a783639944622e523489d9b8fd4c3124724b617bd58a9
 W	lithtech.exe	?con_Term@@YAXPAVConsoleState@@@Z	69,87,110,123,147,156,177,190,214	2b696f17367d0b41ca39946d511de9ef2436d4d1368a5aba719ee2c5526ff186
-W	lithtech.exe	?cs_ApplyPendingMovesQ414@@YAXPAVCClientMgrQ414@@@Z	49	b62a81cb3be52af2c031960f92e9713a0b0bfa751631dcadde3db183de9fb1b5
+W	lithtech.exe	?cs_ApplyPendingMovesQ414@@YAXPAVCClientMgr@@@Z	49	b62a81cb3be52af2c031960f92e9713a0b0bfa751631dcadde3db183de9fb1b5
 W	lithtech.exe	?cs_InvalidateAndTerm@@YAXXZ	1+0,16+0,22	2fa63a3eab078d72d168a6ded668dd8553fb308db3f3e80a3cbf30b52ef42490
 W	lithtech.exe	?cs_PreLoadWorld@@YAXPAD@Z	1+0	5fc72a3b325570275a1b4fbfb26454213c591e1ac1d5930fddf65cd3c3924698
-W	lithtech.exe	?cs_ReleaseArrayItems@@YAXPAVCClientMgrView@@PAVCArray18C@@@Z	38	6b2cdf4e272ca2ba8c771828b48b1f13e588d76904462b6131f54d5bb40d36e2
+W	lithtech.exe	?cs_ReleaseArrayItems@@YAXPAVCClientMgr@@PAVCArray18C@@@Z	38	6b2cdf4e272ca2ba8c771828b48b1f13e588d76904462b6131f54d5bb40d36e2
 W	lithtech.exe	?cs_Sub4149e0@@YAXH@Z	1+0,14	28c52754bc549e94096daf56060f748623c60c4ed6927575edb6b6ca339bb4ad
 W	lithtech.exe	?cs_TermWorld@@YAXPAVCClientShell@@@Z	8,15,22	0f65705594ab06aaea68fe378d13cef471bcc25d3ba6aa395f73bb1bab353463
-W	lithtech.exe	?cs_UpdateAnimations@@YAXPAVCClientMgrView@@@Z	15+0,71,133	9d5612f5dcfa7a80261d693a3fa7a1b088c4a226e0bc12c4bfbabe8a9988e282
-W	lithtech.exe	?cs_UpdateParticleSystemsQ414@@YAXPAVCClientMgrQ414@@@Z	14+0,135,180,193,199,226	5e385bce888a071ae0cfdcbfbed99f7f6e323de83bd1abd3b5d5e26cd71d8730
-W	lithtech.exe	?cs_UpdateSpriteObjectsQ414@@YAXPAVCClientMgrQ414@@@Z	15+0,108	5ab6fd2848155df2057c94ec9af8f5468b06917474859db579d5fb75c26353c7
-W	lithtech.exe	?cs_UpdateSpritesQ414@@YAXPAVCClientMgrQ414@@@Z	21+0,52	5ab6fd2848155df2057c94ec9af8f5468b06917474859db579d5fb75c26353c7
-W	lithtech.exe	?cursor_Create@@YAPAVILTCursor@@PAVCClientMgrCursorView@@@Z	3,22+0	8270015005a537c0cfa5b770d7701ffc44f7450c0bd457349ff2a199eb08d493
+W	lithtech.exe	?cs_UpdateAnimations@@YAXPAVCClientMgr@@@Z	15+0,71,133	9d5612f5dcfa7a80261d693a3fa7a1b088c4a226e0bc12c4bfbabe8a9988e282
+W	lithtech.exe	?cs_UpdateParticleSystemsQ414@@YAXPAVCClientMgr@@@Z	14+0,135,180,193,199,226	5e385bce888a071ae0cfdcbfbed99f7f6e323de83bd1abd3b5d5e26cd71d8730
+W	lithtech.exe	?cs_UpdateSpriteObjectsQ414@@YAXPAVCClientMgr@@@Z	15+0,108	5ab6fd2848155df2057c94ec9af8f5468b06917474859db579d5fb75c26353c7
+W	lithtech.exe	?cs_UpdateSpritesQ414@@YAXPAVCClientMgr@@@Z	21+0,52	5ab6fd2848155df2057c94ec9af8f5468b06917474859db579d5fb75c26353c7
+W	lithtech.exe	?cursor_Create@@YAPAVILTCursor@@PAVCClientMgr@@@Z	3,22+0	8270015005a537c0cfa5b770d7701ffc44f7450c0bd457349ff2a199eb08d493
 W	lithtech.exe	?dalloc@@YAPAXK@Z	27,39+0,45,63,105,111+0,116+0,123+0,132+0	539579ecd0a435776cd4cedfc16cc689838bc9111c26928272669225374335be
 W	lithtech.exe	?dalloc_Flush@@YAXXZ	3+0	749a66c37d5cd5beaed0734d7dfe068a2da10d95fb2fcc5d20111b8286ca4b87
 W	lithtech.exe	?dalloc_z@@YAPAXK@Z	7	6bb164cddb4ea04399d4005b4fb663f6169e9eb404d8e6964b9d3efa2817c16d
@@ -1898,7 +1898,7 @@ W	lithtech.exe	?sm_WriteRemovedObjects@@YAXPAVCUpdateContext@@PAVServerMessage@@
 W	lithtech.exe	?snd_FindSentState@@YAPAVCSoundSentState@@PAVClient@@G@Z	22,35,52+0,78,145,158,173	7a4423a5124909ad1dbf52f39f015c32947263b3a95836104d97b2aa18a1f6fd
 W	lithtech.exe	?snd_SetMilesPreferences@@YAXXZ	3+0,9+0,42+0	d2e816fafeca514e2c166ff26cabeb628bedf176f9630f9d526fb85b01c1d1d6
 W	lithtech.exe	?spr_DestroyQ414@@YAXPAVCSpriteQ414@@@Z	38,62,72	4c78b7576f6e9a2558e599155538f1e974939b75cd1d4907789515f375825181
-W	lithtech.exe	?spr_LoadQ474@@YAPAVCSpriteQ474@@PAVCClientMgrQ474@@PAVILTStreamQ474@@@Z	28,65,225,232+0,408,474	5608dc85f0833e866c2c1bb09b5e4112e0bc3ef9ca2e9357bb8b6b97c52a258f
+W	lithtech.exe	?spr_LoadQ474@@YAPAVCSpriteQ474@@PAVCClientMgr@@PAVILTStreamQ474@@@Z	28,65,225,232+0,408,474	5608dc85f0833e866c2c1bb09b5e4112e0bc3ef9ca2e9357bb8b6b97c52a258f
 W	lithtech.exe	?st_add@BigInteger@WONAPI@@SAXAAV12@ABV12@1@Z	22,44,75,98,120,136	e783caab7f00fa546d7c06a1f9686e001f2e69ccfc4939df7e5db9da6328f739
 W	lithtech.exe	?st_add_unsigned@BigInteger@WONAPI@@SAXAAV12@ABV12@1@Z	62,89	2e5bcbceb36117ed181a8fdd789cd9f644816029ebc1ace7ede44dca212d1383
 W	lithtech.exe	?st_cmp@BigInteger@WONAPI@@SAHABV12@0@Z	42,67	a60a2449873bdc7d3faab9d480e1bd8d8bf01e353901c166f88854f2869ba4ec
@@ -1929,7 +1929,7 @@ W	lithtech.exe	?sub_00402f70@@YAPADPAD@Z	1+0,7+0,19	acac674dcd959523ad3faf7820b1
 W	lithtech.exe	?sub_004041d0@@YAXPAUSUnknown4041D0@@PAVCMsgQ17@@@Z	21	0846bfbc3654ed07ae023e56289bc12d53fb95ddbc9f7a9df80f637e31f5c4d6
 W	lithtech.exe	?sub_00404890@@YAPAVILTStream@@PAVCFileMgrView@@PAVCFileRecView@@@Z	26	2709d82e9ebeff36556b15024d78d1ab6275446fb138d1dbdb2da1d61a888b1d
 W	lithtech.exe	?sub_00423c90@@YAPAVCNamedNodeView@@PAV1@PAD@Z	20	9fd3ef7c2100af3bd7ebd31d726577364141c8b1f2b852a1a11747f8a413c514
-W	lithtech.exe	?sub_00428bc0Q506@@YAXPAVCClientMgrTexBankView@@PAVCTexOwner1b8View@@@Z	176,224	c6673a07ed71f2151d4f4e97466780906cef0816977c1a29f913b0cd6dd318cb
+W	lithtech.exe	?sub_00428bc0Q506@@YAXPAVCClientMgr@@PAVCTexOwner1b8View@@@Z	176,224	c6673a07ed71f2151d4f4e97466780906cef0816977c1a29f913b0cd6dd318cb
 W	lithtech.exe	?sub_0042d760@@YAXK@Z	1+92,11+0	dab96be1ae44a3c41890ca5927e33b5652d4520caa0e31ed95e5db2124bfee50
 W	lithtech.exe	?sub_0042f7e0@@YAXPAUCHookRecordQ17@@PAVCMsgQ17@@@Z	89,171,189,200,268,289,344	b7a497e5000b8a1b7da4f08301f31c575ef3045a6bd5993e9577dbc76da9b06d
 W	lithtech.exe	?sub_10001583@@YAHPADPAPAVCModuleRef@@@Z	8+0,23	1854e6751128a7bfb390b2c0143ca4ce9e344995bed5f5b144a4bb6848287989
@@ -2007,17 +2007,17 @@ W	lithtech.exe	?sub_40c5d0@@YAXPAVCBuffer08View@@@Z	14	b40f455d78ca1090a36675651
 W	lithtech.exe	?sub_40d7d0@@YAXPAVCSurfaceView@@@Z	28+0	d9f1361cdb76fdb6bb8a20ca3a5739b0ee1812466449e7dd67902d733f76a579
 W	lithtech.exe	?sub_40dcc0@@YAKPAUHSURFACE_t@@0PAVLTRect@@1HKK@Z	238+0,299,311+244,321,330+0,390+244,604,637,681,702,707+0,720+0,725+0,730+0,735+0,741	667063f0631e3dec494dffb1953a1d509d7141bb5950d4e265c884586cb6e1d8
 W	lithtech.exe	?sub_40e120@@YAKPAUHSURFACE_t@@0PAULTWarpPt@@HPAX@Z	94+0,107+0,121,126+0,143+0,148+0,206+0,219+0,342,404,456,461+0,474+0,479+0,484+0,489+0,495	9bce68f53095239be66c4ec2c30b7953ebb3db3cb0daf20e6d53daa4b55cad15
-W	lithtech.exe	?sub_4116d0@@YAKPAVCClientMgrView@@@Z	12,30	67ce4bbe55e699fb94afc62b1f4b3425a684d70281f3758e4aaf5b4eba2f1d9b
-W	lithtech.exe	?sub_411a70@@YAKPAVCClientMgrView@@GPAVCClientCreateRequestQ5@@PAPAVCClientObjIDView@@HH@Z	39,63,83,134,221,242,265,308,337,355+340,362+340	6865e8e87fa6d73b2d8388d3f3d590f147879b9e6f00633f396347bfef4c08a4
-W	lithtech.exe	?sub_411bf0@@YAKPAVCClientMgrView@@PAVCClientObjIDView@@@Z	8,14,20,60,83,102,118,123+340,133+340	84612854c442194d9b3f882d25d198ce7de4cced5b6bef8f08dfc675ef02b15d
-W	lithtech.exe	?sub_411c80@@YAXPAVCClientMgrView@@PAXH@Z	50	1c44653d04264546a3046b79508d24c700d9bb1b2b5809034dd07781c79c1acf
+W	lithtech.exe	?sub_4116d0@@YAKPAVCClientMgr@@@Z	12,30	67ce4bbe55e699fb94afc62b1f4b3425a684d70281f3758e4aaf5b4eba2f1d9b
+W	lithtech.exe	?sub_411a70@@YAKPAVCClientMgr@@GPAVCClientCreateRequest@@PAPAVCClientObjIDView@@HH@Z	39,63,83,134,221,242,265,308,337,355+340,362+340	6865e8e87fa6d73b2d8388d3f3d590f147879b9e6f00633f396347bfef4c08a4
+W	lithtech.exe	?sub_411bf0@@YAKPAVCClientMgr@@PAVCClientObjIDView@@@Z	8,14,20,60,83,102,118,123+340,133+340	84612854c442194d9b3f882d25d198ce7de4cced5b6bef8f08dfc675ef02b15d
+W	lithtech.exe	?sub_411c80@@YAXPAVCClientMgr@@PAXH@Z	50	1c44653d04264546a3046b79508d24c700d9bb1b2b5809034dd07781c79c1acf
 W	lithtech.exe	?sub_4143f0@CClientShell@@QAEXXZ	20,70,76,122,140,150,159,176,184	8705362d013b8e01bb4710f423f0d8fd70c224c28e4ca87ba022938f4d43ec6a
-W	lithtech.exe	?sub_420580@@YAXPAVCClientMgrQ478@@PAVCObjChangeInfoQ478@@PAV?$_CVector@M@@@Z	104,124	f5ffc7b2f64006fe7046188c0493336bc1a75452fa0ea7998303367bc661281f
-W	lithtech.exe	?sub_420690@@YAXPAVCClientMgrQ478@@PAVCObjChangeInfoQ478@@@Z	257	f554f1fd6880cb87ae51f19403a2711f7b1641f17f3f890bf21245039dc89ca5
-W	lithtech.exe	?sub_420930@@YAXPAVCClientMgrQ478@@PAVCObjChangeInfoQ478@@PAV?$_CVector@M@@PAVLTRotation@@@Z	34,101,115	e337c639b0d9a7345246dd244bb4baa5845d914b353fe76fadb260032ad314d6
+W	lithtech.exe	?sub_420580@@YAXPAVCClientMgr@@PAVCObjChangeInfoQ478@@PAV?$_CVector@M@@@Z	104,124	f5ffc7b2f64006fe7046188c0493336bc1a75452fa0ea7998303367bc661281f
+W	lithtech.exe	?sub_420690@@YAXPAVCClientMgr@@PAVCObjChangeInfoQ478@@@Z	257	f554f1fd6880cb87ae51f19403a2711f7b1641f17f3f890bf21245039dc89ca5
+W	lithtech.exe	?sub_420930@@YAXPAVCClientMgr@@PAVCObjChangeInfoQ478@@PAV?$_CVector@M@@PAVLTRotation@@@Z	34,101,115	e337c639b0d9a7345246dd244bb4baa5845d914b353fe76fadb260032ad314d6
 W	lithtech.exe	?sub_421be0@@YAKPAVILTStream@@PADKPAK@Z	25	41d6232fd224e58aedad4bd64db5623c68d4e6effb45c00f65a357a0dc4c96a2
 W	lithtech.exe	?sub_42de60@@YAXPADPAPAURMode@@@Z	11+0,32+0,38+0,46+0,88,173+0	b2c667c6449ae1849a452469d1e792ae479dd497d2febb1216c42681360b8289
-W	lithtech.exe	?sub_42e110@@YAHPAVCClientMgrQ42D@@PAD11K@Z	54,72,106,143+0,163,205+0,227	9cb1cf021e468ba6eab11d97a1d78bb6380bd55c81b41f21783b38a64b8d1b9a
+W	lithtech.exe	?sub_42e110@@YAHPAVCClientMgr@@PAD11K@Z	54,72,106,143+0,163,205+0,227	9cb1cf021e468ba6eab11d97a1d78bb6380bd55c81b41f21783b38a64b8d1b9a
 W	lithtech.exe	?sub_42e570@@YAXK@Z	11+0	a31efdec833b09e4aec20a2f50ea74709daf5f681fc4d38d8e9000bd37e514d5
 W	lithtech.exe	?sub_42e600@@YAXXZ	7+0,14+68,55+68	a7ced285bc2d15fe11533185474c85771bde8f95274e68bdbc0bf423a7a535d7
 W	lithtech.exe	?sub_42e6a0@@YAXPAD@Z	20+1840,34+2339,43+1840,49+0,61+0	c0cbb53a4e383e242f9ecb3ea9bd5994f6c9b367900acfaa56dec4157a401750
@@ -2030,7 +2030,7 @@ W	lithtech.exe	?sub_42efa0@@YAPAVSurfaceEffectData@@PAUSurfaceData@@HHPAPAD@Z	9,
 W	lithtech.exe	?sub_42f220@@YAPAXPAUSurfaceData@@HPAPAD@Z	25,58+0	931eea503b07c9c1ef9d19c17e6b5db133582f62964ef2a1c297dab12c67cd1f
 W	lithtech.exe	?sub_42f470@@YAPAXPAUSurfaceData@@HPAPAD@Z	21	dde09e5e9187df75a4f09b3dac5333cb2eb62a5d3283555b7873e8f86b552c53
 W	lithtech.exe	?sub_42f5a0@@YAXPAX@Z	14	4089c62817483edcb391e6862d4163a2ab65504467c633d43860592a8fce362f
-W	lithtech.exe	?sub_42f5d0@@YAXPAVCClientMgrView@@@Z	20	b40f455d78ca1090a36675651651f346a5b315f0c21f96bc24bd94e21be97180
+W	lithtech.exe	?sub_42f5d0@@YAXPAVCClientMgr@@@Z	20	b40f455d78ca1090a36675651651f346a5b315f0c21f96bc24bd94e21be97180
 W	lithtech.exe	?sub_42f740@@YAPAVCHookRecord@@PAVCHookFuncs@@@Z	3,46+0	7e7374682282d77c45f99637db5b6861f2016304b441986f46a0784cce43b1df
 W	lithtech.exe	?sub_42f780@@YAXPAVCHookRecord@@@Z	32,41+0	63e03e768b3a4d59d2602348041ee119f067208821d4c3427a5210b3841d910d
 W	lithtech.exe	?sub_42f920@@YAXGKPAX@Z	1+0	08fda6bfeb846efdebc3f1b6f9b29c56282944d645bd5c4e98f5eed347ed21dc
@@ -2051,9 +2051,9 @@ W	lithtech.exe	?sub_4789d0@@YAKPAXPAVCObjChangeInfoQ478@@HHPAUCUpdListQ478@@@Z	1
 W	lithtech.exe	?sub_478a50@@YAKPAXPAVCObjChangeInfoQ478@@PAVCUpdRecQ478@@KKHH@Z	133,147,191,208	5d8202b8b2f2b202ffa2ec02eb22e68ec90f68a946f284825f46938eb8d84a21
 W	lithtech.exe	?sub_479280@@YAKPAXPAVCObjChangeInfoQ478@@PAVCPacket@@HH0@Z	24,42	d50d89605c8d08c22315c1fc6658eae35dc027576e59206a1eaddf2c344c5753
 W	lithtech.exe	?sub_4792c0Q495@@YAXPAXPAVCPacket@@PAUCUpdListQ478@@PAVCObjChangeInfoQ478@@@Z	162,186,219,231,298,303+0,317+0,322+0,327+0,332+0,338,406,411+0,425+0,430+0,435+0,440+0,446,514,519+0,533+0,538+0,543+0,548+0,554,620,625+0,639+0,644+0,649+0,654+0,660,744,749+0,763+0,768+0,773+0,778+0,784	c03d9d62cff9e3e0c2a5b1b4a23495981500c240e41791c5f500a65ac4b814c7
-W	lithtech.exe	?sub_479500@@YAKPAVCPacketQ478@@PAUCObjSetupQ479@@0@Z	13,80,95,142,171,212,308,313+0,327+0,332+0,337+0,342+0,348,446,451+0,465+0,470+0,475+0,480+0,486,588,593+0,606+0,611+0,616+0,621+0,627,735,740+0,754+0,759+0,764+0,769+0,775,861,866+0,880+0,885+0,890+0,895+0,901	a276be3393b9aa038ba234ca941ccf875c3c3e1e62f6c5e3d51b1f3462101052
+W	lithtech.exe	?sub_479500@@YAKPAVCPacketQ478@@PAVCClientCreateRequest@@0@Z	13,80,95,142,171,212,308,313+0,327+0,332+0,337+0,342+0,348,446,451+0,465+0,470+0,475+0,480+0,486,588,593+0,606+0,611+0,616+0,621+0,627,735,740+0,754+0,759+0,764+0,769+0,775,861,866+0,880+0,885+0,890+0,895+0,901	a276be3393b9aa038ba234ca941ccf875c3c3e1e62f6c5e3d51b1f3462101052
 W	lithtech.exe	?sub_4798a0@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	53,75,93,112,152,187,200,250+0,336,341+0,354+0,359+0,364+0,369+0,375,474,479+0,491+0,496+0,501+0,506+0,512,562,580,743,748+0,761+0,766+0,771+0,776+0,782,870,875+0,888+0,893+0,898+0,903+0,909,950	0f2dacba2c059c22456900623a58a95b022ff15d69131dbbaffcf7fd9273af34
-W	lithtech.exe	?sub_479d50@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@PAUPlaySoundInfo@@PAVCClientFileRefQ478@@PAM@Z	39,53,73,93,130,163,176,220+0,243,331,336+0,348+0,353+0,358+0,363+0,369,469,474+0,487+0,492+0,497+0,502+0,508,592,597+0,610+0,615+0,620+0,625+0,631,664+0,749,754+0,767+0,772+0,777+0,782+0,788,874,879+0,892+0,897+0,902+0,907+0,913	8927f82fc64acae39115ac6560d27b1716957244417e19026213c25f802e4e61
+W	lithtech.exe	?sub_479d50@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@PAUPlaySoundInfo@@PAVCClientFileRef@@PAM@Z	39,53,73,93,130,163,176,220+0,243,331,336+0,348+0,353+0,358+0,363+0,369,469,474+0,487+0,492+0,497+0,502+0,508,592,597+0,610+0,615+0,620+0,625+0,631,664+0,749,754+0,767+0,772+0,777+0,782+0,788,874,879+0,892+0,897+0,902+0,907+0,913	8927f82fc64acae39115ac6560d27b1716957244417e19026213c25f802e4e61
 W	lithtech.exe	?sub_47a0d0@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	89,94+0,108+0,113+0,118+0,123+0,129,138+0,155+0,160,170,196,212,220,227	35840bc1fb4c138c67b13b1e8cf9cc93eebf96d50188cb6eb285fbe6ad930303
 W	lithtech.exe	?sub_47a1f0@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	27,116,121+0,135+0,140+0,145+0,150+0,156,177,211,234,246,311,337,368,391,415,447	2e2c5bd8886e98aa9a5465749c1bcd565b82d33d55aacc66f7d472fc0275487d
 W	lithtech.exe	?sub_47a3e0@@YAKPAVCPacketCtxView@@PAVCPacket@@@Z	78,83+0,96+0,101+0,106+0,111+0,117	af6d99981832c68750eb8994a5fd6a3717545883af12cac8dad58b1b1817de33
@@ -2061,7 +2061,7 @@ W	lithtech.exe	?sub_47a790@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	9,18,39	e
 W	lithtech.exe	?sub_47a7d0@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	26,93,98+0,110+0,115+0,120+0,125+0,131,155,161,166+0,179+0,184+0,189+0,194+0,200,320,325+0,338+0,343+0,348+0,353+0,359	b4350b8b1ef52dfa0cfda0facd947dd72aa8c2540b115144670ab8316049e250
 W	lithtech.exe	?sub_47a970@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	29,42,112,117+0,129+0,134+0,139+0,144+0,150,257,262+0,274+0,279+0,284+0,289+0,295,367,372+0,384+0,389+0,394+0,399+0,405,477,482+0,494+0,499+0,504+0,509+0,515,622,627+0,639+0,644+0,649+0,654+0,660	46014883aa24ed2be1b13c53e1f05305a1c059811ad679f765a2c42dacd15d97
 W	lithtech.exe	?sub_47ac40@@YAKPAVCMsgCtxView@@PAVCMessageView@@@Z	25	a3026c6003678388a963d9c80c8daaed3e58c0646bbfbc6486c3534f2bbf9c50
-W	lithtech.exe	?sub_47ac80@@YAKPAVCField6cView@@PAVCPacket@@@Z	77,82+0,96+0,101+0,106+0,111+0,117	af6d99981832c68750eb8994a5fd6a3717545883af12cac8dad58b1b1817de33
+W	lithtech.exe	?sub_47ac80@@YAKPAVCMsgCtxView@@PAVCPacket@@@Z	77,82+0,96+0,101+0,106+0,111+0,117	af6d99981832c68750eb8994a5fd6a3717545883af12cac8dad58b1b1817de33
 W	lithtech.exe	?sub_47ad20@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	9,78,83+0,96+0,101+0,106+0,111+0,117,194,199+0,212+0,217+0,222+0,227+0,233,349,354+0,368+0,373+0,378+0,383+0,389,437,444,449+0,462+0,467+0,472+0,477+0,483	ad10fc1cff0657fd27a17b0ac08b9c0e2e352b17ba5ed2fb3071899aa018c967
 W	lithtech.exe	?sub_47b2b0@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	65,70+0,83+0,88+0,93+0,98+0,104,139,146,151+0,164+0,169+0,174+0,179+0,185	4b0f13118cb43fb6ad3cc20128915adc230134ce76bfb9707510ee845841a1c2
 W	lithtech.exe	?sub_47b380@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	102,107+0,121+0,126+0,131+0,136+0,142,216,221+0,235+0,240+0,245+0,250+0,256,312,343,359,364+0,378+0,383+0,388+0,393+0,399	e48cccb5c0f1816458a2fb862c2ff1e8d428ee98ef9630fe85f7ff28d4f07843
@@ -2084,7 +2084,7 @@ W	lithtech.exe	?sub_490710@CChain14View@@QAEIXZ	11	187457a8da98651292245a21a0ab9
 W	lithtech.exe	?sub_493bd0Q517@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	13	4d7499b219e2fc879513b9ed62549afb6db15d05b14ecd0e5f8cb60acf4d7d22
 W	lithtech.exe	?surface_CopyInQ40C@@YAIPAVCSurfaceQ40C@@@Z	13,26+0,79+0,94+0,103+0,154+0,173+0,195,202,212+0,243,264+0	949e94be5545334abbfe50cb49cf523cb0c6b525524795b3eab157e5427ebd98
 W	lithtech.exe	?surface_CopyOut@@YAIPAVCSurfaceView@@@Z	11+0,21,33+0,74+0,121+0,134	1048a0b5ff3bf4a8bde7d205442c1de19fe14f01c5b7dbc304e13fac0cc1c04d
-W	lithtech.exe	?tbl_EnsureSize@@YAXPAVCClientMgrTexBankView@@G@Z	41,106	e7533e5829fe4844260aab3cb26473b62ea2fee03eb48476e35679522929db12
+W	lithtech.exe	?tbl_EnsureSize@@YAXPAVCClientMgr@@G@Z	41,106	e7533e5829fe4844260aab3cb26473b62ea2fee03eb48476e35679522929db12
 W	lithtech.exe	?tcp_Create@@YAPAVCBaseDriver@@XZ	28,54	33303823776f4223b20a17cf0bbbc43902df8495dec1dcab1a090dfd12525390
 W	lithtech.exe	?tcp_GetErrorText@@YAPADXZ	2+0,9+0,23+376,33+4	48ccd5f0422eaefa327d941d1b01f7c00a2807a10b634b77ed69fcb2a5fcdbab
 W	lithtech.exe	?tcp_MakeAddr@@YAHPAUsockaddr_in@@G@Z	32+0,41+0,52+0	35a7c3093cbeb628db8388b75e71d2ae300bbe19b259f50cb0275b81684ea081
@@ -2092,14 +2092,14 @@ W	lithtech.exe	?tcp_OpenSocket@@YAIPAVTCPDriver@@PAUsockaddr_in@@1@Z	13+0,25,31+
 W	lithtech.exe	?tcp_RecvFrom@@YAHPAVTCPDriver@@IPAXKPAUsockaddr_in@@@Z	40+0,61+0,70+0,84+0,89	28b448d3834eb4b6e3f97ba7bf967f1564754e69e20da33320c1d26de145dd96
 W	lithtech.exe	?tex_FreeTextureData@@YAXPAVSharedTexture@@@Z	1+68,17+124,39	f1fa8954bb411f08d74c29e0ddd4c5c167af1b1b3f62eba45ffcfda5ac248c40
 W	lithtech.exe	?time_GetTime@@YAMXZ	5+0,35+0	5ef0e73dae4ffcb681bd37880133ba86fa9e50183d7c1542ad702ccb926918e9
-W	lithtech.exe	?tm_FreeAllTextures@@YAXPAVCClientMgrTexBankView@@@Z	32	965f9883529135453a65ab4a7a262819c6b988d30be07fb8b6817232cf076d7e
-W	lithtech.exe	?tm_FreeTexture@@YAXPAVCClientMgrTexBankView@@PAVSharedTextureView@@@Z	62,72	7a3b769bb75c608c6aa68c29aab56565f680d345d9b0f83843299b6e43456bcc
-W	lithtech.exe	?tm_FreeUnmarkedTextures@@YAXPAVCClientMgrTexBankView@@@Z	38	965f9883529135453a65ab4a7a262819c6b988d30be07fb8b6817232cf076d7e
-W	lithtech.exe	?tm_FreeUnusedTextures@@YAXPAVCClientMgrTexBankView@@@Z	13,19,25	0c0768b0f264a2d6307039710b299aace180378b43a40156bf633da4687537cc
+W	lithtech.exe	?tm_FreeAllTextures@@YAXPAVCClientMgr@@@Z	32	965f9883529135453a65ab4a7a262819c6b988d30be07fb8b6817232cf076d7e
+W	lithtech.exe	?tm_FreeTexture@@YAXPAVCClientMgr@@PAVSharedTextureView@@@Z	62,72	7a3b769bb75c608c6aa68c29aab56565f680d345d9b0f83843299b6e43456bcc
+W	lithtech.exe	?tm_FreeUnmarkedTextures@@YAXPAVCClientMgr@@@Z	38	965f9883529135453a65ab4a7a262819c6b988d30be07fb8b6817232cf076d7e
+W	lithtech.exe	?tm_FreeUnusedTextures@@YAXPAVCClientMgr@@@Z	13,19,25	0c0768b0f264a2d6307039710b299aace180378b43a40156bf633da4687537cc
 W	lithtech.exe	?tm_MarkGroupTextures@@YAXPAVCTextureGroupView@@@Z	41	f587dfaf6a55f715a0bc0880895fef376a88c65bc31a3651f8af5d89db35696c
 W	lithtech.exe	?tm_MarkSkinTextures@@YAXPAVCSkinOwnerView@@@Z	27	f587dfaf6a55f715a0bc0880895fef376a88c65bc31a3651f8af5d89db35696c
-W	lithtech.exe	?tm_MarkUsedTextures@@YAXPAVCClientMgrTexBankView@@@Z	40,81,110,164,180,232,253,300,341,356+68,365+268,371,379+272,387,399+312	9f615cb3d47720f45f1aad9f862d7e3f1bb503411151e1245dc3964a126f1e0d
-W	lithtech.exe	?tm_ReloadTextures@@YAXPAVCClientMgrTexBankView@@@Z	37,43	36564f68ccdfa0cdaabc568d9511c49af85487f31ef8dc530cf2ba95d488d603
+W	lithtech.exe	?tm_MarkUsedTextures@@YAXPAVCClientMgr@@@Z	40,81,110,164,180,232,253,300,341,356+68,365+268,371,379+272,387,399+312	9f615cb3d47720f45f1aad9f862d7e3f1bb503411151e1245dc3964a126f1e0d
+W	lithtech.exe	?tm_ReloadTextures@@YAXPAVCClientMgr@@@Z	37,43	36564f68ccdfa0cdaabc568d9511c49af85487f31ef8dc530cf2ba95d488d603
 W	lithtech.exe	?toBinary@BigInteger@WONAPI@@QBEHAAV?$basic_string@EU?$char_traits@E@std@@V?$allocator@E@2@@std@@@Z	9,26+0,47,76,94,132,148,225,289,312+0,322+0,356,381,392,423,478	2d43f5abaccac49b5b44a3180146f451be868dc64f6a707fef287b1775477c86
 W	lithtech.exe	?transform@MD5Digest@WONAPI@@AAEXQAH@Z	48,78,106,137,167,197,228,256,286,319,347,375,408,438,466,497,527,557,588,615,645,678,706,734,767,797,825,856,886,916,947,975,1005,1038,1066,1094,1127,1157,1185,1216,1246,1275,1306,1334,1364,1397,1425,1453,1485,1515,1543,1574,1604,1634,1665,1693,1723,1756,1784,1812,1845,1875,1903,1934	14f2c74177d13b1e9fdd8bc0febc9743c535da88ccb423cd868aa05c139f493a
 W	lithtech.exe	?transform@MD5Digest@WONAPI@@AAEXXZ	4,15	8d737926b46d79fbae0209475041c1af7f535b0b85f719f45bf0ee29de2d8fc0
@@ -2109,7 +2109,7 @@ W	lithtech.exe	?update@MD5Digest@WONAPI@@QAEXABV?$basic_string@EU?$char_traits@E
 W	lithtech.exe	?update@MD5Digest@WONAPI@@QAEXPBXK@Z	99+0,143,190,216+0,253,317+0,348,402,423+0,456	1fd10092c79c3e70861f42cccd71cba9f6b03f4a205c874493b78e0a26bcad83
 W	lithtech.exe	?vec_AlignVectors@@YAXPAV?$_CVector@M@@0000@Z	65+0,78+0,166+0,179+0,236	8d905288caf59dc0ecb53c24952639d8e613c3e83db6f606680aa10eee286a69
 W	lithtech.exe	?ver_GetModuleVersionQ42E@@YAKPAXPAUCEngineVersionQ42E@@@Z	17+0,40+0,63+0,84+0	8800e3e344f5044d16109b44b05ca337f8c3449d4a3f32dd9ee0d52c154ea59c
-W	lithtech.exe	?vis_CollectListQ488@@YAXPAULTLinkQ488@@PAPAPAVCVisObjectQ488@@PAK@Z	26+0,39+0	ab318519dc5586f0dac37c3619f23cbe1ade368044c30c6296998dc1066818b5
+W	lithtech.exe	?vis_CollectListQ488@@YAXPAVLTLinkQ46C@@PAPAPAVCVisObjectQ488@@PAK@Z	26+0,39+0	ab318519dc5586f0dac37c3619f23cbe1ade368044c30c6296998dc1066818b5
 W	lithtech.exe	?vis_FilterNegQ488@@YAPAPAVCVisObjectQ488@@PAVLTPlane@@PAPAV1@KPAKI@Z	42+0,79+0,156+0	a05c355b53a7ed962fc04d2cfd34c02c76f3a09690d0c6b0abe6ed510e9c6a17
 W	lithtech.exe	?vis_FilterPosQ488@@YAPAPAVCVisObjectQ488@@PAVLTPlane@@PAPAV1@KPAK@Z	26+0,73+0,150+0	a05c355b53a7ed962fc04d2cfd34c02c76f3a09690d0c6b0abe6ed510e9c6a17
 W	lithtech.exe	?vis_ReadBitQ488@@YAEXZ	2+0,17+0,37+0	f17fca8451a0c691e8b93f429a020778104fc7c6f95964b8171957b4a7c03196
@@ -2247,7 +2247,7 @@ T	server.dll	??_7CRezFile@@6B@	9	8b7cfd1ae24690e7d9ada9ef275d14183d22267f56891b9
 T	server.dll	??_7CRezFileDirectoryEmulation@@6B@	9	d4eeee518b8939ce9a938b04b17f143495c29bc41a20b4035e5b95fc8ddf7abe
 T	server.dll	??_7CRezFileSingleFile@@6B@	9	ba5f521d1f5fe464d79d0a03fbdd99686143ad9c490e9e192c8060430754cf99
 T	server.dll	??_7CRezMgr@@6B@	3	00f5b5615bec1e736722feb8d460d11ef0a4f8893a787ed4f7e2cfe9c133ff9e
-T	server.dll	??_7CSaveLoadMessageQ4S@@6B@	37	d75db5aeacf8d2e9327f21ee0166130d6847ff54193831272e70b7e76c854d14
+T	server.dll	??_7CSaveLoadMessage@@6B@	37	d75db5aeacf8d2e9327f21ee0166130d6847ff54193831272e70b7e76c854d14
 T	server.dll	??_7CServerThread@@6B@	4	b3d34467d2b501fe745e4413ce83b2f4a1e1c13d7fbd37aacf8b6b3f568a854d
 T	server.dll	??_7CServerWorldFull@@6B@	3	1cce78b3e709d8f5712ea651dcdd454873d9c85042f7934885f5d5d2fa7186be
 T	server.dll	??_7CStreamFields@@6B@	11	92ee5f5cba9ba4327ab7c251afae8b5452e75e7637b36347d1f12b1295f703d1
@@ -2479,7 +2479,7 @@ W	server.dll	?AddTracker@CommonModelLT@@UAEKPAVLTObject@@PAVLTAnimTracker@@@Z	51
 W	server.dll	?AlignRotation@ILTCSBase@@UAEXPAVLTRotation@@PAV?$_CVector@M@@1@Z	38,44+0,53+0,58+0,63+0,69+0,74	7c513bfff0a98149e780cbe26163c6fb0912296b68ee820c1a2001df3186a5f5
 W	server.dll	?AlignRotation@ILTMath@@UAEKAAVLTRotation@@AAV?$_CVector@M@@1@Z	25,48,60	7e830d8ca3108ca13837f37523c101d9383c9a22285d5acd0a404d33963a2587
 W	server.dll	?Alloc@CRezMgr@@UAEPAXK@Z	21+0,30+0,35+0	523724bc418f84c5346bcdcb293c2d35115bca88bc4f8db7eabd1548559fdf32
-W	server.dll	?AllocChildren@CWTNode_E@@QAEIXZ	28,48,118+0,130+0,191,263,335,407,432	c2db3c45abdeb364bc3041d43b35b46d5ba575bd0a3caf824568d43c8c470719
+W	server.dll	?AllocChildren@CWTNode_D@@QAEIXZ	28,48,118+0,130+0,191,263,335,407,432	c2db3c45abdeb364bc3041d43b35b46d5ba575bd0a3caf824568d43c8c470719
 W	server.dll	?Allocate@CDepLinkBank@@QAEPAVCDepLink@@XZ	10,19,43	060b08543c7caad7e413137f8869d86df568f050cea94f6c24b5687bff406c49
 W	server.dll	?Allocate@CMemStreamBank@@QAEPAVILTStream@@XZ	10,19,33,39+0,46	250a477f5861c10ffc0d8ede4d0aa698a5ccb7bff2dbce100e07ae64d38f3e1d
 W	server.dll	?Allocate@CNetBankAllocView@@QAEPAVCNetSentPacketView@@XZ	18,43	01197283c22e4a31c82dc6053554d7d8db56a4d0a5448f7625a6460f5014b9fd
@@ -2524,7 +2524,7 @@ W	server.dll	?BroadcastFileMessage@CLTServer@@QAEXKKGH@Z	82,98,125,136,163	76ac1
 W	server.dll	?CPrint@CLTServer@@QAAXPADZZ	44	7389c149a18ee9fc8f8a547c28824a511e16884a74945f7e29c7fb83d28ceb25
 W	server.dll	?CalcLODQ554@CModelRayIntersectQ504@@QAEKABV?$_CVector@M@@J@Z	18	a97950d3875a8e275641dd91235c71d31194f746e25e22e4b6da3e4af03bf74f
 W	server.dll	?CheckAckTimeout@NetConnection@@QAEIXZ	14+0,31+0,46+0,51	6eaaaa58e442b9ede0b215589fcc8870207679a8e2a59d4b1f1ee464c60cb3db
-W	server.dll	?CheckMaxPos@CObjectMover@@UAEXPAVCMoveRequest@@PAV?$_CVector@M@@@Z	2+0,8+0,25,31+0,37+0,49+0,54,99+0,104	2f18ed006b49414387d2a85bf002af187f4be54233477259e5c5d54fa81123d6
+W	server.dll	?CheckMaxPos@CObjectMover@@UAEXPAUWMMoveState@@PAV?$_CVector@M@@@Z	2+0,8+0,25,31+0,37+0,49+0,54,99+0,104	2f18ed006b49414387d2a85bf002af187f4be54233477259e5c5d54fa81123d6
 W	server.dll	?CheckWrite@WriteBuffer@WONAPI@@AAEXK@Z	38	b19c3d0421fd7ea22ac1348f78fc630496d528e768ff68dd32804d7fb93e1a07
 W	server.dll	?ClassifyPlane@CSimContext@@QAEHPAVLTPlane@@PAV?$_CVector@M@@HH@Z	113+0,167+0,181+0,279+0	1afd3aa333389d40db1e3c36a94809f89776122cc7045596551ecda1a7937145
 W	server.dll	?Clear@?$CMoArray@VSBank@@VDefaultCache@@@@AAEXXZ	41,54	c599e7ccfe6692cb81db0809335cdedbe9700600fbcd86151ba3c670b7bb6d40
@@ -3015,7 +3015,7 @@ W	server.dll	?SetupTranslationMatrix@ILTMath@@UAEKAAVLTMatrix@@AAV?$_CVector@M@@
 W	server.dll	?SkipBytes@WriteBuffer@WONAPI@@QAEXK@Z	10	55780b43232464d2d9c400faa482cc28340d8ac685df60dffb407540672ec49e
 W	server.dll	?Start@LThread@@QAEKH@Z	10,26,43+0,66+0,80,86+0,95+0,100+0,105+0,111+0,116,141+0,150+0,161,169	b85220f8b7bdcee15e141e7e794f9a9ae2df5b14f1571058a2b3619e2c3b18a9
 W	server.dll	?Start@PeerAuthServer@WONAPI@@QAEXPBVAuthPeerData@2@E@Z	25+0,55+0	196cf6d44cd721a9a2d43c5d201074e0845dc75872bd462bc4a0d545e8f714c4
-W	server.dll	?StartHMessageWrite@CLTServerWriteView@@QAEPAVILTMessage@@XZ	8,27	40485168cc78d963bf58320469f9311635bd5f0be01903ed8be1d3a1d7f84090
+W	server.dll	?StartHMessageWrite@CLTServer@@QAEPAVILTMessage@@XZ	8,27	40485168cc78d963bf58320469f9311635bd5f0be01903ed8be1d3a1d7f84090
 W	server.dll	?StartInstantSpecialEffectMessage@CLTServer@@QAEPAVILTMessage@@PAV?$_CVector@M@@@Z	11,17+0,26+0,31+0,36+0,42+0,47,66	232bcf7d1535f4e6157711955b0e2b8647a8128fc976295a5bcc89c236ed4528
 W	server.dll	?StartMessage@CLTServer@@QAEPAVILTMessage@@PAUHCLIENT_t@@E@Z	7	f714b4796840dd562e1f9dfac2eb370874adbbd51df40d347f14a33b553804fc
 W	server.dll	?StartMessage@CServerMgr@@QAEPAVServerMessage@@XZ	35,51	903e4681be5308a05ef8401221c502ed27bbd6b01c6ba56b3f0af55540326a0d
@@ -3167,8 +3167,8 @@ W	server.dll	?_v0c@ServerMessage@@UAEXXZ	6+0,11	08577b0957e454babcd4764be5783e4d
 W	server.dll	?_v20@CObjContainer@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct@@@Z	14	96e9ae4f6f6989f28469dd9ee9ff1de04cbc9ccfd6b3276b79a0132b19f73039
 W	server.dll	?_v20@CObjLineSystem@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct@@@Z	14	70e72d2a2b43b8f9f411e4f05777fae72b39b506eabead80acf72d83135a6293
 W	server.dll	?_v20@CObjParticleSystem@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct@@@Z	14	70e72d2a2b43b8f9f411e4f05777fae72b39b506eabead80acf72d83135a6293
-W	server.dll	?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z	11	72d7fe6714d71c43216de8faf06a667f6ad8df4005fef8b1004278e1a2d97ebb
-W	server.dll	?am_RemoveAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@PAVAttachment@@@Z	36,42+0,51+0,56+0,61+0,67+0,72	f07e8e1be81c6d9b862e799baa7a20ed65195ab6564d5a8009ececa538f9291b
+W	server.dll	?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z	11	72d7fe6714d71c43216de8faf06a667f6ad8df4005fef8b1004278e1a2d97ebb
+W	server.dll	?am_RemoveAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@PAVAttachment@@@Z	36,42+0,51+0,56+0,61+0,67+0,72	f07e8e1be81c6d9b862e799baa7a20ed65195ab6564d5a8009ececa538f9291b
 W	server.dll	?append@?$basic_string@EU?$char_traits@E@std@@V?$allocator@E@2@@std@@QAEAAV12@IE@Z	1+0,101,122	8c2b646a2bf14275f90688b9780511c2d21e6539fde322a75100b1cec320760a
 W	server.dll	?ar_FindFile@@YAHPAVCOpenTree@@PADPAVCFileFindState@@@Z	35+0,61+0,72+0,246,319,324+0	275140378fb1c37795a4e48ee46babfc82a50a6ac200418a7801c8b67d760d9e
 W	server.dll	?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ABV12@II@Z	48+0,58,70,92+0,107,119+0,149,165+0	65c079a81af8b44adb78ac959dc0d1285cf1a02edfeb939d75cc501cbb6f55cd
@@ -3561,7 +3561,7 @@ W	server.dll	?sm_WriteObjectUpdate@@YAXPAVCUpdateContext@@PAVLTObject@@PAVCObjIn
 W	server.dll	?sm_WriteQueuedMessage@@YAXPAVCServerMgr@@PAVCQueuedMsg@@PAVClient@@PAVServerMessage@@@Z	19	1fbfc67ec7e836139518de402b479b044476bc81e690b5a3f7d0b522902fae08
 W	server.dll	?sm_WriteRemovedObjects@@YAXPAVCUpdateContext@@PAVServerMessage@@@Z	79+0,125+0,135,160,185,211+0,236,244+0,266+0,274,279+0,293+0,304+0,325+0,355	60cfa0624efd04c9c1396bfa0e3aa71faba2b37237ea239078b981ec955b1b27
 W	server.dll	?sm_WriteUpdateHeader@@YAXPAVCServerMgr@@PAVCUpdateContext@@PAVClient@@@Z	57,88,110,145	ee3a1e7aa0dcbc82a76813d51ffa04af87ab4fec9100ab52ccda0c2aeee71ee7
-W	server.dll	?sm_sb_AllocateQ474@@YAPAXPAVStructBank@@@Z	17	2ff031a14c2279edc65a955f848f285cf3e153a9af52d603fc5286af35b2f9c2
+W	server.dll	?sb_Allocate@@YAPAXPAVStructBank@@@Z	17	2ff031a14c2279edc65a955f848f285cf3e153a9af52d603fc5286af35b2f9c2
 W	server.dll	?snd_FindSentState@@YAPAVCSoundSentState@@PAVClient@@G@Z	20,33,43+0,54,82,95,106	8f984903286b1e4a1d3a9f2178b01e290602fa0d790068abc13c3dae537c97e0
 W	server.dll	?sp_SolveQuadratic@@YA_NMMMPAM0@Z	8+0,35+0,48+0,57+0,92+0	aaf56f97a2bee57917b8970312f1b5a1600845c6e90480e9bbdae834a23781a4
 W	server.dll	?sp_SweptSphereOrientQ533@@YAIPAV?$_CVector@M@@PAVLTObject@@@Z	46+0,54,66,88,102,193,216,223,250,306,329,336,363,418,441,535+0,540	3c0261cbffdb3d7b6849e6c05126fcf48604f50535f66a52389ab802ea3e96ea
@@ -3705,8 +3705,8 @@ W	server.dll	?w_SaveObjectFileState@@YAKPAVLTObject@@PAUCSavedFileState@@@Z	72,7
 W	server.dll	?w_SetNodeProjectionsQT1@@YAXPAXKH@Z	18+0,28+0	c2afd231a195c58cf47076765078d815865797b35d8898210b9dc0414af2b0e1
 W	server.dll	?w_SetupPointShade@@YAXPAVCWorldSubFC@@PADPAV?$_CVector@M@@22@Z	43,62,74,111+0	c6a93a8928d267bff786afffc9037353f1d8134a7b11977e65e1f490c795b880
 W	server.dll	?w_TermWorldData@@YAXPAVCServerWorld@@@Z	31	39016f173cadafabe2b835639383a37168f37d1f0aa847ff9e78e58d6649ee71
-W	server.dll	?wav_ParseChunk_D@@YAIPAVILTStream@@KKKPAUWaveInfo_D@@@Z	211	a5dc49e71a06a20c9147626f1aad5df1450268ab1393c4d72da80a2660fe5e1d
-W	server.dll	?wav_ParseFile_D@@YAIPAVILTStream@@PAUWaveInfo_D@@@Z	109	a5dc49e71a06a20c9147626f1aad5df1450268ab1393c4d72da80a2660fe5e1d
+W	server.dll	?wav_ParseChunk_D@@YAIPAVILTStream@@KKKPAUWaveInfo@@@Z	211	a5dc49e71a06a20c9147626f1aad5df1450268ab1393c4d72da80a2660fe5e1d
+W	server.dll	?wav_ParseFile_D@@YAIPAVILTStream@@PAUWaveInfo@@@Z	109	a5dc49e71a06a20c9147626f1aad5df1450268ab1393c4d72da80a2660fe5e1d
 W	server.dll	?wb_MaxDistSqr@@YAMPAPAVCWorldPart@@KPAV?$_CVector@M@@@Z	47	a97950d3875a8e275641dd91235c71d31194f746e25e22e4b6da3e4af03bf74f
 W	server.dll	?wm_BuildTransforms@@YAXPAV?$_CVector@M@@0PAVLTRotation@@PAVLTMatrix@@2@Z	163,281,296,322,362,385	078e45325e37703662e172bcff52eb966ce890444b4b311c2015284609308483
 W	server.dll	?wm_MoveThroughSim@@YAHPAUWMMoveState@@PAVIWorldBsp@@PAVLTObject@@2PAV?$_CVector@M@@3HH@Z	154,184,230,250,260,308,385	f4fd7becc2b7f24b483cd920e5ee63b0dfc3e84b43eb247e74496252b32e83e3
@@ -3749,12 +3749,12 @@ W	server.dll	?ws_ShiftBox@@YAHXZ	21,31+0,37,43+8,49+8,55+4,61+4,67+0,73+0,116+0,
 W	server.dll	?wt_CollectList_C@@YAXPAVCVisLinkHead_C@@PAPAPAVCVisObject_C@@PAK@Z	28+0,36+0	1940d7969ad8a50410fcd5ea1b60556e82e6605b5d83cd0cb44166a2cfe1f81a
 W	server.dll	?wt_FindNodeForSphere@@YAPAXPAVCWorldNodeView@@PAV?$_CVector@M@@M@Z	78+0,111+0	6d379ee3541457e09b86896735c9c15c3ea77f6f116a848a5d567295041e4883
 W	server.dll	?wt_FindObjectsInBox_D@@YAXPAVCWTNode_D@@PAUWTFindInfo_D@@K@Z	253,280,318,343	af609702eda26fa11bdf73f6ba5b1a2cb3c0d457ad3666bf48fd7cdc3a57e4ac
-W	server.dll	?wt_InsertObject_E@@YAXPAVCWTNode_E@@PAUWTInsertInfo_E@@@Z	38+0,105	cec0a437994dd5b6ace8b7af6e2451bae3b20b5f407ebf75bb546b6098192179
+W	server.dll	?wt_InsertObject_E@@YAXPAVCWTNode_D@@PAUWTInsertInfo_E@@@Z	38+0,105	cec0a437994dd5b6ace8b7af6e2451bae3b20b5f407ebf75bb546b6098192179
 W	server.dll	?wt_InsertPoints@@YAXPAVCWorldBspView@@PAVCWorldNodeView@@PAV?$_CVector@M@@JPAVLTObject@@PAVLTLink@@@Z	89+0,175+0,252,308+0,313	90a4e3951369b362d4702c38973cd4c951c787f1baee865b0589c37beeba4d9d
-W	server.dll	?wt_ProcessNodeSeg_F@@YAKPAVCWTNode_F@@PAUWTSegInfo_F@@@Z	141,172,198,219	f30c0ecb4a9355bff9a01d5604fdad1c011d5af8949c71cca4782ce151477a00
+W	server.dll	?wt_ProcessNodeSeg_F@@YAKPAVCWTNode_D@@PAUWTSegInfo_F@@@Z	141,172,198,219	f30c0ecb4a9355bff9a01d5604fdad1c011d5af8949c71cca4782ce151477a00
 W	server.dll	?wt_SegHitsEdge_F@@YAIMMMMMMM@Z	64+0	574cc4b844468bb31bc90687b393bc52ae48dd40596e9db8fa87cab648601cac
 W	server.dll	?wt_SegHitsRect_F@@YAIPAV?$_CVector@M@@000KK@Z	109,184	b07b5ee39fb2695c25388e0d0cd1531d292964383ce21a8de8192970e79d7d59
-W	server.dll	?wt_TestNodeSeg_F@@YAKPAVCWTNode_F@@PAUWTSegInfo_F@@@Z	273,298,327	7ca2ebae51e8a99e6cab111d22f015d6c49a6da1eb7df92a98d837a6c7430285
+W	server.dll	?wt_TestNodeSeg_F@@YAKPAVCWTNode_D@@PAUWTSegInfo_F@@@Z	273,298,327	7ca2ebae51e8a99e6cab111d22f015d6c49a6da1eb7df92a98d837a6c7430285
 W	server.dll	?wt_VisibilityTraversal@@YAXPAVCWorldVisQuery@@@Z	24+0,43+0,111+0,117+0,140	a5b7c1dfb5b10807aeb16fa186677d51efe43df369781680ee10dd4e373dcc3b
 W	server.dll	?xfer_AddFile@@YAHPAVCClientFiles@@PADKKG@Z	39,137,153,181,201,223	18177c379a2adb4e829b49584a6b0e82f8bff2455a871fd510935411fcec029d
 W	server.dll	?xfer_FinishTransfer@@YAXPAVCClientFiles@@@Z	46,62,105	d4a4fca4264cf84b129aafc0e518128c3a4bcf86ecaa9dc0845c94fe3e641627
@@ -21135,7 +21135,7 @@ T	AvP2 lithtech.exe	??_7?$CMoArray@PAVCModelSub20C@Model@@VNoCache@@@@6B@	12	4e7
 T	AvP2 lithtech.exe	??_7?$CMoArray@PAVCServerWorldRec@@VDefaultCache@@@@6B@	12	f6bd3629235affa4ab0e118cb6cb79a14dd49f650c4e4747f6f0943b2bbc96e5
 T	AvP2 lithtech.exe	??_7?$CMoArray@PAVCUnknownD974@@VNoCache@@@@6B@	12	4e71cc501cc5ec9ef37b19e458affe0f1db33839bc1b5f5755b24a34446e2bcc
 T	AvP2 lithtech.exe	??_7?$CMoArray@PAVCWorldPart@@VDefaultCache@@@@6B@	12	f6bd3629235affa4ab0e118cb6cb79a14dd49f650c4e4747f6f0943b2bbc96e5
-T	AvP2 lithtech.exe	??_7?$CMoArray@PAVCWorldPolyRec@@VDefaultCache@@@@6B@	12	f6bd3629235affa4ab0e118cb6cb79a14dd49f650c4e4747f6f0943b2bbc96e5
+T	AvP2 lithtech.exe	??_7?$CMoArray@PAVWorldPolyOwner@@VDefaultCache@@@@6B@	12	f6bd3629235affa4ab0e118cb6cb79a14dd49f650c4e4747f6f0943b2bbc96e5
 T	AvP2 lithtech.exe	??_7?$CMoArray@PAVModelNode@@VNoCache@@@@6B@	12	4e71cc501cc5ec9ef37b19e458affe0f1db33839bc1b5f5755b24a34446e2bcc
 T	AvP2 lithtech.exe	??_7?$CMoArray@PAVModelPiece@@VNoCache@@@@6B@	12	4e71cc501cc5ec9ef37b19e458affe0f1db33839bc1b5f5755b24a34446e2bcc
 T	AvP2 lithtech.exe	??_7?$CMoArray@PAVModelSocket@@VNoCache@@@@6B@	12	4e71cc501cc5ec9ef37b19e458affe0f1db33839bc1b5f5755b24a34446e2bcc
@@ -21521,19 +21521,19 @@ W	AvP2 lithtech.exe	?BaseNew@@YAPAVCCollElem60@@PAVLAlloc@@PAV1@K@Z	45	4346443c5
 W	AvP2 lithtech.exe	?BaseNew@@YAPAVCCollElemC0@@PAVLAlloc@@PAV1@K@Z	45	9dcd14f51a23c0480cb41240695c3f2ab4d8c68d20db78e5986f95b056b6a60b
 W	AvP2 lithtech.exe	?BaseNew@@YAPAVCElem1CQ428@@PAVLAlloc@@PAV1@K@Z	65+0,80+0,96,101+0,120	3902428d08d01b026003a6b744ad88ae0517b8c734da15269ff438df368ee4c9
 W	AvP2 lithtech.exe	?BaseNew@@YAPAVCPieceLodQ44C@@PAVLAlloc@@PAV1@K@Z	43	f1399bc0e62462d867a4cf193965a3038c9679b438d0759540fcccdce86f2690
-W	AvP2 lithtech.exe	?BindAllTextures@CClientMgrView@@QAEXXZ	1+68,15+256,48,54	60c3482f10cf38b549a08e44af2fe415b43b93490556b570d9b410e16dcca3df
+W	AvP2 lithtech.exe	?BindAllTextures@CClientMgr@@QAEXXZ	1+68,15+256,48,54	60c3482f10cf38b549a08e44af2fe415b43b93490556b570d9b410e16dcca3df
 W	AvP2 lithtech.exe	?BlendNode@CTransformMakerK@@QAEMKKMI@Z	6+0,27+0,55+0,123+0,133+0,146+0,186+0,199+0,216+0,246,307,467,489,564+0	55434c9fb59500a106d94343c94fbccf76cd61421624005c4ec1b3639cce5c91
 W	AvP2 lithtech.exe	?BogusVerify@ElGamal@WONAPI@@ABE_NABVBigInteger@2@00@Z	42+0,54,103,136,148,181,194,209,228,241,256,278,291,306,318,330,338,346,372,380,388	d4561b1692c270781dfcd776545b2a86b5af2074a822b47279b69a9d64add892
 W	AvP2 lithtech.exe	?CPrint@CLTClient@@QAAXPADZZ	47	4c6e3d065811166c2ac4e9b1a9c99ca47071ff74dcd6c8a472f7df731213add2
 W	AvP2 lithtech.exe	?CPrint@CLTServer@@QAAXPADZZ	40	a4dd653c98d2c42da6e701f0ca208320e0616d77ce278be5ffec3197cb6c3a3d
 W	AvP2 lithtech.exe	?CheckAckTimeout@NetConnection@@QAEIXZ	14+0,28+0,49+0,54	662417f76f1969639ac5b76d00ea9c2831f039de1915c9160e13571f20993930
-W	AvP2 lithtech.exe	?CheckMaxPos@CObjectMover@@UAEXPAVCMoveRequest@@PAV?$_CVector@M@@@Z	2+0,8+0,52+0,58+0,78+0,83,129+0,134	f34d0c344e382b001749723a66ca2c5d872534f078203526fbebb21d49c6137c
+W	AvP2 lithtech.exe	?CheckMaxPos@CObjectMover@@UAEXPAUWMMoveState@@PAV?$_CVector@M@@@Z	2+0,8+0,52+0,58+0,78+0,83,129+0,134	f34d0c344e382b001749723a66ca2c5d872534f078203526fbebb21d49c6137c
 W	AvP2 lithtech.exe	?CheckWrite@WriteBuffer@WONAPI@@AAEXK@Z	38	b19c3d0421fd7ea22ac1348f78fc630496d528e768ff68dd32804d7fb93e1a07
 W	AvP2 lithtech.exe	?ClassifyPlane@CSimContext@@QAEHPAVLTPlane@@PAV?$_CVector@M@@HH@Z	153+0,256+0,272+0,398+0	72992f871258813c040e7a26ce77aa2db7737e13d602695efd9abcc40f486c57
 W	AvP2 lithtech.exe	?Clear@CConsoleLine@@QAEXXZ	10	bd24a45a0bf56ed7c0a80de30b537b86f42c287d51073be2f724dda89fb19d28
 W	AvP2 lithtech.exe	?Clear@CServerWorldFull@@QAEXXZ	203	5331b35f5476f15f7bfcdc672763ff15d0b1ed09f883be8a2b4f00078d7f93f9
 W	AvP2 lithtech.exe	?ClearDefines@CControlFileMgr@@QAEXXZ	52,58	5aeb67b83f4315f369f590af7987f6a90f9066864757d07d7fe3714b84ca6b5d
-W	AvP2 lithtech.exe	?ClearInput@CluClientMgrView@@QAEKXZ	16,21,26,31	3471db2ca2dfb9605d940fbce7ff0d007b666b449cabba9902d0e374c0b45b35
+W	AvP2 lithtech.exe	?ClearInput@CClientMgr@@QAEKXZ	16,21,26,31	3471db2ca2dfb9605d940fbce7ff0d007b666b449cabba9902d0e374c0b45b35
 W	AvP2 lithtech.exe	?ClearPendingList@CLTDirectMusicMgrQ7@@QAEXXZ	19,28+16,36+16,60,70+16,78+16	b61f92892104c59138071d5ce7137225bd50189882d722d8b07ee6cf3006dc17
 W	AvP2 lithtech.exe	?ClearStrings@CLTServerStringSetViewQ526@@QAEXXZ	35,46,54	273125b0d0c73c271714f21f2fb3f22a19d88a2781166d29ae02d0d4b8bf6f0e
 W	AvP2 lithtech.exe	?ClearStrings@CStringHolder@@QAEXXZ	22,46+0,52+0	e0d42389b2ebda3b19a4e3d0903bab6c695b5312c777804bd5a75672cc3539e4
@@ -21551,17 +21551,17 @@ W	AvP2 lithtech.exe	?CopyFile@CLTClientFiles@@QAEKPBD0@Z	24	9bc13083a88b6249034d
 W	AvP2 lithtech.exe	?CopyFile@CLTServer@@QAEKPBD0@Z	23	f5204ed9172ca9fd05217d43b9e3486033e4954707ac5fd53566acc9aa021a17
 W	AvP2 lithtech.exe	?CopyFrom@CWorldTreeN48D@@QAEXPAV1@@Z	6,84,96	d18528e042d4211149dc71835659b9c5e4f2f49e7b1539da7cc1bc579c4a30d6
 W	AvP2 lithtech.exe	?CopyNodes@CWorldTreeN48D@@QAEIPAVCWTNodeN48C@@0@Z	27,64	720d20d6a33b13599a61206bc3719f589e6f7051a31a81ca1346d7e0f01af56e
-W	AvP2 lithtech.exe	?CountFrame@CClientMgrRateView@@QAEXXZ	8+0,30	bb56c51baf16e4abd8dbe39a7609ec94628cf1d21c31827cec22b99c7a5c4bcd
+W	AvP2 lithtech.exe	?CountFrame@CClientMgr@@QAEXXZ	8+0,30	bb56c51baf16e4abd8dbe39a7609ec94628cf1d21c31827cec22b99c7a5c4bcd
 W	AvP2 lithtech.exe	?Create@Blowfish@WONAPI@@QAE_NH@Z	61,109,130,154,186,205,238,301,338,370	f24b6191f9d02153681d8fab329424e1f4ac78c8b4a0ebfc6808acd4739c9b6d
 W	AvP2 lithtech.exe	?Create@CModelSub20C@Model@@UAEPAV12@PAV2@@Z	6,20	dc65a44598a1c10934b3641bc802497ceed32cc7938736751628da24e98af881
 W	AvP2 lithtech.exe	?CreateDir@CRezDir@@QAEPAV1@PAD@Z	52,67,104,122,155	05c4d3ae8062211a706a37b0e8df5e2dabae7cb24a9c5cdebc6b8a88a34aa006
 W	AvP2 lithtech.exe	?CreateObject@CServerMgr@@QAEPAVBaseClass@@PAUHCLASS_t@@PAUObjectCreateStruct@@@Z	44,118	b5d4e99829eaf794ec6ed48d454f4418ac73b61a8ff3ee03e447337de06b162b
 W	AvP2 lithtech.exe	?CreatePort@CLTDirectMusicMgr@@QAEHXZ	18,102+0	3a9987c507df07e56b6c4dd29d1c6d5c32199f190f812ab6bb1b5da53b8dc6db
-W	AvP2 lithtech.exe	?CreateRenderWorld@CClientMgrView@@QAEIXZ	11	7a02a7e3ec054e50567a2ea0b149b07fb3e1d1df8f4021e537e277e9d57a59df
+W	AvP2 lithtech.exe	?CreateRenderWorld@CClientMgr@@QAEIXZ	11	7a02a7e3ec054e50567a2ea0b149b07fb3e1d1df8f4021e537e277e9d57a59df
 W	AvP2 lithtech.exe	?CreateRenderWorld@CClientShell@@QAEIXZ	2+68,35+132	36cbc1410a82ded8126d5c187c74e86cbf24373c812caa0193545a39c5983751
 W	AvP2 lithtech.exe	?CreateRezInternal@CRezDir@@AAEPAVCRezItm@@KPADPAVCRezTyp@@PAVCBaseRezFile@@@Z	8,38,68,80	6130a2673aec4abb6058a1da813359a20ebea2998e5e8b8bb77e61b060ea6ebd
 W	AvP2 lithtech.exe	?CreateServerMgr@CClientShell@@QAEKXZ	14,38+0,45+0,76,87,109,121,139,167,178,189,200,211,222,233,244,255,261+0,268+0,306,337,369,374+0,387+0,392+0,397+0,402+0,408	2975d3359db4fa2c3328e4fcca27bb49bc77ae8310c61b14dff9b32fe4893aa5
-W	AvP2 lithtech.exe	?CreateStringCRC@CClientMgrCRCQ558@@QAEKPADPAK@Z	68+0,97+0,248,420,491,540,591+0	4261824d2981d656c5734538d7d5ca205d39f9682327cc01b6d193a579226610
+W	AvP2 lithtech.exe	?CreateStringCRC@CClientMgr@@QAEKPADPAK@Z	68+0,97+0,248,420,491,540,591+0	4261824d2981d656c5734538d7d5ca205d39f9682327cc01b6d193a579226610
 W	AvP2 lithtech.exe	?CreateStringCRC@CServerMgrQ502@@QAEKXZ	64+0,93+0,239,388,463,489,540+0	6b646af25c45823ecf70e3c32db5fbbce8b872fa661868f918889bf2da9b6e44
 W	AvP2 lithtech.exe	?CreateVideoMgrQ488@@YAPAVIVideoMgrQ488@@PAXPAD@Z	7+0,27,50,67,83,89,102+0,122,141,154,170,176,186,201,214,230,236	efbbacbb0a3120af5b3985695479909dd87720ee35efa8612e09c3fe7530f632
 W	AvP2 lithtech.exe	?CreateVisContainerObjects@CClientShellQ414@@QAEIXZ	19,50,82,387,428,587,778	74140eaabf92f5582fd14002e8856b51516d03d6dbf2668b9c8862384bae137a
@@ -21574,13 +21574,13 @@ W	AvP2 lithtech.exe	?Decrypt@ElGamal@WONAPI@@QBE?AV?$ConstSmartPtr@VByteBuffer@W
 W	AvP2 lithtech.exe	?DeflectOffHit@CSimContext@@QAEXPAVWorldPoly@@PAVCBounceState@@@Z	14+0,62+0,82+0,118+0,127+0,182+0,291+0,304+0,385+0,398+0,438+0,467,477	1fde11cb5706d424b5df9864db2e96c2f431952138fd720aeaed3a17bccbdfd0
 W	AvP2 lithtech.exe	?DeleteAll@CDMStreamList@@QAEXXZ	10+0,31,37,54+0	9096bf78801ed413ddb18c833990279f594f69f6189b7f231f6e29a8832f7e7b
 W	AvP2 lithtech.exe	?DeleteWord@CConsoleLineQ418@@QAEXH@Z	55+0,80	f0b132fcad30fbe79f155719591dfbe682ffdfeec5e174df579a2d700d6f3a3a
-W	AvP2 lithtech.exe	?DestroyRenderWorld@CClientMgrView@@QAEXXZ	11	053e36e0e487c4744ddc780c82501a991ede6bcef30a1f1ef183e0a52236f2a9
+W	AvP2 lithtech.exe	?DestroyRenderWorld@CClientMgr@@QAEXXZ	11	053e36e0e487c4744ddc780c82501a991ede6bcef30a1f1ef183e0a52236f2a9
 W	AvP2 lithtech.exe	?DestroyRenderWorld@CClientShell@@QAEXXZ	17+136	c35dc73d2e20de531ac0983400d54c95a963bef7922195e3c0981d6f43d5e2c7
 W	AvP2 lithtech.exe	?Detach@CObjectMoverQ47C@@UAEXPAVLTObject@@@Z	14	cebbcde53524efa3b72d31301c82d5e4dcf6a0ea3f64867fd6909f4f5fe3d411
 W	AvP2 lithtech.exe	?Difference@CLTTransform@@QAEKAAVLTransform@@00@Z	27,89,246,337,390	0d34caad804256b83c25fe0e8fdaa16a069a0922879959d1c1a971ea7e21cf79
 W	AvP2 lithtech.exe	?DisableReverbQ440@CLTDirectMusicMgr@@QAEIXZ	30+0,47+8,66+0,72+4,89+12,144+8,162+0,172+4,189+12	ef83358ae7dc5f1b9093da5518c419fbeb74149c0de0c807f5e970d5c54b3c6f
 W	AvP2 lithtech.exe	?Discard@CLockedItemQ42C@@QAEIXZ	9+0,26+0,69,84,94+0	1f30cd2cc0bd368763bdc2cc1ba40257fe42dfa763ad493d7921c73efa981f34
-W	AvP2 lithtech.exe	?Disconnect@CClientMgrView@@QAEXXZ	10	083dc40df039db7eff7a81a4e210ea70a3daacbb720d20864df7a73941db77e2
+W	AvP2 lithtech.exe	?Disconnect@CClientMgr@@QAEXXZ	10	083dc40df039db7eff7a81a4e210ea70a3daacbb720d20864df7a73941db77e2
 W	AvP2 lithtech.exe	?Disconnect@CLocalDriver@@UAEXPAVNetConnection@@K@Z	8+0,13,31	fd57b1e10365ed0f379b19f7bd108ededaecf22be10b03c87f3e54e03c936e1b
 W	AvP2 lithtech.exe	?Disconnect@CNetMgr@@QAEXPAVNetConnection@@K@Z	15,25+0,34	4ff7b3dbca3a19c54b43f7750e4a1349e7fdcbe8e2fcb0ae3e96f0a651590551
 W	AvP2 lithtech.exe	?Disconnect@TCPDriver@@UAEXPAVNetConnection@@K@Z	17+0,35+0,87+0,92,104,112,201+0,208,214	9b64c03eaa941fc168d72ea21cbf6d90c1432686d979b898265ca4ccd21eceb2
@@ -21615,8 +21615,8 @@ W	AvP2 lithtech.exe	?FindByName@CDMSegmentDefList@@QAEPAVCDMSegment@@PBD@Z	19,29
 W	AvP2 lithtech.exe	?FindClass@CClassMgrFindView@@QAEPAUHCLASS_t@@PAD@Z	27,42	a4e7738bd0c2ed228fbebfcb09be5f5c0f4dc60106eb2b6236fd5de9fe16b9a4
 W	AvP2 lithtech.exe	?FindObjectsCB@@YAXPAVLTObject@@PAUCFindObjectsQuery@@@Z	43+0,48,172,241,283+0,297+0,315+0	ba4af25c021b38747719d96a19ad79ee59d24622a7173c355ed5ae7ced386330
 W	AvP2 lithtech.exe	?FindObjectsInBox@CWorldTreeN48D@@UAEXPAVCWTBoxInfoN48D@@@Z	178,188	252f352de18e534edd39ec3895094292f3aaef3946a1ac2b31e05306c7da5e30
-W	AvP2 lithtech.exe	?FindObjectsOnSegment@CWorldTreeN48D@@UAEKPAVCWTVecN48D@@0P6AKPAVCWTObjectN48D@@PAX@Z2K@Z	102	cccb054db51dc3b10b35f1748a4d9538977e62a274bfd53a1c22e4e22fface7e
-W	AvP2 lithtech.exe	?FlipScreen@CClientMgrView@@QAEXK@Z	7,12+68,27+196	47d12940d44f0a7256ae43bd2c2b320cfea7ea6fc058ab1c3e9876316def6e13
+W	AvP2 lithtech.exe	?FindObjectsOnSegment@CWorldTreeN48D@@UAEKPAVCWTVecN48D@@0P6AKPAVCWTObjN48C@@PAX@Z2K@Z	102	cccb054db51dc3b10b35f1748a4d9538977e62a274bfd53a1c22e4e22fface7e
+W	AvP2 lithtech.exe	?FlipScreen@CClientMgr@@QAEXK@Z	7,12+68,27+196	47d12940d44f0a7256ae43bd2c2b320cfea7ea6fc058ab1c3e9876316def6e13
 W	AvP2 lithtech.exe	?Flush@CLockedOwnerQ42C@@QAEXXZ	6+0,13,32,54,68+0	aeb86739858625e726be243d3a5d1d66236b229a965c3c985276c352db3a2f79
 W	AvP2 lithtech.exe	?FormatString@CLTServer@@QAAPAUHSTRING_t@@HZZ	1+0,50,74,82	6f5fcbdc8efea6b2fd9ef428094ed51ddce64aa1def2554528fae52c60cfffc1
 W	AvP2 lithtech.exe	?Free3DVoice@CSoundMgrView@@QAEXPAX@Z	6+0,19+0,27+0	3dc484e42f14a14a66a7bbce0b1e5dd978c9f42b82d6f5ab03965deb9804bcde
@@ -21625,7 +21625,7 @@ W	AvP2 lithtech.exe	?Free@CSoundDataQ47C@@UAEXXZ	139,193+0,203+0,209+0,223+0,231
 W	AvP2 lithtech.exe	?FreeChildren@CWTNodeN48C@@QAEXXZ	20,26	8b98b75d60c7335231b6529fd59bf1c15f9b84efdbd43f9cb27df3d00664981e
 W	AvP2 lithtech.exe	?FreeCursor@CLTCursor@@UAEKQAVILTCursorInst@@@Z	11+0,16	3ac2757c4f84537dc1d694bbb82b140bf72d09da7ce509c26e797e2b72f90810
 W	AvP2 lithtech.exe	?FreeFilename@Model@@QAEXXZ	5+0,18,23+0	42caa2ecae4aff87ee26eee88ab15b87898e4dbaf3b58fae6a7783b7a891dfad
-W	AvP2 lithtech.exe	?FreeList1110Contents@CClientMgrView@@QAEXXZ	23	ce8f0e08c63cb6f4c3988a83a42fc82499f092f8519f8329e3b7291f37d70df8
+W	AvP2 lithtech.exe	?FreeList1110Contents@CClientMgr@@QAEXXZ	23	ce8f0e08c63cb6f4c3988a83a42fc82499f092f8519f8329e3b7291f37d70df8
 W	AvP2 lithtech.exe	?FreeSWVoice@CSoundMgrView@@QAEXPAX@Z	6+0,19+0,27+0	a4e30fd87b22df1db73886fb767174210ff3da5bef64c037f85b1bec7717393b
 W	AvP2 lithtech.exe	?FreeServiceList@CNetMgr@@QAEKPAVNetService@@@Z	17	fa574dbdf5501ce6466165a19b6cb8e6b676f53e9aa006303c5068c4150b13cc
 W	AvP2 lithtech.exe	?FreeSoundData@CSoundMgrView@@QAEKPAVCSoundDataRef@@@Z	100+0,117+0	93a98473db695e52e5dbc858a61ff8b2828cee745586e1df2a5fa9f1e00eab64
@@ -21847,7 +21847,7 @@ W	AvP2 lithtech.exe	?HandleKey@CConsoleLineQ418@@QAEXK@Z	37,49+0,66,78+0,95,115,
 W	AvP2 lithtech.exe	?HandleRecvMsg@PeerAuthClient@WONAPI@@QAE?AW4WONStatus@2@PBXKAAV?$ConstSmartPtr@VByteBuffer@WONAPI@@@2@@Z	50+0,95,103,113,161,230	11315cdf138c101e341c3834531666eb224d11ba8e9733c42c5229732232d318
 W	AvP2 lithtech.exe	?HandleRecvMsg@PeerAuthServer@WONAPI@@QAE?AW4WONStatus@2@PBXKAAV?$ConstSmartPtr@VByteBuffer@WONAPI@@@2@@Z	53+0,132,140,150,232,296,366	656428e88e4892e927bed1ba6bf2ad19f3aef00d853c527216d93b0cc1aa6bde
 W	AvP2 lithtech.exe	?HandleRequest@PeerAuthServer@WONAPI@@AAE?AW4WONStatus@2@AAVReadBuffer@2@AAV?$ConstSmartPtr@VByteBuffer@WONAPI@@@2@@Z	34,45,56,148,174,213,222,238,264,280,296,312,325+0,330,342,377,386,414+0,419,445,494,533,574	d4fdd7a5bfe583ea9c2ef9962a80e3bfabbe5f0cfb705aa7dca87800f9c1bf19
-W	AvP2 lithtech.exe	?HandleThreadMessage@CClientMgrView@@QAEXPAVCThreadMessageView@@@Z	30	30d4f18c2cc275b8cd0458d514bb02c4ca8437ad073d8086aa18e1e5361f06da
+W	AvP2 lithtech.exe	?HandleThreadMessage@CClientMgr@@QAEXPAVCThreadMessageView@@@Z	30	30d4f18c2cc275b8cd0458d514bb02c4ca8437ad073d8086aa18e1e5361f06da
 W	AvP2 lithtech.exe	?HashFunc@CRezItmHashByName@@MAEIXZ	15	0e048195a37a9102c0ae81946e828f95125bd76548eaf8670b724572adf24a7a
 W	AvP2 lithtech.exe	?HostSession@TCPDriver@@UAEKPAUNetHost@@@Z	12,43,77,106+0,119,124+0,137+0,147+0,152+0,158,181+0,196+0,250+0,255	6fb29cfb3abfefaaad5a820555075d0edadc6bbcbcdd3315376c9ff3e1abca17
 W	AvP2 lithtech.exe	?InheritWorld@CServerWorldFull@@QAEIPAV1@@Z	7,33,58+0,66,111+0,123,157+0,162,227,245,316,330,356,703,756	612f46eb035d9c4bf99ebe520ab1b4243883f2fc10339c1ce598f323a1f46cc8
@@ -21858,7 +21858,7 @@ W	AvP2 lithtech.exe	?Init@?$CMoArray@VCCollElem18PQ514@@VDefaultCache@@@@QAEIKK@
 W	AvP2 lithtech.exe	?Init@?$CMoArray@VLTMatrix@@VNoCache@@@@QAEIKK@Z	16+0,21,55+0,60+0	33e19783d5ff0dbea60e44c36bacd28e5fdea1e2363755e8ffa16fff34c6a202
 W	AvP2 lithtech.exe	?Init@BigInteger@WONAPI@@IAEXXZ	17	085852dba9fc394dfc67be992c36ec83894f42dcae3717db7f12f96773462fcc
 W	AvP2 lithtech.exe	?Init@CCacheRecView@@QAEHPAXPAVICacheSource@@0@Z	34,48,105+0	0636f8d0764bf3f0171d753f1a8d92f0a7be1e57ca27377c61fcfb3022c0a945
-W	AvP2 lithtech.exe	?Init@CClientShell@@QAEIPAVCClientMgrView@@@Z	11,30+0,35	a921b15ff7293744d0bbf4e4c077161b3338783078ebb814d9ee52bdcab78612
+W	AvP2 lithtech.exe	?Init@CClientShell@@QAEIPAVCClientMgr@@@Z	11,30+0,35	a921b15ff7293744d0bbf4e4c077161b3338783078ebb814d9ee52bdcab78612
 W	AvP2 lithtech.exe	?Init@CCmgClientMgr@@QAEKPAPADKPADPAUCCmdArgsQ503@@@Z	37,45,52,93,99,225,258,266,273,278+0,292+0,297+0,302+0,307+0,313,350,361,368,373+0,386+0,391+0,396+0,401+0,407,434,455,478,483,495,512,526+0,542+0,547,555,570+0,591,598,603+0,617+0,622+0,627+0,632+0,638,676+0,681,697,705,710,721,732+0,741+0,746,758,767,789,808,842+0,850,923,929+0,943+0,965+0	1c8cb5acd1bd5a38c0030dc2bc7a48934b495378a15f9d324e0473e246d5afe3
 W	AvP2 lithtech.exe	?Init@CConsoleView@@QAEIPAVLTRect@@P6AXPAD@ZKPAVCConsoleNameList@@@Z	5,23,37,50,147,175,191,198	7055434edbdec671de8403e7fb5dd2038feb296508836b695044d1be5b616ef1
 W	AvP2 lithtech.exe	?Init@CControlFileMgr@@QAEHPBD0@Z	34,50,107,120,129+0,142+4,175,191,257,287	5391816671e73ae1bcb3bb1392dd349ceed5df29ddcd01e89755f5257f06f349
@@ -21877,7 +21877,7 @@ W	AvP2 lithtech.exe	?Init@LThreadQueue@@QAEKXZ	3+0,8,19,28,38,43+0,56+0,61+0,66+
 W	AvP2 lithtech.exe	?Init@PFormat@@UAEXKKKKK@Z	44	844a883c7bd120cb42f275edbf3582ff3b0251a24fa51e3097a2d03e7d62ddaf
 W	AvP2 lithtech.exe	?Init@SoundInstance@@QAEIPAUPlaySoundInfo@@MPAX1@Z	89+0,99,270+0,278+0,295+0,331+0,343,367+0,388+0,408+0,474,479+0,492+0,497+0,502+0,507+0,513	7b9557b3bcabdfd390b0039c4b17243326e162aba06d845042b8477ba85f65b3
 W	AvP2 lithtech.exe	?Init@TCPDriver@@UAEIXZ	21+0,40+0,49+0,54,64+0,69,82+0,87,109+0,114	a3c67c6674d843efe8f678017f90f2ef55e914098e1f50916f0dadf1d1acb45c
-W	AvP2 lithtech.exe	?InitClientShellDE@@YAKPAVCClientMgrQC5@@@Z	66+0,76+0,107+0,114,126+0,134,141,146+0,159+0,164+0,169+0,174+0,180,219+0,225,259+0,266,291,325+0,332,346,364,395,400+0,414+0,419+0,424+0,429+0,435,460,484,489+0,503,510,515+0,532+0,546+0,554,561,566+0,580+0,585+0,590+0,595+0,601,634+0,642,649,654+0,667+0,672+0,677+0,682+0,688,719+0,727,734,739+0,752+0,757+0,762+0,767+0,773	502a375397745f48623458763159a313a2e4267a8fc14b0594d15a9b11464f12
+W	AvP2 lithtech.exe	?InitClientShellDE@@YAKPAVCClientMgr@@@Z	66+0,76+0,107+0,114,126+0,134,141,146+0,159+0,164+0,169+0,174+0,180,219+0,225,259+0,266,291,325+0,332,346,364,395,400+0,414+0,419+0,424+0,429+0,435,460,484,489+0,503,510,515+0,532+0,546+0,554,561,566+0,580+0,585+0,590+0,595+0,601,634+0,642,649,654+0,667+0,672+0,677+0,682+0,688,719+0,727,734,739+0,752+0,757+0,762+0,767+0,773	502a375397745f48623458763159a313a2e4267a8fc14b0594d15a9b11464f12
 W	AvP2 lithtech.exe	?InitDirectMusicQ440@CLTDirectMusicMgr@@QAEIXZ	10+0,19+0,25+0,40,54,79,132	5ca9a2cc390b7e910e2bede2a2e6da44aaa953d0fe08a1f6267522f62935967f
 W	AvP2 lithtech.exe	?InitFromCompressed@CSoundDataQ47C@@UAEKPAV1@@Z	45+0,55+0,93+0,101+0,110,120+0,129+0,135+0,159+0,167+0	6d211ee97e5d01bb7196af6ce7c6e10a1b193c871ed46176e9f4fc883b34d6aa
 W	AvP2 lithtech.exe	?InitLevel@CLTDirectMusicMgr@@UAEKPBD0000@Z	35+0,42,54,69+0,76+0,81,96+0,112+0,126+0,141,155,173,191,284,371+0,427,441,496+0,525,541+0,548,564+0,571,587+0,594,600+0,611,617+0,628,634+0,645,679,686+0,696,707,724+0,730,742,763+0,768,780,796,814,826,858,979,1085,1097,1109,1121,1133,1145,1157,1190,1214+0,1219,1231,1274,1292,1317,1335	df1f0f3d78a139c818877331618c8e7ec04dd4a7e623d08919de4dc8263c7a90
@@ -21960,7 +21960,7 @@ W	AvP2 lithtech.exe	?PrintTime@@YAXPADU_FILETIME@@@Z	15+0,40+0,118+0,125+0	97308
 W	AvP2 lithtech.exe	?ProcessAttachments@CLTClientView@@QAEKPAVLTObject@@@Z	12,17+0,30+0,35+0,40+0,45+0,51,81	8650805c8eb2b7fe556e6166ba2c19c633f1c7378863fcde2a58c4bf538563ac
 W	AvP2 lithtech.exe	?ProcessFile@CControlFileMgr@@AAEHPBD@Z	63,102,115,540+0,593,639+0,680,726+0,800+0,1060,1079,1120,1133,1303,1342,1355,1633,1666,1689	ee21c7b6cf95e2a32b8983b124a9399babcaecf229189ee60592edac13c69863
 W	AvP2 lithtech.exe	?ProcessKeyEvents@CCmgClientMgr@@QAEXXZ	22,41,51,70,86,105,124,138,146	a9d4d707445d15b8a95f8a16a06e635e15cbc828a9b48160074ce9eba200ce7c
-W	AvP2 lithtech.exe	?ProcessMessage@CLoaderThreadView@@QAEXPAVCThreadMessageView@@@Z	33	7df46c89cee7182d8ece11e1191ae7a86a617aab2ca481b31a7d414bf1729357
+W	AvP2 lithtech.exe	?ProcessMessage@CLoaderThreadQ415@@QAEXPAVCThreadMessageView@@@Z	33	7df46c89cee7182d8ece11e1191ae7a86a617aab2ca481b31a7d414bf1729357
 W	AvP2 lithtech.exe	?ProcessMessage@CServerThread@@UAEXPAVLThreadMessage@@@Z	11,53,69,115	345d16de4f7a26622a3cba7f9d1e99671ba940d3072f52aee40d22fce1a18e1e
 W	AvP2 lithtech.exe	?ProcessThreadMessages@CCmgClientMgr@@QAEXXZ	12,32,48,62	34efe128f8f394ca918de06985fd69fa30178bd4ff19c85a06fed000441a4989
 W	AvP2 lithtech.exe	?ProcessThreadMessages@CServerMgr@@QAEXXZ	12,32,48,62	9dc2eeb11b98e7c1efa773dfd31eabfd6b7b3dc43ed15a5d2676a283731f10fc
@@ -22000,7 +22000,7 @@ W	AvP2 lithtech.exe	?ReadRaw@CBaseCounter@@QAEKXZ	13+0,35+4,41+0	1c010297c803754
 W	AvP2 lithtech.exe	?ReadRawFL@LMessageImpl@@QAEKPAXK@Z	17	e50b7f5c3c605c07221018666196539143c24aaf00258b2d8ae5f993352e124f
 W	AvP2 lithtech.exe	?ReadRawString@ReadBuffer@WONAPI@@QAEXAAV?$basic_string@DV?$char_traits@D@_STL@@V?$allocator@D@2@@_STL@@K@Z	85,102	8d8e34ef7ee149dc37a220de4a4fe79d0c99adfcdd3d0065a5eb44af8806cd7b
 W	AvP2 lithtech.exe	?ReadRawWString@ReadBuffer@WONAPI@@QAEXAAV?$basic_string@GV?$char_traits@G@_STL@@V?$allocator@G@2@@_STL@@K@Z	102,118	238fa15fd7055cf405aa19223ffb00213b5307ed07a59aa315461e8ece015d28
-W	AvP2 lithtech.exe	?ReadReverbParametersQ440@CLTDirectMusicMgrQ440@@QAEHPAVCControlFileMgr@@@Z	33+0,85,94+0,123+0,132,138+0,147,161+0,168,182+0,189,223,240	4c9f94b0ed7de0dcbb79cd72f87de4c99bf699e05b9f34eadf6e8dc86b97b3fa
+W	AvP2 lithtech.exe	?ReadReverbParametersQ440@CLTDirectMusicMgrQ440@@QAEIPAVCControlFileMgr@@@Z	33+0,85,94+0,123+0,132,138+0,147,161+0,168,182+0,189,223,240	4c9f94b0ed7de0dcbb79cd72f87de4c99bf699e05b9f34eadf6e8dc86b97b3fa
 W	AvP2 lithtech.exe	?ReadSecondarySegments@CLTDirectMusicMgr@@QAEIPAVCControlFileMgr@@@Z	9+0,16,31,48,60,93	70366695f2565b451d3c15324ddd057ef7f320b2e94995d8b9c7d2ce5f4afe45
 W	AvP2 lithtech.exe	?ReadString@CLMessageStrQ528@@QAEPBDXZ	7	ac18381de90e25f99992b2d2a6d55beaace92240eeb51399001f6717ce6a1169
 W	AvP2 lithtech.exe	?ReadStyles@CLTDirectMusicMgrQ12@@QAEIPAVCControlFileMgrQ12@@@Z	10+0,19,32,48,55	04e3c1254bb6715afa4f54ed0c75b176c541af3e0b093a75306b9f9358b7e6f2
@@ -22053,7 +22053,7 @@ W	AvP2 lithtech.exe	?Rollover@CRateTracker@@QAEXXZ	14+0	d814f9dc4b4278e5379ad26a
 W	AvP2 lithtech.exe	?RotateAroundAxis@ILTCSBase@@UAEXPAVLTRotation@@PAV?$_CVector@M@@M@Z	42,47+0,60+0,65+0,70+0,75+0,81	c9653d24979383dab1a172a203aa29a57a53f0b6fe4683943d46169e9b0fb275
 W	AvP2 lithtech.exe	?RotateAroundAxis@ILTMath@@UAEKAAVLTRotation@@AAV?$_CVector@M@@M@Z	23,72,95,124	795da90c2e6c4f498987a43bde2bb92aef6d8a77e22888333536e7271d9eb6de
 W	AvP2 lithtech.exe	?RotatePushObjects@CPhysicsLT@@QAEKPAVLTObject@@AAVLTRotation@@PAPAV2@K@Z	67,72+0,91+0,96+0,101+0,108,147,152+0,169+0,174+0,179+0,243,263,268+0,287+0,292+0,299+0,305	070cf489308e66284d28d84b3ab5b7356901162d63b258b20965bbaacb33b5fc
-W	AvP2 lithtech.exe	?RunFrameUpdates@CClientMgrQ414@@QAEXXZ	14+0,23,35+0,41,47,53,59,65,71,77,87	109f74c7547d197506f5d999234344075191430f7fe3bb44bb752105168b328e
+W	AvP2 lithtech.exe	?RunFrameUpdates@CClientMgr@@QAEXXZ	14+0,23,35+0,41,47,53,59,65,71,77,87	109f74c7547d197506f5d999234344075191430f7fe3bb44bb752105168b328e
 W	AvP2 lithtech.exe	?SearchHistory@CcnConsole@@QAEXH@Z	76,143,150,180	31804b4a9d3f8b0f3857531ef8c0fb182f2ba7150b7969283254d816506f3d47
 W	AvP2 lithtech.exe	?Seek@CDMFileStream@@UAGJUDMLARGE_INTEGER@@KPAUDMULARGE_INTEGER@@@Z	22,119,200,219	d1206420060c221d66e515f5604d82c38b3cbfc4163e74cc0d1e4ac2e775b973
 W	AvP2 lithtech.exe	?SeekTo@CMemStream@@UAEKK@Z	13	dff6c85508e714b5faeb1803b1d54bf824f31f6150187dbf2ea386609cbc7a47
@@ -22167,9 +22167,9 @@ W	AvP2 lithtech.exe	?Start@LThread@@QAEKH@Z	10,26,45+0,70+0,84,89+0,103+0,108+0,
 W	AvP2 lithtech.exe	?Start@PeerAuthClient@WONAPI@@QAE?AV?$ConstSmartPtr@VByteBuffer@WONAPI@@@2@PBVAuthPeerData@2@W4AuthType@2@E@Z	67+0,97+0,156,178,189,205,224,241,294,325,341,363	86bb22271645193e39c458a8ba57e67cdade13de6a90e9cd303c531d33758eb8
 W	AvP2 lithtech.exe	?Start@PeerAuthServer@WONAPI@@QAEXPBVAuthPeerData@2@E@Z	25+0,55+0	196cf6d44cd721a9a2d43c5d201074e0845dc75872bd462bc4a0d545e8f714c4
 W	AvP2 lithtech.exe	?StartHMessageWrite@CLTClient@@QAEPAVILTMessage@@XZ	9,61+0,69,74+0,82,87+0,115	9405000d5686dc02f0c1984d88c5270995797d006e3e8b246a5d15af3cfebfc5
-W	AvP2 lithtech.exe	?StartHMessageWrite@CLTServerWriteView@@QAEPAVILTMessage@@XZ	9,61+0,69,74+0,82,87+0,115	799421b49f91c0f9f6d22bc81282d5427f0d35d4769c21e3a335163409751317
+W	AvP2 lithtech.exe	?StartHMessageWrite@CLTServer@@QAEPAVILTMessage@@XZ	9,61+0,69,74+0,82,87+0,115	799421b49f91c0f9f6d22bc81282d5427f0d35d4769c21e3a335163409751317
 W	AvP2 lithtech.exe	?StartInstantSpecialEffectMessage@CLTServer@@QAEPAVILTMessage@@PAV?$_CVector@M@@@Z	11,16+0,29+0,34+0,39+0,44+0,50,70	fa2804e0d4efa4db6460bcb5ddb75a812fc58916cd3c7f82228892af275f6515
-W	AvP2 lithtech.exe	?StartMessage@CClientMgrView@@QAEPAVCClientMsgQ411@@XZ	21	05d420aed78908f865bce459f6962695d03fc4c50e50b90b23a5977b0e94c49d
+W	AvP2 lithtech.exe	?StartMessage@CClientMgr@@QAEPAVCClientMsgQ411@@XZ	21	05d420aed78908f865bce459f6962695d03fc4c50e50b90b23a5977b0e94c49d
 W	AvP2 lithtech.exe	?StartMessage@CLTClientView3@@QAEPAVILTMessage@@E@Z	7	3ca8e41539e952d9ad914e783b0d752ebf3bbba8f0cec207b89b7b0c2de5dbcc
 W	AvP2 lithtech.exe	?StartMessage@CLTServer@@QAEPAVILTMessage@@PAUHCLIENT_t@@E@Z	7	f714b4796840dd562e1f9dfac2eb370874adbbd51df40d347f14a33b553804fc
 W	AvP2 lithtech.exe	?StartMessage@CServerMgr@@QAEPAVServerMessage@@XZ	21	05d420aed78908f865bce459f6962695d03fc4c50e50b90b23a5977b0e94c49d
@@ -22188,7 +22188,7 @@ W	AvP2 lithtech.exe	?StopNode@CDMPlayingListQ7@@QAEXPAVCLTDirectMusicMgrQ7@@PAVC
 W	AvP2 lithtech.exe	?StopSecondary@CLTDirectMusicMgr@@UAEKPBDW4LTDMEnactTypes@@@Z	14+0,23,38+0,43,69+0,74,106+0,169,186+0,209,253,261,276+0	a6027fd09500c33e650bc60b76632d6a45bbc45f31865cc207fe73d6117848ef
 W	AvP2 lithtech.exe	?StopSegment@CDMSegmentDefListQ7@@QAEXPAVCLTDirectMusicMgrQ7@@PAVCDMSegmentQ7@@HH@Z	89,97,110,119+16,127+16	c754a97179f6def7c920c02396bcfa22fc598246d0393ca8a4eea1b951cdbd4f
 W	AvP2 lithtech.exe	?StringToEnactType@CLTDirectMusicMgr@@UAE?AW4LTDMEnactTypes@@PBD@Z	16+0,38+0,65+0,92+0,119+0,146+0,173+0,200+0,227+0,254+0,281+0,308+0,335+0	7963abc0d1f44542a612736d5ce7da30f3d427b6bd59a6ecb12d25a585f7329f
-W	AvP2 lithtech.exe	?Sub4105c0@CClientMgrView@@QAEXXZ	5+64,11+60,37,42+0,57	a655d23a50c1cefc59f31e47f59c3d12ea4416e67aadcde300d2e079980f9297
+W	AvP2 lithtech.exe	?Sub4105c0@CClientMgr@@QAEXXZ	5+64,11+60,37,42+0,57	a655d23a50c1cefc59f31e47f59c3d12ea4416e67aadcde300d2e079980f9297
 W	AvP2 lithtech.exe	?Sub415810@CCmgClientMgr@@QAEXPAVCCmgNetMgr@@KPAKH@Z	44,78+0,116,158,182,305,341,387	0c87f7f1733ca1eaf529125d98f27e29a87aebfcdf88f3d6b5c41fcbb9e2fc6d
 W	AvP2 lithtech.exe	?Sub41d1c0@CConsoleView@@QAEXKHPAD@Z	46,71+0,81+0,89+0,327	0a1df5d971c62591d04d297466e7343dc2693541e3eeed26fe0d157b3e77bcd4
 W	AvP2 lithtech.exe	?Sub42c5f0@CCmgDemoMgr@@QAEKXZ	33,44+0,69,103,204	1c52f3258f7dc1e038792a65b4b1ca96fce28b502935a5bb868ace7d32e06327
@@ -22277,7 +22277,7 @@ W	AvP2 lithtech.exe	?UpdateCounters@CCmgClientMgr@@QAEXI@Z	24,68,85,133	21357e1d
 W	AvP2 lithtech.exe	?UpdateMainTracker@CommonModelLT@@UAEKPAVLTObject@@M@Z	25+0,41	b3a5a9c38b93fb8ea4bbcdcee8288e809b803dbc5defab87e540346f35bfc5e4
 W	AvP2 lithtech.exe	?UpdateMovement@CPhysicsLTView@@QAEKPAVMoveInfoView@@@Z	97,136,141+0,155+0,160+0,165+0,170+0,176	46825c71b2786ee982f83e4822557f5c73e55854a256ddc45b0b38a1efd12bb8
 W	AvP2 lithtech.exe	?UpdateQuery@CLTClient@@QAEKXZ	24,29+0,42+0,47+0,52+0,57+0,63	85d48afe91cbe324d03b402e914611318a24767552ca5267af1c8edee55f3960
-W	AvP2 lithtech.exe	?UpdateScreen@BinkVideoInstK@@UAEHXZ	14	17f980a8fe35d4bdd0cda3e75a9302facfc6a4995bc70be436974a7f6c085aed
+W	AvP2 lithtech.exe	?UpdateScreen@BinkVideoInstK@@UAEKXZ	14	17f980a8fe35d4bdd0cda3e75a9302facfc6a4995bc70be436974a7f6c085aed
 W	AvP2 lithtech.exe	?UpdateSessionName@TCPDriver@@UAEKPBD@Z	71,88	cb4a9782b669e45e19be52a34b76968027180268efde0cde41b1fc5f3b6a1fd1
 W	AvP2 lithtech.exe	?UpdateSounds@CCmgClientMgr@@QAEXM@Z	30,35+0,60+0,72	1d4159cfaa189dae7933969a4f34b40b55d14c5252755d0f4616600594db0886
 W	AvP2 lithtech.exe	?UpdateSounds@CServerMgr@@QAEXM@Z	43	f8d289215abf781b14ce23104bb41132c540d3a2fa05125362396dfa2464033e
@@ -22373,8 +22373,8 @@ W	AvP2 lithtech.exe	?_v1c@CSoundInstanceView@@UAEKH@Z	20+0,47+0,59+0,70,77,86,93
 W	AvP2 lithtech.exe	?_v20@CObjContainer@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct@@@Z	12	96e9ae4f6f6989f28469dd9ee9ff1de04cbc9ccfd6b3276b79a0132b19f73039
 W	AvP2 lithtech.exe	?_v20@CObjLineSystem@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct@@@Z	12	70e72d2a2b43b8f9f411e4f05777fae72b39b506eabead80acf72d83135a6293
 W	AvP2 lithtech.exe	?allocate@?$__node_alloc@$00$0A@@_STL@@SAPAXI@Z	18,40+0,48+0,55+0,75+0,80+0,107+0,118+0,130+0,136+0,216+0,222+0,250+0,311+0,345,378+0,418+0	69a86b131eb5657c7228f8a1194eef94e1fad449254c6af820f077a66fa44c64
-W	AvP2 lithtech.exe	?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z	21	9e48721d48ec52c4d39d235ea7fba383a726b54a1307a5b1f9936190b0c84e67
-W	AvP2 lithtech.exe	?am_RemoveAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@PAVAttachment@@@Z	41,46+0,60+0,65+0,70+0,75+0,81	91538a65bcba57a5db1d360139edf1c561957fe8cde3b677219077fca3f29261
+W	AvP2 lithtech.exe	?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z	21	9e48721d48ec52c4d39d235ea7fba383a726b54a1307a5b1f9936190b0c84e67
+W	AvP2 lithtech.exe	?am_RemoveAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@PAVAttachment@@@Z	41,46+0,60+0,65+0,70+0,75+0,81	91538a65bcba57a5db1d360139edf1c561957fe8cde3b677219077fca3f29261
 W	AvP2 lithtech.exe	?append@?$basic_string@GV?$char_traits@G@_STL@@V?$allocator@G@2@@_STL@@AAEAAV12@PAG0Uforward_iterator_tag@2@@Z	87+0,92,154,192,215,247,286	db610f8b28b29e852110cd587360b6b23a723d1095f4a07d0c45fdfed2fb7410
 W	AvP2 lithtech.exe	?append@?$basic_string@GV?$char_traits@G@_STL@@V?$allocator@G@2@@_STL@@AAEAAV12@PBG0Uforward_iterator_tag@2@@Z	87+0,92,155,190,240,282	ad93aade73fd950b5f95463e41156d1148cf62b4fe9f30a71958d684e62caf4c
 W	AvP2 lithtech.exe	?ar_FindFile@@YAHPAVCOpenTree@@PADPAVCFileFindState@@@Z	40+0,70+0,85+0,259	176e1f71cc950bc4e6c191b686929526b3bce6ba30bbe6b6e73810c4a211453d
@@ -22418,7 +22418,7 @@ W	AvP2 lithtech.exe	?cc_WriteHistory@@YAXHPAPAD@Z	12+0,17,28+972,35+972,47+0,52,
 W	AvP2 lithtech.exe	?ci_AddLine@@YAPAUHLTLINE_t@@PAVLTObject@@PAULTLine@@@Z	63,677,687+0,725+0,748+0,780,815,821+0	877782fbcaf73b95f896b51609d4435180cc6c5689ea9d432d5fe847245b287b
 W	AvP2 lithtech.exe	?ci_AddParticles@@YAXPAVLTObject@@KPAV?$_CVector@M@@11111MM@Z	38	2e7ee5e953d09f8605d0f4bc440120c74026483e56af28cef8dae034e0a1f7ae
 W	AvP2 lithtech.exe	?ci_AddSongToPlayList@@YAIPAD0@Z	4,32,50,68,86,104	e5079dc5568dc9701b405014e631674c0f08bd2188094d45dbcef1f8174f00fd
-W	AvP2 lithtech.exe	?ci_CastRayQ440@@YAHPAUClientIntersectQueryQ440@@PAUClientIntersectInfoQ440@@@Z	42+0,63+0,201	568b3f5cf47657a8bf66d7823566dea80608ecef5fd75be706f1d386f5aa9a21
+W	AvP2 lithtech.exe	?ci_CastRayQ440@@YAIPAUClientIntersectQueryQ440@@PAUClientIntersectInfoQ440@@@Z	42+0,63+0,201	568b3f5cf47657a8bf66d7823566dea80608ecef5fd75be706f1d386f5aa9a21
 W	AvP2 lithtech.exe	?ci_ClearScreen@@YAKPAVLTRect@@KPAV?$_CVector@M@@@Z	4+68,34,39+0,52+0,57+0,62+0,67+0,73,113+60,171+64,217+60,223+64,245+0,278+140	5ad34ec29dcbafa264a0a3f4bf082ea2e8cdfa9fd11ce26ce79459e9aa967e59
 W	AvP2 lithtech.exe	?ci_CreateColor@@YAKMMMI@Z	11+0,47+0,65+0	92a9a77036faa93da8c0abbae71f7c49fb50cc4950d18d4affa5d8636f616f19
 W	AvP2 lithtech.exe	?ci_CreateSurfaceFromBitmap@@YAPAUHSURFACE_t@@PAD@Z	11,29,54+0,81+0,86,109,132+0,142+0,147+0	3fe4682b596562dc5281b7a31115f910b25868f219ac7f0587909e7e8d1e62db
@@ -22507,7 +22507,7 @@ W	AvP2 lithtech.exe	?cis_DrawDIBToSurfaceQ40C@@YAXPAVCSurfaceQ40C@@PAVCObj4a1ab4
 W	AvP2 lithtech.exe	?cis_IsColumnColorQ40C@@YAIPAEKKK@Z	1+4	f91fd0f58aa67d69860b2868be52546b0c7a62237734dc34880e0f0da1fefd2c
 W	AvP2 lithtech.exe	?cis_IsRowColorQ40C@@YAIPAEKK@Z	1+4	f91fd0f58aa67d69860b2868be52546b0c7a62237734dc34880e0f0da1fefd2c
 W	AvP2 lithtech.exe	?cis_LoadDIBQ40C@@YAIPADPAVCObj4a1ab4View@@@Z	9+0,46,72	1b21d7ca150ea8a9d9ef0331ff49ee6936a6c24fac9158912e1059c10bee0825
-W	AvP2 lithtech.exe	?cis_SetupWarpEdgesQ438@@YAXPAUSWarpEdgeW12Q438@@0PAULTWarpPtQ438@@HPAI2@Z	172+0,186+0,209+0,232+0	2c7b71ce1feb3b470c68eb44ea1f2c4c6ecd9b4c1a3ce25c4d86fd2675afe856
+W	AvP2 lithtech.exe	?cis_SetupWarpEdgesQ438@@YAXPAUSWarpEdgeQ438@@0PAULTWarpPtQ438@@HPAK2@Z	172+0,186+0,209+0,232+0	2c7b71ce1feb3b470c68eb44ea1f2c4c6ecd9b4c1a3ce25c4d86fd2675afe856
 W	AvP2 lithtech.exe	?cis_SolidColorDrawQ40C@@YAKIPAX0KKPAVLTRect@@1@Z	14+0,79+4,103+0,114+0,149+0,159+0	4dd32f5002234d1f08ec9801ec2ff7ab2a6e0a3a20b0baf7b11732dbca723dab
 W	AvP2 lithtech.exe	?cis_TermQ40C@@YAXXZ	1,6+0,11,19,25+0	9d63db2c04819fbf0f58b33dee23569623dafb1e47a1e4ed75c65fb2ed1fd8b6
 W	AvP2 lithtech.exe	?cis_TransparentDrawQ40C@@YAKIPAX0KKPAVLTRect@@1@Z	14+0,80+4,107+0,146+0	a2c95c699557a8e9444849b53a14975ecbb28741a37ca39e09d85d81b7dad1dd
@@ -22517,44 +22517,44 @@ W	AvP2 lithtech.exe	?clu_dsi_InitGame@@YAIPAUCluClientGlob@@PAUCluCommandLineArg
 W	AvP2 lithtech.exe	?clu_dsi_RunClientApp@@YAHPAUHINSTANCE__@@PAUCluCommandLineArgs@@@Z	10+0,42+0,47,65+0,71+4,112+0,117,131+0,142,155+0,162+0,169+0,177+0,182,200+0,211,233+0,238,263+0,268,320+0,335+0,346+0,368+0,378+0,385+0,460+0,470,499+0,509+0,517,531+0,537+0,544+0,549,563+0,570+0,576+0,584+0,590+0,610+0,618+0,623,632+0,640+100,656+0,690+0,721+0,731+0,754,797,807,830,836,856+0,861,880+0,891+0,897+0,904+0	da68a9b328e57cc698c0c39dbb22dd651e21f8747eed50d813cafe168327d27f
 W	AvP2 lithtech.exe	?clu_fm_AddTrees@@YAXPAVCluFileMgr@@PAPADHPAH2@Z	42,60,102	ad91af77b9eb8639fd846bfb6e980d9212e1bdab4d2ca89d35b403a9dd710e9e
 W	AvP2 lithtech.exe	?clu_fm_CopyFile@@YAKPAVCluFileMgr@@PAD1@Z	44,81	1222c6e0a9c48538585494315c4916c1d964ffea68533de2fb3aa32870d37244
-W	AvP2 lithtech.exe	?clu_fm_Create@@YAPAVCluFileMgr@@PAVCluClientMgrView@@@Z	8,27,42+0,47,62+0,67,88,112,138,149,164,175,193	3e69916248605b9eab1756c364b34c11bd39c4ab81fb42b65ecfb310234ab8ea
+W	AvP2 lithtech.exe	?clu_fm_Create@@YAPAVCluFileMgr@@PAVCClientMgr@@@Z	8,27,42+0,47,62+0,67,88,112,138,149,164,175,193	3e69916248605b9eab1756c364b34c11bd39c4ab81fb42b65ecfb310234ab8ea
 W	AvP2 lithtech.exe	?clu_fm_Destroy@@YAXPAVCluFileMgr@@@Z	18,43,52,129+0,134,139+0,155+0,160,174,180	ff3012803c2b543b7aead5d59cec78164f2d73d81a78a7093ebceaf081439349
 W	AvP2 lithtech.exe	?clu_fm_FindTreeWithFile@@YAPAUCluTreeNode@@PAVLTLink@@PAD@Z	45	399e6690864493b728b3cec2099114ab44ee026495968e493883039e17ee5bd2
-W	AvP2 lithtech.exe	?clu_fm_GetFileRec@@YAPAUCluFileRec@@PAVCluFileMgr@@PAUCluFileIdent@@E@Z	53,163,353,406,488	878fb61f4608c191a8ee475ee01751699591ecc570db13b21e85f469f9d827e5
+W	AvP2 lithtech.exe	?clu_fm_GetFileRec@@YAPAUCluFileRec@@PAVCluFileMgr@@PAVCClientFileRef@@E@Z	53,163,353,406,488	878fb61f4608c191a8ee475ee01751699591ecc570db13b21e85f469f9d827e5
 W	AvP2 lithtech.exe	?clu_fm_Init@@YAXPAVCluFileMgr@@H@Z	36+0,41,115,128	fe0201f86474a813dac6ae5167a3db6ac10fe9510f4e637288f83eb25afb5766
 W	AvP2 lithtech.exe	?clu_fm_OnServerFile@@YAHPAXPADKK@Z	18,34,51+0,56,115,129,161,202	4c4bc0e3e468d38d9e53c1ce658b51a98d12670c22a4747070318b2c959e5883
-W	AvP2 lithtech.exe	?clu_fm_OpenFile@@YAPAVILTStream@@PAVCluFileMgr@@PAUCluFileIdent@@@Z	27,49,81,115	2c3510baec28f66f625f29380d59dd00b008407d8f3e764ed573874601079ad6
+W	AvP2 lithtech.exe	?clu_fm_OpenFile@@YAPAVILTStream@@PAVCluFileMgr@@PAVCClientFileRef@@@Z	27,49,81,115	2c3510baec28f66f625f29380d59dd00b008407d8f3e764ed573874601079ad6
 W	AvP2 lithtech.exe	?clu_sub_404480@@YAXPAVCluFileMgr@@@Z	25,174	893645e79cf40f93892bf47cf82d486fc736ee242bb9456b1adf872da0c2c998
-W	AvP2 lithtech.exe	?cm_AddSharedTexture2@@YAKPAVCClientMgrTexBankView@@PAVCClientFileRefView@@AAPAVSharedTextureView@@@Z	31,46	825cf1d07eb77f5f536e8954b00804005cce5addfd92575287412fd4a48b736d
-W	AvP2 lithtech.exe	?cm_AddSharedTexture@@YAPAVSharedTextureView@@PAVCClientMgrTexBankView@@PAVCClientFileRefView@@@Z	16	20d7ccf967a0c25303cc69ad390860c0baa30f1786edb5e994d45f93137ac2e9
-W	AvP2 lithtech.exe	?cm_AddSharedTextureIdent@@YAKPAVCClientMgrTexBankView@@PAVCFileIdentifierView@@AAPAVSharedTextureView@@@Z	65,91,176,182	268316f2eb8eb4db5f8cc4bc0fa3f54f599e157878d9670e9877513296ea8097
-W	AvP2 lithtech.exe	?cm_ClearChain1264@@YAXPAVCClientMgrView@@@Z	21	b40f455d78ca1090a36675651651f346a5b315f0c21f96bc24bd94e21be97180
+W	AvP2 lithtech.exe	?cm_AddSharedTexture2@@YAKPAVCClientMgr@@PAVCClientFileRef@@AAPAVSharedTextureView@@@Z	31,46	825cf1d07eb77f5f536e8954b00804005cce5addfd92575287412fd4a48b736d
+W	AvP2 lithtech.exe	?cm_AddSharedTexture@@YAPAVSharedTextureView@@PAVCClientMgr@@PAVCClientFileRef@@@Z	16	20d7ccf967a0c25303cc69ad390860c0baa30f1786edb5e994d45f93137ac2e9
+W	AvP2 lithtech.exe	?cm_AddSharedTextureIdent@@YAKPAVCClientMgr@@PAVCFileIdentifierView@@AAPAVSharedTextureView@@@Z	65,91,176,182	268316f2eb8eb4db5f8cc4bc0fa3f54f599e157878d9670e9877513296ea8097
+W	AvP2 lithtech.exe	?cm_ClearChain1264@@YAXPAVCClientMgr@@@Z	21	b40f455d78ca1090a36675651651f346a5b315f0c21f96bc24bd94e21be97180
 W	AvP2 lithtech.exe	?cm_ClearList1100@@YAXPAVLTList@@@Z	25	0fdcad3c1ac34c7c38c023e1fec1f255b1947f25afe6291d082ea414a72a5675
-W	AvP2 lithtech.exe	?cm_ContainerExtraInitQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequestQ474@@K@Z	28	ac6d5541635a8ab64ad112a8cf19fe850a95b86d0431f038b6706b66904dd201
-W	AvP2 lithtech.exe	?cm_FreeList1110AndMore@@YAXPAVCClientMgrView@@@Z	8,16	44dc47c251fe5071b187202e2e5b6898a62b0ff60e85903d6aa3dde0819e90fc
+W	AvP2 lithtech.exe	?cm_ContainerExtraInitQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequest@@K@Z	28	ac6d5541635a8ab64ad112a8cf19fe850a95b86d0431f038b6706b66904dd201
+W	AvP2 lithtech.exe	?cm_FreeList1110AndMore@@YAXPAVCClientMgr@@@Z	8,16	44dc47c251fe5071b187202e2e5b6898a62b0ff60e85903d6aa3dde0819e90fc
 W	AvP2 lithtech.exe	?cm_GatherContainers@@YAXPAX0@Z	41	4f0eb613244ab08c339987cbb829b8cb4c493443396de8ddc1263fabcd7a84d2
-W	AvP2 lithtech.exe	?cm_InitModelQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequestQ474@@K@Z	98,184,294,393	312f5052bf212ddc94b56a6a77132946b05bbc199a715bcc24624f8092fe9cca
-W	AvP2 lithtech.exe	?cm_InitSkinQ474@@YAKPAVCClientMgrQ474@@PAVCFileIdentQ474@@PAPAVCClientModelInstQ474@@K@Z	45,82+0,117,149,166+0,172,199,232,284	59895ac7911de34805c6033e78a1ebb5b63554ec5b3e1c8c3e51c11856de0319
-W	AvP2 lithtech.exe	?cm_LoadModel2Q474@@YAKPAVCClientMgrQ474@@PAVCFileIdentQ474@@PAPAVModelQ474@@PAPAVCFileRecQ474@@II@Z	20,74,93,98+0,111+0,116+0,121+0,126+0,132	7f2461962131c17623396c228e22223da123e1c39778a1ad8808a5635d28ded3
-W	AvP2 lithtech.exe	?cm_LoadModelQ474@@YAKPAVCClientMgrQ474@@PAVCFileRecQ474@@PAPAVModelQ474@@I@Z	1+0,25+0,30,59,84,112,145,166	8cd5677a8e321bed328396019e2da0fd326920d885e201b135dcc1dc3c167949
-W	AvP2 lithtech.exe	?cm_LoadSpriteQ474@@YAKPAVCClientMgrQ474@@PAVCFileIdentQ474@@PAPAVCSpriteQ474@@@Z	31,52,100,122,129,134+0,158+0,174,180+0,185,195,217,224,229+0,242+0,248+0,253+0,259,341,348,353+0,368+0,373+0,378+0,384	347cffe1006870ac8b6935d4f421b4d32f20e17268ef05804de431b641a953b4
-W	AvP2 lithtech.exe	?cm_OnShellInitQ46C@@YAXPAVCClientMgrQ46C@@@Z	24,67	65f848803f3e647434243d51a6b77c08a9c32c12d59186282cb488242d0b6de2
-W	AvP2 lithtech.exe	?cm_OnShellTerm@@YAXPAVCClientMgrView@@PAVCClientShell@@@Z	42,54	48acf9d135140ec70d9a402e2c5fd01194b9a740fc1bd7223a1f1bfb7565578f
-W	AvP2 lithtech.exe	?cm_ParseConsoleCommands@@YAXPAVCClientMgrView@@PADH@Z	17+0,22+0,27	e1c922a8951a5adc7477b4a9c3339e56a175967c2fcaec6372090e5ac0ec6f99
-W	AvP2 lithtech.exe	?cm_RegisterModelQ474@@YAKPAVCClientMgrQ474@@PAVModelQ474@@PAVCFileRecQ474@@I@Z	92+0,114,148,172+0,194,204	bdf8734fe6f3c62a27cef87ffed1ada61bb02c6c654466b0c47400efcd7a058f
+W	AvP2 lithtech.exe	?cm_InitModelQ474@@YAKPAVCClientMgr@@PAVCClientModelInstQ474@@PAVCClientCreateRequest@@K@Z	98,184,294,393	312f5052bf212ddc94b56a6a77132946b05bbc199a715bcc24624f8092fe9cca
+W	AvP2 lithtech.exe	?cm_InitSkinQ474@@YAKPAVCClientMgr@@PAVCClientFileRef@@PAPAVCClientModelInstQ474@@K@Z	45,82+0,117,149,166+0,172,199,232,284	59895ac7911de34805c6033e78a1ebb5b63554ec5b3e1c8c3e51c11856de0319
+W	AvP2 lithtech.exe	?cm_LoadModel2Q474@@YAKPAVCClientMgr@@PAVCClientFileRef@@PAPAVModelQ474@@PAPAVCFileRecQ474@@II@Z	20,74,93,98+0,111+0,116+0,121+0,126+0,132	7f2461962131c17623396c228e22223da123e1c39778a1ad8808a5635d28ded3
+W	AvP2 lithtech.exe	?cm_LoadModelQ474@@YAKPAVCClientMgr@@PAVCFileRecQ474@@PAPAVModelQ474@@I@Z	1+0,25+0,30,59,84,112,145,166	8cd5677a8e321bed328396019e2da0fd326920d885e201b135dcc1dc3c167949
+W	AvP2 lithtech.exe	?cm_LoadSpriteQ474@@YAKPAVCClientMgr@@PAVCClientFileRef@@PAPAVCSpriteQ474@@@Z	31,52,100,122,129,134+0,158+0,174,180+0,185,195,217,224,229+0,242+0,248+0,253+0,259,341,348,353+0,368+0,373+0,378+0,384	347cffe1006870ac8b6935d4f421b4d32f20e17268ef05804de431b641a953b4
+W	AvP2 lithtech.exe	?cm_OnShellInitQ46C@@YAXPAVCClientMgr@@@Z	24,67	65f848803f3e647434243d51a6b77c08a9c32c12d59186282cb488242d0b6de2
+W	AvP2 lithtech.exe	?cm_OnShellTerm@@YAXPAVCClientMgr@@PAVCClientShell@@@Z	42,54	48acf9d135140ec70d9a402e2c5fd01194b9a740fc1bd7223a1f1bfb7565578f
+W	AvP2 lithtech.exe	?cm_ParseConsoleCommands@@YAXPAVCClientMgr@@PADH@Z	17+0,22+0,27	e1c922a8951a5adc7477b4a9c3339e56a175967c2fcaec6372090e5ac0ec6f99
+W	AvP2 lithtech.exe	?cm_RegisterModelQ474@@YAKPAVCClientMgr@@PAVModelQ474@@PAVCFileRecQ474@@I@Z	92+0,114,148,172+0,194,204	bdf8734fe6f3c62a27cef87ffed1ada61bb02c6c654466b0c47400efcd7a058f
 W	AvP2 lithtech.exe	?cm_ReleaseObjectTexturesQ404@@YAXPAVCClientMgr@@PAVCClientObject@@@Z	171,215	c6673a07ed71f2151d4f4e97466780906cef0816977c1a29f913b0cd6dd318cb
-W	AvP2 lithtech.exe	?cm_RenderCamera@@YAIPAVCRenderMgrQ5@@PAVCCameraQ5@@HPAX2@Z	19,35,41+68,86+60,93+64,106,121,359+0,407+20,428+16,446+8,457+12,478+4,496+0,573+4,581+0,594+8,604+4,613+0,623+8,633+4,642+0,652+8,763,846,858+0,864,877,889+0,895,900+0,920+184,933,953,991+340	240d6c14d4bf06dfc97ad77cf0bdaaa1befafd6263a00c2dd15e950266d58acf
-W	AvP2 lithtech.exe	?cm_ResetObjectPos@@YAXPAVCClientMgrObjView@@PAVCObjSetView@@@Z	20	b62a81cb3be52af2c031960f92e9713a0b0bfa751631dcadde3db183de9fb1b5
-W	AvP2 lithtech.exe	?cm_RunConsoleFile@@YAXPAVCClientMgrView@@PAD@Z	18+0,23	424264b88f564cc2a88b339c934b326afaccad631f5c429afaf1550a1f927f2d
-W	AvP2 lithtech.exe	?cm_RunPlusCommandsQ546@@YAXPAVCClientMgrView@@HPAVCCmdLineArgsQ546@@@Z	62+0,79+0,84,110+0,128+0,152+0,169+0,174,180+0,189+0	56bf8df43e8ee796e43de719f3f007b794cbed349e3fc4ac703fe9a5898bddce
-W	AvP2 lithtech.exe	?cm_SetObjectPos@@YAXPAVCClientMgrObjView@@PAVCObjSetView@@PAV?$_CVector@M@@H@Z	91+0,132,144+0,169,200,214	1cd413d415e8e114a912de88efd96affb0b8103be20c9f849b28ac179397a24d
-W	AvP2 lithtech.exe	?cm_SetObjectRotation@@YAXPAVCClientMgrObjView@@PAVCObjSetView@@PAVLTRotation@@@Z	117,130,189	c3f91dd0b887f54c76bea87cdd366705b2ceedf7ea47da2cac7b99fd69d01baa
-W	AvP2 lithtech.exe	?cm_SpriteExtraInitQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequestQ474@@K@Z	16,44	baf8d0ac64b8129d4dc5e91fb7de8998bb02df34436ea59e01eb93e9392a170f
-W	AvP2 lithtech.exe	?cm_UnloadModelQ474@@YAXPAVCClientMgrQ474@@PAVModelQ474@@PAVCFileRecQ474@@@Z	45,72	5816ea54275146e5f0d9a9f328741e32dc99e1f340127f40b67525c718c9ceaf
-W	AvP2 lithtech.exe	?cm_WorldModelExtraInitQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequestQ474@@K@Z	46,53,58+0,101,210+0,224+0,240+0,265,280,285+0,302+0,314+0,319+0,325	7ed3e20ccdb67e4ac35842f2d76ad07ea3b396c53e3941a81c815d20762ff197
+W	AvP2 lithtech.exe	?cm_RenderCamera@@YAIPAVCClientMgr@@PAVCCameraQ5@@HPAX2@Z	19,35,41+68,86+60,93+64,106,121,359+0,407+20,428+16,446+8,457+12,478+4,496+0,573+4,581+0,594+8,604+4,613+0,623+8,633+4,642+0,652+8,763,846,858+0,864,877,889+0,895,900+0,920+184,933,953,991+340	240d6c14d4bf06dfc97ad77cf0bdaaa1befafd6263a00c2dd15e950266d58acf
+W	AvP2 lithtech.exe	?cm_ResetObjectPos@@YAXPAVCClientMgr@@PAVCObjSetView@@@Z	20	b62a81cb3be52af2c031960f92e9713a0b0bfa751631dcadde3db183de9fb1b5
+W	AvP2 lithtech.exe	?cm_RunConsoleFile@@YAXPAVCClientMgr@@PAD@Z	18+0,23	424264b88f564cc2a88b339c934b326afaccad631f5c429afaf1550a1f927f2d
+W	AvP2 lithtech.exe	?cm_RunPlusCommandsQ546@@YAXPAVCClientMgr@@HPAVCCmdLineArgsQ546@@@Z	62+0,79+0,84,110+0,128+0,152+0,169+0,174,180+0,189+0	56bf8df43e8ee796e43de719f3f007b794cbed349e3fc4ac703fe9a5898bddce
+W	AvP2 lithtech.exe	?cm_SetObjectPos@@YAXPAVCClientMgr@@PAVCObjSetView@@PAV?$_CVector@M@@H@Z	91+0,132,144+0,169,200,214	1cd413d415e8e114a912de88efd96affb0b8103be20c9f849b28ac179397a24d
+W	AvP2 lithtech.exe	?cm_SetObjectRotation@@YAXPAVCClientMgr@@PAVCObjSetView@@PAVLTRotation@@@Z	117,130,189	c3f91dd0b887f54c76bea87cdd366705b2ceedf7ea47da2cac7b99fd69d01baa
+W	AvP2 lithtech.exe	?cm_SpriteExtraInitQ474@@YAKPAVCClientMgrQ474@@PAVCClientModelInstQ474@@PAVCClientCreateRequest@@K@Z	16,44	baf8d0ac64b8129d4dc5e91fb7de8998bb02df34436ea59e01eb93e9392a170f
+W	AvP2 lithtech.exe	?cm_UnloadModelQ474@@YAXPAVCClientMgr@@PAVModelQ474@@PAVCFileRecQ474@@@Z	45,72	5816ea54275146e5f0d9a9f328741e32dc99e1f340127f40b67525c718c9ceaf
+W	AvP2 lithtech.exe	?cm_WorldModelExtraInitQ474@@YAKPAVCClientMgr@@PAVCClientModelInstQ474@@PAVCClientCreateRequest@@K@Z	46,53,58+0,101,210+0,224+0,240+0,265,280,285+0,302+0,314+0,319+0,325	7ed3e20ccdb67e4ac35842f2d76ad07ea3b396c53e3941a81c815d20762ff197
 W	AvP2 lithtech.exe	?cmg_AddSurfaceEffect@@YAKPAVCCmgClientMgr@@PAUCCmgSurfaceEffectDesc@@@Z	22	6bb164cddb4ea04399d4005b4fb663f6169e9eb404d8e6964b9d3efa2817c16d
 W	AvP2 lithtech.exe	?cmg_Sub41fc90@@YAKPAVCCmgClientMgr@@K@Z	73,122,134	7a2e2aad4438da7800221a33ab38a27ae6abe1f2b97bef8429b5e79488dcaa16
-W	AvP2 lithtech.exe	?cnt_GetFrequencyQ440@@YAIXZ	10+0,16+4,22+0	8f3e4b8fbacfa7291343baec545e920be9a106370f14604e859c7f052e178095
+W	AvP2 lithtech.exe	?cnt_GetFrequencyQ440@@YAKXZ	10+0,16+4,22+0	8f3e4b8fbacfa7291343baec545e920be9a106370f14604e859c7f052e178095
 W	AvP2 lithtech.exe	?cnt_Init@@YAXXZ	10+0,16+0,26+4	8f3e4b8fbacfa7291343baec545e920be9a106370f14604e859c7f052e178095
 W	AvP2 lithtech.exe	?con_ApplyBinding@@YAXPAVConsoleState@@PAVLTCommandVar@@@Z	16	6a0a834da39ecd14d63d4e5c87f35af67563cd7adf42cc74c3e96b95037e0278
 W	AvP2 lithtech.exe	?con_CreateVar@@YAPAVLTCommandVar@@PAVConsoleState@@PAD@Z	38,51,99,130,143	47597db2a66ccc516291cfb626058dce1250ffd0274d8e495bfe28f7f481d02d
@@ -22573,17 +22573,17 @@ W	AvP2 lithtech.exe	?con_SetVar@@YAXPAVConsoleState@@PAD1@Z	22,47,63,100	b5454ec
 W	AvP2 lithtech.exe	?con_Sub41b850@@YAXHHH@Z	18+0,23	903bc3137ffee1a15a39e165b73b478688fb4341dd3068cbffba6819f5a04c2d
 W	AvP2 lithtech.exe	?con_Sub41b880@@YAXHHH@Z	16+0,21	166271aa0482f38a708a783639944622e523489d9b8fd4c3124724b617bd58a9
 W	AvP2 lithtech.exe	?con_Term@@YAXPAVConsoleState@@@Z	69,87,110,123,147,156,177,190,214	2b696f17367d0b41ca39946d511de9ef2436d4d1368a5aba719ee2c5526ff186
-W	AvP2 lithtech.exe	?cs_ApplyPendingMovesQ414@@YAXPAVCClientMgrQ414@@@Z	49	b62a81cb3be52af2c031960f92e9713a0b0bfa751631dcadde3db183de9fb1b5
+W	AvP2 lithtech.exe	?cs_ApplyPendingMovesQ414@@YAXPAVCClientMgr@@@Z	49	b62a81cb3be52af2c031960f92e9713a0b0bfa751631dcadde3db183de9fb1b5
 W	AvP2 lithtech.exe	?cs_InvalidateAndTerm@@YAXXZ	1+0,16+0,22	2fa63a3eab078d72d168a6ded668dd8553fb308db3f3e80a3cbf30b52ef42490
 W	AvP2 lithtech.exe	?cs_PreLoadWorld@@YAXPAD@Z	1+0	5fc72a3b325570275a1b4fbfb26454213c591e1ac1d5930fddf65cd3c3924698
-W	AvP2 lithtech.exe	?cs_ReleaseArrayItems@@YAXPAVCClientMgrView@@PAVCArray18C@@@Z	38	6b2cdf4e272ca2ba8c771828b48b1f13e588d76904462b6131f54d5bb40d36e2
+W	AvP2 lithtech.exe	?cs_ReleaseArrayItems@@YAXPAVCClientMgr@@PAVCArray18C@@@Z	38	6b2cdf4e272ca2ba8c771828b48b1f13e588d76904462b6131f54d5bb40d36e2
 W	AvP2 lithtech.exe	?cs_Sub4149e0@@YAXH@Z	1+0,17	28c52754bc549e94096daf56060f748623c60c4ed6927575edb6b6ca339bb4ad
 W	AvP2 lithtech.exe	?cs_TermWorld@@YAXPAVCClientShell@@@Z	8,15,23	0f65705594ab06aaea68fe378d13cef471bcc25d3ba6aa395f73bb1bab353463
-W	AvP2 lithtech.exe	?cs_UpdateAnimations@@YAXPAVCClientMgrView@@@Z	15+0,71,133	af420390b2752ac889966770d0b0f90ea03c6f6ed8aa202b8e5df5fcba52fbf2
-W	AvP2 lithtech.exe	?cs_UpdateParticleSystemsQ414@@YAXPAVCClientMgrQ414@@@Z	14+0,135,180,193,199,226	2d3dd97a84f93fac2510ba90f155764caf812b9436569facaf5d60978332bb82
-W	AvP2 lithtech.exe	?cs_UpdateSpriteObjectsQ414@@YAXPAVCClientMgrQ414@@@Z	15+0,108	fb6a1cc840d3b219f22e88166f3fad597c99e2dda41e14e2f73cc71c473ee438
-W	AvP2 lithtech.exe	?cs_UpdateSpritesQ414@@YAXPAVCClientMgrQ414@@@Z	21+0,52	fb6a1cc840d3b219f22e88166f3fad597c99e2dda41e14e2f73cc71c473ee438
-W	AvP2 lithtech.exe	?cursor_Create@@YAPAVILTCursor@@PAVCClientMgrCursorView@@@Z	3,22+0	8270015005a537c0cfa5b770d7701ffc44f7450c0bd457349ff2a199eb08d493
+W	AvP2 lithtech.exe	?cs_UpdateAnimations@@YAXPAVCClientMgr@@@Z	15+0,71,133	af420390b2752ac889966770d0b0f90ea03c6f6ed8aa202b8e5df5fcba52fbf2
+W	AvP2 lithtech.exe	?cs_UpdateParticleSystemsQ414@@YAXPAVCClientMgr@@@Z	14+0,135,180,193,199,226	2d3dd97a84f93fac2510ba90f155764caf812b9436569facaf5d60978332bb82
+W	AvP2 lithtech.exe	?cs_UpdateSpriteObjectsQ414@@YAXPAVCClientMgr@@@Z	15+0,108	fb6a1cc840d3b219f22e88166f3fad597c99e2dda41e14e2f73cc71c473ee438
+W	AvP2 lithtech.exe	?cs_UpdateSpritesQ414@@YAXPAVCClientMgr@@@Z	21+0,52	fb6a1cc840d3b219f22e88166f3fad597c99e2dda41e14e2f73cc71c473ee438
+W	AvP2 lithtech.exe	?cursor_Create@@YAPAVILTCursor@@PAVCClientMgr@@@Z	3,22+0	8270015005a537c0cfa5b770d7701ffc44f7450c0bd457349ff2a199eb08d493
 W	AvP2 lithtech.exe	?dalloc@@YAPAXK@Z	27,39+0,45,63,105,111+0,116+0,123+0,132+0	539579ecd0a435776cd4cedfc16cc689838bc9111c26928272669225374335be
 W	AvP2 lithtech.exe	?dalloc_Flush@@YAXXZ	3+0	749a66c37d5cd5beaed0734d7dfe068a2da10d95fb2fcc5d20111b8286ca4b87
 W	AvP2 lithtech.exe	?dalloc_z@@YAPAXK@Z	7	6bb164cddb4ea04399d4005b4fb663f6169e9eb404d8e6964b9d3efa2817c16d
@@ -22987,7 +22987,7 @@ W	AvP2 lithtech.exe	?sm_WriteRemovedObjects@@YAXPAVCUpdateContext@@PAVServerMess
 W	AvP2 lithtech.exe	?snd_FindSentState@@YAPAVCSoundSentState@@PAVClient@@G@Z	22,35,48+0,74,131,144,159	7a4423a5124909ad1dbf52f39f015c32947263b3a95836104d97b2aa18a1f6fd
 W	AvP2 lithtech.exe	?snd_SetMilesPreferences@@YAXXZ	3+0,9+0,43+0	d2e816fafeca514e2c166ff26cabeb628bedf176f9630f9d526fb85b01c1d1d6
 W	AvP2 lithtech.exe	?spr_DestroyQ414@@YAXPAVCSpriteQ414@@@Z	38,62,72	4c78b7576f6e9a2558e599155538f1e974939b75cd1d4907789515f375825181
-W	AvP2 lithtech.exe	?spr_LoadQ474@@YAPAVCSpriteQ474@@PAVCClientMgrQ474@@PAVILTStreamQ474@@@Z	28,65,225,232+0,408,474	5608dc85f0833e866c2c1bb09b5e4112e0bc3ef9ca2e9357bb8b6b97c52a258f
+W	AvP2 lithtech.exe	?spr_LoadQ474@@YAPAVCSpriteQ474@@PAVCClientMgr@@PAVILTStreamQ474@@@Z	28,65,225,232+0,408,474	5608dc85f0833e866c2c1bb09b5e4112e0bc3ef9ca2e9357bb8b6b97c52a258f
 W	AvP2 lithtech.exe	?st_add@BigInteger@WONAPI@@SAXAAV12@ABV12@1@Z	22,44,75,98,120,136	e783caab7f00fa546d7c06a1f9686e001f2e69ccfc4939df7e5db9da6328f739
 W	AvP2 lithtech.exe	?st_add_unsigned@BigInteger@WONAPI@@SAXAAV12@ABV12@1@Z	62,89	2e5bcbceb36117ed181a8fdd789cd9f644816029ebc1ace7ede44dca212d1383
 W	AvP2 lithtech.exe	?st_cmp@BigInteger@WONAPI@@SAHABV12@0@Z	42,67	a60a2449873bdc7d3faab9d480e1bd8d8bf01e353901c166f88854f2869ba4ec
@@ -23091,17 +23091,17 @@ W	AvP2 lithtech.exe	?sub_40c5d0@@YAXPAVCBuffer08View@@@Z	14	b40f455d78ca1090a366
 W	AvP2 lithtech.exe	?sub_40d7d0@@YAXPAVCSurfaceView@@@Z	28+0	d9f1361cdb76fdb6bb8a20ca3a5739b0ee1812466449e7dd67902d733f76a579
 W	AvP2 lithtech.exe	?sub_40dcc0@@YAKPAUHSURFACE_t@@0PAVLTRect@@1HKK@Z	222+0,283,295+244,305,314+0,374+244,584,617,657,678,683+0,697+0,702+0,707+0,712+0,718	667063f0631e3dec494dffb1953a1d509d7141bb5950d4e265c884586cb6e1d8
 W	AvP2 lithtech.exe	?sub_40e120@@YAKPAUHSURFACE_t@@0PAULTWarpPt@@HPAX@Z	94+0,107+0,121,126+0,143+0,148+0,208+0,221+0,348,410,462,467+0,480+0,485+0,490+0,495+0,501	610c00498aa82a08124a834f7597edcdedee2ebc630932d07062fede12ccf428
-W	AvP2 lithtech.exe	?sub_4116d0@@YAKPAVCClientMgrView@@@Z	12,30	67ce4bbe55e699fb94afc62b1f4b3425a684d70281f3758e4aaf5b4eba2f1d9b
-W	AvP2 lithtech.exe	?sub_411a70@@YAKPAVCClientMgrView@@GPAVCClientCreateRequestQ5@@PAPAVCClientObjIDView@@HH@Z	39,63,83,134,221,239,262,305,334,352+340,359+340	6865e8e87fa6d73b2d8388d3f3d590f147879b9e6f00633f396347bfef4c08a4
-W	AvP2 lithtech.exe	?sub_411bf0@@YAKPAVCClientMgrView@@PAVCClientObjIDView@@@Z	8,14,20,60,83,102,118,123+340,133+340	84612854c442194d9b3f882d25d198ce7de4cced5b6bef8f08dfc675ef02b15d
-W	AvP2 lithtech.exe	?sub_411c80@@YAXPAVCClientMgrView@@PAXH@Z	50	1c44653d04264546a3046b79508d24c700d9bb1b2b5809034dd07781c79c1acf
+W	AvP2 lithtech.exe	?sub_4116d0@@YAKPAVCClientMgr@@@Z	12,30	67ce4bbe55e699fb94afc62b1f4b3425a684d70281f3758e4aaf5b4eba2f1d9b
+W	AvP2 lithtech.exe	?sub_411a70@@YAKPAVCClientMgr@@GPAVCClientCreateRequest@@PAPAVCClientObjIDView@@HH@Z	39,63,83,134,221,239,262,305,334,352+340,359+340	6865e8e87fa6d73b2d8388d3f3d590f147879b9e6f00633f396347bfef4c08a4
+W	AvP2 lithtech.exe	?sub_411bf0@@YAKPAVCClientMgr@@PAVCClientObjIDView@@@Z	8,14,20,60,83,102,118,123+340,133+340	84612854c442194d9b3f882d25d198ce7de4cced5b6bef8f08dfc675ef02b15d
+W	AvP2 lithtech.exe	?sub_411c80@@YAXPAVCClientMgr@@PAXH@Z	50	1c44653d04264546a3046b79508d24c700d9bb1b2b5809034dd07781c79c1acf
 W	AvP2 lithtech.exe	?sub_4143f0@CClientShell@@QAEXXZ	20,70,76,122,140,150,159,176,191	8705362d013b8e01bb4710f423f0d8fd70c224c28e4ca87ba022938f4d43ec6a
-W	AvP2 lithtech.exe	?sub_420580@@YAXPAVCClientMgrQ478@@PAVCObjChangeInfoQ478@@PAV?$_CVector@M@@@Z	104,124	f5ffc7b2f64006fe7046188c0493336bc1a75452fa0ea7998303367bc661281f
-W	AvP2 lithtech.exe	?sub_420690@@YAXPAVCClientMgrQ478@@PAVCObjChangeInfoQ478@@@Z	256	f554f1fd6880cb87ae51f19403a2711f7b1641f17f3f890bf21245039dc89ca5
-W	AvP2 lithtech.exe	?sub_420930@@YAXPAVCClientMgrQ478@@PAVCObjChangeInfoQ478@@PAV?$_CVector@M@@PAVLTRotation@@@Z	34,101,115	e337c639b0d9a7345246dd244bb4baa5845d914b353fe76fadb260032ad314d6
+W	AvP2 lithtech.exe	?sub_420580@@YAXPAVCClientMgr@@PAVCObjChangeInfoQ478@@PAV?$_CVector@M@@@Z	104,124	f5ffc7b2f64006fe7046188c0493336bc1a75452fa0ea7998303367bc661281f
+W	AvP2 lithtech.exe	?sub_420690@@YAXPAVCClientMgr@@PAVCObjChangeInfoQ478@@@Z	256	f554f1fd6880cb87ae51f19403a2711f7b1641f17f3f890bf21245039dc89ca5
+W	AvP2 lithtech.exe	?sub_420930@@YAXPAVCClientMgr@@PAVCObjChangeInfoQ478@@PAV?$_CVector@M@@PAVLTRotation@@@Z	34,101,115	e337c639b0d9a7345246dd244bb4baa5845d914b353fe76fadb260032ad314d6
 W	AvP2 lithtech.exe	?sub_421be0@@YAKPAVILTStream@@PADKPAK@Z	25	41d6232fd224e58aedad4bd64db5623c68d4e6effb45c00f65a357a0dc4c96a2
 W	AvP2 lithtech.exe	?sub_42de60@@YAXPADPAPAURMode@@@Z	11+0,32+0,38+0,46+0,88,173+0	b2c667c6449ae1849a452469d1e792ae479dd497d2febb1216c42681360b8289
-W	AvP2 lithtech.exe	?sub_42e110@@YAHPAVCClientMgrQ42D@@PAD11K@Z	54,72,106,143+0,163,205+0,227	9cb1cf021e468ba6eab11d97a1d78bb6380bd55c81b41f21783b38a64b8d1b9a
+W	AvP2 lithtech.exe	?sub_42e110@@YAHPAVCClientMgr@@PAD11K@Z	54,72,106,143+0,163,205+0,227	9cb1cf021e468ba6eab11d97a1d78bb6380bd55c81b41f21783b38a64b8d1b9a
 W	AvP2 lithtech.exe	?sub_42e570@@YAXK@Z	11+0	a31efdec833b09e4aec20a2f50ea74709daf5f681fc4d38d8e9000bd37e514d5
 W	AvP2 lithtech.exe	?sub_42e600@@YAXXZ	7+0,14+68,55+68	a7ced285bc2d15fe11533185474c85771bde8f95274e68bdbc0bf423a7a535d7
 W	AvP2 lithtech.exe	?sub_42e6a0@@YAXPAD@Z	20+1840,34+2339,43+1840,49+0,61+0	c0cbb53a4e383e242f9ecb3ea9bd5994f6c9b367900acfaa56dec4157a401750
@@ -23114,7 +23114,7 @@ W	AvP2 lithtech.exe	?sub_42efa0@@YAPAVSurfaceEffectData@@PAUSurfaceData@@HHPAPAD
 W	AvP2 lithtech.exe	?sub_42f220@@YAPAXPAUSurfaceData@@HPAPAD@Z	25,58+0	b7be61e4b768036ea60c75da75780932bbf6197c844c3eac2427d9494669fc9e
 W	AvP2 lithtech.exe	?sub_42f470@@YAPAXPAUSurfaceData@@HPAPAD@Z	21	dde09e5e9187df75a4f09b3dac5333cb2eb62a5d3283555b7873e8f86b552c53
 W	AvP2 lithtech.exe	?sub_42f5a0@@YAXPAX@Z	20	4089c62817483edcb391e6862d4163a2ab65504467c633d43860592a8fce362f
-W	AvP2 lithtech.exe	?sub_42f5d0@@YAXPAVCClientMgrView@@@Z	20	b40f455d78ca1090a36675651651f346a5b315f0c21f96bc24bd94e21be97180
+W	AvP2 lithtech.exe	?sub_42f5d0@@YAXPAVCClientMgr@@@Z	20	b40f455d78ca1090a36675651651f346a5b315f0c21f96bc24bd94e21be97180
 W	AvP2 lithtech.exe	?sub_42f740@@YAPAVCHookRecord@@PAVCHookFuncs@@@Z	3,46+0	7e7374682282d77c45f99637db5b6861f2016304b441986f46a0784cce43b1df
 W	AvP2 lithtech.exe	?sub_42f780@@YAXPAVCHookRecord@@@Z	32,41+0	63e03e768b3a4d59d2602348041ee119f067208821d4c3427a5210b3841d910d
 W	AvP2 lithtech.exe	?sub_42f920@@YAXGKPAX@Z	1+0	08fda6bfeb846efdebc3f1b6f9b29c56282944d645bd5c4e98f5eed347ed21dc
@@ -23136,9 +23136,9 @@ W	AvP2 lithtech.exe	?sub_4789d0@@YAKPAXPAVCObjChangeInfoQ478@@HHPAUCUpdListQ478@
 W	AvP2 lithtech.exe	?sub_478a50@@YAKPAXPAVCObjChangeInfoQ478@@PAVCUpdRecQ478@@KKHH@Z	129,143,185,202	5d8202b8b2f2b202ffa2ec02eb22e68ec90f68a946f284825f46938eb8d84a21
 W	AvP2 lithtech.exe	?sub_479280@@YAKPAXPAVCObjChangeInfoQ478@@PAVCPacket@@HH0@Z	24,42	d50d89605c8d08c22315c1fc6658eae35dc027576e59206a1eaddf2c344c5753
 W	AvP2 lithtech.exe	?sub_4792c0Q495@@YAXPAXPAVCPacket@@PAUCUpdListQ478@@PAVCObjChangeInfoQ478@@@Z	162,186,219,231,298,303+0,317+0,322+0,327+0,332+0,338,406,411+0,425+0,430+0,435+0,440+0,446,514,519+0,533+0,538+0,543+0,548+0,554,620,625+0,639+0,644+0,649+0,654+0,660,739,744+0,758+0,763+0,768+0,773+0,779	c03d9d62cff9e3e0c2a5b1b4a23495981500c240e41791c5f500a65ac4b814c7
-W	AvP2 lithtech.exe	?sub_479500@@YAKPAVCPacketQ478@@PAUCObjSetupQ479@@0@Z	14,85,162,167+0,181+0,186+0,191+0,196+0,202,257,286,328,424,429+0,443+0,448+0,453+0,458+0,464,562,567+0,581+0,586+0,591+0,596+0,602,700,705+0,718+0,723+0,728+0,733+0,739,837,842+0,856+0,861+0,866+0,871+0,877	492e51f1e2d24c58afb3e1bdff868246802edfa5599f71c0bdf3f60abdedae2c
+W	AvP2 lithtech.exe	?sub_479500@@YAKPAVCPacketQ478@@PAVCClientCreateRequest@@0@Z	14,85,162,167+0,181+0,186+0,191+0,196+0,202,257,286,328,424,429+0,443+0,448+0,453+0,458+0,464,562,567+0,581+0,586+0,591+0,596+0,602,700,705+0,718+0,723+0,728+0,733+0,739,837,842+0,856+0,861+0,866+0,871+0,877	492e51f1e2d24c58afb3e1bdff868246802edfa5599f71c0bdf3f60abdedae2c
 W	AvP2 lithtech.exe	?sub_4798a0@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	52,74,92,106,147,182,195,245+0,336,341+0,355+0,360+0,365+0,370+0,376,477,482+0,495+0,500+0,505+0,510+0,516,566,584,748,753+0,767+0,772+0,777+0,782+0,788,877,882+0,896+0,901+0,906+0,911+0,917,958	6c10f1abd9df66f37f2f4cc55d7907c7da318241453c7bf2f79eb5ed23e290ea
-W	AvP2 lithtech.exe	?sub_479d50@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@PAUPlaySoundInfo@@PAVCClientFileRefQ478@@PAM@Z	39,53,72,87,125,158,171,215+0,238,327,332+0,345+0,350+0,355+0,360+0,366,467,472+0,486+0,491+0,496+0,501+0,507,592,597+0,611+0,616+0,621+0,626+0,632,665+0,751,756+0,770+0,775+0,780+0,785+0,791,878,883+0,897+0,902+0,907+0,912+0,918	560620780e716f78380ebe9a1c02a977e598366d41694b9bec3956e86a9ad46c
+W	AvP2 lithtech.exe	?sub_479d50@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@PAUPlaySoundInfo@@PAVCClientFileRef@@PAM@Z	39,53,72,87,125,158,171,215+0,238,327,332+0,345+0,350+0,355+0,360+0,366,467,472+0,486+0,491+0,496+0,501+0,507,592,597+0,611+0,616+0,621+0,626+0,632,665+0,751,756+0,770+0,775+0,780+0,785+0,791,878,883+0,897+0,902+0,907+0,912+0,918	560620780e716f78380ebe9a1c02a977e598366d41694b9bec3956e86a9ad46c
 W	AvP2 lithtech.exe	?sub_47a0d0@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	89,94+0,108+0,113+0,118+0,123+0,129,138+0,155+0,160,170,196,212,220,227	35840bc1fb4c138c67b13b1e8cf9cc93eebf96d50188cb6eb285fbe6ad930303
 W	AvP2 lithtech.exe	?sub_47a1f0@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	27,116,121+0,135+0,140+0,145+0,150+0,156,177,211,234,246,311,337,361,384,408,440	2e2c5bd8886e98aa9a5465749c1bcd565b82d33d55aacc66f7d472fc0275487d
 W	AvP2 lithtech.exe	?sub_47a3e0@@YAKPAVCPacketCtxView@@PAVCPacket@@@Z	78,83+0,96+0,101+0,106+0,111+0,117	af6d99981832c68750eb8994a5fd6a3717545883af12cac8dad58b1b1817de33
@@ -23147,7 +23147,7 @@ W	AvP2 lithtech.exe	?sub_47a790@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	9,18
 W	AvP2 lithtech.exe	?sub_47a7d0@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	26,93,98+0,110+0,115+0,120+0,125+0,131,155,161,166+0,179+0,184+0,189+0,194+0,200,320,325+0,338+0,343+0,348+0,353+0,359	b4350b8b1ef52dfa0cfda0facd947dd72aa8c2540b115144670ab8316049e250
 W	AvP2 lithtech.exe	?sub_47a970@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	29,42,112,117+0,129+0,134+0,139+0,144+0,150,257,262+0,274+0,279+0,284+0,289+0,295,367,372+0,384+0,389+0,394+0,399+0,405,477,482+0,494+0,499+0,504+0,509+0,515,622,627+0,639+0,644+0,649+0,654+0,660	46014883aa24ed2be1b13c53e1f05305a1c059811ad679f765a2c42dacd15d97
 W	AvP2 lithtech.exe	?sub_47ac40@@YAKPAVCMsgCtxView@@PAVCMessageView@@@Z	25	a3026c6003678388a963d9c80c8daaed3e58c0646bbfbc6486c3534f2bbf9c50
-W	AvP2 lithtech.exe	?sub_47ac80@@YAKPAVCField6cView@@PAVCPacket@@@Z	77,82+0,96+0,101+0,106+0,111+0,117	af6d99981832c68750eb8994a5fd6a3717545883af12cac8dad58b1b1817de33
+W	AvP2 lithtech.exe	?sub_47ac80@@YAKPAVCMsgCtxView@@PAVCPacket@@@Z	77,82+0,96+0,101+0,106+0,111+0,117	af6d99981832c68750eb8994a5fd6a3717545883af12cac8dad58b1b1817de33
 W	AvP2 lithtech.exe	?sub_47ad20@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	9,78,83+0,96+0,101+0,106+0,111+0,117,194,199+0,212+0,217+0,222+0,227+0,233,349,354+0,368+0,373+0,378+0,383+0,389,437,444,449+0,462+0,467+0,472+0,477+0,483	ad10fc1cff0657fd27a17b0ac08b9c0e2e352b17ba5ed2fb3071899aa018c967
 W	AvP2 lithtech.exe	?sub_47b2b0@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	65,70+0,83+0,88+0,93+0,98+0,104,139,146,151+0,164+0,169+0,174+0,179+0,185	4b0f13118cb43fb6ad3cc20128915adc230134ce76bfb9707510ee845841a1c2
 W	AvP2 lithtech.exe	?sub_47b380@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	102,107+0,121+0,126+0,131+0,136+0,142,216,221+0,235+0,240+0,245+0,250+0,256,312,343,359,364+0,378+0,383+0,388+0,393+0,399	e48cccb5c0f1816458a2fb862c2ff1e8d428ee98ef9630fe85f7ff28d4f07843
@@ -23170,7 +23170,7 @@ W	AvP2 lithtech.exe	?sub_490710@CChain14View@@QAEIXZ	11	187457a8da98651292245a21
 W	AvP2 lithtech.exe	?sub_493bd0Q517@@YAKPAVCClientShellQ478@@PAVCPacketQ478@@@Z	13	4d7499b219e2fc879513b9ed62549afb6db15d05b14ecd0e5f8cb60acf4d7d22
 W	AvP2 lithtech.exe	?surface_CopyInQ40C@@YAIPAVCSurfaceQ40C@@@Z	13,26+0,79+0,94+0,103+0,154+0,173+0,195,202,212+0,243,264+0	949e94be5545334abbfe50cb49cf523cb0c6b525524795b3eab157e5427ebd98
 W	AvP2 lithtech.exe	?surface_CopyOut@@YAIPAVCSurfaceView@@@Z	11+0,21,33+0,74+0,121+0,134	1048a0b5ff3bf4a8bde7d205442c1de19fe14f01c5b7dbc304e13fac0cc1c04d
-W	AvP2 lithtech.exe	?tbl_EnsureSize@@YAXPAVCClientMgrTexBankView@@G@Z	41,106	e7533e5829fe4844260aab3cb26473b62ea2fee03eb48476e35679522929db12
+W	AvP2 lithtech.exe	?tbl_EnsureSize@@YAXPAVCClientMgr@@G@Z	41,106	e7533e5829fe4844260aab3cb26473b62ea2fee03eb48476e35679522929db12
 W	AvP2 lithtech.exe	?tcp_Create@@YAPAVCBaseDriver@@XZ	6,20	33303823776f4223b20a17cf0bbbc43902df8495dec1dcab1a090dfd12525390
 W	AvP2 lithtech.exe	?tcp_GetErrorText@@YAPADXZ	2+0,11+0,27+4	640333742a939efa05bed5be712d3a3afce6e21537554b654405e6bd5af790ac
 W	AvP2 lithtech.exe	?tcp_MakeAddr@@YAHPAUsockaddr_in@@G@Z	32+0,41+0,52+0	35a7c3093cbeb628db8388b75e71d2ae300bbe19b259f50cb0275b81684ea081
@@ -23178,14 +23178,14 @@ W	AvP2 lithtech.exe	?tcp_OpenSocket@@YAIPAVTCPDriver@@PAUsockaddr_in@@1@Z	13+0,2
 W	AvP2 lithtech.exe	?tcp_RecvFrom@@YAHPAVTCPDriver@@IPAXKPAUsockaddr_in@@@Z	40+0,61+0,70+0,84+0,89	28b448d3834eb4b6e3f97ba7bf967f1564754e69e20da33320c1d26de145dd96
 W	AvP2 lithtech.exe	?tex_FreeTextureData@@YAXPAVSharedTexture@@@Z	1+68,17+124,39	f1fa8954bb411f08d74c29e0ddd4c5c167af1b1b3f62eba45ffcfda5ac248c40
 W	AvP2 lithtech.exe	?time_GetTime@@YAMXZ	5+0,35+0	f8b3c09061ad53bc531605b5b684951bb92dfcedae6243b6110d71275c2e06de
-W	AvP2 lithtech.exe	?tm_FreeAllTextures@@YAXPAVCClientMgrTexBankView@@@Z	32	965f9883529135453a65ab4a7a262819c6b988d30be07fb8b6817232cf076d7e
-W	AvP2 lithtech.exe	?tm_FreeTexture@@YAXPAVCClientMgrTexBankView@@PAVSharedTextureView@@@Z	62,72	7a3b769bb75c608c6aa68c29aab56565f680d345d9b0f83843299b6e43456bcc
-W	AvP2 lithtech.exe	?tm_FreeUnmarkedTextures@@YAXPAVCClientMgrTexBankView@@@Z	38	965f9883529135453a65ab4a7a262819c6b988d30be07fb8b6817232cf076d7e
-W	AvP2 lithtech.exe	?tm_FreeUnusedTextures@@YAXPAVCClientMgrTexBankView@@@Z	13,19,25	0c0768b0f264a2d6307039710b299aace180378b43a40156bf633da4687537cc
+W	AvP2 lithtech.exe	?tm_FreeAllTextures@@YAXPAVCClientMgr@@@Z	32	965f9883529135453a65ab4a7a262819c6b988d30be07fb8b6817232cf076d7e
+W	AvP2 lithtech.exe	?tm_FreeTexture@@YAXPAVCClientMgr@@PAVSharedTextureView@@@Z	62,72	7a3b769bb75c608c6aa68c29aab56565f680d345d9b0f83843299b6e43456bcc
+W	AvP2 lithtech.exe	?tm_FreeUnmarkedTextures@@YAXPAVCClientMgr@@@Z	38	965f9883529135453a65ab4a7a262819c6b988d30be07fb8b6817232cf076d7e
+W	AvP2 lithtech.exe	?tm_FreeUnusedTextures@@YAXPAVCClientMgr@@@Z	13,19,25	0c0768b0f264a2d6307039710b299aace180378b43a40156bf633da4687537cc
 W	AvP2 lithtech.exe	?tm_MarkGroupTextures@@YAXPAVCTextureGroupView@@@Z	43	f587dfaf6a55f715a0bc0880895fef376a88c65bc31a3651f8af5d89db35696c
 W	AvP2 lithtech.exe	?tm_MarkSkinTextures@@YAXPAVCSkinOwnerView@@@Z	25	f587dfaf6a55f715a0bc0880895fef376a88c65bc31a3651f8af5d89db35696c
-W	AvP2 lithtech.exe	?tm_MarkUsedTextures@@YAXPAVCClientMgrTexBankView@@@Z	39,80,109,159,175,227,268,312,327+68,337+268,343,354+272,360	c44ffa2c6d381d8142ce0546b7baefcfc7f8b365beacfdc16b53c55d52a3d0b1
-W	AvP2 lithtech.exe	?tm_ReloadTextures@@YAXPAVCClientMgrTexBankView@@@Z	37,43	36564f68ccdfa0cdaabc568d9511c49af85487f31ef8dc530cf2ba95d488d603
+W	AvP2 lithtech.exe	?tm_MarkUsedTextures@@YAXPAVCClientMgr@@@Z	39,80,109,159,175,227,268,312,327+68,337+268,343,354+272,360	c44ffa2c6d381d8142ce0546b7baefcfc7f8b365beacfdc16b53c55d52a3d0b1
+W	AvP2 lithtech.exe	?tm_ReloadTextures@@YAXPAVCClientMgr@@@Z	37,43	36564f68ccdfa0cdaabc568d9511c49af85487f31ef8dc530cf2ba95d488d603
 W	AvP2 lithtech.exe	?toBinary@BigInteger@WONAPI@@QBEHAAV?$basic_string@EV?$char_traits@E@_STL@@V?$allocator@E@2@@_STL@@@Z	11,113,131,206,289	90a1fe5ff6d7b7200c8f07141c7327563678943eb2a075f83fc160660c285686
 W	AvP2 lithtech.exe	?transform@MD5Digest@WONAPI@@AAEXQAH@Z	48,78,106,137,167,197,228,256,286,319,347,375,408,438,466,497,527,557,588,615,645,678,706,734,767,797,825,856,886,916,947,975,1005,1038,1066,1094,1127,1157,1185,1216,1246,1275,1306,1334,1364,1397,1425,1453,1485,1515,1543,1574,1604,1634,1665,1693,1723,1756,1784,1812,1845,1875,1903,1934	14f2c74177d13b1e9fdd8bc0febc9743c535da88ccb423cd868aa05c139f493a
 W	AvP2 lithtech.exe	?transform@MD5Digest@WONAPI@@AAEXXZ	4,15	8d737926b46d79fbae0209475041c1af7f535b0b85f719f45bf0ee29de2d8fc0
@@ -23195,7 +23195,7 @@ W	AvP2 lithtech.exe	?update@MD5Digest@WONAPI@@QAEXABV?$basic_string@EV?$char_tra
 W	AvP2 lithtech.exe	?update@MD5Digest@WONAPI@@QAEXPBXK@Z	115,122,165,172,209,240	078404100e6c155783e9b3faa6a9765c085dde9c369f92b6f02edd25906b0577
 W	AvP2 lithtech.exe	?vec_AlignVectors@@YAXPAV?$_CVector@M@@0000@Z	65+0,78+0,166+0,179+0,236	0bad49d88107766da61e670a5d16af4fabbdfbf76e0aaeb02b631865387ed635
 W	AvP2 lithtech.exe	?ver_GetModuleVersionQ42E@@YAKPAXPAUCEngineVersionQ42E@@@Z	17+0,40+0,63+0,84+0	8800e3e344f5044d16109b44b05ca337f8c3449d4a3f32dd9ee0d52c154ea59c
-W	AvP2 lithtech.exe	?vis_CollectListQ488@@YAXPAULTLinkQ488@@PAPAPAVCVisObjectQ488@@PAK@Z	26+0,39+0	ab318519dc5586f0dac37c3619f23cbe1ade368044c30c6296998dc1066818b5
+W	AvP2 lithtech.exe	?vis_CollectListQ488@@YAXPAVLTLinkQ46C@@PAPAPAVCVisObjectQ488@@PAK@Z	26+0,39+0	ab318519dc5586f0dac37c3619f23cbe1ade368044c30c6296998dc1066818b5
 W	AvP2 lithtech.exe	?vis_FilterNegQ488@@YAPAPAVCVisObjectQ488@@PAVLTPlane@@PAPAV1@KPAKI@Z	42+0,75+0,152+0	b4f5ea19cef3a0e64e51d4b4c027a5c781c1dc6dd0cad9fdb32d52fac57b0629
 W	AvP2 lithtech.exe	?vis_FilterPosQ488@@YAPAPAVCVisObjectQ488@@PAVLTPlane@@PAPAV1@KPAK@Z	26+0,69+0,146+0	b4f5ea19cef3a0e64e51d4b4c027a5c781c1dc6dd0cad9fdb32d52fac57b0629
 W	AvP2 lithtech.exe	?vis_ReadBitQ488@@YAEXZ	2+0,17+0,37+0	f17fca8451a0c691e8b93f429a020778104fc7c6f95964b8171957b4a7c03196
@@ -23570,7 +23570,7 @@ W	AvP2 server.dll	?AddStrings@CLTServerStringSetViewQ526@@QAEXPBDPAPBDH@Z	21,36,
 W	AvP2 server.dll	?AddTracker@CommonModelLT@@UAEKPAVLTObject@@PAVLTAnimTracker@@@Z	51,57+0,66+0,71+0,83+0,88,126,150,156+0,165+0,170+0,182+0,187	fe7dbaa294f5b67caf88655156cbe9a65b1a6f6e22ff97d25adf60432ec7a237
 W	AvP2 server.dll	?AlignRotation@ILTCSBase@@UAEXPAVLTRotation@@PAV?$_CVector@M@@1@Z	37,43+0,52+0,57+0,62+0,68+0,73	7c513bfff0a98149e780cbe26163c6fb0912296b68ee820c1a2001df3186a5f5
 W	AvP2 server.dll	?AlignRotation@ILTMath@@UAEKAAVLTRotation@@AAV?$_CVector@M@@1@Z	25,48,60	7e830d8ca3108ca13837f37523c101d9383c9a22285d5acd0a404d33963a2587
-W	AvP2 server.dll	?AllocChildren@CWTNode_E@@QAEIXZ	21,33,88+0,111+0,174,246,318,390,405	65be6454ca8ad1216c5889358dc9aa1e35998fc053d679339d05c05238beba51
+W	AvP2 server.dll	?AllocChildren@CWTNode_D@@QAEIXZ	21,33,88+0,111+0,174,246,318,390,405	65be6454ca8ad1216c5889358dc9aa1e35998fc053d679339d05c05238beba51
 W	AvP2 server.dll	?Allocate@CDepLinkBank@@QAEPAVCDepLink@@XZ	10,19,43	060b08543c7caad7e413137f8869d86df568f050cea94f6c24b5687bff406c49
 W	AvP2 server.dll	?Allocate@CNetBankAllocView@@QAEPAVCNetSentPacketView@@XZ	6,21	01197283c22e4a31c82dc6053554d7d8db56a4d0a5448f7625a6460f5014b9fd
 W	AvP2 server.dll	?Allocate@LThreadMessageBank@@QAEPAVLThreadMessage@@XZ	5,17	a9946cecc88dbff458b78bfcfd4c18501bec321de43a03ef5d3c7120dbd3f90b
@@ -23612,7 +23612,7 @@ W	AvP2 server.dll	?BroadcastFileMessage@CLTServer@@QAEXKKGH@Z	71,83,106,117,144	
 W	AvP2 server.dll	?CPrint@CLTServer@@QAAXPADZZ	41	7389c149a18ee9fc8f8a547c28824a511e16884a74945f7e29c7fb83d28ceb25
 W	AvP2 server.dll	?CalcLODQ554@CModelRayIntersectQ504@@QAEKABV?$_CVector@M@@J@Z	18	a97950d3875a8e275641dd91235c71d31194f746e25e22e4b6da3e4af03bf74f
 W	AvP2 server.dll	?CheckAckTimeout@NetConnection@@QAEIXZ	16+0,29+0,44+0,49	6eaaaa58e442b9ede0b215589fcc8870207679a8e2a59d4b1f1ee464c60cb3db
-W	AvP2 server.dll	?CheckMaxPos@CObjectMover@@UAEXPAVCMoveRequest@@PAV?$_CVector@M@@@Z	2+0,8+0,27,33+0,39+0,53+0,58,103+0,108	cd5422e982104d36a64f0e7495d4121ec6081fd2d55f2102ff1f8e9e13941463
+W	AvP2 server.dll	?CheckMaxPos@CObjectMover@@UAEXPAUWMMoveState@@PAV?$_CVector@M@@@Z	2+0,8+0,27,33+0,39+0,53+0,58,103+0,108	cd5422e982104d36a64f0e7495d4121ec6081fd2d55f2102ff1f8e9e13941463
 W	AvP2 server.dll	?CheckWrite@WriteBuffer@WONAPI@@AAEXK@Z	38	b19c3d0421fd7ea22ac1348f78fc630496d528e768ff68dd32804d7fb93e1a07
 W	AvP2 server.dll	?ClassifyPlane@CSimContext@@QAEHPAVLTPlane@@PAV?$_CVector@M@@HH@Z	121+0,177+0,193+0,301+0	72992f871258813c040e7a26ce77aa2db7737e13d602695efd9abcc40f486c57
 W	AvP2 server.dll	?Clear@CNetFragRec@@QAEXXZ	16	894d6dcad774eebebfe8a8d341193b253cb8b775910493ffc909cd3ad314adbd
@@ -24075,7 +24075,7 @@ W	AvP2 server.dll	?SetupTranslationMatrix@ILTMath@@UAEKAAVLTMatrix@@AAV?$_CVecto
 W	AvP2 server.dll	?SkipBytes@WriteBuffer@WONAPI@@QAEXK@Z	10	55780b43232464d2d9c400faa482cc28340d8ac685df60dffb407540672ec49e
 W	AvP2 server.dll	?Start@LThread@@QAEKH@Z	10,26,43+0,66+0,80,86+0,95+0,100+0,105+0,111+0,116,141+0,150+0,161,169	b85220f8b7bdcee15e141e7e794f9a9ae2df5b14f1571058a2b3619e2c3b18a9
 W	AvP2 server.dll	?Start@PeerAuthServer@WONAPI@@QAEXPBVAuthPeerData@2@E@Z	25+0,55+0	196cf6d44cd721a9a2d43c5d201074e0845dc75872bd462bc4a0d545e8f714c4
-W	AvP2 server.dll	?StartHMessageWrite@CLTServerWriteView@@QAEPAVILTMessage@@XZ	8,27	40485168cc78d963bf58320469f9311635bd5f0be01903ed8be1d3a1d7f84090
+W	AvP2 server.dll	?StartHMessageWrite@CLTServer@@QAEPAVILTMessage@@XZ	8,27	40485168cc78d963bf58320469f9311635bd5f0be01903ed8be1d3a1d7f84090
 W	AvP2 server.dll	?StartInstantSpecialEffectMessage@CLTServer@@QAEPAVILTMessage@@PAV?$_CVector@M@@@Z	11,17+0,26+0,31+0,36+0,42+0,47,66	232bcf7d1535f4e6157711955b0e2b8647a8128fc976295a5bcc89c236ed4528
 W	AvP2 server.dll	?StartMessage@CLTServer@@QAEPAVILTMessage@@PAUHCLIENT_t@@E@Z	7	f714b4796840dd562e1f9dfac2eb370874adbbd51df40d347f14a33b553804fc
 W	AvP2 server.dll	?StartMessage@CServerMgr@@QAEPAVServerMessage@@XZ	24,36	903e4681be5308a05ef8401221c502ed27bbd6b01c6ba56b3f0af55540326a0d
@@ -24218,8 +24218,8 @@ W	AvP2 server.dll	?_v0c@ServerMessage@@UAEXXZ	6+0,11	08577b0957e454babcd4764be57
 W	AvP2 server.dll	?_v20@CObjContainer@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct@@@Z	11	96e9ae4f6f6989f28469dd9ee9ff1de04cbc9ccfd6b3276b79a0132b19f73039
 W	AvP2 server.dll	?_v20@CObjLineSystem@@UAEXPAVCAttachMgrView@@PAUObjectCreateStruct@@@Z	11	70e72d2a2b43b8f9f411e4f05777fae72b39b506eabead80acf72d83135a6293
 W	AvP2 server.dll	?allocate@?$__node_alloc@$00$0A@@_STL@@SAPAXI@Z	15,30+0,37+0,42,61,69+0	b8b42b85402c1d19665d9b1c75fbfc80d312826d8e11284a68d2eac1b9389832
-W	AvP2 server.dll	?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z	11	72d7fe6714d71c43216de8faf06a667f6ad8df4005fef8b1004278e1a2d97ebb
-W	AvP2 server.dll	?am_RemoveAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@PAVAttachment@@@Z	35,41+0,50+0,55+0,60+0,66+0,71	f07e8e1be81c6d9b862e799baa7a20ed65195ab6564d5a8009ececa538f9291b
+W	AvP2 server.dll	?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z	11	72d7fe6714d71c43216de8faf06a667f6ad8df4005fef8b1004278e1a2d97ebb
+W	AvP2 server.dll	?am_RemoveAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@PAVAttachment@@@Z	35,41+0,50+0,55+0,60+0,66+0,71	f07e8e1be81c6d9b862e799baa7a20ed65195ab6564d5a8009ececa538f9291b
 W	AvP2 server.dll	?append@?$basic_string@EV?$char_traits@E@_STL@@V?$allocator@E@2@@_STL@@AAEAAV12@PBE0Uforward_iterator_tag@2@@Z	80+0,85,142,186,234,272	7808b7f53ea1ae9fdee78db8e03ee549ba8ca6c51d5387cc4239cecbb698cd34
 W	AvP2 server.dll	?append@?$basic_string@GV?$char_traits@G@_STL@@V?$allocator@G@2@@_STL@@AAEAAV12@PAG0Uforward_iterator_tag@2@@Z	87+0,92,154,192,215,247,286	db610f8b28b29e852110cd587360b6b23a723d1095f4a07d0c45fdfed2fb7410
 W	AvP2 server.dll	?append@?$basic_string@GV?$char_traits@G@_STL@@V?$allocator@G@2@@_STL@@AAEAAV12@PBG0Uforward_iterator_tag@2@@Z	87+0,92,155,190,240,282	ad93aade73fd950b5f95463e41156d1148cf62b4fe9f30a71958d684e62caf4c
@@ -24603,7 +24603,7 @@ W	AvP2 server.dll	?sm_WriteObjectUpdate@@YAXPAVCUpdateContext@@PAVLTObject@@PAVC
 W	AvP2 server.dll	?sm_WriteQueuedMessage@@YAXPAVCServerMgr@@PAVCQueuedMsg@@PAVClient@@PAVServerMessage@@@Z	19	1fbfc67ec7e836139518de402b479b044476bc81e690b5a3f7d0b522902fae08
 W	AvP2 server.dll	?sm_WriteRemovedObjects@@YAXPAVCUpdateContext@@PAVServerMessage@@@Z	79+0,127+0,137,164,191,217+0,242,250+0,272+0,280,285+0,299+0,310+0,332+0,362	c41e9212f01ed65a248417d407da3b1896d70af06225b1b4a725ee641a05cf85
 W	AvP2 server.dll	?sm_WriteUpdateHeader@@YAXPAVCServerMgr@@PAVCUpdateContext@@PAVClient@@@Z	70,90,111,146	ee3a1e7aa0dcbc82a76813d51ffa04af87ab4fec9100ab52ccda0c2aeee71ee7
-W	AvP2 server.dll	?sm_sb_AllocateQ474@@YAPAXPAVStructBank@@@Z	17	2ff031a14c2279edc65a955f848f285cf3e153a9af52d603fc5286af35b2f9c2
+W	AvP2 server.dll	?sb_Allocate@@YAPAXPAVStructBank@@@Z	17	2ff031a14c2279edc65a955f848f285cf3e153a9af52d603fc5286af35b2f9c2
 W	AvP2 server.dll	?snd_FindSentState@@YAPAVCSoundSentState@@PAVClient@@G@Z	20,33,43+0,54,82,95,105	8f984903286b1e4a1d3a9f2178b01e290602fa0d790068abc13c3dae537c97e0
 W	AvP2 server.dll	?sp_SolveQuadratic@@YA_NMMMPAM0@Z	8+0,37+0,50+0,59+0,96+0	3a7e5da70a810a92021fde1635e1be934834876f3ce900cf27beffa89612ea2f
 W	AvP2 server.dll	?st_add@BigInteger@WONAPI@@SAXAAV12@ABV12@1@Z	22,44,75,98,120,136	e783caab7f00fa546d7c06a1f9686e001f2e69ccfc4939df7e5db9da6328f739
@@ -24744,8 +24744,8 @@ W	AvP2 server.dll	?w_SaveObjectFileState@@YAKPAVLTObject@@PAUCSavedFileState@@@Z
 W	AvP2 server.dll	?w_SetNodeProjectionsQT1@@YAXPAXKH@Z	18+0,28+0	8036fc4e6ecfc75534794924e7cab79e1cdfc31861f99458ddc87c622cdc6640
 W	AvP2 server.dll	?w_SetupPointShade@@YAXPAVCWorldSubFC@@PADPAV?$_CVector@M@@22@Z	43,62,74,111+0	c6a93a8928d267bff786afffc9037353f1d8134a7b11977e65e1f490c795b880
 W	AvP2 server.dll	?w_TermWorldData@@YAXPAVCServerWorld@@@Z	31	39016f173cadafabe2b835639383a37168f37d1f0aa847ff9e78e58d6649ee71
-W	AvP2 server.dll	?wav_ParseChunk_D@@YAIPAVILTStream@@KKKPAUWaveInfo_D@@@Z	190	a5dc49e71a06a20c9147626f1aad5df1450268ab1393c4d72da80a2660fe5e1d
-W	AvP2 server.dll	?wav_ParseFile_D@@YAIPAVILTStream@@PAUWaveInfo_D@@@Z	82	a5dc49e71a06a20c9147626f1aad5df1450268ab1393c4d72da80a2660fe5e1d
+W	AvP2 server.dll	?wav_ParseChunk_D@@YAIPAVILTStream@@KKKPAUWaveInfo@@@Z	190	a5dc49e71a06a20c9147626f1aad5df1450268ab1393c4d72da80a2660fe5e1d
+W	AvP2 server.dll	?wav_ParseFile_D@@YAIPAVILTStream@@PAUWaveInfo@@@Z	82	a5dc49e71a06a20c9147626f1aad5df1450268ab1393c4d72da80a2660fe5e1d
 W	AvP2 server.dll	?wb_MaxDistSqr@@YAMPAPAVCWorldPart@@KPAV?$_CVector@M@@@Z	46	a97950d3875a8e275641dd91235c71d31194f746e25e22e4b6da3e4af03bf74f
 W	AvP2 server.dll	?wm_BuildTransforms@@YAXPAV?$_CVector@M@@0PAVLTRotation@@PAVLTMatrix@@2@Z	165,285,300,326,366,389	078e45325e37703662e172bcff52eb966ce890444b4b311c2015284609308483
 W	AvP2 server.dll	?wm_MoveThroughSim@@YAHPAUWMMoveState@@PAVIWorldBsp@@PAVLTObject@@2PAV?$_CVector@M@@3HH@Z	154,184,230,250,260,310,388	f4fd7becc2b7f24b483cd920e5ee63b0dfc3e84b43eb247e74496252b32e83e3
@@ -24788,12 +24788,12 @@ W	AvP2 server.dll	?ws_PushBoxOutOfContacts@@YAXXZ	11+0,17+0,22+0,30+0,40+4,46+4,
 W	AvP2 server.dll	?ws_SetupBoxGeometry@@YAXPAV?$_CVector@M@@0@Z	20+0,25+0,30+48,36+4,42+8,56+12,62+16,68+20,82+24,88+28,94+32,108+36,114+40,120+44,128+12,133+60,141+24,146+72,154+36,159+84,176+96,181+96,187+100,193+104,207+108,213+112,219+116,233+120,239+124,245+128,259+132,265+136,271+140,276+144,284+108,289+156,297+120,302+168,310+132,315+180,327+12,338+28,347+44,358+60,366+76,377+92	d44f3ae059d3e6fceae0dc5c66693325f2660d64078138795da2c5f2a4ab900c
 W	AvP2 server.dll	?wt_CollectList_C@@YAXPAVCVisLinkHead_C@@PAPAPAVCVisObject_C@@PAK@Z	28+0,36+0	1940d7969ad8a50410fcd5ea1b60556e82e6605b5d83cd0cb44166a2cfe1f81a
 W	AvP2 server.dll	?wt_FindNodeForSphere@@YAPAXPAVCWorldNodeView@@PAV?$_CVector@M@@M@Z	80+0,115+0	6d379ee3541457e09b86896735c9c15c3ea77f6f116a848a5d567295041e4883
-W	AvP2 server.dll	?wt_InsertObject_E@@YAXPAVCWTNode_E@@PAUWTInsertInfo_E@@@Z	38+0,107	26524ea66eb5d6d113741cbd546accb0da691811342ba175df6eeba1f059f234
+W	AvP2 server.dll	?wt_InsertObject_E@@YAXPAVCWTNode_D@@PAUWTInsertInfo_E@@@Z	38+0,107	26524ea66eb5d6d113741cbd546accb0da691811342ba175df6eeba1f059f234
 W	AvP2 server.dll	?wt_InsertPoints@@YAXPAVCWorldBspView@@PAVCWorldNodeView@@PAV?$_CVector@M@@JPAVLTObject@@PAVLTLink@@@Z	84+0,172+0,251,314+0,319	8b1a2d48349e7a1423059800508ff167d15043195a6c36fbe15b3e6dee390ad9
-W	AvP2 server.dll	?wt_ProcessNodeSeg_F@@YAKPAVCWTNode_F@@PAUWTSegInfo_F@@@Z	144,175,201,222	f30c0ecb4a9355bff9a01d5604fdad1c011d5af8949c71cca4782ce151477a00
+W	AvP2 server.dll	?wt_ProcessNodeSeg_F@@YAKPAVCWTNode_D@@PAUWTSegInfo_F@@@Z	144,175,201,222	f30c0ecb4a9355bff9a01d5604fdad1c011d5af8949c71cca4782ce151477a00
 W	AvP2 server.dll	?wt_SegHitsEdge_F@@YAIMMMMMMM@Z	64+0	9de72b803d3469ecb6408b94d43a9c88b44dfef70ebdfea80a159e24a6d9409d
 W	AvP2 server.dll	?wt_SegHitsRect_F@@YAIPAV?$_CVector@M@@000KK@Z	111,188	b07b5ee39fb2695c25388e0d0cd1531d292964383ce21a8de8192970e79d7d59
-W	AvP2 server.dll	?wt_TestNodeSeg_F@@YAKPAVCWTNode_F@@PAUWTSegInfo_F@@@Z	300,325,354	7ca2ebae51e8a99e6cab111d22f015d6c49a6da1eb7df92a98d837a6c7430285
+W	AvP2 server.dll	?wt_TestNodeSeg_F@@YAKPAVCWTNode_D@@PAUWTSegInfo_F@@@Z	300,325,354	7ca2ebae51e8a99e6cab111d22f015d6c49a6da1eb7df92a98d837a6c7430285
 W	AvP2 server.dll	?wt_VisibilityTraversal@@YAXPAVCWorldVisQuery@@@Z	24+0,43+0,110+0,116+0,139	a5b7c1dfb5b10807aeb16fa186677d51efe43df369781680ee10dd4e373dcc3b
 W	AvP2 server.dll	?xfer_AddFile@@YAHPAVCClientFiles@@PADKKG@Z	28,126,138,162,182	551572ac5c26fb14c94db7619476fd6b5c0c2ab3203fa31b81bde373839210d2
 W	AvP2 server.dll	?xfer_FinishTransfer@@YAXPAVCClientFiles@@@Z	34,46,86	d4a4fca4264cf84b129aafc0e518128c3a4bcf86ecaa9dc0845c94fe3e641627

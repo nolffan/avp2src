@@ -20,13 +20,7 @@
 // — /O1's four-byte spelling of a -1 store. The reference parameter is
 // loaded into a callee-saved register before the call and used again after
 // it, which is what one reference used twice gives.
-class CWorldLightAnims
-{
-public:
-	// slot 0: nonzero if the world has an animation of that name, with its
-	// handle written through the second argument (name ours).
-	virtual LTBOOL FindLightAnim(const char* pName, HLIGHTANIM* phLightAnim) = 0;
-};
+#include "lightlookup.h"
 
 LTRESULT ServerLightAnimLT::FindLightAnim(const char* pName, HLIGHTANIM& hLightAnim)
 {

@@ -67,12 +67,7 @@ public:
 // The record the sound is filed under in the manager's object-id map: the
 // map index it carries is at +0x08 (servermgr.h types the member holding it
 // as uint16* for exactly that; name ours).
-class CSoundIDRec
-{
-public:
-	uint8  m_pad_00[0x08];
-	uint32 m_nIndex;                         // +0x08
-};
+#include "objectids.h"
 
 // The mixer's track record; the one field this side reads is the length in
 // seconds (name ours).
@@ -318,8 +313,8 @@ LTBOOL SoundInstance::Init(PlaySoundInfo* pInfo, float fTime, void* hFile, void*
 	if (sm_ClaimObjectID(g_pServerMgr, (void**)&m_pUnknown0c, 0xffff))
 		return LTFALSE;
 
-	g_pServerMgr->m_Unknown8fc.m_pArray[((CSoundIDRec*)m_pUnknown0c)->m_nIndex].m_nFlags = 2;
-	g_pServerMgr->m_Unknown8fc.m_pArray[((CSoundIDRec*)m_pUnknown0c)->m_nIndex].m_pRecord = this;
+	g_pServerMgr->m_Unknown8fc.m_pArray[((CObjIDRec*)m_pUnknown0c)->m_nIndex].m_nFlags = 2;
+	g_pServerMgr->m_Unknown8fc.m_pArray[((CObjIDRec*)m_pUnknown0c)->m_nIndex].m_pRecord = this;
 
 	sm_SetSoundTrackChangeFlags(g_pServerMgr, this, 3);
 

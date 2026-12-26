@@ -111,12 +111,7 @@ struct SavObjectList
 
 // ltserverobj.h's ClassDef: a name, the class it came from, and the CF_
 // flags. The walk below is over the parent chain.
-struct SavClassDef
-{
-	char*        m_ClassName;                // 0x00
-	SavClassDef* m_ParentClass;              // 0x04
-	uint32       m_ClassFlags;               // 0x08
-};
+#include "saveviews.h"
 
 // 0x10001778 — the first class in a chain carrying any of the given flags,
 // or nothing. Its FIRST parameter is never read: the shipped body loads only
@@ -128,12 +123,6 @@ SavClassDef* cls_FindFlagged(void* pUnused, SavClassDef* pClass, uint32 nFlags);
 // An LTLink as the engine lays it out (ltlink.h): prev, next, then the data
 // pointer. Declared here rather than used from the SDK because the lists
 // below are only ever walked, never built.
-struct SavLink
-{
-	SavLink* m_pPrev;                        // 0x00
-	SavLink* m_pNext;                        // 0x04
-	void*    m_pData;                        // 0x08
-};
 
 // ltobject_internal.h's SObjData, as far as this needs it: the head of the
 // object's relation list and the class record.
@@ -150,12 +139,6 @@ public:
 // vtable is EngineMessageFn, which is how the engine hands an object its
 // own save data. Declared as a view because ltserverobj.h is the game's
 // header, not the engine's.
-class SavBaseClass
-{
-public:
-	virtual ~SavBaseClass();
-	virtual uint32 EngineMessageFn(uint32 messageID, void* pData, float fData);
-};
 
 // ltserverobj.h's message id for "here is your saved data".
 #define SAV_MID_LOADOBJECT 7
@@ -248,13 +231,6 @@ public:
 // servermgr.h's ConsoleState, embedded in the manager at 0xa74. Only its
 // variable hash is reached from here — pMgr+0xab0 is m_hVarHash — and the
 // console runner takes the whole state.
-class SavConsoleState
-{
-public:
-	uint8 m_pad_00[0x3c];
-	void* m_hVarHash;                        // 0x3c  (manager +0xab0)
-	uint8 m_pad_40[0x4c - 0x40];
-};
 
 // servermgr.h's CServerMgr, at the offsets this reaches (names follow
 // servermgr.h where it has them).
@@ -1132,24 +1108,6 @@ public:
 // the layout the shipped code builds on the stack: a vtable pointer, the
 // class manager the loader resolves names against, and the stream (names
 // ours).
-class CSaveLoadMessage
-{
-public:
-	// The stream is stored before the class manager: the order decides
-	// which dead parameter slot sm_RestoreNextObject (0x10010e13) homes each
-	// offset in, and this is the order the server build has (savrest.cpp's
-	// CSaveLoadMessageQ4S is the same object, in the same order).
-	CSaveLoadMessage(void* pClassMgr, ILTStream* pStream)
-	{
-		m_pStream = pStream;
-		m_pClassMgr = pClassMgr;
-	}
-
-	virtual LTRESULT _v00();
-
-	void*      m_pClassMgr;                  // 0x04
-	ILTStream* m_pStream;                     // 0x08
-};
 
 
 // 0x10010e13 — restore one object's own data, which is the second of the
@@ -1425,29 +1383,11 @@ LTRESULT sm_RestoreNextObject(SavServerMgr* pMgr, ILTStream* pStream,
 
 // ltserverobj.h's ClassDef.  0x1000fc9e pushes [ecx] where ecx is the class
 // record, so the name is at +0x00.
-struct SavClassDefQ4S
-{
-	char*            m_ClassName;            // 0x00
-	SavClassDefQ4S*  m_ParentClass;          // 0x04
-	uint32           m_ClassFlags;           // 0x08
-};
 
 // An LTLink as ltlink.h lays it out.
-struct SavLinkQ4S
-{
-	SavLinkQ4S* m_pPrev;                     // 0x00
-	SavLinkQ4S* m_pNext;                     // 0x04
-	void*       m_pData;                     // 0x08
-};
 
 // ltserverobj.h's BaseClass.  Slot 1 of its vtable is EngineMessageFn:
 // 0x1001003b loads [ecx] and 0x10010044 calls [eax+0x4].
-class SavBaseClassQ4S
-{
-public:
-	virtual ~SavBaseClassQ4S();
-	virtual uint32 EngineMessageFn(uint32 messageID, void* pData, float fData);
-};
 
 // ltserverobj.h's message ids.  0x10010042 pushes 8, where the already-
 // reconstructed sm_RestoreNextObject pushes 7 for MID_LOADOBJECT.
@@ -1455,13 +1395,6 @@ public:
 
 // servermgr.h's Client, at the two fields the record carries: 0x1000ffcf
 // reaches +0x3c0 (four bytes) and 0x1000ffe6 pushes +0x3c4 as a string.
-class SavClientQ4S
-{
-public:
-	uint8  m_pad_000[0x3c0];
-	uint32 m_ClientFlags;                    // 0x3c0  servermgr.h's name
-	char*  m_pName;                          // 0x3c4  servermgr.h's name
-};
 
 // What SObjData's +0x2c really points at.  The restore half below settles
 // it: +0x2c is a CMessageRef and this is its m_pMsg, a ServerMessage.
@@ -1491,14 +1424,14 @@ public:
 class SavObjDataQ4S
 {
 public:
-	SavLinkQ4S       m_Links;                // 0x00
+	SavLink       m_Links;                // 0x00
 	void*            m_hIdentifier;          // 0x0c
 	float            m_NextUpdate;           // 0x10
 	float            m_DeactivationTime;     // 0x14
 	float            m_UpdateTimer;          // 0x18
-	SavClientQ4S*    m_pOwningClient;        // 0x1c
-	SavBaseClassQ4S* m_pBaseClass;           // 0x20
-	SavClassDefQ4S*  m_pClass;               // 0x24
+	SavClient*    m_pOwningClient;        // 0x1c
+	SavBaseClass* m_pBaseClass;           // 0x20
+	SavClassDef*  m_pClass;               // 0x24
 	uint8            m_pad_28[0x2c - 0x28];
 	SavMessageQ4S*   m_pSaveData;            // 0x2c  (CMessageRef::m_pMsg)
 	// AVP2: the model file and its four skins (ltobject_internal.h's
@@ -1572,11 +1505,6 @@ public:
 
 // servermgr.h's CFileMgr, embedded in the manager at 0xa2c (0x1000fd5e
 // `add eax,0xa2c` and the two like it).
-class SavFileMgrQ4S
-{
-public:
-	uint8 m_pad_00[0x48];
-};
 
 // servermgr.h's CServerMgr, at the three offsets this reaches.  0x804 is
 // what saveio.cpp calls m_pClassMgr and servermgr.h calls m_Unknown804; the
@@ -1638,7 +1566,7 @@ public:
 	uint8         m_pad_d3c[0xd6c - 0xd3c];
 	uint16        m_SkyObjects[30];          // 0xd6c
 	uint8         m_pad_da8[0xe3c - 0xda8];
-	SavFileMgrQ4S m_FileMgr;                 // 0xe3c
+	SavFileMgr m_FileMgr;                 // 0xe3c
 };
 
 // ltbasedefs.h's object types, as the ladders read them.  0x1000fd37 tests
@@ -1655,7 +1583,7 @@ public:
 char* dhash_GetKey(void* hElement, uint32* pLen);
 
 // 0x1002bfcd — servermgr.h's fs_GetFileName.
-char* fs_GetFileName(SavFileMgrQ4S* pFileMgr, void* hFile);
+char* fs_GetFileName(SavFileMgr* pFileMgr, void* hFile);
 
 // 0x10056ff4 — the shared zero-initialised byte every nameless thing in the
 // engine reports (0x1000fd2a loads its address as an immediate).
@@ -1674,26 +1602,12 @@ extern char g_szNoName[];
 // (VC6's inliner is forward-only).
 void sav_WriteVector(ILTStream* pStream, float* pVec);
 
-// saveio.cpp's CSaveLoadMessage (delete on merge).  The vtable it plants
-// is 0x1004d660 (0x1000fc5d), the same constant sm_RestoreNextObject
-// plants.  The constructor stores the STREAM FIRST: 0x1000fc48 loads
-// pStream before 0x1000fc4b loads m_pClassMgr, and with the two
-// assignments the other way round the two loads come out swapped (the
-// stores themselves are scheduled the same either way).
-class CSaveLoadMessageQ4S
-{
-public:
-	CSaveLoadMessageQ4S(void* pClassMgr, ILTStream* pStream)
-	{
-		m_pStream = pStream;
-		m_pClassMgr = pClassMgr;
-	}
-
-	virtual LTRESULT _v00();
-
-	void*      m_pClassMgr;                  // 0x04
-	ILTStream* m_pStream;                    // 0x08
-};
+// saveviews.h's CSaveLoadMessage: the vtable it plants is 0x1004d660
+// (0x1000fc5d), the same constant sm_RestoreNextObject plants.  The
+// constructor stores the STREAM FIRST: 0x1000fc48 loads pStream before
+// 0x1000fc4b loads m_pClassMgr, and with the two assignments the other way
+// round the two loads come out swapped (the stores themselves are scheduled
+// the same either way).
 
 
 // ======================================================================== //
@@ -1758,7 +1672,7 @@ public:
 void sav_SaveObject(SavServerMgrQ4S* pMgr, SavObjectQ4S* pObj,
                     ILTStream* pStream, uint32 dwParam)
 {
-	CSaveLoadMessageQ4S msg(pMgr->m_pClassMgr, pStream);
+	CSaveLoadMessage msg(pMgr->m_pClassMgr, pStream);
 	uint32 nEndFieldPos;
 	uint32 nSkyIndex;
 	uint32 nValue;
@@ -2136,14 +2050,6 @@ public:
 // client's name inline from +0x12 (0x10010d36).  The allocation is
 // strlen(name) + 0x14 (0x10010d1e), which is 0x12 for the header and two
 // for the terminator and its alignment (names ours).
-class SavClientRecQ4S
-{
-public:
-	LTLink m_Link;                           // 0x00
-	uint32 m_nClientFlags;                   // 0x0c
-	uint16 m_nObjectID;                      // 0x10
-	char   m_szName[2];                      // 0x12
-};
 
 // LTObject::m_ChangeFlags bits.  0x100 is "this object is one of the thirty
 // sky objects" (0x10010b68 and 0x10010cb3 both `test BYTE PTR [ebp-0xb],1`,

@@ -91,40 +91,21 @@ public:
 	virtual void Release() = 0;                         // slot 2
 };
 
-// servermgr.h's ClientPacketSet PLUS THE DESTRUCTOR IT IS MISSING.  This is
-// the one real layout finding in the function: both images destroy the 2x2
-// array at Client+0x134 BACKWARDS, four trips, stride 12
-// (0x004641 71..0x0046428c, and out of line at 0x100274bc), which is the
-// array-destructor idiom and nothing else.  Nothing anywhere else in the
-// image needs ~ClientPacketSet, so declaring it in servermgr.h moves no
-// matched byte -- but servermgr.h is left unchanged, so the whole
-// Client view is local here.
-class ClientPacketSetQ464
-{
-public:
-	ClientPacketSetQ464() { m_pPacket = LTNULL; }
-	~ClientPacketSetQ464()
-	{
-		if (m_pPacket)
-			m_pPacket->Release();
-	}
-
-	CPacketQ464* m_pPacket;                             // +0x00
-	uint32       m_Unknown04;
-	uint32       m_Unknown08;
-};
+// ClientPacketSet's 2x2 array at Client+0x134 is destroyed BACKWARDS in both
+// images, four trips, stride 12 (0x00464171..0x0046428c, and out of line at
+// 0x100274bc): the array-destructor idiom.
 
 // The client record, at the offsets both images read.  servermgr.h's Client
-// is the same class; this copy exists only so ClientPacketSetQ464 above can
-// carry its destructor, because `delete pClient` is what the tail of this
-// function is and the destructor has to be in scope for it.
+// is the same class; this copy exists only so that its destructor is in
+// scope, because `delete pClient` is what the tail of this
+// function is.
 class ClientQ464
 {
 public:
 	uint8               m_pad_000[0x110];
 	void*               m_pClientData;                  // 0x110  net_Free'd
 	uint8               m_pad_114[0x134 - 0x114];
-	ClientPacketSetQ464 m_PacketSets[2][2];             // 0x134
+	ClientPacketSet m_PacketSets[2][2];             // 0x134
 	uint8               m_pad_164[0x18c - 0x164];
 	void*               m_pXferState;                   // 0x18c  CClientFilesView*
 	CObjInfo*           m_pObjInfos;                    // 0x190
@@ -405,7 +386,7 @@ void lmsg_WriteCompRotationQ464(LMessageImpl* pMsg, LTRotation* pRot);  // 0x100
 // The ServerMessage members servermsg.h does not carry.  Each already exists
 // under exactly this shape elsewhere in the tree -- servermessage.cpp's
 // CMsgWriteView (WriteDWord 0x1000ecd6, WriteString 0x10026137), smgr.cpp's
-// CMsgFloatWriteView (WriteFloat 0x10028a35) and CMsgLenView (GetSpaceLeft
+// CMsgFloatWriteView (WriteFloat 0x10028a35) and CPacket (GetSpaceLeft
 // 0x1000e845) -- and they are gathered on one view here only because this
 // file cannot reach three different .cpp-local classes.
 class CMsgWriteQ464
@@ -443,37 +424,6 @@ class CObjContainerQ464
 public:
 	uint8  m_pad_000[0x270];
 	uint16 m_ContainerCode;                  // 0x270
-};
-
-// SObjData's two fields ltobject_internal.h does not name at these offsets:
-// +0x2c is the stowed SFX ServerMessage (smgr.cpp's sm_SetObjectSFXMessage
-// already treats it as one) and +0x4c is a flag word whose bit 0 sets 0x20
-// in the info byte (0x100292d7 / 0x00467661).
-class CSObjDataQ464
-{
-public:
-	uint8          m_pad_000[0x2c];
-	ServerMessage* m_pSFXMessage;            // +0x2c
-	void*          m_pModelFile;             // +0x30
-	// AVP2: ltobject_internal.h's SObjData -- +8 from the state link on
-	// (PH +0xc): the flag word at 0x54 (PH 0x58), the change flags at 0x58 (PH 0x5c), the net flags 0x5a (PH 0x5e).
-#ifdef PRIMAL_HUNT
-	uint8          m_pad_034[0x58 - 0x34];
-#else
-	uint8          m_pad_034[0x54 - 0x34];
-#endif
-	uint32         m_Unknown4c;              // +0x54 (PH +0x58; NOLF +0x4c)
-	uint16         m_ClientChangeFlags;      // +0x58 (PH +0x5c)
-	uint16         m_NetFlags;               // +0x5a (PH +0x5e)
-};
-
-// The file record the file id comes out of: smgr.cpp's CSoundIDRec is the
-// same eight-bytes-then-a-word shape, and this is the file manager's.
-class CFileIDRecQ464
-{
-public:
-	uint8  m_pad_00[0x08];
-	uint16 m_nID;                            // +0x08
 };
 
 // 0x100291c7 / 0x00467540.
@@ -530,14 +480,14 @@ int sub_100291c7Q464(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 		nFlags &= 0xfbfb;                    // ~(CF_ROTATION | 0x400)
 	}
 
-	if (((CSObjDataQ464*)pObject->m_pSData)->m_NetFlags & NETFLAG_POSUNGUARANTEED)
+	if (((SObjData*)pObject->m_pSData)->m_NetFlags & NETFLAG_POSUNGUARANTEED)
 		nFlags &= 0xfffd;                    // ~CF_POSITION
 
-	if (((CSObjDataQ464*)pObject->m_pSData)->m_NetFlags & NETFLAG_ROTUNGUARANTEED)
+	if (((SObjData*)pObject->m_pSData)->m_NetFlags & NETFLAG_ROTUNGUARANTEED)
 		nFlags &= 0xfffb;                    // ~CF_ROTATION
 
 	if (pObject->m_ObjectType == OT_MODEL &&
-		(((CSObjDataQ464*)pObject->m_pSData)->m_NetFlags & NETFLAG_ANIMUNGUARANTEED))
+		(((SObjData*)pObject->m_pSData)->m_NetFlags & NETFLAG_ANIMUNGUARANTEED))
 	{
 		nFlags &= 0xffdf;                    // ~CF_MODELINFO
 	}
@@ -572,38 +522,38 @@ int sub_100291c7Q464(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 	{
 		nInfo = (uint8)pObject->m_ObjectType;
 
-		if (((CSObjDataQ464*)pObject->m_pSData)->m_pSFXMessage)
+		if (((SObjData*)pObject->m_pSData)->m_pSFXMessage)
 		{
 			nInfo |= 0x40;
 
-			if (((CSObjDataQ464*)pObject->m_pSData)->m_pSFXMessage->m_Unknown34
+			if (((SObjData*)pObject->m_pSData)->m_pSFXMessage->m_Unknown34
 				>= 0x100)
 			{
 				nInfo |= 0x80;
 			}
 		}
 
-		if (((CSObjDataQ464*)pObject->m_pSData)->m_Unknown4c & 1)
+		if (((SObjData*)pObject->m_pSData)->m_Unknown4c & 1)
 			nInfo |= 0x20;
 
 		pMsg->WriteByte(nInfo);
 
-		if (((CSObjDataQ464*)pObject->m_pSData)->m_pSFXMessage)
+		if (((SObjData*)pObject->m_pSData)->m_pSFXMessage)
 		{
 			if (nInfo & 0x80)
 			{
-				pMsg->WriteWord(((CSObjDataQ464*)pObject->m_pSData)
+				pMsg->WriteWord(((SObjData*)pObject->m_pSData)
 					->m_pSFXMessage->m_Unknown34);
 			}
 			else
 			{
-				pMsg->WriteByte((uint8)((CSObjDataQ464*)pObject->m_pSData)
+				pMsg->WriteByte((uint8)((SObjData*)pObject->m_pSData)
 					->m_pSFXMessage->m_Unknown34);
 			}
 
 			pMsg->WriteData(
-				((CSObjDataQ464*)pObject->m_pSData)->m_pSFXMessage->m_pData,
-				((CSObjDataQ464*)pObject->m_pSData)->m_pSFXMessage->m_Unknown34);
+				((SObjData*)pObject->m_pSData)->m_pSFXMessage->m_pData,
+				((SObjData*)pObject->m_pSData)->m_pSFXMessage->m_Unknown34);
 		}
 
 		if (pObject->m_ObjectType == OT_WORLDMODEL)
@@ -622,7 +572,7 @@ int sub_100291c7Q464(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 		}
 		else if (pObject->m_ObjectType == OT_SPRITE)
 		{
-			pMsg->WriteWord(((CFileIDRecQ464*)((CSObjDataQ464*)
+			pMsg->WriteWord(((CFileIdentifier*)((SObjData*)
 				pObject->m_pSData)->m_pModelFile)->m_nID);
 		}
 	}
@@ -820,12 +770,6 @@ void xfer_TermQ464(void* pState)
 //  m_DataLen+2 to the constant 3.  Shipped re-reads 0x38 and 0x34.
 // ======================================================================= //
 
-class CClientAttachQ464
-{
-public:
-	uint8  m_pad_00[0x164];
-	LTLink m_AttachLink;                                // +0x164
-};
 
 LTRESULT sm_DetachClient(CServerMgr* pMgr, Client* pClient)
 {
@@ -833,7 +777,7 @@ LTRESULT sm_DetachClient(CServerMgr* pMgr, Client* pClient)
 
 	if (pClient->m_pViewClient)
 	{
-		dl_Remove(&((CClientAttachQ464*)pClient)->m_AttachLink);
+		dl_Remove(&((Client*)pClient)->m_AttachLink);
 
 		pClient->m_pViewClient = LTNULL;
 

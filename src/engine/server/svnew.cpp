@@ -107,11 +107,6 @@ public:
 //  away a second count is added. Both names are ours.
 // *********************************************************************** //
 
-struct WorldPolyVertexView
-{
-	LTVector* m_pPos;                        // 0x00
-	uint8     m_pad_04[0x18 - 0x04];
-};
 
 class CWorldPolyOwnerView
 {
@@ -121,10 +116,10 @@ public:
 	uint8  m_pad_000[0x4c];
 	// Normally &m_Vertices[0]; a polygon whose vertex run has been re-homed
 	// points it elsewhere and then carries the extra count below.
-	WorldPolyVertexView* m_pVertexRun;       // 0x4c
+	WorldPolyVertex* m_pVertexRun;       // 0x4c
 	uint16 m_nVertices;                      // 0x50
 	uint16 m_nExtraVertices;                 // 0x52
-	WorldPolyVertexView  m_Vertices[1];      // 0x54
+	WorldPolyVertex  m_Vertices[1];      // 0x54
 };
 
 // The arm order is the whole content of this function, and it is not the
@@ -308,17 +303,8 @@ CLinkNodeBank g_LinkNodeBank;
 //  that this file changes nothing.
 // *********************************************************************** //
 
-// servermgr.h's CUnknownA14 is the same 0x18-byte stdlith object: its
-// constructor is 0x1003d500 and its destructor 0x1003d580, both above the
-// app-region cut, so both are declared and neither is defined.
-class CXferBaseView
-{
-public:
-	CXferBaseView();                         // 0x1003d500
-	~CXferBaseView();                        // 0x1003d580
-
-	uint8 m_pad[0x18];
-};
+// CUnknownA14's constructor is 0x1003d500 and its destructor 0x1003d580, both
+// above the app-region cut, so both are declared and neither is defined.
 
 // The record bank at CClientFiles+0x18. objbank.cpp's sweep lists its vtable
 // (0x1004d648) as the 0x1c-byte instantiation, and 0x1c is sizeof(CXferFile)
@@ -350,7 +336,7 @@ public:
 
 // Only the head of the class matters to the four functions here; the rest is
 // servermessage.cpp's.
-class CClientFilesView : public CXferBaseView
+class CClientFilesView : public CUnknownA14
 {
 public:
 	CClientFilesView();                      // 0x1000e5a2
@@ -374,7 +360,7 @@ CClientFilesView::CClientFilesView()
 
 // 0x1000e5ec (39 bytes). Equally empty, and the order is the destructor's:
 // the member first (its own vptr, sb_FreeChunks, the base bank vptr) and the
-// base class last, as a call because CXferBaseView's destructor is out of
+// base class last, as a call because CUnknownA14's destructor is out of
 // line.
 CClientFilesView::~CClientFilesView()
 {

@@ -702,6 +702,7 @@ class ClassPropInfo;
 class CLTServer
 {
 public:
+	HMESSAGEWRITE StartHMessageWrite();
 	LTRESULT WriteToMessageByte(HMESSAGEWRITE_I hMessage, uint8 val);
 	LTRESULT WriteToMessageWord(HMESSAGEWRITE_I hMessage, uint16 val);
 	LTRESULT WriteToMessageDWord(HMESSAGEWRITE_I hMessage, uint32 val);

@@ -280,21 +280,7 @@ public:
 };
 
 
-// ----------------------------------------------------------------------- //
-//  CClientMgr, as far as this run reaches it: the interface table at +0x4c0
-//  (clientmgr2.cpp / ccline.cpp) and the game's shell at +0x61c
-//  (clientmgr.h line 157).
-// ----------------------------------------------------------------------- //
-class CClientMgrQ460
-{
-public:
-	uint8             m_pad_000[0x4c0];
-	ICltQ460*         m_pClientDE;                           // 0x4c0
-	// AVP2: the shell pointer is at 0x620 (PH 0x00474253, AvP2 1.0.9.6
-	// 0x0046e133).
-	uint8             m_pad_4c4[0x620 - 0x4c4];
-	IClientShellQ460* m_pClientShell;                        // 0x620
-};
+#include "clientmgrlayout.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -314,7 +300,7 @@ public:
 	LTLink           m_PosPredictList;                       // 0x044
 	LTLink           m_RotPredictList;                       // 0x050
 	uint8            m_pad_05c[0x78 - 0x5c];
-	CClientMgrQ460*  m_pClientMgr;                           // 0x078
+	CClientMgr*  m_pClientMgr;                           // 0x078
 };
 
 
@@ -411,9 +397,9 @@ float g_fPredictSlackQ460 = 1.1f;                            // 0x004acef8
 //  lines 237 and 543 already declare both with these prototypes; restated
 //  here so this TU stands alone.
 // ----------------------------------------------------------------------- //
-void sub_4207a0Q460(CClientMgrQ460* pClientMgr, LTObjectQ460* hObj, LTVector* pPos,
+void sub_4207a0Q460(CClientMgr* pClientMgr, LTObjectQ460* hObj, LTVector* pPos,
                     int nUnknown);                           // 0x004207a0
-void sub_420880Q460(CClientMgrQ460* pClientMgr, LTObjectQ460* hObj,
+void sub_420880Q460(CClientMgr* pClientMgr, LTObjectQ460* hObj,
                     LTRotation* pRotation);                  // 0x00420880
 
 
@@ -461,7 +447,7 @@ void sub_420880Q460(CClientMgrQ460* pClientMgr, LTObjectQ460* hObj,
 void sub_461120Q460(CClientShellQ460* pShell, LTObjectQ460* pObj,
                     LTRotation* pRot, LTBOOL bTeleport, LTBOOL bStopped)
 {
-	IClientShellQ460* pShellIface = pShell->m_pClientMgr->m_pClientShell;
+	IClientShellQ460* pShellIface = (IClientShellQ460*)pShell->m_pClientMgr->m_pClientShell;
 
 	// AVP2: the window is twice the time since the last rotation arrived,
 	// not the shell's scale (PH lithtech.exe 0x00474240, 300 bytes; AvP2
@@ -590,7 +576,7 @@ void sub_460db0Q460(CClientShellQ460* pShell, LTObjectQ460* pObj,
 	float             fVelMagSqr;
 
 	fVelMagSqr  = pVel->MagSqr();
-	pShellIface = pShell->m_pClientMgr->m_pClientShell;
+	pShellIface = (IClientShellQ460*)pShell->m_pClientMgr->m_pClientShell;
 
 	if ((LTDIFF(pPos->x, pObj->m_vPredictPos.x) <= 0.1f &&
 	     LTDIFF(pPos->y, pObj->m_vPredictPos.y) <= 0.1f &&

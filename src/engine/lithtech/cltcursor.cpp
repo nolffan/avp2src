@@ -137,17 +137,7 @@ public:
 	LTRESULT (*GetEngineHook)(char* pName, void** pData);   // 0x330
 };
 
-// CClientMgr, as far as the cursor reaches it.  NOT polymorphic at offset
-// zero — clientmgr2.cpp's CClientMgrView opens with a plain pad and so does
-// clientmgr.h's CClientMgr — so the pad here is a plain pad too.
-class CClientMgrCursorView
-{
-public:
-	uint8               m_pad_000[0x4c0];
-	// AVP2: as Primal Hunt (PH addresses) -- four more bytes in the world below here (0x0044b077 reads +0x4c4).
-	uint8 m_padExtra[4];
-	CLTClientTableView* m_pClientDE;                        // 0x4c0
-};
+#include "clientmgrlayout.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -216,7 +206,7 @@ public:
 	// REVERSE of declaration order: +0x0c, then +0x08, then +0x04.  The two
 	// zeros come out of the same register the null test zeroed, which is why
 	// they are stored last.
-	CLTCursor(CClientMgrCursorView* pClientMgr)             // in 0x0043eba0
+	CLTCursor(CClientMgr* pClientMgr)             // in 0x0043eba0
 	{
 		m_pClientMgr = pClientMgr;
 		m_pUnknown08 = LTNULL;
@@ -246,7 +236,7 @@ public:
 	// only proven property is that it is four bytes at +0x08 and starts at
 	// zero (name and type ours).
 	void*                  m_pUnknown08;                    // +0x08
-	CClientMgrCursorView*  m_pClientMgr;                    // +0x0c
+	CClientMgr*  m_pClientMgr;                    // +0x0c
 };
 
 
@@ -271,7 +261,7 @@ public:
 // them that way from a declaration-order body is not something the bytes can
 // answer; if this comes out size-exact with the three stores permuted, that
 // is the reason, and the fix is to reorder the body rather than the class.
-ILTCursor* cursor_Create(CClientMgrCursorView* pClientMgr)
+ILTCursor* cursor_Create(CClientMgr* pClientMgr)
 {
 	return new CLTCursor(pClientMgr);
 }
@@ -416,7 +406,7 @@ LTRESULT CLTCursor::LoadCursorBitmapResource(const char* pName,
 	if (!m_pClientMgr)
 		return LT_NOTINITIALIZED;
 
-	LTRESULT dResult = m_pClientMgr->m_pClientDE->GetEngineHook(
+	LTRESULT dResult = ((CLTClientTableView*)m_pClientMgr->m_pClientDE)->GetEngineHook(
 	                       "cres_hinstance", (void**)&hInst);
 
 	if (dResult != LT_OK)
@@ -838,14 +828,6 @@ public:
 	LTRESULT (*OptimizeSurface)(HSURFACE hSurface, uint32 hTransparentColor);  // 0x164
 };
 
-class CClientMgrQ41C
-{
-public:
-	uint8             m_pad_000[0x4c0];
-	// AVP2: as Primal Hunt (PH addresses) -- four more bytes in the world below here (+0x4c4).
-	uint8 m_padExtra[4];
-	CClientTableQ41C* m_pClientDE;           // 0x4c0
-};
 
 // 0x004b0b14 -- g_CluClientGlob.m_pClientMgr, read through this view.
 
@@ -882,7 +864,7 @@ LTRESULT CConsoleQ41C::LoadBackground()
 	if (dib_LoadQ41C(pStream, &bitmap))
 	{
 		m_hSurface = cis_CreateSurfaceFromDIBQ43D(&bitmap);
-		pTable = ((CClientMgrQ41C*)g_CluClientGlob.m_pClientMgr)->m_pClientDE;
+		pTable = (CClientTableQ41C*)g_CluClientGlob.m_pClientMgr->m_pClientDE;
 		m_nOptimized = pTable->OptimizeSurface(m_hSurface, 0);
 		SetAlpha(m_fAlpha);
 		dResult = LT_OK;
@@ -1052,26 +1034,7 @@ CDMUnknown58Record::~CDMUnknown58Record()
 // it, without the bodies.
 struct CDMBankNodeQ522;
 
-struct CDMBankListQ522
-{
-	CDMBankNodeQ522* m_pHead;                // 0x000
-	CDMBankNodeQ522* m_pTail;                // 0x004
-
-	~CDMBankListQ522() {}
-};
-
-template<class T>
-class CDMRecordBankQ522
-{
-public:
-	int              m_bInitialized;         // 0x000
-	uint32           m_nGrowCount;           // 0x004
-	CDMBankListQ522  m_Chunks;               // 0x008
-	void*            m_pFree;                // 0x010
-
-	CDMRecordBankQ522();
-	~CDMRecordBankQ522();
-};
+#include "musicbanks.h"
 
 struct CDMPlainRecordQ522;
 struct CDMSegmentRecordQ522;

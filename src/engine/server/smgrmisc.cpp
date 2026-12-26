@@ -325,18 +325,7 @@ LTRESULT FMConvertMgrQ468::Fill(FMFillRequestQ468* pRequest)
 
 // src/engine/server/servermgr.h:1570.  Repeated here only so this scratch TU
 // compiles standalone; the real declaration is the one to use.
-class CommandParserQ468
-{
-public:
-	int    Next();                           // 0x0041b590 / server 0x10005d3d
-	LTBOOL Find(char* pName, LTBOOL bCaseSensitive, int nMinArgs);
-	                                         // 0x0041b5d0 / server 0x10005d74
-
-	char* m_ArgPointers[64];                 // 0x0000
-	int   m_nArgs;                           // 0x0100
-	char* m_pPos;                            // 0x0104
-	char  m_ArgBuffer[0x1400];               // 0x0108
-};                                           // 0x1508
+#include "commandparser.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -381,7 +370,7 @@ public:
 // ----------------------------------------------------------------------- //
 float w_GetShadeCellSizeQ468(char* pWorldName)
 {
-	CommandParserQ468 parser;
+	CommandParser parser;
 
 	parser.m_pPos = pWorldName;                          // 0x0045c64e
 
@@ -498,19 +487,12 @@ LTBOOL ServerMessageQ468::AppendBody(ServerMessageQ468* pMsg)
 //
 // ======================================================================= //
 
-// stdlith's LTLink, as src/engine uses it.
-class LTLinkQ468
-{
-public:
-	LTLinkQ468* m_pPrev;                     // 0x00
-	LTLinkQ468* m_pNext;                     // 0x04
-	void*       m_pData;                     // 0x08
-};
+#include "filesearch.h"
 
 class CServerMgrQ468;
 class ClientQ468;
 
-// src/engine/server/smgr.cpp:5978's CClientAttachView, unchanged.
+// servermgr.h's Client, only the two members used here.
 class CClientAttachViewQ468
 {
 public:
@@ -543,7 +525,7 @@ LTRESULT sm_DetachClientQ468(CServerMgrQ468* pMgr, ClientQ468* pClient);
 //
 //  WHAT PINS IT
 //    * the walked list is the SECOND argument's +0x180, which is
-//      CClientAttachView::m_AttachHead -- the head sm_AttachClient files
+//      Client::m_AttachHead -- the head sm_AttachClient files
 //      attached clients on.  0x00464065 reads +0x184 (m_pNext) and
 //      0x0046406b `lea`s +0x180.
 //    * each node's m_pData (+0x08, 0x0046407e) is the Client handed to
@@ -626,20 +608,10 @@ LTRESULT sub_100272d6Q468(CServerMgrQ468* pMgr, ClientQ468* pClient)
 #define SNDSENT_BYTE04_Q468  2
 #define SNDSENT_RANGE_Q468   4
 
-class CSoundSentStateQ468
-{
-public:
-	uint8  m_ChangeFlags;                    // +0x00
-	uint8  m_pad_01[0x02 - 0x01];
-	uint16 m_Flags;                          // +0x02
-	uint8  m_Unknown04;                      // +0x04
-	uint8  m_pad_05[0x06 - 0x05];
-	uint16 m_nRange;                         // +0x06
-	uint8  m_nInnerRatio;                    // +0x08
-};
+#include "soundstate.h"
 
-void snd_MergeSentStateQ468(CSoundSentStateQ468* pStored,
-                            CSoundSentStateQ468* pNew)
+void snd_MergeSentState(CSoundSentState* pStored,
+                            CSoundSentState* pNew)
 {
 	if ((pStored->m_ChangeFlags & SNDSENT_FLAGS_Q468) ||      // 0x0046886c
 		pStored->m_Flags != pNew->m_Flags)                    // 0x00468875
@@ -796,7 +768,7 @@ public:
 void sm_ModelStringKeyCallbackQ468(LTAnimTrackerQ468* pTracker,
                                    AnimKeyFrameQ468* pFrame)
 {
-	CommandParserQ468  parser;
+	CommandParser  parser;
 	ArgListQ468        args;
 	ModelInstanceQ468* pObject;
 
@@ -862,13 +834,7 @@ void sm_ModelStringKeyCallbackQ468(LTAnimTrackerQ468* pTracker,
 // src/engine/server/spritecontrol.cpp:434 and :441, unchanged.
 #define OBJIDREC_UNAVAILABLE_Q468 0x40000000
 
-class CObjIDRecQ468
-{
-public:
-	CObjIDRecQ468* m_pPrev;                  // +0x00
-	CObjIDRecQ468* m_pNext;                  // +0x04
-	uint32         m_nIndex;                 // +0x08
-};
+#include "objectids.h"
 
 class CServerMgrIDListQ468
 {
@@ -879,14 +845,14 @@ public:
 
 void* sm_FindObjectIDRecQ468(CServerMgrIDListQ468* pMgr, uint16 nID)
 {
-	CObjIDRecQ468* pCur;
-	CObjIDRecQ468* pHead;
+	CObjIDRec* pCur;
+	CObjIDRec* pHead;
 
 	// THE HEAD IS NAMED IN A LOCAL, declared BEFORE the walk pointer.
 	// Written as the cast inline in the loop condition, VC6 recomputes the
 	// head address with `add` inside the loop; naming it first makes the
 	// address live from the top and the shipped bytes use `lea`.
-	pHead = (CObjIDRecQ468*)&pMgr->m_Link8c4;
+	pHead = (CObjIDRec*)&pMgr->m_Link8c4;
 
 	// The first record through the head, not the manager: AvP2's server.dll
 	// (cl 9044) reads it `mov 0x4(%ecx),%eax` off the head (0x10033ad5);
@@ -1057,40 +1023,6 @@ void* sm_FindObjectIDRecQ468(CServerMgrIDListQ468* pMgr, uint16 nID)
 // ======================================================================= //
 
 #ifdef PRIMAL_HUNT
-// src/engine/server/filemgr.cpp:66.
-class CFileFindStateQ468
-{
-public:
-	int    m_Type;                           // 0x000
-	char   m_Name[0x100];                    // 0x004
-	uint32 m_Time;                           // 0x104
-	uint32 m_nSize;                          // 0x108
-	void*  m_pCursor;                        // 0x10c
-#ifdef PRIMAL_HUNT
-	char   m_Unknown110[0x104];              // 0x110 (PH)
-#endif
-};                                           // 0x110, PH: 0x214
-
-// src/engine/server/serverengine.h:70.
-class CFileTreeRecQ468
-{
-public:
-	uint8 m_pad_00[0x0c];
-	void* m_pTree;                           // 0x0c
-};
-
-// src/engine/server/servermgr.h:1527, first field only.
-class CFileMgrQ468
-{
-public:
-	LTLinkQ468 m_Trees;                      // 0x00
-};
-
-// 0x00420d50 / server 0x10006fb4.
-int ar_GetFileInfoQ468(void* pTree, char* pFilename, CFileFindStateQ468* pState);
-
-int fs_FindFileInTreesQ468(CFileMgrQ468* pFileMgr, char* pFilename,
-                           CFileTreeRecQ468** ppTreeRec, uint32* pUnknown);
 
 #ifdef PRIMAL_HUNT
 // PH: the two file queries behind ILTCSBase's new slots 44 and 45

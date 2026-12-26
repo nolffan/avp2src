@@ -102,28 +102,9 @@ inline WorldPoly* CServerWorld::FindPoly(HPOLY hPoly)
 // The texture's file, as lithtech.exe's GetPolyTextureName walks to its
 // name: the surface's +0x2c, that object's +0x24, and the name at +0x1c
 // (0x004812dc..0x0048136e). Names ours.
-class CPolyTexFileQ508
-{
-public:
-	uint8 m_pad_00[0x1c];
-	char* m_pName;                           // 0x1c
-};
+#include "../lithtech/texturetypes.h"
 
-class CPolyTextureQ508
-{
-public:
-	uint8             m_pad_00[0x24];
-	CPolyTexFileQ508* m_pFile;               // 0x24
-};
 
-class WorldSurfaceAvP2
-{
-public:
-	uint8  m_pad_00[0x2c];
-	CPolyTextureQ508* m_pTexture;            // 0x2c
-	uint32 m_nFlags;                         // 0x30
-	uint16 m_nTextureFlags;                  // 0x34
-};
 
 class WorldPolyAvP2
 {
@@ -188,10 +169,10 @@ LTRESULT ServerCommonLT::GetPolyTextureName(HPOLY hPoly, char* pName, uint32 nMa
 		if (pSurface && !pSurface->m_pTexture)
 			RETURN_ERROR(2, "CommonLT::GetPolyTextureName", LT_ERROR);
 
-		if (!pSurface || !pSurface->m_pTexture->m_pFile)
+		if (!pSurface || !pSurface->m_pTexture->m_pTexRef)
 			RETURN_ERROR(2, "CommonLT::GetPolyTextureName", LT_ERROR);
 
-		_snprintf(pName, nMaxLen, "%s", pSurface->m_pTexture->m_pFile->m_pName);
+		_snprintf(pName, nMaxLen, "%s", pSurface->m_pTexture->m_pTexRef->m_pName);
 		return LT_OK;
 	}
 

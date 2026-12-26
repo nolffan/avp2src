@@ -2,7 +2,7 @@
 # ext/tools/mkvtabobj.py makes them an object linked ahead of ours). One slot
 # per line: the symbol of ours the scoreboard places at the shipped slot's target.
 
-vtable ??_7?$CWorldPolyArray@PAVCWorldPolyRec@@@@6B@ 0x004d4cd4  # compiled with 1 slots
+vtable ??_7?$CWorldPolyArray@PAVWorldPolyOwner@@@@6B@ 0x004d4cd4  # compiled with 1 slots
     ?GenBegin@?$CMoArray@VCWorldSimple@@VDefaultCache@@@@UBE?AVGenListPos@@XZ
     ?GenIsValid@?$CMoArray@VCWorldSimple@@VDefaultCache@@@@UBEIABVGenListPos@@@Z
     ?GenGetNext@?$CMoArray@PAXVDefaultCache@@@@UBEPAXAAVGenListPos@@@Z
@@ -100,13 +100,13 @@ vtable ??_7CCmgMusicMgr@@6B@ 0x004d56a4  # compiled with 1 slots
     ?StopSecondary@CLTDirectMusicMgr@@UAEKPBDW4LTDMEnactTypes@@@Z
     ?PlayMotif@CLTDirectMusicMgr@@UAEKPBD0W4LTDMEnactTypes@@@Z
     ?StopMotif@CLTDirectMusicMgr@@UAEKPBD0W4LTDMEnactTypes@@@Z
-    ?GetCurIntensity@CDMMgrGettersQ522@@QAEHXZ
+    ?GetCurIntensity@CLTDirectMusicMgr@@UAEHXZ
     ?StringToEnactType@CLTDirectMusicMgr@@UAE?AW4LTDMEnactTypes@@PBD@Z
     ?EnactTypeToString@CLTDirectMusicMgr@@UAEXW4LTDMEnactTypes@@PAD@Z
-    ?GetNumIntensities@CDMMgrGettersQ522@@QAEHXZ
-    ?GetInitialIntensity@CDMMgrGettersQ522@@QAEHXZ
-    ?GetInitialVolume@CDMMgrGettersQ522@@QAEHXZ
-    ?GetVolumeOffset@CDMMgrGettersQ522@@QAEHXZ
+    ?GetNumIntensities@CLTDirectMusicMgr@@UAEHXZ
+    ?GetInitialIntensity@CLTDirectMusicMgr@@UAEHXZ
+    ?GetInitialVolume@CLTDirectMusicMgr@@UAEHXZ
+    ?GetVolumeOffset@CLTDirectMusicMgr@@UAEHXZ
     ?PlayMotif@CLTDirectMusicMgr@@UAEKPBDW4LTDMEnactTypes@@@Z
     ?StopMotif@CLTDirectMusicMgr@@UAEKPBDW4LTDMEnactTypes@@@Z
 vtable ??_7CCmgSoundMgr@@6B@ 0x004d6844  # compiled with 28 slots
@@ -291,7 +291,7 @@ vtable ??_7CLTClientQ404@@6B@ 0x004d452c  # compiled with 2 slots
     ?SetCommandToggle@CLTClientModern@@QAEKHI@Z
 %endif
 vtable ??_7CLTServer@@6B@ 0x004d6150  # compiled with 128 slots; 82 _purecall where the shipped slot is concrete
-    ?StartHMessageWrite@CLTServerWriteView@@QAEPAVILTMessage@@XZ
+    ?StartHMessageWrite@CLTServer@@QAEPAVILTMessage@@XZ
     ?WriteToMessageFloat@ILTCSBase@@UAEKPAVILTMessage@@M@Z  # the compiled slot, kept over ?WriteToMessageFloat@CLTServer@@QAEKPAVIMessageWrite@@M@Z placed there
     ?WriteToMessageByte@ILTCSBase@@UAEKPAVILTMessage@@E@Z  # the compiled slot, kept over ?WriteToMessageByte@CLTServer@@QAEKPAVIMessageWrite@@E@Z placed there
     ?WriteToMessageWord@ILTCSBase@@UAEKPAVILTMessage@@G@Z  # the compiled slot, kept over ?WriteToMessageWord@CLTServer@@QAEKPAVIMessageWrite@@G@Z placed there
@@ -726,7 +726,7 @@ vtable ??_7CUnknown48CCE0@@6B@ 0x004d6bbc  # compiled with 1 slots; 1 _purecall 
     ?FindObjectsInBoxQ@CWorldTreeN48D@@UAEKPAV?$_CVector@M@@0PAX1K@Z
     ?Slot10@CClass4A38D8Slot10@@QAEXPAX@Z
     ?Slot11@CClass4A38D8@@UAEKPAX000@Z
-    ?FindObjectsOnSegment@CWorldTreeN48D@@UAEKPAVCWTVecN48D@@0P6AKPAVCWTObjectN48D@@PAX@Z2K@Z
+    ?FindObjectsOnSegment@CWorldTreeN48D@@UAEKPAVCWTVecN48D@@0P6AKPAVCWTObjN48C@@PAX@Z2K@Z
     ?FindObjectsInBox@CWorldTreeN48D@@UAEXPAVCWTBoxInfoN48D@@@Z
     ?_Destroy@?$vector@PADV?$allocator@PAD@std@@@std@@IAEXPAPAD0@Z
 vtable ??_7CWorldTable@@6B@ 0x004d4ca4  # compiled with 1 slots
@@ -790,7 +790,7 @@ vtable ??_7ClientModelLTQ404@@6B@ 0x004d4744  # compiled with 1 slots
     ?ReadTracker@CommonModelLT@@UAEKPAVLTAnimTracker@@PAVILTMessage@@@Z
     ?WriteTracker@CommonModelLT@@UAEKPAVLTAnimTracker@@PAVILTMessage@@@Z
     ?GetCurAnim@CommonModelLT@@UAEKPAVLTAnimTracker@@AAK@Z
-    ?SetCurAnim@ClientModelLTV@@UAEHPAVLTAnimTrackerV@@K@Z
+    ?SetCurAnim@ClientModelLTV@@UAEKPAVLTAnimTrackerV@@K@Z
     ?ResetAnim@CommonModelLT@@UAEKPAVLTAnimTracker@@@Z
     ?GetLooping@CommonModelLT@@UAEKPAVLTAnimTracker@@@Z
     ?SetLooping@CommonModelLT@@UAEKPAVLTAnimTracker@@I@Z
@@ -1014,8 +1014,8 @@ vtable ??_7LMessageImpl@@6B@ 0x004d5d64  # compiled with 1 slots
     ?Close@CRezFileSingleFile@@UAEHXZ  # placed by shape
 vtable ??_7LVideoMgrQ404@@6B@ 0x004d47d8  # compiled with 1 slots
     ?_v00@LVideoMgrQ404@@UAEXXZ  # the compiled slot, kept over ?StartOnScreenVideo@LVideoMgrV@@UAEHPADKAAPAVVideoInstV@@@Z placed there
-    ?StartTextureVideo@LVideoMgrV@@UAEHPADKAAPAVVideoInstV@@@Z
-    ?UpdateVideo@LVideoMgrV@@UAEHPAVVideoInstV@@@Z
-    ?GetVideoStatus@LVideoMgrV@@UAEHPAVVideoInstV@@@Z
-    ?StopVideo@LVideoMgrV@@UAEHPAVVideoInstV@@@Z
-    ?BindTextureVideoToPoly@LVideoMgrV@@UAEHPAVVideoInstV@@K@Z
+    ?StartTextureVideo@LVideoMgrV@@UAEKPADKAAPAVVideoInstV@@@Z
+    ?UpdateVideo@LVideoMgrV@@UAEKPAVVideoInstV@@@Z
+    ?GetVideoStatus@LVideoMgrV@@UAEKPAVVideoInstV@@@Z
+    ?StopVideo@LVideoMgrV@@UAEKPAVVideoInstV@@@Z
+    ?BindTextureVideoToPoly@LVideoMgrV@@UAEKPAVVideoInstV@@K@Z

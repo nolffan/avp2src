@@ -675,28 +675,7 @@ DECLARE_COLLPOD (CCollElem40, 0x40);
 // two vectors and a float: written as seven float stores, /O1 fills the
 // first x87 gaps with the integer stores, while two inline LTVector::Init
 // calls keep the first six `fldz/fstps` back to back as shipped.
-class CCollElem60
-{
-public:
-	CCollElem60();
-
-	uint8  m_flag;                 // +0x00
-	uint8  m_pad0[0x1f];
-	uint32 m_a;                    // +0x20
-	uint32 m_b;                    // +0x24
-	uint8  m_c;                    // +0x28
-	uint8  m_pad1[3];
-	uint32 m_d;                    // +0x2c
-	uint16 m_e;                    // +0x30
-	uint16 m_pad2;
-	int32  m_f;                    // +0x34
-	int32  m_g;                    // +0x38
-	uint32 m_h;                    // +0x3c
-	float  m_i;                    // +0x40
-	LTVector m_v1;                 // +0x44
-	LTVector m_v2;                 // +0x50
-	float  m_k;                    // +0x5c
-};
+#include "elements.h"
 
 #ifdef LT_SERVER_BUILD
 // server.dll's BaseNew<CCollElem60> (0x10010fdc, 58 bytes) has no EH

@@ -812,25 +812,19 @@ LTRESULT TCPDriverC4::SendToAddr(void* pData, uint32 nLen,
 //  order, down to the reload of pAt->m_pNext between the first two lines.
 // ======================================================================= //
 
-class TCPConnNodeC4
-{
-public:
-	TCPConnNodeC4* m_pNext;                  // 0x00
-	TCPConnNodeC4* m_pPrev;                  // 0x04
-	void*          m_pData;                  // 0x08
-};
+#include "connodes.h"
 
 class TCPConnTableC4
 {
 public:
-	void InsertAfter(TCPConnNodeC4* pAt, void* pData, TCPConnNodeC4* pNode);
+	void InsertAfter(TCPConnNode* pAt, void* pData, TCPConnNode* pNode);
 
 	uint32         m_nItems;                 // 0x00
-	TCPConnNodeC4* m_pTail;                  // 0x04
+	TCPConnNode* m_pTail;                  // 0x04
 };
 
-void TCPConnTableC4::InsertAfter(TCPConnNodeC4* pAt, void* pData,
-                                 TCPConnNodeC4* pNode)
+void TCPConnTableC4::InsertAfter(TCPConnNode* pAt, void* pData,
+                                 TCPConnNode* pNode)
 {
 	pAt->m_pNext->m_pPrev = pNode;
 	pNode->m_pNext = pAt->m_pNext;

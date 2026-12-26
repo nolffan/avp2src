@@ -239,15 +239,7 @@ public:
 
 // One attachment of a child object to a parent. Only the list link is reached
 // from here; the objects themselves come back from GetAttachmentObjects.
-class Attachment
-{
-public:
-	LTransform  m_Offset;                    // 0x00  position + rotation offset
-	uint16      m_nParentID;                 // 0x1c
-	uint16      m_nChildID;                  // 0x1e
-	int         m_iNode;                     // 0x20  socket/node index; -1 = none
-	Attachment* m_pNext;                     // 0x24
-};
+#include "attachments.h"
 
 class LTObject
 {
@@ -284,7 +276,8 @@ public:
 	                                         //        from SFX broadcasts
 	int        m_Unknown58;                  // 0x058  -1 gates SetDeactivationTime's
 	                                         //        container bump
-	uint8      m_pad_05c[0x06c - 0x05c];
+	uint8      m_pad_05c[0x060 - 0x05c];
+	LTLink     m_Link60;                     // 0x060
 	LTLink     m_Link6c;                     // 0x06c  in whatever list the flag
 	                                         //        below says it is in
 	// 0x078 — not a flag but the world-tree NODE the object is in, which is

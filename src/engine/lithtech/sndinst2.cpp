@@ -90,32 +90,8 @@ public:
 // the cross-checks there).  Re-declared rather than shared because that file
 // keeps them private; on integration they should move to a header and these
 // copies should go.
-#pragma pack(push, 1)
-struct WaveFormatExQ47C
-{
-	uint16 wFormatTag;                       // 0x00
-	uint16 nChannels;                        // 0x02
-	uint32 nSamplesPerSec;                   // 0x04
-	uint32 nAvgBytesPerSec;                  // 0x08
-	uint16 nBlockAlign;                      // 0x0c
-	uint16 wBitsPerSample;                   // 0x0e
-	uint16 cbSize;                           // 0x10
-};
-#pragma pack(pop)
+#include "soundtypes.h"
 
-struct WaveInfoQ47C
-{
-	WaveFormatExQ47C m_Format;               // 0x00  eighteen bytes + two pad
-	uint32           m_nDataOffset;          // 0x14
-	uint32           m_nDataSize;            // 0x18
-	uint32           m_nSampleCount;         // 0x1c
-	uint32           m_nLithFlags;           // 0x20
-	uint32           m_nLithUnknown24;       // 0x24
-	uint32           m_bHasLoop;             // 0x28
-	uint32           m_nLoopName;            // 0x2c
-	uint32           m_nLoopStart;           // 0x30
-	uint32           m_nLoopLength;          // 0x34
-};                                           // 0x38
 
 // Miles' AILSOUNDINFO, mss.h's field order.  Names are Miles'.
 struct AILSOUNDINFOQ47C
@@ -143,16 +119,6 @@ struct AILSOUNDINFOQ47C
 // stdlith's StructBank / ObjectBank, modelled by hand for the reason
 // src/engine/lithtech/clientsoundmgr.cpp gives: object_bank.h is not on this
 // target's include path.  Field order and offsets are that file's.
-struct StructBankQ47C
-{
-	uint32 m_StructSize;                     // +0x00
-	uint32 m_AlignedStructSize;              // +0x04
-	uint32 m_CacheSize;                      // +0x08
-	uint32 m_nPages;                         // +0x0c
-	uint32 m_nTotalObjects;                  // +0x10
-	void*  m_pPageHead;                      // +0x14
-	void*  m_FreeListHead;                   // +0x18
-};                                           // 0x1c
 
 struct ObjectBankQ47C
 {
@@ -243,7 +209,7 @@ CSoundMgrQ47C* ci_GetSoundMgrQ47C();         // 0x0040f7f0
 ILTStream* memstream_OpenQ47C(void* pData, uint32 nLen);
 
 // 0x0048c1a0 — lttexmod.cpp's RIFF/WAVE reader.
-LTBOOL ParseWaveFileQ47C(ILTStream* pStream, WaveInfoQ47C* pInfo);
+LTBOOL ParseWaveFileQ47C(ILTStream* pStream, WaveInfo* pInfo);
 
 
 // ---- the sample -------------------------------------------------------- //
@@ -281,7 +247,7 @@ public:
 
 public:
 	class CSoundFileRefQ47C* m_pUnknown04;   // 0x04
-	WaveInfoQ47C     m_WaveInfo;             // 0x08  (0x38 bytes)
+	WaveInfo     m_WaveInfo;             // 0x08  (0x38 bytes)
 	// 0x40 — set by Init and InitFromCompressed before they load
 	// (0x0047c6d3, 0x0047c71e), cleared by Free (0x0047c853) beside, but
 	// NOT inside, its 0x38-byte `rep stos` over m_WaveInfo.  Without it
@@ -344,7 +310,7 @@ public:
 	// POINTER-level, unlike the three above: Load's sixteen-to-eight-bit
 	// path re-tests m_pDecompressed at every access and each time selects
 	// `lea 0x8(%eax)` or the sample's own +0x08 (0x0047cbfb..0x0047cc62).
-	WaveInfoQ47C* GetWaveInfoQ47C()
+	WaveInfo* GetWaveInfoQ47C()
 	{
 		return m_pDecompressed ? &m_pDecompressed->m_WaveInfo : &m_WaveInfo;
 	}
@@ -688,18 +654,12 @@ __declspec(dllimport) void*  __stdcall AIL_mem_alloc_lock(uint32 nBytes);
 // pointer clientconsole.cpp and cchandler.cpp name at NOLF's +0x1534; AvP2's
 // and Primal Hunt's client manager is 0x110 bytes longer ahead of it, so it
 // is read at +0x1644 (0x00498de2; view names ours).
-class CFileMgrQ47C;
-class CClientMgrQ47C
-{
-public:
-	uint8         m_pad_0000[0x1644];
-	CFileMgrQ47C* m_pFileMgr;                // 0x1644
-};
-extern CClientMgrQ47C* g_pClientMgrQ47C;     // 0x004b17e0
+class CluFileMgr;
+#include "clientmgrlayout.h"
 
 // 0x00404890 — lt2new2.cpp's sub_00404890 (cmodelload.cpp's cm_OpenStream):
 // a stream over one file record, null when the manager is.
-ILTStream* cm_OpenStreamQ47C(CFileMgrQ47C* pFileMgr, CSoundFileRefQ47C* pRec);
+ILTStream* cm_OpenStreamQ47C(CluFileMgr* pFileMgr, CSoundFileRefQ47C* pRec);
 
 extern int   g_DebugLevel;                   // 0x004b0ab0
 void dsi_ServerError(char* pFormat, ...);    // 0x0042e6f0
@@ -738,7 +698,7 @@ LTRESULT CSoundDataQ47C::Load()
 	ObjectBankQ47C* pBank;
 	int             nFrameBytes;
 
-	pStream = cm_OpenStreamQ47C(g_pClientMgrQ47C->m_pFileMgr, m_pUnknown04);
+	pStream = cm_OpenStreamQ47C(g_pClientMgr->m_pFileMgr, m_pUnknown04);
 	if (!pStream)
 	{
 		if (g_DebugLevel >= 2)
@@ -987,7 +947,7 @@ LTRESULT CSoundDataQ47C::sub_47cd90()
 {
 	ILTStream*    pStream;
 	int           nFrameBytes;
-	WaveInfoQ47C* pWave;
+	WaveInfo* pWave;
 	uint32* pType;
 
 	if (!m_pSampleData)
@@ -1799,8 +1759,6 @@ LTRESULT CSoundInstanceQ47C::ApplyFilter()
 #include "ltmatrix.h"
 #include "ltrotation.h"
 
-class CClientMgr;
-extern CClientMgr* g_pClientMgr;              // 0x004b17e0
 
 extern "C" void dsi_OnReturnError(int code); // 0x0042d760
 extern int   g_DebugLevel;                   // 0x004b0ab0

@@ -158,20 +158,7 @@ extern char* g_pErrorFormat;                          // 0x004a7110 -> 0x004a711
 
 // ---- what the file manager hands back ---------------------------------- //
 //
-// src/engine/lithtech/clientmgr.h already carries this class verbatim (it
-// calls it CClientFileRef): three fields, 0xc bytes, with an inline
-// constructor that zeroes all three.  0x004771a7/0x004771ab/0x004771af are
-// that constructor inlined, and 0x00477208/0x00477210 then fill in the two
-// it needs.  Re-declared here rather than #included so this TU stands alone.
-class CFileIdentQ474
-{
-public:
-	CFileIdentQ474() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-
-	uint32 m_nFileType;                       // 0x00
-	char*  m_pFilename;                       // 0x04
-	uint16 m_nLocalID;                        // 0x08
-};
+#include "clientcreate.h"
 
 // The record 0x00404680 answers with.  Only the two fields this file reaches
 // are modelled: +0x00 is the loaded thing (tested at 0x00477105, 0x00477273,
@@ -189,22 +176,22 @@ public:
 	char*  m_pName;                           // 0x1c
 };
 
-class CFileMgrQ474;
+class CluFileMgr;
 class ILTStreamQ474;
 
 // 0x004045d0 -- the file's path, or the empty buffer at 0x004b0ab4 when it
 // has none.
-char*         cm_GetFileNameQ474(CFileMgrQ474* pFileMgr, CFileIdentQ474* pIdent);
+char*         cm_GetFileNameQ474(CluFileMgr* pFileMgr, CClientFileRef* pIdent);
 // 0x00404680 -- find (or make) the record for one named file.  The third
 // argument is a byte compared against the record's own +0x18 at 0x004046ec,
 // with 0xff on either side meaning "anything"; every model call site here
 // passes 1 and the sprite one passes 2.
-CFileRecQ474* cm_FindFileQ474(CFileMgrQ474* pFileMgr, CFileIdentQ474* pIdent,
+CFileRecQ474* cm_FindFileQ474(CluFileMgr* pFileMgr, CClientFileRef* pIdent,
                               uint8 nType);
 // 0x00404890 -- a stream over one already-found record.
-ILTStreamQ474* cm_OpenStreamQ474(CFileMgrQ474* pFileMgr, CFileRecQ474* pRec);
+ILTStreamQ474* cm_OpenStreamQ474(CluFileMgr* pFileMgr, CFileRecQ474* pRec);
 // 0x004048c0 -- release the file the record names.
-void          cm_ReleaseFileQ474(CFileMgrQ474* pFileMgr, CFileIdentQ474* pIdent);
+void          cm_ReleaseFileQ474(CluFileMgr* pFileMgr, CClientFileRef* pIdent);
 
 // 0x00490e50, rezmgr's own path splitter -- NOT the CRT `_splitpath`, which
 // is at 0x00495313 and is what server.dll's se_LoadChildModel calls.  Read
@@ -221,13 +208,7 @@ void          cm_ReleaseFileQ474(CFileMgrQ474* pFileMgr, CFileIdentQ474* pIdent)
 // It is stdlith's CHelpers::ExtractNames (helpers.h), which StdLith.lib
 // defines and which sits at 0x00490e50; declared as that class's static
 // member so the call binds to it.
-class CHelpers
-{
-public:
-	static int  ExtractNames(const char* pFullPath, char* pPathname,
-	                         char* pFilename, char* pFiletitle,
-	                         char* pExt);                  // 0x00490e50
-};
+#include "../../LT2/lithshared/stdlith/helpers.h"
 
 
 // ---- the model ---------------------------------------------------------- //
@@ -357,7 +338,7 @@ public:
 	LTBOOL m_bChildrenFound;                                   // 0x20
 };
 
-class CClientMgrQ474;
+class CClientMgr;
 
 // The two words the hook is given back (0x004771a3 then 0x004771b4 /
 // 0x00477214).  Same shape as the server's CModelLoadContext, with a
@@ -365,7 +346,7 @@ class CClientMgrQ474;
 class CModelLoadContextQ474
 {
 public:
-	CClientMgrQ474* m_pClientMgr;                              // 0x00
+	CClientMgr* m_pClientMgr;                              // 0x00
 	char*           m_pFilename;                               // 0x04
 };
 
@@ -377,18 +358,7 @@ public:
 // at 0x004441a0 writes the rest.  That constructor is __thiscall with no
 // arguments (`lea 0xc(%esp),%ecx; call`), which is what a default
 // constructor on a stack local compiles to.
-class CPendingLoadQ474
-{
-public:
-	CPendingLoadQ474();                                        // 0x004441a0
-
-	uint8         m_pad_00[0x08];
-	uint32        m_Unknown08;                                 // 0x08
-	uint8         m_pad_0c[0x10 - 0x0c];
-	uint32        m_Unknown10;                                 // 0x10
-	CFileRecQ474* m_pFileRec;                                  // 0x14
-	uint8         m_pad_18[0x20 - 0x18];
-};
+#include "threadtypes.h"
 
 // 0x0047bef0 and 0x004442c0 are __thiscall -- `lea 0x15a8(%edi),%ecx` and
 // `lea 0x15ac(%edi),%ecx` load the SUB-OBJECT, not the manager, and the
@@ -406,54 +376,12 @@ public:
 class CLoadQueueQ474
 {
 public:
-	void Add(CPendingLoadQ474* pReq);                          // 0x004442c0
+	void Add(LThreadMessage* pReq);                          // 0x004442c0
 
 	uint8 m_Opaque[0x160c - 0x15ac];
 };
 
-// ---- the client manager ------------------------------------------------- //
-//
-// Only the members this file touches, each at the displacement the shipped
-// code uses.  0x1534 is src/engine/lithtech/clientmgr.h's m_pFileMgr.
-//
-// AVP2: the offsets below are NOLF's.  AvP2's and Primal Hunt's manager is
-// four bytes longer ahead of the object list (its walk reads +0x428 and
-// stops at +0x424, Primal Hunt 0x0049311b) and 0x110 longer
-// ahead of the model and sprite lists (+0x1210 / +0x1214, 0x00492832 /
-// 0x00492817), the file manager (+0x1644), the load queue (+0x16b8 /
-// +0x16bc, 0x004928d4 / 0x00492901) and the placeholder model (+0x171c,
-// 0x0049325d; AvP2 0x0048a1db).
-class CClientMgrQ474
-{
-public:
-	uint8          m_pad_0000[0x0424];
-	// The object list walked at 0x004777d0 and 0x0047783b: a head at +0x420
-	// with the cursor starting from +0x424.
-	LTLink         m_ObjectList;                               // 0x0420
-	uint8          m_pad_042c[0x1204 - 0x0430];
-	// The list a freshly registered model is threaded onto (0x00477790).
-	LTLink         m_ModelList;                                // 0x10f4
-	uint32         m_nSpriteCount;                             // 0x1100  ++ at 0x004776af
-	LTLink         m_SpriteList;                               // 0x1104
-	uint8          m_pad_1110[0x1644 - 0x1220];
-	CFileMgrQ474*  m_pFileMgr;                                 // 0x1534
-	uint8          m_pad_1538[0x15a8 - 0x1538];
-	// The pending-model-load queue: +0x15a8 answers whether this file is
-	// already queued (0x0047705a) and +0x15ac takes a new request
-	// (0x0047708f).
-	CLoadLookupQ474 m_LoadLookup;                              // 0x15a8
-	CLoadQueueQ474  m_LoadQueue;                               // 0x15ac
-	// 0x00477956 -- the model every tracker is parked on while the real one
-	// is still loading, i.e. the client's copy of CServerMgr's
-	// m_pPlaceholderModel.
-	class ModelQ474* m_pPlaceholderModel;                      // 0x160c
-
-	// 0x00424f20 -- `ret $8` thiscall with the MANAGER itself as `this`
-	// (0x00477be0 calls it with %ecx still holding argument one):
-	// worldmodels.cpp's CWorldModelHost::AttachWorldModel, which the server
-	// reaches as pMgr->m_World.  (view, name as there)
-	LTBOOL AttachWorldModel(class CClientModelInstQ474* pObject, char* pName);
-};
+#include "clientmgrlayout.h"
 
 // ---- the console command parser ----------------------------------------- //
 //
@@ -481,39 +409,18 @@ public:
 // 0x004048c0 -- open the file the ident names and hand back the stream.
 // (The name is ours; what fixes it is that the result is handed straight to
 // the sprite reader and then Release()d through vtable slot 4.)
-ILTStreamQ474* cm_OpenFileQ474(CFileMgrQ474* pFileMgr, CFileIdentQ474* pIdent);
+ILTStreamQ474* cm_OpenFileQ474(CluFileMgr* pFileMgr, CClientFileRef* pIdent);
 
 // 0x00483a60 -- read a sprite out of an open stream (name ours).  The
 // layout is the loader's own (0x00483a88..0x00483aaa, 0x00483b4d..
 // 0x00483b96); src/engine/lithtech/csvis.cpp's CSpriteAnimQ414 reads the
 // same +0x20..+0x2c.
-class CSpriteAnimQ474
-{
-public:
-	char   m_sName[32];                                        // 0x00
-	void** m_Frames;                                           // 0x20
-	uint32 m_nFrames;                                          // 0x24
-	uint32 m_MsAnimLength;                                     // 0x28
-	uint32 m_MsFrameRate;                                      // 0x2c
-	uint32 m_bKeyed;                                           // 0x30
-	uint32 m_ColourKey;                                        // 0x34
-	uint32 m_bTranslucent;                                     // 0x38
-};
-
-class CSpriteQ474
-{
-public:
-	LTLink           m_Link;                                   // 0x00  m_pData
-	                                                           //       points at
-	                                                           //       the sprite
-	CSpriteAnimQ474* m_Anims;                                  // 0x0c
-	uint32           m_nAnims;                                 // 0x10
-};
-CSpriteQ474* spr_LoadQ474(CClientMgrQ474* pMgr, ILTStreamQ474* pStream);
+#include "spritetypes.h"
+CSpriteQ474* spr_LoadQ474(CClientMgr* pMgr, ILTStreamQ474* pStream);
 
 // 0x0041ff90 -- src/engine/lithtech/ccclient.cpp already names this one:
 // "lttexmod.cpp: resolve one CClientFileRef to a SharedTexture".
-void* cm_FindSharedTextureQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent);
+void* cm_FindSharedTextureQ474(CClientMgr* pMgr, CClientFileRef* pIdent);
 
 // 0x0041fc60 -- the manager's varargs error formatter.  src/engine/lithtech/
 // clientrender.cpp reconstructed it: it adds 0x620 to its first argument and
@@ -521,11 +428,11 @@ void* cm_FindSharedTextureQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent);
 // A varargs MEMBER is __cdecl, which is why the manager is pushed LAST and
 // the caller cleans; written here as a free function because that generates
 // the identical call.
-void cm_SetupErrorQ474(CClientMgrQ474* pMgr, LTRESULT dResult, ...);
+void cm_SetupErrorQ474(CClientMgr* pMgr, LTRESULT dResult, ...);
 
 // 0x00411bf0 -- what an object holding a model that just went away is told
 // (name ours; only the two arguments the call site pushes are known).
-void cm_OnModelGoneQ474(CClientMgrQ474* pMgr, class CClientObjectQ474* pObject);
+void cm_OnModelGoneQ474(CClientMgr* pMgr, class CClientObjectQ474* pObject);
 
 // The client object, as far as cm_RegisterModel reaches it: +0x1ac is the
 // file record it is waiting on (read at 0x004777e3) and +0x1dc is its model
@@ -562,47 +469,25 @@ public:
 class CDepRecord;                                              // ltnew1.cpp's
 extern CDepRecord g_Unknown4a8380;                             // 0x004a8380 (ltnew1.cpp)
 
-class CKeyedNodeQ474
-{
-public:
-	void*           m_pKey;                                    // 0x00
-	void*           m_pData;                                   // 0x04
-	CKeyedNodeQ474* m_pNext;                                   // 0x08
-};
+#include "keyednode.h"
 
-class CKeyedListQ474
-{
-public:
-	CKeyedNodeQ474* m_pHead;                                   // 0x00
-};
 
-CKeyedNodeQ474* cb_MakeNodeQ474(void* pKey, void* pData);      // 0x0043c500
-LTRESULT        cb_AddNodeQ474(CKeyedListQ474* pList,
-                               CKeyedNodeQ474* pNode);         // 0x0043c580
+CKeyedNodeView* cb_MakeNodeQ474(void* pKey, void* pData);      // 0x0043c500
+LTRESULT        cb_AddNodeQ474(CKeyedListView* pList,
+                               CKeyedNodeView* pNode);         // 0x0043c580
 
-class ILTStreamQ474
-{
-public:
-	virtual void _v00() = 0;
-	virtual void Release() = 0;                                // slot 0x04
-	// ltbasedefs.h's ILTStream order: Read at 0x08 and ErrorStatus at 0x10
-	// (0x00483af9 and 0x00483c31, the sprite reader below).
-	virtual LTRESULT Read(void* pData, uint32 size) = 0;       // slot 0x08
-	virtual LTRESULT ReadString(char* pStr, uint32 max) = 0;   // slot 0x0c
-	virtual LTRESULT ErrorStatus() = 0;                        // slot 0x10
-};
 
 
 // ---- forward declarations (the three recursive/mutual entry points) ----- //
-LTRESULT cm_LoadModelDataQ474(CClientMgrQ474* pMgr, char* pFilename,
+LTRESULT cm_LoadModelDataQ474(CClientMgr* pMgr, char* pFilename,
                               CFileRecQ474* pFileRec, ModelQ474** ppModel);
 LTRESULT cm_LoadChildModelQ474(CModelLoadRequestQ474* pReq,
                                ModelQ474** ppModel);
-LTRESULT cm_RegisterModelQ474(CClientMgrQ474* pMgr, ModelQ474* pModel,
+LTRESULT cm_RegisterModelQ474(CClientMgr* pMgr, ModelQ474* pModel,
                               CFileRecQ474* pFileRec, LTBOOL bRebind);
-LTRESULT cm_LoadModelQ474(CClientMgrQ474* pMgr, CFileRecQ474* pFileRec,
+LTRESULT cm_LoadModelQ474(CClientMgr* pMgr, CFileRecQ474* pFileRec,
                           ModelQ474** ppModel, LTBOOL bLoadNow);
-LTRESULT cm_LoadSpriteQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
+LTRESULT cm_LoadSpriteQ474(CClientMgr* pMgr, CClientFileRef* pIdent,
                            class CSpriteQ474** ppSprite);
 
 
@@ -636,7 +521,7 @@ LTRESULT cm_LoadSpriteQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
 //    * the debug line at 0x00476f1c is gated on level 2 while every
 //      RETURN_ERROR is gated on level 1.
 // ======================================================================= //
-LTRESULT cm_LoadSpriteQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
+LTRESULT cm_LoadSpriteQ474(CClientMgr* pMgr, CClientFileRef* pIdent,
                            CSpriteQ474** ppSprite)
 {
 	char*          pName;
@@ -697,9 +582,9 @@ LTRESULT cm_LoadSpriteQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
 			pFileRec->m_pData = pSprite;
 
 			pSprite->m_Link.m_pData = pSprite;
-			pMgr->m_SpriteList.AddAfter(&pSprite->m_Link);
+			pMgr->m_Sprites.m_Head.AddAfter(&pSprite->m_Link);
 
-			pMgr->m_nSpriteCount++;
+			pMgr->m_Sprites.m_nElements++;
 
 			pStream->Release();
 		}
@@ -730,7 +615,7 @@ LTRESULT cm_LoadSpriteQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
 //  the RETURN_ERROR symbol its CALLER uses is "LoadModel2" -- so the shipped
 //  source almost certainly called this one LoadModel.
 // ======================================================================= //
-LTRESULT cm_LoadModelQ474(CClientMgrQ474* pMgr, CFileRecQ474* pFileRec,
+LTRESULT cm_LoadModelQ474(CClientMgr* pMgr, CFileRecQ474* pFileRec,
                           ModelQ474** ppModel, LTBOOL bLoadNow)
 {
 	LTRESULT dResult;
@@ -740,18 +625,18 @@ LTRESULT cm_LoadModelQ474(CClientMgrQ474* pMgr, CFileRecQ474* pFileRec,
 
 	if (!bLoadNow)
 	{
-		if (pMgr->m_LoadLookup.IsPending(pFileRec))
+		if (((CLoadLookupQ474*)pMgr->m_LoadThread)->IsPending(pFileRec))
 			return LT_INPROGRESS;
 
 		// Declared HERE: its constructor (0x004441a0) runs at 0x00477073,
 		// after the IsPending test, not on entry.
-		CPendingLoadQ474 request;
+		LThreadMessage request;
 
-		request.m_Unknown08 = 0;
-		request.m_Unknown10 = 0;
-		request.m_pFileRec  = pFileRec;
+		request.m_Data[0] = 0;
+		request.m_Data[2] = 0;
+		request.m_Data[3] = (uint32)pFileRec;
 
-		pMgr->m_LoadQueue.Add(&request);
+		((CLoadQueueQ474*)&pMgr->m_LoadThread[4])->Add(&request);
 
 		return LT_INPROGRESS;
 	}
@@ -779,7 +664,7 @@ LTRESULT cm_LoadModelQ474(CClientMgrQ474* pMgr, CFileRecQ474* pFileRec,
 //  FOUR `ret`s and no shared epilogue: four separate early returns, which is
 //  the "several duplicated exits = separate early `return`s" pattern.
 // ======================================================================= //
-LTRESULT cm_LoadModel2Q474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
+LTRESULT cm_LoadModel2Q474(CClientMgr* pMgr, CClientFileRef* pIdent,
                            ModelQ474** ppModel, CFileRecQ474** ppFileRec,
                            LTBOOL bMayLoad, LTBOOL bLoadNow)
 {
@@ -850,7 +735,7 @@ LTRESULT cm_LoadModel2Q474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
 // ======================================================================= //
 LTRESULT cm_LoadChildModelQ474(CModelLoadRequestQ474* pReq, ModelQ474** ppModel)
 {
-	CFileIdentQ474 ident;
+	CClientFileRef ident;
 	char           szPath[0x200];
 	char           szDir[0x200];
 
@@ -983,7 +868,7 @@ LTRESULT cm_LoadChildModelQ474(CModelLoadRequestQ474* pReq, ModelQ474** ppModel)
 //  written in the server's order and the transposition is left as a known
 //  risk rather than chased.
 // ======================================================================= //
-LTRESULT cm_LoadModelDataQ474(CClientMgrQ474* pMgr, char* pFilename,
+LTRESULT cm_LoadModelDataQ474(CClientMgr* pMgr, char* pFilename,
                               CFileRecQ474* pFileRec, ModelQ474** ppModel)
 {
 	CModelLoadRequestQ474 request;
@@ -1056,7 +941,7 @@ LTRESULT cm_LoadModelDataQ474(CClientMgrQ474* pMgr, char* pFilename,
 		// on the model's own +0x14 list, so that when the model dies the
 		// file record it came out of can be found again.  Where the server
 		// stores the file id into the model instead.
-		cb_AddNodeQ474((CKeyedListQ474*)&(*ppModel)->m_CleanupHead,
+		cb_AddNodeQ474((CKeyedListView*)&(*ppModel)->m_CleanupHead,
 		               cb_MakeNodeQ474(&g_Unknown4a8380, pFileRec));
 
 		return LT_OK;
@@ -1090,7 +975,7 @@ LTRESULT cm_LoadModelDataQ474(CClientMgrQ474* pMgr, char* pFilename,
 //  exits, 0x00477731 and 0x004777ff), but both callers test it --
 //  0x004773b0 branches on it -- so the type is kept.
 // ======================================================================= //
-LTRESULT cm_RegisterModelQ474(CClientMgrQ474* pMgr, ModelQ474* pModel,
+LTRESULT cm_RegisterModelQ474(CClientMgr* pMgr, ModelQ474* pModel,
                               CFileRecQ474* pFileRec, LTBOOL bRebind)
 {
 	CommandParserQ474 parser;
@@ -1104,7 +989,7 @@ LTRESULT cm_RegisterModelQ474(CClientMgrQ474* pMgr, ModelQ474* pModel,
 	// first: 0x00477705 writes parser.m_pPos (+0x118) BEFORE the ident
 	// constructor's three stores at 0x0047770c/0x00477712/0x00477718.
 	// Declaring ident first inverts that and costs the function its match.
-	CFileIdentQ474    ident;
+	CClientFileRef    ident;
 
 	// 0x00477710 -- somebody else got there first, so the model just loaded
 	// is surplus.  `mov (%ecx),%eax; push $1; call *(%eax)` behind a null
@@ -1133,11 +1018,11 @@ LTRESULT cm_RegisterModelQ474(CClientMgrQ474* pMgr, ModelQ474* pModel,
 	// order, then the record takes the model.  The model's own +0x10 already
 	// holds the model (its constructor writes it), which is why there is no
 	// m_pData store here where cm_LoadSprite has one.
-	pMgr->m_ModelList.AddAfter(&pModel->m_Link);
+	pMgr->m_Models.AddAfter(&pModel->m_Link);
 
 	pFileRec->m_pData = pModel;
 
-	cb_AddNodeQ474((CKeyedListQ474*)&pModel->m_CleanupHead,
+	cb_AddNodeQ474((CKeyedListView*)&pModel->m_CleanupHead,
 	               cb_MakeNodeQ474(&g_Unknown4a8380, pFileRec));
 
 	// 0x004777c6..0x004777f8 -- only when the caller asked, and only when the
@@ -1147,7 +1032,7 @@ LTRESULT cm_RegisterModelQ474(CClientMgrQ474* pMgr, ModelQ474* pModel,
 	// `m_pNext` in ltlink.h's layout.
 	if (bRebind && (pFileRec->m_Flags19 & 1))
 	{
-		pHead = &pMgr->m_ObjectList;
+		pHead = &pMgr->m_ObjectLists[1].m_Head;
 
 		for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 		{
@@ -1180,14 +1065,14 @@ LTRESULT cm_RegisterModelQ474(CClientMgrQ474* pMgr, ModelQ474* pModel,
 class CKeyedListOwnerView;
 LTBOOL sub_477810(void* pUnused, CKeyedListOwnerView* pOwner); // 0x00477810
 
-void cm_UnloadModelQ474(CClientMgrQ474* pMgr, ModelQ474* pModel,
+void cm_UnloadModelQ474(CClientMgr* pMgr, ModelQ474* pModel,
                         CFileRecQ474* pFileRec)
 {
 	LTLink* pCur;
 	LTLink* pNext;
 	LTLink* pHead;
 
-	pHead = &pMgr->m_ObjectList;
+	pHead = &pMgr->m_ObjectLists[1].m_Head;
 	pCur = pHead->m_pNext;
 
 	while (pCur != pHead)
@@ -1218,46 +1103,6 @@ void cm_UnloadModelQ474(CClientMgrQ474* pMgr, ModelQ474* pModel,
 //  the same four arguments, and 0x00477d60's own forwarding call fixes the
 //  order: (pClientMgr, pObject, pCreateRequest, dResult).
 // ======================================================================= //
-
-// src/engine/lithtech/clientmgr.h's CClientCreateRequest, restated: the
-// object's own file at +0x00, one file per skin at +0x0c, and the create
-// struct at +0x24.  src/LT2/sdk/inc/ltbasedefs.h's MAX_MODEL_TEXTURES is 2,
-// which is what makes +0x24 the next field -- and the skin loop at
-// 0x004779eb runs from +0x1b8 to +0x1c0 in steps of 4, i.e. exactly twice.
-class ObjectCreateStructQ474
-{
-public:
-	uint32 m_ObjectType;                                       // 0x00
-	uint32 m_Flags;                                            // 0x04  bit 0 read
-	                                                           //       at 0x004778bf
-	// AVP2: the filename is at +0x80 (Primal Hunt 0x00493574), behind the
-	// SDK's m_Flags2; +0x7c was NOLF's.
-	uint8  m_pad_08[0x80 - 0x08];
-	char   m_Filename[1];                                      // 0x80
-};
-
-//
-// AVP2: that was NOLF.  AvP2 and Primal Hunt take the SDK's
-// MAX_MODEL_TEXTURES (4) skins -- the skin loop runs +0x1c0..+0x1d0 (AvP2
-// 0x0048a26d, Primal Hunt 0x004932ee) -- the create struct follows them at
-// +0x3c, and a flag after it gates both tracker walks (AvP2 0x0048a16d,
-// 0x0048a1d8).  (names ours)
-//
-// PH: Primal Hunt has one more file at +0x3c, which 0x00493480 resolves into
-// the instance's +0x1d0 (a lone texture, "dtx" only), so its create struct
-// is at +0x48 and the flag at +0x4c (0x004931ef, 0x0049325a).
-#define CM_NUM_SKINS 4
-class CClientCreateRequestQ474
-{
-public:
-	CFileIdentQ474          m_ObjectFile;                      // 0x00
-	CFileIdentQ474          m_SkinFiles[CM_NUM_SKINS];         // 0x0c
-#ifdef PRIMAL_HUNT
-	CFileIdentQ474          m_ExtraFile;                       // 0x3c
-#endif
-	ObjectCreateStructQ474* m_pStruct;                         // 0x3c (PH 0x48)
-	uint32                  m_bInitTrackers;                   // 0x40 (PH 0x4c)
-};
 
 // src/LT2/sdk/inc/ltanimtracker.h, at the offsets the loop below uses: the link
 // at +0x00 (GetNext is m_Link.m_pNext, +0x04), the flags at +0x18, and
@@ -1302,39 +1147,22 @@ void at_InitQ474(LTAnimTrackerQ474* pTracker, ModelQ474* pModel, uint32 iAnim);
 // What a sprite skin leaves behind: 0x00477b1c..0x00477b21 walks
 // record->+0x08 -> +0x00 -> +0x24 -> +0x1c to reach the texture's name.  Only
 // that chain is modelled and every name here is ours.
-class CTexRefQ474
-{
-public:
-	uint8 m_pad_00[0x1c];
-	char* m_pName;                                             // 0x1c
-};
+#include "texturetypes.h"
 
-class CSpriteDataQ474
-{
-public:
-	uint8        m_pad_00[0x24];
-	CTexRefQ474* m_pTexRef;                                    // 0x24
-};
 
 class CSpriteFrameQ474
 {
 public:
-	CSpriteDataQ474* m_pData;                                  // 0x00
+	CTextureFileView* m_pData;                                  // 0x00
 };
 
-class CSpriteTrackerQ474
-{
-public:
-	uint8             m_pad_00[0x08];
-	CSpriteFrameQ474* m_pFrame08;                              // 0x08
-	uint8             m_pad_0c[0x14 - 0x0c];
-};
+#include "tracker.h"
 
 // 0x00483cc0 -- src/engine/lithtech/clientmgr.h already declares this one.
 void sub_483cc0Q474(CSpriteTrackerQ474* pRec, void* pSprite);
 
 class CClientModelInstQ474;
-LTRESULT cm_InitSkinQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
+LTRESULT cm_InitSkinQ474(CClientMgr* pMgr, CClientFileRef* pIdent,
                          CClientModelInstQ474** ppObject, uint32 iSkin);
 
 // The client's model instance, at the offsets this file reaches.  +0x1dc is
@@ -1361,7 +1189,7 @@ public:
 	void*              m_pWorldModel;                          // 0x1b0
 	CFileRecQ474*      m_pPendingFileRec;                      // 0x1b4
 	uint8              m_pad_1b8[0x1c0 - 0x1b8];
-	void*              m_pSkins[CM_NUM_SKINS];                 // 0x1c0
+	void*              m_pSkins[MAX_MODEL_TEXTURES];                 // 0x1c0
 #ifdef PRIMAL_HUNT
 	void*              m_pExtraTexture;                        // 0x1d0
 	uint8              m_pad_1d4[0x1fc - 0x1d4];
@@ -1376,8 +1204,8 @@ public:
 #else
 	uint8              m_pad_224[0x250 - 0x224];
 #endif
-	void*              m_pSprites[CM_NUM_SKINS];               // 0x250 (PH 0x264)
-	class CSpriteTrackerQ474 m_SpriteRecs[CM_NUM_SKINS];       // 0x260 (PH 0x274)
+	void*              m_pSprites[MAX_MODEL_TEXTURES];               // 0x250 (PH 0x264)
+	class CSpriteTrackerQ474 m_SpriteRecs[MAX_MODEL_TEXTURES];       // 0x260 (PH 0x274)
 	uint8              m_pad_2b0[0x2cc - 0x2b0];
 	uint32             m_bUnknown2cc;                          // 0x2cc (PH 0x2e0)
 
@@ -1389,7 +1217,7 @@ public:
 
 // 0x0041ff50 -- lttexmod.cpp's texture resolver (src/engine/lithtech/
 // clienttexmgr.cpp already records that 0x0041ff90 forwards to it).
-LTRESULT cm_LoadTextureQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
+LTRESULT cm_LoadTextureQ474(CClientMgr* pMgr, CClientFileRef* pIdent,
                             void** ppTexture);
 // 0x0042ee70 -- console.cpp's case-insensitive EQUALS
 // (src/engine/lithtech/clientworld.cpp names it).  It answers TRUE on a
@@ -1440,12 +1268,12 @@ LTBOOL con_ICompare(char* pA, char* pB);
 #ifdef PRIMAL_HUNT
 // PH: after the four skins, 0x00493480 resolves the extra file into the
 // instance's lone texture.
-LTRESULT cm_InitExtraTextureQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
+LTRESULT cm_InitExtraTextureQ474(CClientMgr* pMgr, CClientFileRef* pIdent,
                                  CClientModelInstQ474** ppObject);   // 0x00493480
 #endif
 
-LTRESULT cm_InitModelQ474(CClientMgrQ474* pMgr, CClientModelInstQ474* pObj,
-                          CClientCreateRequestQ474* pRequest, LTRESULT dResult)
+LTRESULT cm_InitModelQ474(CClientMgr* pMgr, CClientModelInstQ474* pObj,
+                          CClientCreateRequest* pRequest, LTRESULT dResult)
 {
 	CClientModelInstQ474* pObject = pObj;
 	ModelQ474*         pModel;
@@ -1453,7 +1281,7 @@ LTRESULT cm_InitModelQ474(CClientMgrQ474* pMgr, CClientModelInstQ474* pObj,
 	LTAnimTrackerQ474* pTracker;
 	LTRESULT           dRes;
 	uint32             i;
-	uint32             bAutoLoad = pRequest->m_pStruct->m_Flags & 1;
+	uint32             bAutoLoad = pRequest->m_pStruct->m_CreateFlags & OCS_AUTOLOAD;
 
 	pObject->m_bUnknown2cc = 1;
 
@@ -1467,7 +1295,7 @@ LTRESULT cm_InitModelQ474(CClientMgrQ474* pMgr, CClientModelInstQ474* pObj,
 
 		if (!dRes)
 		{
-			if (pRequest->m_bInitTrackers)
+			if (pRequest->m_bResetAnimations)
 			{
 				for (pTracker = pObject->m_pTrackerList; pTracker;
 				     pTracker = pTracker->GetNext())
@@ -1484,9 +1312,9 @@ LTRESULT cm_InitModelQ474(CClientMgrQ474* pMgr, CClientModelInstQ474* pObj,
 		}
 		else if (dRes == LT_INPROGRESS)
 		{
-			pModel = pMgr->m_pPlaceholderModel;
+			pModel = (ModelQ474*)pMgr->m_pPlaceholderModel;
 
-			if (pRequest->m_bInitTrackers)
+			if (pRequest->m_bResetAnimations)
 			{
 				for (pTracker = pObject->m_pTrackerList; pTracker;
 				     pTracker = pTracker->GetNext())
@@ -1516,7 +1344,7 @@ LTRESULT cm_InitModelQ474(CClientMgrQ474* pMgr, CClientModelInstQ474* pObj,
 	if (pObject->m_pModel)
 		pObject->m_pModel->m_nCacheCount++;
 
-	for (i = 0; i < CM_NUM_SKINS; i++)
+	for (i = 0; i < MAX_MODEL_TEXTURES; i++)
 	{
 		pObject->m_pSkins[i] = LTNULL;
 
@@ -1548,7 +1376,7 @@ LTRESULT cm_InitModelQ474(CClientMgrQ474* pMgr, CClientModelInstQ474* pObj,
 //  The compare answers TRUE on a match, so the DTX arm is the `jne`
 //  fall-through.
 // ======================================================================= //
-LTRESULT cm_InitSkinQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
+LTRESULT cm_InitSkinQ474(CClientMgr* pMgr, CClientFileRef* pIdent,
                          CClientModelInstQ474** ppObject, uint32 iSkin)
 {
 	char     szExt[4];
@@ -1613,7 +1441,7 @@ LTRESULT cm_InitSkinQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
 // PH: 0x00493480 -- the extra texture: InitSkin's DTX arm alone, into the
 // instance's +0x1d0, with the CRT's _stricmp (0x004ca980) on a lower-case
 // "dtx" where InitSkin uses the console's compare.  (name ours)
-LTRESULT cm_InitExtraTextureQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
+LTRESULT cm_InitExtraTextureQ474(CClientMgr* pMgr, CClientFileRef* pIdent,
                                  CClientModelInstQ474** ppObject)
 {
 	char  szExt[4];
@@ -1656,7 +1484,7 @@ LTRESULT cm_InitExtraTextureQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
 //  cm_InitModelQ474 (AvP2 1.0.9.6 0x0048a3f0, Primal Hunt 0x00493520:
 //  `test %ecx,%ecx ; jbe` before the `dec`).
 // ======================================================================= //
-LTRESULT cm_TermModelQ474(CClientMgrQ474* pMgr, CClientModelInstQ474* pObject)
+LTRESULT cm_TermModelQ474(CClientMgr* pMgr, CClientModelInstQ474* pObject)
 {
 	if (pObject->m_pModel && pObject->m_pModel->m_nCacheCount > 0)
 		pObject->m_pModel->m_nCacheCount--;
@@ -1709,9 +1537,9 @@ public:
 };
 
 
-LTRESULT cm_WorldModelExtraInitQ474(CClientMgrQ474* pMgr,
+LTRESULT cm_WorldModelExtraInitQ474(CClientMgr* pMgr,
                                     CClientModelInstQ474* pObject,
-                                    CClientCreateRequestQ474* pRequest,
+                                    CClientCreateRequest* pRequest,
                                     LTRESULT dResult)
 {
 	CWorldModelQ474* pWorldModel;
@@ -1765,11 +1593,11 @@ public:
 	char  m_ObjectType;                                        // 0xbc
 };
 
-typedef LTRESULT (*CreateHookFnQ474)(CClientMgrQ474* pMgr,
+typedef LTRESULT (*CreateHookFnQ474)(CClientMgr* pMgr,
                                      CClientHookObjQ474* pObject,
-                                     CClientCreateRequestQ474* pRequest,
+                                     CClientCreateRequest* pRequest,
                                      LTRESULT dResult);
-typedef LTRESULT (*RemoveHookFnQ474)(CClientMgrQ474* pMgr,
+typedef LTRESULT (*RemoveHookFnQ474)(CClientMgr* pMgr,
                                      CClientHookObjQ474* pObject);
 
 class CObjectHooksQ474
@@ -1787,13 +1615,13 @@ public:
 //   [3] sprite      0x00477ce0 cm_SpriteExtraInit     (smgrnew.cpp)
 //   [9] container   0x00477d20 cm_ContainerExtraInit  (smgrnew.cpp)
 // every other slot zero.
-LTRESULT cm_SpriteExtraInitQ474(CClientMgrQ474* pMgr,
+LTRESULT cm_SpriteExtraInitQ474(CClientMgr* pMgr,
                                 CClientModelInstQ474* pObject,
-                                CClientCreateRequestQ474* pRequest,
+                                CClientCreateRequest* pRequest,
                                 LTRESULT dResult);             // 0x00477ce0
-LTRESULT cm_ContainerExtraInitQ474(CClientMgrQ474* pMgr,
+LTRESULT cm_ContainerExtraInitQ474(CClientMgr* pMgr,
                                    CClientModelInstQ474* pObject,
-                                   CClientCreateRequestQ474* pRequest,
+                                   CClientCreateRequest* pRequest,
                                    LTRESULT dResult);          // 0x00477d20
 
 CObjectHooksQ474 g_ObjectHooksQ474[11] =                       // 0x004ae340
@@ -1814,8 +1642,8 @@ CObjectHooksQ474 g_ObjectHooksQ474[11] =                       // 0x004ae340
 // 0x00477d60, 47 bytes -- the SLOT 0 (create) dispatcher (name ours).  Its
 // caller is src/engine/lithtech/cchandler.cpp's 0x00420520 path, which
 // pushes (pClientMgr, pObject, &request, LT_OK).
-LTRESULT cm_RunCreateHookQ474(CClientMgrQ474* pMgr, CClientHookObjQ474* pObject,
-                              CClientCreateRequestQ474* pRequest,
+LTRESULT cm_RunCreateHookQ474(CClientMgr* pMgr, CClientHookObjQ474* pObject,
+                              CClientCreateRequest* pRequest,
                               LTRESULT dResult)
 {
 	CreateHookFnQ474 fn;
@@ -1827,7 +1655,7 @@ LTRESULT cm_RunCreateHookQ474(CClientMgrQ474* pMgr, CClientHookObjQ474* pObject,
 	return LT_OK;
 }
 
-LTRESULT cm_RunRemoveHookQ474(CClientMgrQ474* pMgr, CClientHookObjQ474* pObject)
+LTRESULT cm_RunRemoveHookQ474(CClientMgr* pMgr, CClientHookObjQ474* pObject)
 {
 	RemoveHookFnQ474 fn;
 

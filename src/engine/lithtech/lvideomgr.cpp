@@ -103,18 +103,7 @@
 //  src/engine/lithtech or src/engine/server.
 // ======================================================================= //
 
-typedef int             LTRESULT;
-typedef int             LTBOOL;
-typedef unsigned long   uint32;
-typedef unsigned long   HPOLY;
-
-#define LTNULL  0
-#define LTTRUE  1
-#define LTFALSE 0
-
-#define LT_OK                 0
-#define LT_INVALIDPARAMS     60
-#define LT_NOTINITIALIZED    73
+#include "ltbasedefs.h"
 
 
 // ======================================================================= //
@@ -376,25 +365,7 @@ public:
 	LTListV m_Videos;                        // 0x04 count, 0x08 head
 };
 
-// CClientMgr, as far as this cluster reaches it.  0x150c and the 0x18c /
-// 0x190 pair are already named by clientmgr.h and clienttexmgr.cpp; 0x1610
-// is new and is fixed by the six bodies below all reading it and by
-// 0x004a1698's cursor front end reading 0x1614 one dword above.
-class CClientMgrVideoViewV
-{
-public:
-	unsigned char  m_pad_000[0x18c];
-	CWorldModelV** m_pWorldModels;           // 0x018c
-	uint32         m_nWorldModels;           // 0x0190
-	// AvP2 1.0.9.6's and Primal Hunt's client manager is 0x110 bytes
-	// longer than NOLF's ahead of these two: the connection is read at
-	// 0x161c (0x00406f69, 0x00408c15) and the driver at 0x1720 by all four
-	// forwarders.
-	unsigned char  m_pad_194[0x161c - 0x194];
-	void*          m_pConnection;            // 0x161c
-	unsigned char  m_pad_1620[0x1720 - 0x1620];
-	VideoMgrBaseV* m_pVideoMgr;              // 0x1720
-};
+#include "clientmgrlayout.h"
 
 
 // ======================================================================= //
@@ -426,7 +397,7 @@ public:
 	                                        HPOLY hPoly);          // 0x004062e0
 
 public:
-	CClientMgrVideoViewV* m_pClientMgr;      // 0x04 (0x00 is the vptr)
+	CClientMgr* m_pClientMgr;      // 0x04 (0x00 is the vptr)
 };
 
 
@@ -460,7 +431,7 @@ public:
 
 LTRESULT LVideoMgrV::StartOnScreenVideo(char* pFilename, uint32 flags, HVIDEOV& hVideo)
 {
-	VideoMgrBaseV* pMgr = m_pClientMgr->m_pVideoMgr;
+	VideoMgrBaseV* pMgr = (VideoMgrBaseV*)m_pClientMgr->m_pVideoMgr;
 
 	if (!pMgr)
 		V_RETURN_ERROR(2, "LVideoMgr::StartOnScreenVideo", LT_NOTINITIALIZED);
@@ -487,7 +458,7 @@ LTRESULT LVideoMgrV::StartOnScreenVideo(char* pFilename, uint32 flags, HVIDEOV& 
 
 LTRESULT LVideoMgrV::StartTextureVideo(char* pFilename, uint32 flags, HVIDEOV& hVideo)
 {
-	VideoMgrBaseV* pMgr = m_pClientMgr->m_pVideoMgr;
+	VideoMgrBaseV* pMgr = (VideoMgrBaseV*)m_pClientMgr->m_pVideoMgr;
 
 	if (!pMgr)
 		V_RETURN_ERROR(2, "LVideoMgr::StartTextureVideo", LT_NOTINITIALIZED);
@@ -532,7 +503,7 @@ LTRESULT LVideoMgrV::UpdateVideo(HVIDEOV hVideo)
 {
 	uint32 nIndex;
 
-	VideoMgrBaseV* pMgr = m_pClientMgr->m_pVideoMgr;
+	VideoMgrBaseV* pMgr = (VideoMgrBaseV*)m_pClientMgr->m_pVideoMgr;
 
 	if (!pMgr)
 		V_RETURN_ERROR(2, "LVideoMgr::UpdateVideo", LT_NOTINITIALIZED);
@@ -572,7 +543,7 @@ LTRESULT LVideoMgrV::GetVideoStatus(HVIDEOV hVideo)
 {
 	uint32 nIndex;
 
-	VideoMgrBaseV* pMgr = m_pClientMgr->m_pVideoMgr;
+	VideoMgrBaseV* pMgr = (VideoMgrBaseV*)m_pClientMgr->m_pVideoMgr;
 
 	if (!pMgr)
 		V_RETURN_ERROR(2, "LVideoMgr::UpdateVideo", LT_NOTINITIALIZED);
@@ -608,7 +579,7 @@ LTRESULT LVideoMgrV::StopVideo(HVIDEOV hVideo)
 {
 	uint32 nIndex;
 
-	VideoMgrBaseV* pMgr = m_pClientMgr->m_pVideoMgr;
+	VideoMgrBaseV* pMgr = (VideoMgrBaseV*)m_pClientMgr->m_pVideoMgr;
 
 	if (!pMgr)
 		V_RETURN_ERROR(2, "LVideoMgr::UpdateVideo", LT_NOTINITIALIZED);
@@ -660,7 +631,7 @@ LTRESULT LVideoMgrV::StopVideo(HVIDEOV hVideo)
 //  other two.
 // ======================================================================= //
 
-inline WorldPolyV* v_GetPolyFromHPoly(CClientMgrVideoViewV* pClientMgr, HPOLY hPoly)
+inline WorldPolyV* v_GetPolyFromHPoly(CClientMgr* pClientMgr, HPOLY hPoly)
 {
 	if (!pClientMgr->m_pConnection)
 		return (WorldPolyV*)LTNULL;
@@ -670,7 +641,7 @@ inline WorldPolyV* v_GetPolyFromHPoly(CClientMgrVideoViewV* pClientMgr, HPOLY hP
 	if (nWorldModel >= pClientMgr->m_nWorldModels)
 		return (WorldPolyV*)LTNULL;
 
-	CWorldModelV* pWorldModel = pClientMgr->m_pWorldModels[nWorldModel];
+	CWorldModelV* pWorldModel = ((CWorldModelV**)pClientMgr->m_pWorldModels)[nWorldModel];
 
 	if (!pWorldModel)
 		return (WorldPolyV*)LTNULL;
@@ -726,8 +697,8 @@ LTRESULT LVideoMgrV::BindTextureVideoToPoly(HVIDEOV hVideo, HPOLY hPoly)
 {
 	uint32 nIndex;
 
-	CClientMgrVideoViewV* pClientMgr = m_pClientMgr;
-	VideoMgrBaseV*        pMgr       = pClientMgr->m_pVideoMgr;
+	CClientMgr* pClientMgr = m_pClientMgr;
+	VideoMgrBaseV*        pMgr       = (VideoMgrBaseV*)pClientMgr->m_pVideoMgr;
 
 	if (!pMgr)
 		V_RETURN_ERROR(2, "LVideoMgr::BindTextureVideoToPoly", LT_NOTINITIALIZED);
@@ -790,14 +761,13 @@ struct CPolySurfaceV
 	unsigned short m_TextureFlags;           // 0x34 (ci_GetPolyTextureFlags)
 };
 
-extern CClientMgrVideoViewV* g_pClientMgrV;  // 0x004b17e0 (clientmgr.h's g_pClientMgr)
 
 LTRESULT ci_SetPolyHideStatus(HPOLY hPoly, LTBOOL bHide)
 {
 	if (!hPoly)
 		V_RETURN_ERROR(1, "CLTClient::SetPolyHideStatus", LT_INVALIDPARAMS);
 
-	WorldPolyV* pPoly = v_GetPolyFromHPoly(g_pClientMgrV, hPoly);
+	WorldPolyV* pPoly = v_GetPolyFromHPoly(g_pClientMgr, hPoly);
 
 	if (pPoly)
 	{
@@ -834,7 +804,7 @@ LTRESULT ci_GetPolyTextureFlags(HPOLY hPoly, uint32 *pFlags)
 	{
 		*pFlags = 0;
 
-		WorldPolyV* pPoly = v_GetPolyFromHPoly(g_pClientMgrV, hPoly);
+		WorldPolyV* pPoly = v_GetPolyFromHPoly(g_pClientMgr, hPoly);
 
 		if (pPoly)
 		{
@@ -928,7 +898,7 @@ public:
 };
 
 // 0x00420690.
-void sub_420690V(CClientMgrVideoViewV* pClientMgr, void* pObj);
+void sub_420690V(CClientMgr* pClientMgr, void* pObj);
 
 class ClientModelLTV : public CommonModelLTV
 {
@@ -936,7 +906,7 @@ public:
 	virtual LTRESULT SetCurAnim(LTAnimTrackerV* pTracker, HMODELANIMV hAnim);
 
 public:
-	CClientMgrVideoViewV* m_pClientMgr;      // 0x04 (0x00 is the vptr)
+	CClientMgr* m_pClientMgr;      // 0x04 (0x00 is the vptr)
 };
 
 LTRESULT ClientModelLTV::SetCurAnim(LTAnimTrackerV* pTracker, HMODELANIMV hAnim)

@@ -98,15 +98,7 @@ void  dfree(void* pMem);                                       // 0x004290c0
 // src/engine/server/structbank.cpp's, at the client's addresses.  sb_Free
 // is inline in servermgr.h and expands wherever it is used, which is why
 // CClientShell::Term carries it open-coded.
-class StructBankView
-{
-public:
-	uint32 m_StructSize;                           // +0x00
-	uint32 m_Unknown04;                            // +0x04
-	uint32 m_Unknown08;                            // +0x08
-	uint8  m_pad_0c[0x18 - 0x0c];
-	void*  m_pFreeList;                            // +0x18  intrusive list
-};
+#include "structbankview.h"
 
 void sb_Init(StructBankView* pBank, uint32 nStructSize, uint32 nCacheSize);
 void sb_FreeChunks(StructBankView* pBank, int bAll);           // 0x00490bd0
@@ -138,12 +130,7 @@ int   dsi_IsClientActive();                                    // 0x0042e690
 // and cltnew.cpp: __cdecl, colour first).                      0x0041b880
 void  con_PrintF(uint32 nColour, int nLevel, char* pFormat);
 // The console variable lookup lt2new1.cpp and clientrender.cpp both name.
-class LTCommandVarView
-{
-public:
-	uint8 m_pad_00[0x18];
-	float m_FloatVal;                              // 0x18
-};
+#include "consoletypes.h"
 LTCommandVarView* con_FindVar(void* pState, char* pName);      // 0x0041b3e0
 
 // clientmgr2.cpp's console state global -- the OBJECT, not a pointer to
@@ -170,9 +157,9 @@ uint32 g_ConsoleColour = cs_ConsoleRGB(0, 255, 0);             // 0x004b17e4
 // (g_DefAlloc, 0x004b4e88, is collection.h's.)
 
 // clientmgr2.cpp's manager-side half of the shell teardown.
-class CClientMgrView;
+class CClientMgr;
 class CClientShell;
-void cm_OnShellTerm(CClientMgrView* pClientMgr, CClientShell* pShell);  // 0x004115c0
+void cm_OnShellTerm(CClientMgr* pClientMgr, CClientShell* pShell);  // 0x004115c0
 
 // The three free helpers this run reaches that nothing at the call site
 // names.  What the bytes say:
@@ -192,7 +179,6 @@ void sub_421fc0(void* pNode);                                  // 0x00421fc0
 CClientShell* g_pClientShell;                                  // 0x004b17ec
 // clientmgr.h's, reached by Update to find out whether it is the shell the
 // manager is driving.
-extern CClientMgrView* g_pClientMgr;                           // 0x004b17e0
 // Update's gate: a dword in .data that is 1 in the shipped image and is
 // tested before the server is stepped at all.  (name ours)
 // It is the "UpdateServer" console command's variable (clientconsole.cpp's
@@ -507,7 +493,7 @@ public:
 	LTVector        m_Vec00;                       // 0x00
 	LTVector        m_Vec0c;                       // 0x0c
 	LTVector        m_Vec18;                       // 0x18
-	CClientMgrView* m_pClientMgr;                  // 0x24
+	CClientMgr* m_pClientMgr;                  // 0x24
 	CNodeOwner*     m_pOwner;                      // 0x28
 	CPosRec*        m_pRec;                        // 0x2c
 };
@@ -568,55 +554,7 @@ public:
 // returns the holder by value.  (name ours)
 CMsgRef msg_StartWrite(uint32 nMaxSize, uint32 nSize);
 
-// CClientMgr, as far as this run reaches it.  Every offset is a shipped
-// displacement; clientmgr.h / clientmgr2.cpp / clientrender.cpp already
-// carry 0x050c, 0x061c, 0x0620, 0x150c and 0x1534, and this run adds the
-// rest.
-class CClientMgrView
-{
-public:
-	uint8            m_pad_0000[0x0f4];
-	// The chain 0x00413b40 walks; it follows +0x10 to null.
-	CRecF4*          m_pChainF4;                  // 0x0000f4
-	uint8            m_pad_00f8[0x50c - 0x0f8];
-	// AVP2: as Primal Hunt (PH addresses) -- four more bytes in the world below here (the net manager is at
-	// +0x510, the shell at +0x620: 0x00493981).
-	uint8 m_padExtra0f8[4];
-	CNetMgrView      m_NetMgr;                    // 0x00050c  (clientmgr2.cpp)
-	uint8            m_pad_0610[0x61c - 0x610];
-	IClientShellView* m_pClientShell;             // 0x00061c  (clientmgr.h)
-	// clientrender.cpp: the 0x12c-byte string SetupError formats into.
-	char             m_ErrorString[0x12c];        // 0x000620
-	uint8            m_pad_074c[0x1120 - 0x74c];
-	// AVP2: as Primal Hunt (PH addresses) -- and the sound manager is 0x10c longer, so all of what follows sits
-	// 0x110 further in.
-	uint8 m_padExtra74c[0x10c];
-	// Reached only by sb_Free's inline expansion in CClientShell::Term:
-	// `add $0x1120,%ecx` and then the bank's +0x18 free list.
-	StructBankView   m_Bank1120;                  // 0x001120
-	uint8            m_pad_113c[0x125c - 0x113c];
-	// The second argument of both CNetMgr updates in this run.
-	uint32           m_Unknown125c;               // 0x00125c
-	uint8            m_pad_1260[0x150c - 0x1260];
-	CClientShell*    m_pClientShell2;             // 0x00150c  (clientmgr.h:
-	                                              //            m_pConnection)
-	uint8            m_pad_1510[0x1534 - 0x1510];
-	// The file manager every unhandled server packet goes to (cchandler.cpp,
-	// clientdsi.cpp and clientwin.cpp all reach it here).
-	void*            m_pFileMgr;                  // 0x001534
-	// Handed to the server manager by address, with the count that follows
-	// it: `add $0x1538,%eax` and `mov 0x1588(%eax),%ecx` in StartupLocal.
-	uint8            m_Resources1538[0x1588 - 0x1538];   // 0x001538
-	uint32           m_nResources1588;            // 0x001588
-
-	// A varargs member is __cdecl, which is why the shipped call pushes
-	// `this` LAST and cleans up itself (clientrender.cpp).      0x0041fc60
-	LTRESULT SetupError(LTRESULT dResult, ...);
-	// __thiscall, no arguments; clientmgr2.cpp lists it as "0x00415bb0
-	// (six cdecl calls in a row on one pointer)" and nothing at this call
-	// site names it.
-	void     Sub415bb0();                                       // 0x00415bb0
-};
+#include "clientmgrlayout.h"
 
 // The engine's own client shell.  sizeof is 0x90: its only construction
 // site, 0x0040fda5, is `push $0x90; call dalloc` straight in front of the
@@ -666,7 +604,7 @@ public:
 	void     SendMessage0A(uint32 nData);                       // 0x00413c60
 
 	// clientmgr2.cpp's and clientmgr.h's, all outside this run.
-	LTBOOL   Init(CClientMgrView* pClientMgr);                  // 0x00413310
+	LTBOOL   Init(CClientMgr* pClientMgr);                  // 0x00413310
 	LTRESULT SetUnknown30(uint32 nValue);                       // 0x00413430
 	LTRESULT SendToServer(ILTMessageView* pMsg);                // 0x00413cd0
 	void     ResetRecords();                                    // 0x00413cf0
@@ -702,7 +640,7 @@ public:
 	uint8            m_pad_006e[0x70 - 0x6e];
 	uint32           m_Unknown70;                 // 0x070
 	uint32           m_Unknown74;                 // 0x074
-	CClientMgrView*  m_pClientMgr;                // 0x078  (clientmgr2.cpp)
+	CClientMgr*  m_pClientMgr;                // 0x078  (clientmgr2.cpp)
 	LTBOOL           m_bWorldLoaded;              // 0x07c  (clientmgr2.cpp)
 	uint32           m_Unknown80;                 // 0x080
 	uint8            m_pad_0084[0x88 - 0x84];
@@ -798,7 +736,7 @@ public:
 // world's destructor is then the one clientmgr3.cpp's CCmgWorld compiles
 // to, Primal Hunt's 0x00412820, which this file's unwinds reach too.
 class CServerWorldRec;
-class CWorldPolyRec;
+class WorldPolyOwner;
 
 // servermgr.h's CServerWorld.  Its constructor is out of line (0x004222f0)
 // and it has no destructor of its own; what the shipped teardown runs is
@@ -829,18 +767,7 @@ class CWorldPolyRec;
 // objbank.cpp's CObjectBank<T>: the eleven object banks of CSub390 are one
 // template.  Only the element type differs, so each instantiation is its own
 // class with its own table, as shipped.
-template<class T>
-class CObjBankView : public CBankBase
-{
-public:
-	virtual ~CObjBankView() { sb_FreeChunks(&m_Bank, 1); }
-	virtual void* AllocVoid();
-	virtual void  FreeVoid(void* pObj);
-	virtual void  Term();
-
-	StructBankView m_Bank;
-	uint32         m_Unknown20;
-};
+#include "objectbankview.h"
 
 #define DECLARE_ELEM(cls) class cls { public: uint8 m_pad[4]; }
 DECLARE_ELEM(CObjElem3f8);
@@ -903,7 +830,7 @@ public:
 	CSub21c    m_Sub21c;                                       // 0x21c
 	CSub2a0    m_Sub2a0;                                       // 0x2a0
 	CMoArray<CServerWorldRec*> m_Array32c;                     // 0x32c
-	CMoArray<CWorldPolyRec*>   m_Array340;                     // 0x340
+	CMoArray<WorldPolyOwner*>   m_Array340;                     // 0x340
 	// AVP2: the object manager follows at 0x394, not NOLF's 0x390
 	// (servermgr.h; lea 0x394 at 0x00416a12 in CreateServerMgr).
 	uint8      m_pad_354[0x394 - 0x354];
@@ -1235,13 +1162,13 @@ void CClientShell::Term()
 
 	cm_OnShellTerm(m_pClientMgr, this);
 
-	if (m_pClientMgr->m_NetMgr.m_Unknown30 > 0)
+	if (((CNetMgrView*)m_pClientMgr->m_NetMgr)->m_Unknown30 > 0)
 		Sub47bbb0();
 
-	m_pClientMgr->m_NetMgr.Disconnect(m_nConnID, 0);
+	((CNetMgrView*)m_pClientMgr->m_NetMgr)->Disconnect(m_nConnID, 0);
 
 	m_nConnID = 0;
-	m_pClientMgr->m_NetMgr.m_pShell = LTNULL;
+	((CNetMgrView*)m_pClientMgr->m_NetMgr)->m_pShell = LTNULL;
 
 	if (m_pServerMgr)
 	{
@@ -1264,7 +1191,7 @@ void CClientShell::Term()
 		hElement = dhash_GetNext(&hIter);
 
 		if (hElement)
-			sb_Free(&m_pClientMgr->m_Bank1120, dhash_GetData(hElement));
+			sb_Free((StructBankView*)m_pClientMgr->m_ObjectRecBank, dhash_GetData(hElement));
 	}
 
 	dhash_Term(m_pUnknown8c);
@@ -1326,8 +1253,8 @@ LTRESULT CClientShell::StartupLocal(StartGameRequest* pRequest, LTBOOL /*bHost*/
 	if (pRequest->m_pGameInfo && pRequest->m_GameInfoLen > 0)
 		m_pServerMgr->SetGameInfo(pRequest->m_pGameInfo, pRequest->m_GameInfoLen);
 
-	if (!m_pServerMgr->AddResources(m_pClientMgr->m_Resources1538,
-	                                m_pClientMgr->m_nResources1588))
+	if (!m_pServerMgr->AddResources((uint8*)m_pClientMgr->m_ResTrees,
+	                                m_pClientMgr->m_nResTrees))
 	{
 		m_pServerMgr->GetErrorString(errorString, 256);
 
@@ -1358,11 +1285,11 @@ LTRESULT CClientShell::StartupLocal(StartGameRequest* pRequest, LTBOOL /*bHost*/
 
 	con_PrintF(g_ConsoleColour, 1, "Connecting locally");
 
-	m_pConnection = m_pClientMgr->m_NetMgr.Connect("local");
+	m_pConnection = ((CNetMgrView*)m_pClientMgr->m_NetMgr)->Connect("local");
 	pDriver = m_pServerMgr->Sub475970();
 	m_pConnection->OnConnect(pDriver);
 
-	m_pClientMgr->m_NetMgr.Update("Client: ", m_pClientMgr->m_Unknown125c, 1);
+	((CNetMgrView*)m_pClientMgr->m_NetMgr)->Update("Client: ", (*(uint32*)&m_pClientMgr->m_fTime), 1);
 
 	return LT_OK;
 }
@@ -1407,7 +1334,7 @@ LTRESULT CClientShell::CreateServerMgr()
 		if (m_pServerMgr->Init())
 		{
 			if (m_pClientMgr)
-				m_pServerMgr->m_NetMgr.Sub459ac0(m_pClientMgr->m_NetMgr.m_Unknownf0);
+				m_pServerMgr->m_NetMgr.Sub459ac0(((CNetMgrView*)m_pClientMgr->m_NetMgr)->m_Unknownf0);
 
 			return LT_OK;
 		}
@@ -1540,12 +1467,12 @@ LTRESULT CClientShell::Update()
 	LTRESULT           dResult;
 	uint32             hObject;
 
-	pClientShell = m_pClientMgr->m_pClientShell;
+	pClientShell = (IClientShellView*)m_pClientMgr->m_pClientShell;
 
 	{
 		CountAdder cNet(&g_nCntNetQ428);
 
-		m_pClientMgr->m_NetMgr.Update("Client: ", m_pClientMgr->m_Unknown125c, 1);
+		((CNetMgrView*)m_pClientMgr->m_NetMgr)->Update("Client: ", (*(uint32*)&m_pClientMgr->m_fTime), 1);
 	}
 
 	{
@@ -1564,7 +1491,7 @@ LTRESULT CClientShell::Update()
 					bPaused = LTTRUE;
 			}
 
-			if (!m_pServerMgr->Update(bPaused, m_pClientMgr->m_Unknown125c))
+			if (!m_pServerMgr->Update(bPaused, (*(uint32*)&m_pClientMgr->m_fTime)))
 			{
 				m_pServerMgr->GetErrorString(errorString, 256);
 				m_pClientMgr->SetupError(LT_SERVERERROR, errorString);
@@ -1602,14 +1529,14 @@ LTRESULT CClientShell::Update()
 
 		// Tested while the counters are still live: both counters'
 		// destructors are expanded into each arm (0x0041732b, 0x00417361).
-		if (this != g_pClientMgr->m_pClientShell2 &&
-		    this != (CClientShell*)g_pClientMgr->m_pClientShell)
+		if (this != ((CClientShell*)g_pClientMgr->m_pConnection) &&
+		    this != (CClientShell*)((IClientShellView*)g_pClientMgr->m_pClientShell))
 			return LT_OK;
 	}
 
 	if (dsi_IsClientActive())
 	{
-		m_pClientMgr->Sub415bb0();
+		m_pClientMgr->RunFrameUpdates();
 		cs_UpdateAttachPositions(this);
 	}
 
@@ -1704,7 +1631,7 @@ public:
 
 void cs_UpdateAttachPositions(CClientShell* pShell)
 {
-	CClientMgrView* pClientMgr;
+	CClientMgr* pClientMgr;
 	CRecF4*         pCur;
 	CPosRecQ514*    pRec;
 	CNodeOwner*     pOwner;
@@ -1979,7 +1906,7 @@ void CClientShell::_v08(void* pConn)
 	con_PrintColored(0x6464fa, 1, "Disconnected from server");
 	m_nConnID = 0;
 
-	pShell = m_pClientMgr->m_pClientShell;
+	pShell = (IClientShellView*)m_pClientMgr->m_pClientShell;
 	if (pShell)
 		pShell->OnEvent(1, 0);
 }
@@ -2028,9 +1955,9 @@ LTRESULT CClientShell::Sub47bab0()
 
 	cMsg = msg_StartWrite(0x44c, 0x44c);
 
-	m_pClientMgr->m_NetMgr.StartGettingPackets();
+	((CNetMgrView*)m_pClientMgr->m_NetMgr)->StartGettingPackets();
 
-	while (m_pClientMgr->m_NetMgr.GetPacket(cMsg.m_pMsg, LTTRUE))
+	while (((CNetMgrView*)m_pClientMgr->m_NetMgr)->GetPacket(cMsg.m_pMsg, LTTRUE))
 	{
 		{
 			uint8* pID = &nPacketID;
@@ -2044,7 +1971,7 @@ LTRESULT CClientShell::Sub47bab0()
 
 			if (dResult)
 			{
-				m_pClientMgr->m_NetMgr.EndGettingPackets();
+				((CNetMgrView*)m_pClientMgr->m_NetMgr)->EndGettingPackets();
 				return dResult;
 			}
 		}
@@ -2054,7 +1981,7 @@ LTRESULT CClientShell::Sub47bab0()
 		}
 	}
 
-	m_pClientMgr->m_NetMgr.EndGettingPackets();
+	((CNetMgrView*)m_pClientMgr->m_NetMgr)->EndGettingPackets();
 	return LT_OK;
 }
 
@@ -2066,7 +1993,7 @@ void CClientShell::Sub47bbb0()
 	if (m_nConnID)
 	{
 		cMsg.m_pMsg->m_pData[0] = 6;
-		m_pClientMgr->m_NetMgr.SendToConnection(cMsg.m_pMsg, m_nConnID, 0x80);
+		((CNetMgrView*)m_pClientMgr->m_NetMgr)->SendToConnection(cMsg.m_pMsg, m_nConnID, 0x80);
 	}
 }
 
@@ -2076,7 +2003,7 @@ void CClientShell::Sub47bbb0()
 // Update (above) and clientinterface.cpp's ci_GetClientObject call it.
 // HOME: the TU at 0x0047bab0, after Sub47bbb0 and 0x0047bc20 /
 // CPacket::ReadType (0x0047bc50).
-void* tbl_GetObjectQ47b(CClientMgrView* pClientMgr, uint16 nID);  // 0x00420520
+void* tbl_GetObjectQ47b(CClientMgr* pClientMgr, uint16 nID);  // 0x00420520
 
 uint32 CClientShell::Sub47bcd0()
 {

@@ -25,12 +25,7 @@
 #include "ltrect.h"
 
 // binkvideo.cpp's LTLink, renamed (videomgr.cpp has the same).
-struct LTLinkQ488
-{
-	LTLinkQ488* m_pPrev;                     // 0x00
-	LTLinkQ488* m_pNext;                     // 0x04
-	void*       m_pData;                     // 0x08
-};
+#include "videotypes.h"
 
 
 
@@ -89,8 +84,8 @@ public:
 // as one.
 struct VisListHeadQ488
 {
-	LTLinkQ488* m_pPrev;                     // 0x00
-	LTLinkQ488* m_pNext;                     // 0x04
+	LTLinkQ46C* m_pPrev;                     // 0x00
+	LTLinkQ46C* m_pNext;                     // 0x04
 };
 
 // A leaf record, 0x30 bytes (`lea (%ecx,%ecx,2); shl $4`).
@@ -204,7 +199,7 @@ struct VisTreeQ488
 
 typedef void (*VisObjFnQ488)(CVisObjectQ488* pObj, void* pUser);
 typedef void (*VisRecordFnQ488)(VisRecordQ488* pRecord, void* pUser);
-typedef void (*VisCollectFnQ488)(LTLinkQ488* pHead, CVisObjectQ488*** ppArray,
+typedef void (*VisCollectFnQ488)(LTLinkQ46C* pHead, CVisObjectQ488*** ppArray,
                                  uint32* pnCount);
 typedef int  (*VisFilterFnQ488)(VisChunkQ488* pChunk);
 
@@ -246,7 +241,7 @@ CVisObjectQ488** g_pVisFilteredQ488;  // 0x004b522c
 
 #define VIS_BUFFER_SIZE_Q488  5000           // 0x4e30 - 0x10 = 5000 * 4
 
-void vis_CollectListQ488(LTLinkQ488* pHead, CVisObjectQ488*** ppArray,
+void vis_CollectListQ488(LTLinkQ46C* pHead, CVisObjectQ488*** ppArray,
                          uint32* pnCount);
 CVisObjectQ488** vis_FilterNegQ488(LTPlane* pPlane, CVisObjectQ488** pIn,
                                    uint32 nIn, uint32* pnOut, LTBOOL bAppend);
@@ -324,7 +319,7 @@ void vis_TraversalQ488(CVisQueryQ488* pQuery)
 				pQuery->ReportRecord(pQuery->m_pWorld->m_Records.GetRecord(pLeaf->m_iRecord));
 			}
 
-			pQuery->m_CollectFn((LTLinkQ488*)&pLeaf->m_Objects, &pObjects, &nObjects);
+			pQuery->m_CollectFn((LTLinkQ46C*)&pLeaf->m_Objects, &pObjects, &nObjects);
 
 			for (j = 0; (int)j < (int)nObjects; j++)
 				pQuery->m_ObjFn(pObjects[j], pQuery->m_pUser);
@@ -348,10 +343,10 @@ void vis_TraversalQ488(CVisQueryQ488* pQuery)
 //  circular list binkvideo.cpp's LTLink describes.
 // ----------------------------------------------------------------------- //
 
-void vis_CollectListQ488(LTLinkQ488* pHead, CVisObjectQ488*** ppArray,
+void vis_CollectListQ488(LTLinkQ46C* pHead, CVisObjectQ488*** ppArray,
                          uint32* pnCount)
 {
-	LTLinkQ488* pCur;
+	LTLinkQ46C* pCur;
 
 	pCur = pHead->m_pPrev;
 
@@ -502,7 +497,7 @@ inline void vis_WalkNodeQ488(VisNodeQ488* pNode, CVisObjectQ488** pArray,
 
 	for (;;)
 	{
-		g_pVisQueryQ488->m_CollectFn((LTLinkQ488*)&pNode->m_Objects, &pArray, &nCount);
+		g_pVisQueryQ488->m_CollectFn((LTLinkQ46C*)&pNode->m_Objects, &pArray, &nCount);
 
 		if (pNode->m_nLeaf != 0xffff && vis_ReadBitQ488())
 		{

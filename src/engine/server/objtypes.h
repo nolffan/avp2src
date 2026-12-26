@@ -297,7 +297,10 @@ public:
 	virtual ~CObjCamera();                        // 0x1002521e
 	CObjCamera();                            // 0x100251be
 
-	uint8    m_pad_1b0[0x1c0 - 0x1b0];
+	uint32   m_Unknown1b0;                   // 0x1b0
+	uint32   m_Unknown1b4;                   // 0x1b4
+	uint32   m_Unknown1b8;                   // 0x1b8
+	uint32   m_Unknown1bc;                   // 0x1bc
 	float    m_fFovY;                        // 0x1c0
 	float    m_fFovX;                        // 0x1c4
 	uint32   m_Unknown1c0;                   // 0x1c8

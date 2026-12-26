@@ -649,16 +649,12 @@ void wb_ReadSimpleHeader(ILTStream* pStream, CWorldSimpleHeader* pHeader)
 //  itself gives: the class it fills is this file's CWorldBsp, and writing
 //  it there would mean a second local copy of that layout.
 //
-//  ONE AMENDMENT WAS PROPOSED AND NOT APPLIED. The reconstruction wanted
-//  worldbsp.h's `CWorldSurfaces* m_pSurfaces` at +0x7c retyped as a
-//  `uint32 m_nSurfaces` count, on the grounds that this function writes it
-//  as a count (0x10008887) and 0x10008de1 bound-checks against it, and that
-//  nothing in the tree reads it as a pointer. THAT LAST PART IS WRONG:
-//  CWorldBsp::MakeHPoly and CWorldBsp::FindPoly both dereference it, and
-//  both MATCH today (0x1000ab53 and 0x1000ab62). So the field keeps its
-//  declared type and this function reaches the count through a view.
-//  Whether those two bodies are really CWorldSimple's, as the amendment
-//  argued, is a separate question and does not have to be settled here.
+//  worldbsp.h's +0x7c is a union. This function writes it as a count
+//  (0x10008887) and 0x10008de1 bound-checks against it, but
+//  CWorldBsp::MakeHPoly and CWorldBsp::FindPoly both dereference it as
+//  `CWorldSurfaces* m_pSurfaces`, and both MATCH today (0x1000ab53 and
+//  0x1000ab62). Whether those two bodies are really CWorldSimple's is a
+//  separate question and does not have to be settled here.
 // ======================================================================= //
 
 // 0x100113b8 — commonmodel.cpp's inline three-float read, repeated here for
@@ -670,16 +666,6 @@ inline void w_ReadVector(class ILTStream* pStream, LTVector* pVec)
 	pStream->Read(&pVec->y, 4);
 	pStream->Read(&pVec->z, 4);
 }
-
-// +0x7c read as the element count of the +0x78 run. See the note above for
-// why this is a view and not a header change.
-class CWorldBspSurfCountQT1
-{
-public:
-	uint8  m_pad_00[0x7c];
-	uint32 m_nSurfaces;                      // 0x7c
-};
-
 
 // 0x1000d2ef / 0x1000d374 — dalloc and its cleared form (dalloc.cpp).
 void* dalloc(uint32 nSize);
@@ -1290,14 +1276,10 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	pWorld->m_nParts  = nNumPolies;          // 0x1000886f
 	pWorld->m_n8c     = nNumGroups;          // 0x10008878
 	pWorld->m_n6c     = nNumPlanes;          // 0x10008881
-	((CWorldBspSurfCountQT1*)pWorld)->m_nSurfaces = nNumSurfaces;
+	pWorld->m_nSurfaces = nNumSurfaces;
 	                                         // 0x10008887 -- +0x7c is
-	                                         // written as a COUNT here,
-	                                         // through a view; see the
-	                                         // note at the top of this
-	                                         // function.
-	                                         //   this field m_pSurfaces; see
-	                                         //   the amendment note above)
+	                                         // written as a COUNT here; see
+	                                         // the note above this function
 	pWorld->m_n98     = nPoolBytes;          // 0x1000888d
 
 	if (nFlags)                              // 0x10008895
@@ -1557,7 +1539,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 
 		pStream->Read(&nSurface, 4);                // 0x10008ddb, -0x74
 
-		if (nSurface >= ((CWorldBspSurfCountQT1*)pWorld)->m_nSurfaces)
+		if (nSurface >= pWorld->m_nSurfaces)
 		                                     // 0x10008de1
 			goto fail;
 
@@ -1846,7 +1828,7 @@ void w_LinkSurfacePoliesQT1(CWorldBsp* pWorld)
 	CWorldPartFullQT1* pPoly;
 	CWorldSurface* pSurf;
 
-	for (i = 0; i < ((CWorldBspSurfCountQT1*)pWorld)->m_nSurfaces; i++)
+	for (i = 0; i < pWorld->m_nSurfaces; i++)
 		((CWorldSurface*)pWorld->m_pTree)[i].m_nFirstPoly = 0xffff;
 
 	for (i = 0; i < pWorld->m_nParts; i++)

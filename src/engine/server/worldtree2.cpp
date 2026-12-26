@@ -36,60 +36,17 @@
 #define WAVEFMT_IMAADPCM_D  0x0011
 #define WAVEFMT_MP3_D       0x0055
 
-#pragma pack(push, 1)
-struct WaveFormatEx_D
-{
-	uint16 wFormatTag;                       // 0x00
-	uint16 nChannels;                        // 0x02
-	uint32 nSamplesPerSec;                   // 0x04
-	uint32 nAvgBytesPerSec;                  // 0x08
-	uint16 nBlockAlign;                      // 0x0c
-	uint16 wBitsPerSample;                   // 0x0e
-	uint16 cbSize;                           // 0x10
-};
-#pragma pack(pop)
+#include "../lithtech/soundtypes.h"
 
-struct WaveInfo_D
-{
-	WaveFormatEx_D m_Format;                 // 0x00
-	uint32         m_nDataOffset;            // 0x14
-	uint32         m_nDataSize;              // 0x18
-	uint32         m_nSampleCount;           // 0x1c
-	uint32         m_nLithFlags;             // 0x20
-	uint32         m_nLithUnknown24;         // 0x24
-	uint32         m_bHasLoop;               // 0x28
-	uint32         m_nLoopName;              // 0x2c
-	uint32         m_nLoopStart;             // 0x30
-	uint32         m_nLoopLength;            // 0x34
-};
 
-struct WaveChunkData_D
-{
-	uint32 m_dwName;                         // 0x00
-	uint32 m_dwPosition;                     // 0x04
-	uint32 m_fccChunk;                       // 0x08
-	uint32 m_dwChunkStart;                   // 0x0c
-	uint32 m_dwBlockStart;                   // 0x10
-	uint32 m_dwSampleOffset;                 // 0x14
-};
 
 // RIFF's labelled-text chunk header, the first twenty bytes of 'ltxt'.
-struct WaveLabelText_D
-{
-	uint32 m_dwName;                         // 0x00
-	uint32 m_dwSampleLength;                 // 0x04
-	uint32 m_dwPurpose;                      // 0x08
-	uint16 m_wCountry;                       // 0x0c
-	uint16 m_wLanguage;                      // 0x0e
-	uint16 m_wDialect;                       // 0x10
-	uint16 m_wCodePage;                      // 0x12
-};
 
 LTBOOL wav_ParseChunk_D(ILTStream* pStream, uint32 chunkID, uint32 chunkSize,
-                        uint32 formType, WaveInfo_D* pInfo);         // 0x10039341
+                        uint32 formType, WaveInfo* pInfo);         // 0x10039341
 
 // 0x100392a9 — the whole file (lithtech 0x0048c1a0).
-LTBOOL wav_ParseFile_D(ILTStream* pStream, WaveInfo_D* pInfo)
+LTBOOL wav_ParseFile_D(ILTStream* pStream, WaveInfo* pInfo)
 {
 	uint32 chunkID, chunkSize;
 
@@ -115,7 +72,7 @@ LTBOOL wav_ParseFile_D(ILTStream* pStream, WaveInfo_D* pInfo)
 
 // 0x10039341 — one chunk, recursive (lithtech 0x0048c270).
 LTBOOL wav_ParseChunk_D(ILTStream* pStream, uint32 chunkID, uint32 chunkSize,
-                        uint32 formType, WaveInfo_D* pInfo)
+                        uint32 formType, WaveInfo* pInfo)
 {
 	uint32 nRead;
 
@@ -151,7 +108,7 @@ LTBOOL wav_ParseChunk_D(ILTStream* pStream, uint32 chunkID, uint32 chunkSize,
 			if (formType != FOURCC_WAVE_D)
 				break;
 
-			nRead = sizeof(WaveFormatEx_D);
+			nRead = sizeof(WaveFormatEx);
 			if (chunkSize < nRead)
 				nRead = chunkSize;
 			pStream->Read(&pInfo->m_Format, nRead);
@@ -198,7 +155,7 @@ LTBOOL wav_ParseChunk_D(ILTStream* pStream, uint32 chunkID, uint32 chunkSize,
 
 		case FOURCC_CUE_D:
 		{
-			WaveChunkData_D chunkData;
+			WaveChunkData chunkData;
 			uint32          nCuePoints, nLeft;
 
 			pStream->Read(&nCuePoints, sizeof(nCuePoints));
@@ -223,7 +180,7 @@ LTBOOL wav_ParseChunk_D(ILTStream* pStream, uint32 chunkID, uint32 chunkSize,
 
 		case FOURCC_LTXT_D:
 		{
-			WaveLabelText_D labelData;
+			WaveLabelText labelData;
 
 			if (formType != FOURCC_ADTL_D)
 				break;
@@ -267,7 +224,6 @@ LTBOOL wav_ParseChunk_D(ILTStream* pStream, uint32 chunkID, uint32 chunkSize,
 #define WT_NUMKIDS_D    4
 
 class CWTNode_D;
-class CWorldTree_D;
 struct WTFindInfo_D;
 
 // CheapLTLink plus m_pData rather than LTLink: LTLink's (empty, inline)
@@ -287,7 +243,7 @@ public:
 	CWTObj_D(uint32 nObjType);                                // 0x10039707
 	virtual ~CWTObj_D();                                      // 0x10039735
 
-	virtual LTBOOL     WantsTree(CWorldTree_D *pTree)     { return LTFALSE; }
+	virtual LTBOOL     WantsTree(CWorldTree *pTree)     { return LTFALSE; }
 	virtual void       RemoveFromLists();                     // 0x10039740
 	virtual void       GetDims(LTVector *pMin, LTVector *pMax) = 0;
 	virtual LTBOOL     WantsExtraLink()                   { return LTFALSE; }
@@ -304,6 +260,7 @@ public:
 class CWTNode_D
 {
 public:
+	void   AddObjectLink(CWTLink_D *pLink, uint32 nList);     // 0x10039b44
 	CWTNode_D();                                              // 0x10039780
 	~CWTNode_D();                                             // 0x1003978c
 
@@ -333,13 +290,6 @@ public:
 typedef void (*WTBoxCallback_D)(CWTObj_D *pObj, void *pUserData);
 typedef int  (*WTNodeTest_D)(CWTNode_D *pNode);
 
-class CWorldTree_D
-{
-public:
-	void*     m_pVTable;                     // +0x00
-	void*     m_pCodeSource;                 // +0x04
-	uint32    m_nCurCode;                    // +0x08
-};
 
 struct WTFindInfo_D
 {
@@ -354,7 +304,7 @@ struct WTFindInfo_D
 	WTNodeTest_D    m_pfnNodeTest;           // +0x28
 	LTVector        m_vBoxMin;               // +0x2c
 	LTVector        m_vBoxMax;               // +0x38
-	CWorldTree_D*   m_pTree;                 // +0x44
+	CWorldTree*   m_pTree;                 // +0x44
 };
 
 // 0x100395a4 — the recursive box query (lithtech 0x0048c540).
@@ -629,15 +579,9 @@ LTBOOL CWTNode_D::LoadNodes(ILTStream *pStream, uint8 *pCurByte, uint8 *pCurBit)
 // The node constructor (0x10039780), SetDims (0x10039807) and Term
 // (0x100398b7) are SECTION D's; they are only declared here.
 
-class CWTNode_E;
 class CWorldTree_E;
 struct WTInsertInfo_E;
 
-class CWTLink_E : public LTLink
-{
-public:
-	CWTNode_E* m_pNode;                      // +0x0c
-};
 
 // The object base (client vtable 0x004a38d8).  Only the slots called here.
 class CWTObj_E
@@ -648,35 +592,14 @@ public:
 	virtual void         RemoveFromLists() = 0;                        // +0x08
 	virtual void         GetDims(LTVector *pMin, LTVector *pMax) = 0;  // +0x0c
 	virtual LTBOOL       WantsExtraLink() = 0;                         // +0x10
-	virtual CWTLink_E*   MakeExtraLink(uint32 nIndex) = 0;             // +0x14
+	virtual CWTLink_D*   MakeExtraLink(uint32 nIndex) = 0;             // +0x14
 	virtual void         NotifyInserted(CWTObj_E *pObj) = 0;           // +0x18
 
-	CWTLink_E m_Links[5];                    // +0x04
+	CWTLink_D m_Links[5];                    // +0x04
 	uint32    m_nObjType;                    // +0x54
 	uint32    m_nTouchCode;                  // +0x58
 };
 
-class CWTNode_E
-{
-public:
-	CWTNode_E();                                              // 0x10039780 (D)
-	void   Term();                                            // 0x100398b7 (D)
-	void   SetDims(LTVector vMin, LTVector vMax);             // 0x10039807 (D)
-
-	LTBOOL AllocChildren();                                   // 0x100399a5
-	void   AddObjectLink(CWTLink_E *pLink, uint32 nList);     // 0x10039b44
-
-public:
-	CheapLTLink  m_Objects[3];               // +0x00
-	LTVector     m_vBoxMin;                  // +0x18
-	LTVector     m_vBoxMax;                  // +0x24
-	LTVector     m_vCenter;                  // +0x30
-	float        m_fSmallestDim;             // +0x3c
-	float        m_fRadius;                  // +0x40
-	uint32       m_nNumObjects;              // +0x44
-	CWTNode_E*   m_pParent;                  // +0x48
-	CWTNode_E*   m_Children[4];              // +0x4c
-};                                           // 0x5c
 
 struct WTInsertInfo_E
 {
@@ -730,7 +653,7 @@ public:
 	void       AddObject(CWTObj_E *pObj, LTVector *pMin,
 	                     LTVector *pMax, uint32 nListIndex);  // 0x10039c78
 
-	virtual CWTNode_E* FindNodeFromPath(WTPath_E *pPath);     // 0x10039be9
+	virtual CWTNode_D* FindNodeFromPath(WTPath_E *pPath);     // 0x10039be9
 	virtual uint32     IntersectSegment(LTVector *pPt1, LTVector *pPt2,
 	                                    void *pfnCallback, void *pUserData,
 	                                    uint32 nListIndex);   // 0x10039e18
@@ -743,31 +666,31 @@ public:
 public:
 	IWTCodeSource_E* m_pCodeSource;          // +0x04
 	uint32           m_nCurCode;             // +0x08
-	CWTNode_E        m_RootNode;             // +0x0c
+	CWTNode_D        m_RootNode;             // +0x0c
 	void*        m_p068;                     // +0x68
 	void*        m_p06c;                     // +0x6c
 	void*        m_p070;                     // +0x70
 	CheapLTLink  m_RootObjects;              // +0x74
 };
 
-typedef void (*WTNodeCallback_E)(CWTNode_E *pNode, void *pUser);
+typedef void (*WTNodeCallback_E)(CWTNode_D *pNode, void *pUser);
 
-void wt_InsertObject_E(CWTNode_E *pNode, WTInsertInfo_E *pInfo);
+void wt_InsertObject_E(CWTNode_D *pNode, WTInsertInfo_E *pInfo);
 static void wt_ForEachChildInBox_E(LTVector *pMin, LTVector *pMax,
-                                   CWTNode_E *pNode, WTNodeCallback_E pfn,
+                                   CWTNode_D *pNode, WTNodeCallback_E pfn,
                                    void *pUser);
-uint32 wt_SegQueryNode_E(CWTNode_E *pNode, WTSegQuery_E *pQuery);  // 0x10039ec1 (F)
+uint32 wt_SegQueryNode_E(CWTNode_D *pNode, WTSegQuery_E *pQuery);  // 0x10039ec1 (F)
 
 
 // 0x100399a5, 415 bytes -- lithtech 0x0048ca50.
-LTBOOL CWTNode_E::AllocChildren()
+LTBOOL CWTNode_D::AllocChildren()
 {
 	LTVector vHalfDims;
 	uint32   i;
 
 	for (i = 0; i < 4; i++)
 	{
-		m_Children[i] = new CWTNode_E;
+		m_Children[i] = new CWTNode_D;
 		if (!m_Children[i])
 		{
 			Term();
@@ -800,9 +723,9 @@ LTBOOL CWTNode_E::AllocChildren()
 
 
 // 0x10039b44, 48 bytes -- lithtech 0x0048cca0.
-void CWTNode_E::AddObjectLink(CWTLink_E *pLink, uint32 nList)
+void CWTNode_D::AddObjectLink(CWTLink_D *pLink, uint32 nList)
 {
-	CWTNode_E *pNode;
+	CWTNode_D *pNode;
 
 	m_Objects[nList].AddAfter(pLink);
 	pLink->m_pNode = this;
@@ -861,9 +784,9 @@ void CWorldTree_E::Term()
 
 
 // 0x10039be9, 90 bytes -- vtable slot 0, lithtech 0x0048cd80.
-CWTNode_E* CWorldTree_E::FindNodeFromPath(WTPath_E *pPath)
+CWTNode_D* CWorldTree_E::FindNodeFromPath(WTPath_E *pPath)
 {
-	CWTNode_E *pNode;
+	CWTNode_D *pNode;
 	uint32     nBit, i, nByte, nQuadrant;
 
 	pNode = &m_RootNode;
@@ -932,9 +855,9 @@ void CWorldTree_E::AddObject(CWTObj_E *pObj, LTVector *pMin,
 
 // 0x10039d00, 152 bytes -- lithtech 0x0048cee0, where the helper below is
 // inlined and its callback turned into direct (and one tail) recursion.
-void wt_InsertObject_E(CWTNode_E *pNode, WTInsertInfo_E *pInfo)
+void wt_InsertObject_E(CWTNode_D *pNode, WTInsertInfo_E *pInfo)
 {
-	CWTLink_E *pLink;
+	CWTLink_D *pLink;
 
 	if (pNode->m_Objects[2].m_pNext != (LTLink*)&pNode->m_Objects[2])
 		((CWTObj_E*)pNode->m_Objects[2].m_pNext->m_pData)->NotifyInserted(pInfo->m_pObject);
@@ -966,7 +889,7 @@ void wt_InsertObject_E(CWTNode_E *pNode, WTInsertInfo_E *pInfo)
 // 0x10039d98, 128 bytes -- cdecl, five arguments; no standalone twin in
 // lithtech.exe (inlined into 0x0048cee0).
 static void wt_ForEachChildInBox_E(LTVector *pMin, LTVector *pMax,
-                                   CWTNode_E *pNode, WTNodeCallback_E pfn,
+                                   CWTNode_D *pNode, WTNodeCallback_E pfn,
                                    void *pUser)
 {
 	if (pMin->x < pNode->m_vCenter.x)
@@ -1055,15 +978,7 @@ uint32 CWorldTree_E::DoSegQuery(WTSegQuery_E *pQuery)
 #include "ltlink.h"
 #include "objtypes.h"            // CObjVisitor, CObjBase (0x1003a509)
 
-class CWTNode_F;
 class CWorldTree_F;
-
-// The link an object is threaded into a node with (0x10039707's loop).
-class CWTLink_F : public LTLink
-{
-public:
-	CWTNode_F* m_pNode;                      // +0x0c
-};
 
 // The world-tree object base (0x10039707 is its constructor).
 class CWTObj_F
@@ -1074,28 +989,11 @@ public:
 	virtual void   RemoveFromLists() = 0;                    // 0x10039740
 	virtual void   GetDims(LTVector* pMin, LTVector* pMax) = 0;
 
-	CWTLink_F m_Links[5];                    // +0x04
+	CWTLink_D m_Links[5];                    // +0x04
 	uint32    m_nObjType;                    // +0x54
 	uint32    m_nTouchCode;                  // +0x58
 };
 
-class CWTNode_F
-{
-public:
-	void   SetDims(LTVector vMin, LTVector vMax);                   // 0x10039807
-	LTBOOL LoadNodes(ILTStream* pStream, uint8* pCurByte,
-	                 uint8* pCurBit);                               // 0x1003991d
-
-	CheapLTLink m_Objects[3];                // +0x00
-	LTVector    m_vBoxMin;                   // +0x18
-	LTVector    m_vBoxMax;                   // +0x24
-	LTVector    m_vCenter;                   // +0x30
-	float       m_fSmallestDim;              // +0x3c
-	float       m_fRadius;                   // +0x40
-	uint32      m_nNumObjects;               // +0x44
-	CWTNode_F*  m_pParent;                   // +0x48
-	CWTNode_F*  m_Children[4];               // +0x4c
-};
 
 class IWTCodeSource_F
 {
@@ -1105,8 +1003,8 @@ public:
 
 typedef void   (*WTBoxCallback_F)(CWTObj_F* pObj, void* pUser);
 typedef uint32 (*WTSegCallback_F)(CWTObj_F* pObj, void* pUser);
-typedef void   (*WTNodeFn_F)(CWTNode_F* pNode, void* pUser);
-typedef int    (*WTNodeTest_F)(CWTNode_F* pNode);
+typedef void   (*WTNodeFn_F)(CWTNode_D* pNode, void* pUser);
+typedef int    (*WTNodeTest_F)(CWTNode_D* pNode);
 
 // 0x10039e61 builds this (0x34 bytes); 0x10039ec1 consumes it.
 struct WTRectInfo_F
@@ -1172,7 +1070,7 @@ public:
 
 	IWTCodeSource_F* m_pCodeSource;          // +0x04
 	uint32           m_nCurCode;             // +0x08
-	CWTNode_F        m_RootNode;             // +0x0c
+	CWTNode_D        m_RootNode;             // +0x0c
 	void*            m_p068;                 // +0x68
 	void*            m_p06c;                 // +0x6c
 	void*            m_p070;                 // +0x70
@@ -1180,27 +1078,27 @@ public:
 };
 
 // Elsewhere in the module (sections D and E).
-void wt_FindInBox_F(CWTNode_F* pNode, WTSphereInfo_F* pInfo, int nLevel);  // 0x100395a4
+void wt_FindInBox_F(CWTNode_D* pNode, WTSphereInfo_F* pInfo, int nLevel);  // 0x100395a4
 // 0x10039d98 is SECTION E's wt_ForEachChildInBox_E; the rectangle walk
 // below calls it through E's node and callback types (the node is the same
 // 0x5c-byte class under both spellings).
 // commonmodel.cpp's three-float read.
 void w_ReadVector(ILTStream* pStream, LTVector* pVec);                    // 0x1000d040
 
-void   wt_FindInRect_F(CWTNode_F* pNode, WTRectInfo_F* pInfo);
-uint32 wt_ProcessNodeSeg_F(CWTNode_F* pNode, WTSegInfo_F* pInfo);
-uint32 wt_TestNodeSeg_F(CWTNode_F* pNode, WTSegInfo_F* pInfo);
+void   wt_FindInRect_F(CWTNode_D* pNode, WTRectInfo_F* pInfo);
+uint32 wt_ProcessNodeSeg_F(CWTNode_D* pNode, WTSegInfo_F* pInfo);
+uint32 wt_TestNodeSeg_F(CWTNode_D* pNode, WTSegInfo_F* pInfo);
 LTBOOL wt_SegHitsRect_F(LTVector* pPt1, LTVector* pPt2, LTVector* pMin,
                         LTVector* pMax, uint32 nAxis1, uint32 nAxis2);
 LTBOOL wt_SegHitsEdge_F(float a1, float a2, float fPlane,
                         float fMin, float fMax, float b1, float b2);
-int    wt_DefaultNodeTest_F(CWTNode_F* pNode);
+int    wt_DefaultNodeTest_F(CWTNode_D* pNode);
 void   wt_WalkRootList_F(CheapLTLink* pHead, WTSphereInfo_F* pInfo);
 
 
 // 0x10039ec1, 193 bytes -- the rectangle walk slot 2 (0x10039e9e) starts.
 // cdecl; it hands itself to 0x10039d98 to recurse into the children.
-void wt_FindInRect_F(CWTNode_F* pNode, WTRectInfo_F* pInfo)
+void wt_FindInRect_F(CWTNode_D* pNode, WTRectInfo_F* pInfo)
 {
 	CheapLTLink* pHead;
 	LTLink*      pCur;
@@ -1246,7 +1144,7 @@ void wt_FindInRect_F(CWTNode_F* pNode, WTRectInfo_F* pInfo)
 
 	if (pNode->m_Children[0])
 	{
-		wt_ForEachChildInBox_E(pMin, pMax, (CWTNode_E*)pNode,
+		wt_ForEachChildInBox_E(pMin, pMax, (CWTNode_D*)pNode,
 		                       (WTNodeCallback_E)wt_FindInRect_F, pInfo);
 	}
 }
@@ -1282,7 +1180,7 @@ uint32 CWorldTree_F::FindObjectsOnSegment(LTVector* pPt1, LTVector* pPt2,
 
 // 0x10039fef, 244 bytes -- report a node's objects, then all four children
 // nearest quadrant first (client 0x0048d290).
-uint32 wt_ProcessNodeSeg_F(CWTNode_F* pNode, WTSegInfo_F* pInfo)
+uint32 wt_ProcessNodeSeg_F(CWTNode_D* pNode, WTSegInfo_F* pInfo)
 {
 	uint32       nRet;
 	CheapLTLink* pHead;
@@ -1357,7 +1255,7 @@ inline uint32 wt_ClassifySpan_F(float f1, float f2, float fMin, float fMax)
 // (client 0x0048d3a0, with its helpers out of line).  AVP2: PH 0x1004a29f,
 // 338 bytes, with the side codes expanded and X's third value folded into
 // the jump to the exact test.
-uint32 wt_TestNodeSeg_F(CWTNode_F* pNode, WTSegInfo_F* pInfo)
+uint32 wt_TestNodeSeg_F(CWTNode_D* pNode, WTSegInfo_F* pInfo)
 {
 	uint32 nSide;
 
@@ -1468,7 +1366,7 @@ void CWorldTree_F::FindObjectsInSphere(WTSphereInfo_F* pInfo)
 
 // 0x1003a438, 4 bytes (small) -- the default node test. Also referenced
 // from 0x10026eba, so it is not static.
-int wt_DefaultNodeTest_F(CWTNode_F* pNode)
+int wt_DefaultNodeTest_F(CWTNode_D* pNode)
 {
 	return 1;
 }
@@ -1530,7 +1428,7 @@ LTBOOL CWorldTree_F::LoadLayout(ILTStream* pStream)
 // tree's root list (client 0x0048db00).
 void CObjVisitor::Visit(CObjBase* pObj)
 {
-	CWTLink_F* pLink = &((CWTObj_F*)pObj)->m_Links[4];
+	CWTLink_D* pLink = &((CWTObj_F*)pObj)->m_Links[4];
 
 	((CWorldTree_F*)this)->m_RootObjects.AddAfter(pLink);
 	pLink->m_pNode = LTNULL;

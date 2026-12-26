@@ -189,29 +189,7 @@ CClassMgr*      g_pClassMgr;             // 0x10058bf4
 // both levels and /Os declines both, which is why server.dll still calls the
 // forward. Same argument, and the same local-COMDAT/ICF arrangement, as
 // sm_sb_Allocate at the top of this file. One call site in this TU.
-class CObjQueueBank
-{
-public:
-	// Image seam (measured): with the body visible, server.dll's /Os expands
-	// this forward and calls sm_sb_Allocate directly from sm_RemoveObject
-	// (push $imm/pop, 93 vs 92); lithtech.exe's /O2 needs the body to expand
-	// both levels (0x0046a2a3). So server.dll sees only the declaration.
-	// PH: Primal Hunt's lithtech.exe calls it from sm_RemoveObject
-	// (0x0047e6f3 `mov $0x4f0120,%ecx; call 0x00404fb0`), as smgrnew.cpp's
-	// sm_CreateNewID does; AvP2 1.0.9.6 expands it (0x00477ce0).
-#if defined(LT_SERVER_BUILD) || defined(PRIMAL_HUNT)
-	LTLink* Allocate();                      // 0x1000ed6f
-#else
-	LTLink* Allocate() { return (LTLink*)sm_sb_Allocate(&m_Bank); }
-#endif
-
-	uint8      m_vptr[4];
-	StructBank m_Bank;                       // +0x04
-};
-
-// 0x10058bc0. The object is packet.cpp's g_LinkNodeBank, defined once in
-// svnew.cpp; link/aliases.rsp carries this spelling onto that one.
-extern CObjQueueBank g_ObjQueueBank;
+#include "objqueue.h"
 
 // 0x10058bdc, the shared LTLink free pool Term and sm_DrainObjectQueue thread
 // spent links onto through their m_pPrev, is not a global of its own: it is
@@ -3700,14 +3678,7 @@ LTBOOL si_GetPointShade(LTVector* pPoint, LTVector* pColor)
 // commonmodel.cpp's CShadeSample (name theirs).  Four bytes per cell: the shipped code multiplies the
 // linear index by 4 (`lea eax,[eax+ecx*4]`, server 0x1002d04b, client
 // 0x004058e2) and reads +0, +1, +2 off it.
-class CShadeSampleQ3S
-{
-public:
-	uint8 m_b;                               // 0x00
-	uint8 m_g;                               // 0x01
-	uint8 m_r;                               // 0x02
-	uint8 m_a;                               // 0x03  never assigned
-};
+#include "worldrec.h"
 
 // src/engine/server/commonmodel.cpp:3416's CWorldSubFC, with the four
 // fields this function reaches given the type the shipped bytes require.
@@ -3728,7 +3699,7 @@ public:
 class CWorldSubFCQ3S
 {
 public:
-	CShadeSampleQ3S* m_pData;                // 0x00
+	CShadeSample* m_pData;                // 0x00
 	uint32   m_n04;                          // 0x04
 	int      m_nYStride;                     // 0x08
 	uint32   m_n0c;                          // 0x0c
@@ -3893,7 +3864,7 @@ void w_GetPointShade(uint8* pShadeState, LTVector* pPoint, uint8* pColor)
 	LTVector vLeft, vRight;
 	LTVector vInv;
 
-	CShadeSampleQ3S* pCell;
+	CShadeSample* pCell;
 	int ix, iy, iz;
 
 	// 0x1002cf42..0x1002cf89 / 0x00405791..0x00405805.  The assignment
@@ -7052,11 +7023,7 @@ int sub_1002a0d0(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 // console's (cc_RunConsoleString, sharedcommon.cpp). The string is read in
 // place off the packet (servermsg.cpp's CMsgStringReader, 0x1002609f), and
 // the read comes first: the second argument is evaluated before the first.
-class CMsgStringReader
-{
-public:
-	char* ReadStringInPlace();               // 0x1002609f
-};
+#include "msgreader.h"
 
 int cc_RunConsoleString(ConsoleState* pState, char* pString);   // 0x10028fc6
 
@@ -7144,11 +7111,7 @@ int sub_1002a167(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 // servermsg.h types ReadData's length uint32; the call here loads it as
 // sixteen bits (`mov (%esi),%cx`), as netmgr.cpp's view of the same function
 // does (link/aliases.rsp joins the two).
-class ServerMessageTypeView
-{
-public:
-	void ReadData(void* pData, uint16 nBytes);   // 0x100260d9
-};
+#include "messageviews.h"
 
 int sub_1002a193(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 {
@@ -7573,17 +7536,9 @@ void CQueuedMsg::Release()
 
 // 0x10034702 — every cache record's wanted flag is cleared, so a fresh pass
 // can mark the ones that still matter. A thiscall on the manager with no
-// arguments, which CServerMgr does not declare; reached through a view.
-class CCachePassView
-{
-public:
-	void ClearWantedFlags();                 // 0x10034702
+// arguments.
 
-	uint8  m_pad_00[0x44];
-	LTList m_List44;                         // +0x44
-};
-
-void CCachePassView::ClearWantedFlags()
+void CServerMgr::ClearWantedFlags()
 {
 	LTLink* pCur;
 	LTLink* pNext;
@@ -7615,7 +7570,7 @@ LTRESULT sm_StartCachePass(CServerMgr* pMgr, int bCaching)
 
 	pMgr->m_Unknown920 = 0;
 
-	((CCachePassView*)pMgr)->ClearWantedFlags();
+	((CServerMgr*)pMgr)->ClearWantedFlags();
 
 	hElement = dhash_GetFirst(pMgr->m_hModelHash);
 	while (hElement)
@@ -7682,26 +7637,12 @@ int sm_PrepClientEnterWorld(CServerMgr* pMgr, Client* pClient)
 // 0x1000e845 — how much room is left in the message: m_MaxDataLen (+0x36)
 // minus the write position (+0x38) minus a seven-byte header reserve,
 // clamped at zero. A thiscall (the splitter loads the message into ecx and
-// pushes nothing), so it is a member ServerMessage does not declare;
-// reached through a view.
+// pushes nothing), so it is a member.
 //
 // The name here used to be GetDataLen, which was the wrong way round: every
 // comparison below reads as "does the message still fit". netmgr.cpp's
 // declaration of the same address as GetSpaceLeft is the accurate one and
 // is what the definition carries.
-class CMsgLenView
-{
-public:
-	int GetSpaceLeft();                      // 0x1000e845
-	int GetSpaceLeftCall();                  // stand-in, see below
-#ifdef PRIMAL_HUNT
-	int GetSpaceLeftInline();                // stand-in, see below
-#endif
-
-	uint8  m_pad_00[0x36];
-	uint16 m_MaxDataLen;                     // +0x36
-	uint16 m_Pos;                            // +0x38
-};
 
 // Image seam (measured): lithtech.exe expands this at every site but one
 // (the lone call to 0x00463730 is at 0x00463584, sm_SendObjectInfo2), so
@@ -7713,7 +7654,7 @@ public:
 #ifndef LT_SERVER_BUILD
 inline
 #endif
-int CMsgLenView::GetSpaceLeft()
+int CPacket::GetSpaceLeft()
 {
 	int nLeft = m_MaxDataLen - m_Pos - 7;
 
@@ -7731,7 +7672,7 @@ int CMsgLenView::GetSpaceLeft()
 // expanding that site is not visible in the bytes. server.dll calls the one
 // function everywhere, so there it simply forwards.
 #ifndef LT_SERVER_BUILD
-int CMsgLenView::GetSpaceLeftCall()
+int CPacket::GetSpaceLeftCall()
 {
 	int nLeft = m_MaxDataLen - m_Pos - 7;
 
@@ -7741,7 +7682,7 @@ int CMsgLenView::GetSpaceLeftCall()
 	return nLeft;
 }
 #else
-inline int CMsgLenView::GetSpaceLeftCall()
+inline int CPacket::GetSpaceLeftCall()
 {
 	return GetSpaceLeft();
 }
@@ -7753,7 +7694,7 @@ inline int CMsgLenView::GetSpaceLeftCall()
 // of sm_SendObjectInfo2 (0x10031cc1..0x10031cd3), the same site lithtech.exe
 // expands. Inline in the class sense in both builds, so that site expands
 // in both.
-inline int CMsgLenView::GetSpaceLeftInline()
+inline int CPacket::GetSpaceLeftInline()
 {
 	int nLeft = m_MaxDataLen - m_Pos - 7;
 
@@ -7865,7 +7806,7 @@ LTBOOL sm_FinishUpdatePacket(CUpdateContext* pCtx, ServerMessage* pMsg,
 {
 	// AVP2: four bytes of slack over the threshold (`add $0x4,%ecx; cmp;
 	// jle`, Primal Hunt 0x00477ca5, AvP2 1.0.9.6 0x00471769 alike).
-	if (nThreshold != -1 && ((CMsgLenView*)pMsg)->GetSpaceLeft() > nThreshold + 4)
+	if (nThreshold != -1 && ((CPacket*)pMsg)->GetSpaceLeft() > nThreshold + 4)
 		return LTFALSE;
 
 	{
@@ -7950,20 +7891,6 @@ void sm_EndWorldD(CServerMgr* pMgr)
 		sb_Free(&pMgr->m_Bank28, pSound);
 	}
 }
-
-
-// Two members servermgr.h leaves inside Client's padding: the link an
-// attached client is filed on (+0x164), and the head of the list of clients
-// attached to this one (+0x180). Named from what sm_AttachClient does with
-// them.
-class CClientAttachView
-{
-public:
-	uint8  m_pad_00[0x164];
-	LTLink m_AttachLink;                     // +0x164
-	uint8  m_pad_170[0x180 - 0x170];
-	LTLink m_AttachHead;                     // +0x180
-};
 
 
 // 0x100330fc (AvP2 server.dll 0x1003ce91) -- defined here, after every
@@ -8094,16 +8021,6 @@ void sm_PingObjects(CServerMgr* pMgr, LTObject* pObj)
 }
 
 
-// The class record's flag word, which servermgr.h leaves in CClassInfo's
-// padding at +0x08. Bit 2 marks a class the world teardown leaves alone
-// unless it is told to remove everything (name ours, from that one use).
-class CClassFlagsView
-{
-public:
-	uint8  m_pad_00[0x08];
-	uint32 m_Flags;                          // +0x08
-};
-
 // 0x100325bd — empty the world of objects. The queued-object list is drained
 // first, and then the live-object list is walked from its head every time
 // round, because removing an object unlinks the node the walk was holding.
@@ -8129,7 +8046,7 @@ void sm_RemoveObjects(CServerMgr* pMgr, int bRemoveAll)
 		{
 			sm_RemoveObjectFromWorld(pMgr, pSData->m_pBaseClass);
 		}
-		else if (!(((CClassFlagsView*)pSData->m_pClass)->m_Flags & 4))
+		else if (!(((ClassDef*)pSData->m_pClass)->m_ClassFlags & 4))
 		{
 			sm_RemoveObjectFromWorld(pMgr, pSData->m_pBaseClass);
 		}
@@ -8274,7 +8191,7 @@ LTRESULT sm_SendObjectInfo2(CServerMgr* pMgr, Client* pClient)
 
 		msg.m_pMsg->WriteWord(pRef->m_FileID);
 
-		if (((CMsgLenView*)msg.m_pMsg)->GetSpaceLeftCall() < 0x32)
+		if (((CPacket*)msg.m_pMsg)->GetSpaceLeftCall() < 0x32)
 		{
 			sm_SendToClient(pMgr, pClient, 0x15, msg.m_pMsg, 0, 0x80);
 
@@ -8321,9 +8238,9 @@ LTRESULT sm_SendObjectInfo2(CServerMgr* pMgr, Client* pClient)
 			}
 
 #ifdef PRIMAL_HUNT
-			if (((CMsgLenView*)msg.m_pMsg)->GetSpaceLeftInline() < 0x32)
+			if (((CPacket*)msg.m_pMsg)->GetSpaceLeftInline() < 0x32)
 #else
-			if (((CMsgLenView*)msg.m_pMsg)->GetSpaceLeft() < 0x32)
+			if (((CPacket*)msg.m_pMsg)->GetSpaceLeft() < 0x32)
 #endif
 			{
 				sm_SendToClient(pMgr, pClient, 0x15, msg.m_pMsg, 0, 0x80);
@@ -8364,11 +8281,7 @@ LTRESULT sm_SendObjectInfo2(CServerMgr* pMgr, Client* pClient)
 // 0x10026137 — append a length-prefixed string to a message's payload; the
 // one writer servermsg.h does not declare (name ours). Declared here rather
 // than beside its other user below, because this is the first use.
-class CMsgStringView
-{
-public:
-	void WriteString(char* pStr);            // 0x10026137
-};
+#include "msgwriter.h"
 
 #ifndef LT_SERVER_BUILD
 class CServerWorldQ2B;
@@ -8445,8 +8358,8 @@ LTRESULT sm_ClientEnterWorld2(CServerMgr* pMgr, Client* pClient)
 					pMsg->m_Unknown34 = 1;
 				}
 
-				((CMsgStringView*)msg.m_pMsg)->WriteString(pVar->m_pName);
-				((CMsgStringView*)msg.m_pMsg)->WriteString(pVar->m_pStringVal);
+				((CMsgStringWriter*)msg.m_pMsg)->WriteString(pVar->m_pName);
+				((CMsgStringWriter*)msg.m_pMsg)->WriteString(pVar->m_pStringVal);
 
 				sm_SendToClient(pMgr, pClient, 0x10, msg.m_pMsg, 0, 0x80);
 			}
@@ -8476,7 +8389,7 @@ LTRESULT sm_ClientEnterWorld2(CServerMgr* pMgr, Client* pClient)
 		msg.m_pMsg->WriteWord(((CFileIdentifier*)pMgr->m_hWorldFile)->m_FileID);
 
 		((CMsgWriteQ291*)msg.m_pMsg)->WriteDWord(nVerifyCode);
-		((CMsgStringView*)msg.m_pMsg)->WriteString(
+		((CMsgStringWriter*)msg.m_pMsg)->WriteString(
 			((CServerMgrWorldInfoQ541*)pMgr)->m_Name);
 		((CPacket*)msg.m_pMsg)->WriteType(
 			((CServerMgrWorldInfoQ541*)pMgr)->m_Unknowna6c);
@@ -8627,7 +8540,7 @@ void sm_BroadcastPrintf(char* pMsg, ...)
 		// body as the word one a byte wide; lithtech.exe expands it at
 		// 0x00476074.
 		((CPacket*)msg.m_pMsg)->WriteType((uint8)0);
-		((CMsgStringView*)msg.m_pMsg)->WriteString(sBuffer);
+		((CMsgStringWriter*)msg.m_pMsg)->WriteString(sBuffer);
 
 		sm_BroadcastToClientsEx(g_pServerMgr, 0xd, msg.m_pMsg, 0x80);
 	}
@@ -8760,7 +8673,7 @@ void sm_WriteUpdateHeader(CServerMgr* pMgr, CUpdateContext* pCtx, Client* pClien
 
 			if (nLen - 1 > 0)
 			{
-				if (nLen - 1 < ((CMsgLenView*)pMsg)->GetSpaceLeft())
+				if (nLen - 1 < ((CPacket*)pMsg)->GetSpaceLeft())
 				{
 					((CMsgDataView*)pMsg)->WriteData(pSetMsg->m_pData + 1,
 						nLen - 1);
@@ -8782,7 +8695,7 @@ void sm_WriteUpdateHeader(CServerMgr* pMgr, CUpdateContext* pCtx, Client* pClien
 			if (pSetMsg->m_Unknown34 - 1 > 0)
 			{
 				if (pSetMsg->m_Unknown34 - 1 <
-					((CMsgLenView*)pMsg)->GetSpaceLeft())
+					((CPacket*)pMsg)->GetSpaceLeft())
 				{
 					ServerMessage* pOut = (ServerMessage*)pSet->m_pPacket;
 
@@ -8838,8 +8751,8 @@ LTRESULT sm_AttachClient(CServerMgr* pMgr, Client* pParent, Client* pChild)
 
 	pChild->m_pViewClient = pParent;
 
-	dl_Insert(&((CClientAttachView*)pParent)->m_AttachHead,
-		&((CClientAttachView*)pChild)->m_AttachLink);
+	dl_Insert(&((Client*)pParent)->m_AttachHead,
+		&((Client*)pChild)->m_AttachLink);
 
 	{
 		LTObject** ppObj = &pParent->m_pUnknown3AC;
@@ -9034,13 +8947,13 @@ LTRESULT sm_QueueMessageToClient2(CServerMgr* pMgr, Client* pClient, int nPacket
 			&pClient->m_PacketSets[(flags >> 7) & 1][(flags >> 1) & 1];
 
 		if (pMsg->m_Unknown34 + 1 >
-			((CMsgLenView*)pSet->m_pPacket)->GetSpaceLeft())
+			((CPacket*)pSet->m_pPacket)->GetSpaceLeft())
 		{
 			sm_FlushPacketSet(pClient, pSet);
 		}
 
 		if (pMsg->m_Unknown34 + 1 >
-			((CMsgLenView*)pSet->m_pPacket)->GetSpaceLeft())
+			((CPacket*)pSet->m_pPacket)->GetSpaceLeft())
 		{
 			sm_SendToClient(g_pServerMgr, pClient, 0xe, pMsg, 1, flags);
 		}
@@ -9273,7 +9186,7 @@ LTRESULT sub_100264a5(CServerMgr* pMgr, Client* pClient, uint32 iEntry,
 			// 0x1002650f call / 0x00462a44 expanded. 0x32 is the same
 			// threshold smgr.cpp already uses for the model hash and the
 			// cache-record list.
-			if (((CMsgLenView*)pRef->m_pMsg)->GetSpaceLeft() < 0x32)
+			if (((CPacket*)pRef->m_pMsg)->GetSpaceLeft() < 0x32)
 			{
 				sm_FlushCacheMsg(pMgr, pClient, pRef);
 
@@ -9941,9 +9854,9 @@ void sm_SendWorldInfo(CServerMgr* pMgr, Client* pClient)
 #ifdef PRIMAL_HUNT
 		// PH: server.dll expands this one (0x100316a1), see
 		// GetSpaceLeftInline.
-		if (((CMsgLenView*)msg.m_pMsg)->GetSpaceLeftInline() <= 0x16)
+		if (((CPacket*)msg.m_pMsg)->GetSpaceLeftInline() <= 0x16)
 #else
-		if (((CMsgLenView*)msg.m_pMsg)->GetSpaceLeft() <= 0x16)
+		if (((CPacket*)msg.m_pMsg)->GetSpaceLeft() <= 0x16)
 #endif
 		{
 			sm_SendToClient(pMgr, pClient, 0x19, msg.m_pMsg, 0, 0x80);
@@ -10204,12 +10117,6 @@ LTBOOL CPrecacheView::PrecacheModels()
 // servermgr.h's CServerSoundMgr has five slots and CServerMgr does not
 // declare this one, so it is defined on a view of the sound personality
 // (names ours).
-class CSoundFadeInstanceQ551
-{
-public:
-	uint8 m_pad_00[0x5c];
-	float m_fFadeOutTime;                    // 0x5c
-};
 
 class CServerSoundFadeQ551
 {
@@ -10231,7 +10138,7 @@ LTRESULT CServerSoundFadeQ551::KillSoundFade(HLTSOUND hSound, LTFLOAT fFadeOutTi
 
 	pSound->m_fTimer = 0.0f;
 	pSound->m_bKill = LTTRUE;
-	((CSoundFadeInstanceQ551*)pSound)->m_fFadeOutTime = fFadeOutTime;
+	((SoundInstance*)pSound)->m_fFadeOutTime = fFadeOutTime;
 	return LT_OK;
 }
 
@@ -10350,14 +10257,6 @@ public:
 // Release at 0x10014185 is a tail jump here). Its home in the image is that
 // class's run in commonmodel.cpp; written here through the view because this
 // is the file that calls it.
-class CWorldSubFCView
-{
-public:
-	void*  m_pData;                          // +0x00
-
-	void Term();                             // 0x10014295
-	void Clear();                            // 0x1001424e  CWorldSubFC::Clear
-};
 
 void CWorldSubFCView::Term()
 {
@@ -10513,22 +10412,10 @@ public:
 // DECLARE_COLLCTOR spells it, so that the array's COMDATs are collection.cpp's
 // own (a constructor-less 0x60 stand-in compiled a second _AllocateTArray
 // the shipped image does not have).
-class CCollElem60
-{
-public:
-	CCollElem60();
-	uint8 m_pad[0x60];
-};
+#include "elements.h"
 
 // commonmodel.cpp's world record, as far as the teardown needs it: its
 // destructor (0x10007eb9, a tail jump onto its Term) is defined there.
-class CServerWorldRec
-{
-public:
-	~CServerWorldRec();                      // 0x10007eb9
-
-	uint8 m_pad[0x10];
-};
 
 void CServerWorld::Term()
 {
@@ -10967,19 +10854,9 @@ public:
 // read whole and handed to WriteWord, so it is a uint32 there and not the
 // uint16 servermgr.h's `uint16* m_pUnknown0c` implies; the one at +0x14 has
 // its +0x08 read as a word (names ours).
-class CSoundClientRec
-{
-public:
-	uint8  m_pad_00[0x08];
-	uint32 m_nIndex;                         // +0x08
-};
+#include "objectids.h"
 
-class CSoundIDRec
-{
-public:
-	uint8  m_pad_00[0x08];
-	uint16 m_nID;                            // +0x08
-};
+#include "fileids.h"
 
 // One client's memory of what it was last told about one sound. Ten bytes,
 // and the size is not inferred: sb_Init2(&m_Bank89C, 10, 0x20, 0x20) at
@@ -10989,17 +10866,7 @@ public:
 #define SNDSENT_BYTE04 2
 #define SNDSENT_RANGE  4
 
-class CSoundSentState
-{
-public:
-	uint8  m_ChangeFlags;                    // +0x00
-	uint8  m_pad_01[0x02 - 0x01];
-	uint16 m_Flags;                          // +0x02  the sound's flag word
-	uint8  m_Unknown04;                      // +0x04  SoundInstance's +0x3c
-	uint8  m_pad_05[0x06 - 0x05];
-	uint16 m_nRange;                         // +0x06  min(m_fRadius, 65535)
-	uint8  m_nInnerRatio;                    // +0x08  inner/outer * 255, capped
-};
+#include "soundstate.h"
 
 // 0x100288be — find this client's record for one sound, or make one. The hash
 // is the client's own at +0x3dc, the key is the two-byte sound id, and a new
@@ -11196,11 +11063,11 @@ void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
 #ifdef PRIMAL_HUNT
 	// The dword-parameter WriteWord: see CMsgFloatWriteView (0x10029972).
 	((CMsgFloatWriteView*)pMsg)->WriteWord(
-		((CSoundClientRec*)pSound->m_pUnknown0c)->m_nIndex);
+		((CObjIDRec*)pSound->m_pUnknown0c)->m_nIndex);
 #else
 	// AVP2: 1.0.9.6 narrows the index to the word it sends
 	// (`mov 0x8(%eax),%ax; push %eax`, server.dll 0x1003264c).
-	pMsg->WriteWord((uint16)((CSoundClientRec*)pSound->m_pUnknown0c)->m_nIndex);
+	pMsg->WriteWord((uint16)((CObjIDRec*)pSound->m_pUnknown0c)->m_nIndex);
 #endif
 
 	if (pInfo->m_ChangeFlags & 1)
@@ -11797,8 +11664,8 @@ void sm_SendToClient(CServerMgr* pMgr, Client* pClient, int nPacketID,
 
 	if (nFlag)
 	{
-		LTLink* pCur = ((CClientAttachView*)pClient)->m_AttachHead.m_pNext;
-		LTLink* pHead = &((CClientAttachView*)pClient)->m_AttachHead;
+		LTLink* pCur = ((Client*)pClient)->m_AttachHead.m_pNext;
+		LTLink* pHead = &((Client*)pClient)->m_AttachHead;
 
 		while (pCur != pHead)
 		{
@@ -12325,15 +12192,7 @@ void sm_EnsureQ476770(SObj476770* p)
 // m_pUnknown18C points at, from a five-dword descriptor. The descriptor's
 // shape is svtiny.cpp's, read off server 0x10026ea8..0x10026ebe and confirmed
 // byte for byte at lithtech 0x0046393f..0x00463966 (name ours).
-class CPacketHolderDesc
-{
-public:
-	void*  (*m_pfnGet74)(void* pHolder, void* pArg);          // +0x00
-	uint32 (*m_pfnDispatch)(void* pUnused, void* pObj);       // +0x04
-	int    (*m_pfnAccept)(void);                              // +0x08
-	void*   m_pNetMgr;                                        // +0x0c
-	void*   m_pConn;                                          // +0x10
-};
+#include "messageoutput.h"
 
 void* ph_CreateHolder(CPacketHolderDesc* pDesc, uint32 nFlags);  // 0x0042fbc0
 // servermessage.cpp's spelling: the holder view it defines this against.
@@ -12513,33 +12372,11 @@ inline Client::Client()
 	m_Unknown3E4 = 0;
 }
 
-// One more Client field servermgr.h leaves in padding: +0x12c, a float set to
-// 35.0f (0x420c0000) at 0x004639e6. (+0x164 / +0x180 are smgr.cpp's own
-// CClientAttachView, reused as-is; +0x3dc is now a real member.)
-class CClientF12CView
-{
-public:
-	uint8 m_pad_000[0x12c];
-	float m_f12c;                            // +0x12c
-};
-
 // serverengine.h's CMsgWriteView and CFileRef, cut to what this function
 // touches. Local copies rather than an include, so smgr.cpp's header set does
 // not move; the offsets are serverengine.h's unchanged.
-class CMsgWriteView
-{
-public:
-	void WriteDWord(uint32 nValue);          // 0x1000ecd6
-};
 
-class CFileRef
-{
-public:
-	void*  m_hElement;                       // 0x00
-	uint32 m_Unknown04;                      // 0x04
-	uint32 m_nFileID;                        // 0x08
-	uint16 m_Flags;                          // 0x0c
-};
+#include "serverfile.h"
 
 Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
                                   int bLocal)
@@ -12603,7 +12440,7 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 
 	// 0x00463865..0x00463882. The attach LINK's m_pData only — the link is
 	// not tied off here, the attach HEAD is.
-	((CClientAttachView*)pClient)->m_AttachLink.m_pData = pClient;
+	((Client*)pClient)->m_AttachLink.m_pData = pClient;
 
 	// 0x00463877/0x0046387a — the attach head tied off INLINE, +0x04 then
 	// +0x00: CheapLTLink::TieOff's chained `m_pPrev = m_pNext = this`,
@@ -12613,7 +12450,7 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 	// out-ranks ltlink.h's inline CheapLTLink* one -- it never tested the
 	// inline.) Written as the member because it is one more inline expansion
 	// against the per-function budget described at dl_AddHead below.
-	((CClientAttachView*)pClient)->m_AttachHead.TieOff();
+	((Client*)pClient)->m_AttachHead.TieOff();
 
 	dl_InitList(&pClient->m_List3CC);
 
@@ -12748,7 +12585,7 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 
 	pClient->m_pConnection = pConn;                      // 0x004639da
 	pClient->m_pUnknown3AC = LTNULL;                     // 0x004639e0
-	((CClientF12CView*)pClient)->m_f12c = 35.0f;         // 0x004639e6
+	((Client*)pClient)->m_Unknown12C = 35.0f;         // 0x004639e6
 	pClient->m_ClientID    = 0;                          // 0x004639f0
 
 	// 0x004639f7..0x00463a19 — the lowest id nobody is using. The walk is
@@ -13153,50 +12990,12 @@ void lmsg_WriteCompRotation(LMessageImpl* pMsg, LTRotation* pRot);  // 0x100132d
 // The ServerMessage members servermsg.h does not carry.  Each already exists
 // under exactly this shape elsewhere in the tree -- servermessage.cpp's
 // CMsgWriteView (WriteDWord 0x1000ecd6, WriteString 0x10026137), smgr.cpp's
-// CMsgFloatWriteView (WriteFloat 0x10028a35) and CMsgLenView (GetSpaceLeft
+// CMsgFloatWriteView (WriteFloat 0x10028a35) and CPacket (GetSpaceLeft
 // 0x1000e845) -- and they are gathered on one view here only because this
 // file cannot reach three different .cpp-local classes.
 
-// A sprite object's own field, the one CF_MODELINFO sends for OT_SPRITE.
-// objtypes.h has no sprite class yet; this is the single dword both images
-// read at LTObject+0x1bc under `cmpb $0x3` (0x10029381 / the /O2 twin).
-class CObjSpriteQ291
-{
-public:
-	uint8  m_pad_000[0x1c4];
-	uint32 m_Unknown1bc;                     // 0x1c4
-};
-
-// A model object's field at 0x204, sent at the end of the attachment block
-// and only for OT_MODEL (0x100295f4).
-class CObjModelQ291
-{
-public:
-#ifdef PRIMAL_HUNT
-	uint8  m_pad_000[0x260];
-#else
-	uint8  m_pad_000[0x24c];                 // AvP2 1.0.9.6
-#endif
-	uint32 m_Unknown204;                     // 0x260 (AvP2 0x24c)
-};
-
-// A container's code at 0x270 is objtypes.h's CObjContainer::m_ContainerCode;
-// repeated on a view for the same reason as the two above.
-class CObjContainerQ291
-{
-public:
-	uint8  m_pad_000[0x278];
-	uint16 m_ContainerCode;                  // 0x278
-};
-
 // The file record the file id comes out of: smgr.cpp's CSoundIDRec is the
 // same eight-bytes-then-a-word shape, and this is the file manager's.
-class CFileIDRecQ291
-{
-public:
-	uint8  m_pad_00[0x08];
-	uint16 m_nID;                            // +0x08
-};
 
 // STAND-INS for sub_100291c7's lithtech.exe (/O2) shape, measured against
 // 0x00467540..0x00467eec (2,476 bytes).  Neither changes server.dll.
@@ -13224,7 +13023,7 @@ inline float sm_FloatArgQ291(const float& f) { return f; }
 // at the 0xffff site (then the LAST site loses BaseDelete instead).
 // Everything from the attachment loop on (GetSpaceLeft, the seven writes)
 // is expanded in shipped, so those sites are written as the inline
-// CPacket::WriteType / CMsgLenView::GetSpaceLeft; every earlier write is a
+// CPacket::WriteType / CPacket::GetSpaceLeft; every earlier write is a
 // call in both images.
 inline void sm_WritePacketDWordQ291(CPacket* p, uint32 val)
 {
@@ -13457,7 +13256,7 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 			{
 				((CMsgWriteQ291*)pMsg)->WriteString(pObject->m_pWorldBsp->m_Name);
 
-				pMsg->WriteWord(((CObjContainerQ291*)pObject)->m_ContainerCode);
+				pMsg->WriteWord(((ContainerInstance*)pObject)->m_ContainerCode);
 			}
 
 			if (pSize)
@@ -13471,7 +13270,7 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 		else if (pObject->m_ObjectType == OT_SPRITE)
 		{
 			if (pMsg)
-				pMsg->WriteWord(((CFileIDRecQ291*)
+				pMsg->WriteWord(((CSoundIDRec*)
 					pObject->m_pSData->m_pModelFile)->m_nID);
 
 			if (pSize)
@@ -13498,7 +13297,7 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 		{
 			if (pMsg)
 				((CMsgWriteQ291*)pMsg)->WriteDWord(
-					((CObjSpriteQ291*)pObject)->m_Unknown1bc);
+					((SpriteObject*)pObject)->m_ClipPoly);
 
 			if (pSize)
 				*pSize += 4;
@@ -13709,10 +13508,10 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 			{
 #ifndef LT_SERVER_BUILD
 				sm_WritePacketDWordQ291((CPacket*)pMsg,
-					((CObjModelQ291*)pObject)->m_Unknown204);
+					((CObjectModelView*)pObject)->m_Unknown204);
 #else
 				((CPacket*)pMsg)->WriteType((uint32)
-					((CObjModelQ291*)pObject)->m_Unknown204);
+					((CObjectModelView*)pObject)->m_Unknown204);
 #endif
 			}
 
@@ -14104,8 +13903,6 @@ void CServerMgr::EndWorld(int bKeepWorldData)
 }
 
 
-
-
 // Every message the manager hands out starts pointing at the same object, so
 // the writer can reach it without going back through the manager.
 void CServerMgr::InitMessageOwner(ServerMessage* pMsg)
@@ -14275,7 +14072,7 @@ LTRESULT sm_DetachClient(CServerMgr* pMgr, Client* pClient)
 
 	if (pClient->m_pViewClient)
 	{
-		dl_Remove(&((CClientAttachView*)pClient)->m_AttachLink);
+		dl_Remove(&((Client*)pClient)->m_AttachLink);
 
 		pClient->m_pViewClient = LTNULL;
 
@@ -14308,7 +14105,7 @@ LTRESULT sm_DetachClient(CServerMgr* pMgr, Client* pClient)
 
 	if (pClient->m_pViewClient)
 	{
-		dl_Remove(&((CClientAttachView*)pClient)->m_AttachLink);
+		dl_Remove(&((Client*)pClient)->m_AttachLink);
 
 		pClient->m_pViewClient = LTNULL;
 
@@ -14362,7 +14159,7 @@ LTObject* sm_FindObjectByID(CServerMgr* pMgr, uint16 nID)
 // cl 9044 uses what it knows of a callee defined earlier in the file: with
 // the body above them, sm_SendObjectInfo2's flushes kept the message in
 // %ecx across the call; retail reloads it from the frame (0x1002f4dc..).
-int CMsgLenView::GetSpaceLeft()
+int CPacket::GetSpaceLeft()
 {
 	int nLeft = m_MaxDataLen - m_Pos - 7;
 

@@ -214,11 +214,7 @@ uint32 ci_EndCounter(LTCounter* pCounter)
 // UpperStrcmp against 0x1003ddc0 and 0x00490cd0: byte-identical, 64 bytes.
 // Declared here rather than by including helpers.h, as serverengine.cpp does
 // for CHelpers::ExtractNames.
-class CHelpers
-{
-public:
-	static int UpperStrcmp(const char* pStr1, const char* pStr2);   // 0x1003ddc0
-};
+#include "../../LT2/lithshared/stdlith/helpers.h"
 
 LTBOOL ci_UpperStrcmp(char* pStr1, char* pStr2)
 {
@@ -357,12 +353,7 @@ LTRESULT SharedCommonLT::GetAttachedTransform(HATTACHMENT hAttachment, uint32 hP
 // through WriteData, or one zero byte when the pointer is null. servermsg.h
 // does not carry it and is not this reconstruction's to change, so the
 // message is cast to reach it (name ours).
-class CMsgStringWriter
-{
-public:
-	void WriteString(char* pStr);            // 0x10026137
-	void WriteData(void* pData, uint32 nBytes);   // 0x1002616a
-};
+#include "msgwriter.h"
 
 // A null pointer still puts a byte on the wire — one zero — so the reader's
 // side is symmetric either way. The terminator is included in the length
@@ -391,12 +382,7 @@ void CMsgStringWriter::WriteString(char* pStr)
 // embedded manager because servermgr.h's CNetMgr does not model it. Same
 // class, name and signature smgr.cpp uses, so the two translation units
 // reference one symbol.
-class CNetMgrSendView
-{
-public:
-	int SendToConnection(class ServerMessage* pMsg, class NetConnection* pConn,
-	                     uint32 flags);      // 0x10021c55
-};
+#include "sendview.h"
 
 // 0x10029609 — put the packet id in the first payload byte and hand the
 // message to every client that still has a connection. The id is stored as a
@@ -445,12 +431,6 @@ void sm_BroadcastToClientsEx(CServerMgr* pMgr, int nPacketID,
 //
 // The list is walked with the node advanced before the body, which is what
 // lets the object pointer and the cursor share edi/esi.
-class CObjLink60View
-{
-public:
-	uint8  m_pad_00[0x60];
-	LTLink m_Link60;                         // +0x60
-};
 
 void sm_ResetDeactivationTimers(CServerMgr* pMgr)
 {
@@ -482,7 +462,7 @@ void sm_ResetDeactivationTimers(CServerMgr* pMgr)
 
 			if (g_bAutoDeactivate)
 			{
-				CObjLink60View* pView = (CObjLink60View*)pObj;
+				LTObject* pView = (LTObject*)pObj;
 
 				if (pView->m_Link60.m_pNext == &pView->m_Link60)
 					pMgr->m_Unknown210.BumpObject(pObj, 0);

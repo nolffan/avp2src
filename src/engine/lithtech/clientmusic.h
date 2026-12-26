@@ -29,10 +29,7 @@
 // enough to put those slots at the right offsets. The GUIDs are declared and
 // never defined: relocations are masked, so the address that gets pushed does
 // not have to be the real one for the bytes to match.
-struct DMGUID { uint32 m_Data[4]; };
-
-// 24 bytes, and only ever passed to the two calls below.
-struct DMCRITICAL_SECTION { uint8 m_Data[24]; };
+#include "musictypes.h"
 
 extern const DMGUID GUID_PerfMasterVolume;
 
@@ -40,16 +37,6 @@ extern const DMGUID GUID_PerfMasterVolume;
 // counted in declaration order - Stop at 0x14, IsPlaying at 0x38,
 // SetGlobalParam at 0x88 - which is what confirms the anchoring, and the
 // three IUnknown slots at the top with it.
-struct IDirectMusicSegmentState
-{
-	virtual long __stdcall QueryInterface(const DMGUID& riid, void** ppv)=0;
-	virtual uint32 __stdcall AddRef()=0;
-	virtual uint32 __stdcall Release()=0;                           // 0x08
-	virtual long __stdcall GetRepeats(uint32* pdwRepeats)=0;       // 0x0c
-	// 0x10: the notification thread (0x0043f5e2) asks a finished state for
-	// its segment.
-	virtual long __stdcall GetSegment(void** ppSegment)=0;          // 0x10
-};
 
 // dmusici.h's DMUS_NOTIFICATION_PMSG: DMUS_PMSG_PART (rtTime aligned to 8,
 // punkUser at 0x34), then the notification's own fields.  The thread reads
@@ -143,18 +130,6 @@ struct IDirectMusicPort;
 // control-file numbers - PCHANNELS goes into dwAudioChannels as well as
 // deciding dwChannelGroups - and InitLevel compares those three fields against
 // the numbers it has just read to decide whether the port must be remade.
-struct DMUS_PORTPARAMS8
-{
-	uint32 dwSize;                           // 0x000  0x24
-	uint32 dwValidParams;                    // 0x004  0xf
-	uint32 dwVoices;                         // 0x008  VOICES
-	uint32 dwChannelGroups;                  // 0x00c  (PCHANNELS - 1) / 16 + 1
-	uint32 dwAudioChannels;                  // 0x010  PCHANNELS
-	uint32 dwSampleRate;                     // 0x014  SYNTHSAMPLERATE
-	uint32 dwEffectFlags;                    // 0x018
-	int    fShare;                           // 0x01c
-	uint32 dwFeatures;                       // 0x020
-};
 
 // 0x004a3a3c: {480ff4b0-28b2-11d1-bef7-00c04fbf8fef}, CLSID_DirectMusicCollection.
 extern const DMGUID CLSID_DirectMusicCollection;
@@ -189,14 +164,6 @@ public:
 // One playing segment. A node only exists while something is playing: the
 // play calls add it after DirectMusic hands back a segment state, and never
 // with a null one.
-class CDMPlayingNode
-{
-public:
-	CDMPlayingNode* m_pNext;                 // 0x000
-	uint8  m_pad_04[0x08 - 0x04];
-	IDirectMusicSegmentState* m_pSegState;   // 0x008
-	CDMSegment* m_pSegment;                  // 0x00c
-};
 
 // A queued request: something to do when the segment now playing ends. Only
 // the one type the play calls make is known.
@@ -474,14 +441,6 @@ struct IDirectMusicBand
 	virtual long __stdcall Unload(IDirectMusicPerformance8* pPerf)=0; // 0x14
 };
 
-class CDMBand
-{
-public:
-	CDMBand* m_pNext;                        // 0x000
-	CDMBand* m_pPrev;                        // 0x004
-	IDirectMusicBand* m_pDMBand;             // 0x008
-	IDirectMusicSegmentState* m_pDMBandSegment; // 0x00c  released; only slot 0x08 is used
-};
 
 class CDMBandList
 {
@@ -516,13 +475,6 @@ public:
 };
 
 // The list at 0x60: one COM object at 0x08, released, and nothing else touched.
-class CDMUnknown60
-{
-public:
-	CDMUnknown60* m_pNext;                   // 0x000
-	CDMUnknown60* m_pPrev;                   // 0x004
-	IDirectMusicSegmentState* m_pDMObject;   // 0x008  only slot 0x08 is used
-};
 
 class CDMUnknown60List
 {

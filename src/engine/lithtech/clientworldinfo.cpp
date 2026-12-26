@@ -300,7 +300,7 @@ LTRESULT ci_GetWorldInfoString(char* pFilename, char* pInfoString, uint32 maxLen
 	ref.m_pFilename = pFilename;
 	ref.m_nFileType = 0;
 
-	pStream = sub_4048c0(g_pClientMgr->m_pFileMgr, &ref);
+	pStream = sub_4048c0((CFileMgr*)g_pClientMgr->m_pFileMgr, &ref);
 	if (!pStream)
 		RETURN_ERROR(1, "GetWorldInfoString", LT_NOTFOUND);
 
@@ -339,43 +339,7 @@ LTRESULT ci_GetWorldInfoString(char* pFilename, char* pInfoString, uint32 maxLen
 //  home, with nothing to claim it.
 
 // RenderStruct +0xa8 (d3d.ren 0x10034c70; NOLF's +0xa0), the slot section (4) names.  It
-// is a field of the one render table object, clientrender.cpp's
-// g_RenderStruct (0x004b4358), not a global of its own, so it is reached
-// through that definition (the absolute address is the same `sym+disp`).
-extern RenderStruct g_RenderStruct;                                  // 0x004b4358
-struct RenderStructBlendViewQ41
-{
-	uint8  m_pad_000[0xa8];
-	LTBOOL (*SetOptimized2DBlend)(LTSurfaceBlend blend);             // 0x0a8  0x004b43f8
-};
-#define g_pRenderSetOptimized2DBlend \
-	(((RenderStructBlendViewQ41*)&g_RenderStruct)->SetOptimized2DBlend)
-
-// clientrender.cpp's renderer table (0x004b4358), through clientmgr.h's
-// view: IsIn3D is its +0x98 (0x004b43e8).
-extern RenderStruct g_RenderStruct;                                  // 0x004b4358
-
-// The particle system's bounding box and change counter, which SetParticlePos
-// keeps up to date: a min corner at 0x238 and a max corner at 0x244, and a
-// count at 0x234 bumped on every move (AvP2's offsets, eight past NOLF's
-// like every type-specific field: clientmgr.h's CClientCamera).
-class CClientParticleSystemBox
-{
-public:
-	uint8    m_pad_00[0x234];
-	uint32   m_nChangedParticles;             // 0x234
-	LTVector m_MinPos;                        // 0x238
-	LTVector m_MaxPos;                        // 0x244
-};
-
-// The poly grid's environment map, a texture resolved from a file reference
-// at 0x1d0.
-class CClientPolyGridEnv
-{
-public:
-	uint8    m_pad_00[0x1d0];
-	void*    m_pEnvMap;                       // 0x1d0
-};
+// is a field of g_RenderStruct (renderstruct.h).
 
 void* sub_41ff90(CClientMgr* pClientMgr, CClientFileRef* pRef);    // 0x0041ff90
 
@@ -389,7 +353,7 @@ LTRESULT ci_SetOptimized2DBlend(LTSurfaceBlend blend)
 	if (!g_RenderStruct.IsIn3D())
 		RETURN_ERROR(1, "SetOptimized2DBlend", LT_NOTIN3D);
 
-	return !g_pRenderSetOptimized2DBlend(blend);
+	return !g_RenderStruct.SetOptimized2DBlend(blend);
 }
 
 
@@ -401,7 +365,7 @@ void ci_SetParticlePos(HLOCALOBJ hSystem, LTParticle* pParticle, LTVector* pPos)
 {
 	if (hSystem && pParticle && pPos)
 	{
-		CClientParticleSystemBox* pSystem = (CClientParticleSystemBox*)hSystem;
+		CClientParticleSystem* pSystem = (CClientParticleSystem*)hSystem;
 
 		((CClientParticle*)pParticle)->m_Pos = *pPos;
 
@@ -433,14 +397,14 @@ LTRESULT ci_SetPolyGridEnvMap(HLOCALOBJ hObj, char* pFilename)
 		ref.m_nFileType = 1;
 		ref.m_pFilename = pFilename;
 
-		((CClientPolyGridEnv*)hObj)->m_pEnvMap = sub_41ff90(g_pClientMgr, &ref);
-		if (((CClientPolyGridEnv*)hObj)->m_pEnvMap)
+		((CClientPolyGrid*)hObj)->m_pEnvMap = sub_41ff90(g_pClientMgr, &ref);
+		if (((CClientPolyGrid*)hObj)->m_pEnvMap)
 			return LT_OK;
 
 		RETURN_ERROR(1, "SetPolyGridEnvMap", LT_NOTFOUND);
 	}
 
-	((CClientPolyGridEnv*)hObj)->m_pEnvMap = LTNULL;
+	((CClientPolyGrid*)hObj)->m_pEnvMap = LTNULL;
 	return LT_OK;
 }
 

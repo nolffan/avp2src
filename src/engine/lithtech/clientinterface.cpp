@@ -25,6 +25,7 @@
 
 #include "clientinterface.h"
 #include "clientmgr.h"
+#include "blits.h"
 #include "cluglob.h"                // g_CluClientGlob, 0x004b0ac0
 #include "commonmodel.h"
 #include "de_error.h"
@@ -341,17 +342,11 @@ void ci_ResumeSounds()
 }
 
 
-// CClientMgr::ClearInput (0x00410900) is defined in clientwin.cpp on that
-// file's view of the manager; called through the same view so it links.
-class CluClientMgrView
-{
-public:
-	LTRESULT ClearInput();                                   // 0x00410900
-};
+#include "clientmgrlayout.h"
 
 LTRESULT ci_ClearInput()
 {
-	return ((CluClientMgrView*)g_pClientMgr)->ClearInput();
+	return g_pClientMgr->ClearInput();
 }
 
 
@@ -415,7 +410,7 @@ LTRESULT ci_GetGameMode(int* mode)
 
 LTRESULT ci_GetServiceList(NetService*& pListHead)
 {
-	return g_pClientMgr->m_NetMgr.GetServiceList(pListHead);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->GetServiceList(pListHead);
 }
 
 
@@ -436,13 +431,13 @@ LTRESULT ci_WriteConfigFile(char* pFilename)
 
 LTRESULT ci_GetSessionList(NetSession*& pListHead, char* pInfo)
 {
-	return g_pClientMgr->m_NetMgr.GetSessionList(pListHead, pInfo);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->GetSessionList(pListHead, pInfo);
 }
 
 
 LTRESULT ci_FreeSessionList(NetSession* pListHead)
 {
-	return g_pClientMgr->m_NetMgr.FreeSessionList(pListHead);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->FreeSessionList(pListHead);
 }
 
 
@@ -531,7 +526,7 @@ FileEntry* sub_404610(CFileMgr* pFileMgr, char* pDirName)
 
 FileEntry* ci_GetFileList(char* pDirName)
 {
-	return sub_404610(g_pClientMgr->m_pFileMgr, pDirName);
+	return sub_404610((CFileMgr*)g_pClientMgr->m_pFileMgr, pDirName);
 }
 
 
@@ -1189,7 +1184,7 @@ LTRESULT ci_InitNetworking(char* pDriver, uint32 dwFlags)
 		g_pClientMgr->m_pConnection = LTNULL;
 	}
 
-	g_pClientMgr->m_NetMgr.Init();
+	((CNetMgr*)g_pClientMgr->m_NetMgr)->Init();
 
 	return LT_OK;
 }
@@ -1197,20 +1192,20 @@ LTRESULT ci_InitNetworking(char* pDriver, uint32 dwFlags)
 
 LTRESULT ci_AddInternetDriver()
 {
-	if (g_pClientMgr->m_NetMgr.FindDriver("internet"))
+	if (((CNetMgr*)g_pClientMgr->m_NetMgr)->FindDriver("internet"))
 		return LT_ALREADYEXISTS;
 
-	return !g_pClientMgr->m_NetMgr.AddDriver("internet");
+	return !((CNetMgr*)g_pClientMgr->m_NetMgr)->AddDriver("internet");
 }
 
 
 LTRESULT ci_RemoveInternetDriver()
 {
-	CBaseDriver* pDriver = g_pClientMgr->m_NetMgr.FindDriver("internet");
+	CBaseDriver* pDriver = ((CNetMgr*)g_pClientMgr->m_NetMgr)->FindDriver("internet");
 
 	if (pDriver)
 	{
-		g_pClientMgr->m_NetMgr.RemoveDriver(pDriver);
+		((CNetMgr*)g_pClientMgr->m_NetMgr)->RemoveDriver(pDriver);
 
 		return LT_OK;
 	}
@@ -1625,7 +1620,7 @@ LTRESULT ci_FreeServiceList(NetService* pListHead)
 		RETURN_ERROR(2, "CLTClient::GetServiceList", LT_INVALIDPARAMS);
 #endif
 
-	return g_pClientMgr->m_NetMgr.FreeServiceList(pListHead);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->FreeServiceList(pListHead);
 }
 
 LTRESULT ci_SelectService(HNETSERVICE hNetService)
@@ -1633,7 +1628,7 @@ LTRESULT ci_SelectService(HNETSERVICE hNetService)
 	if (!hNetService)
 		RETURN_ERROR(2, "CLTClient::SelectService", LT_INVALIDPARAMS);
 
-	return g_pClientMgr->m_NetMgr.SelectService(hNetService);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->SelectService(hNetService);
 }
 
 // The interface has no port to report, so the port the net manager insists on
@@ -1645,7 +1640,7 @@ LTRESULT ci_GetTcpIpAddress(char* sAddress, uint32 dwBufferSize)
 	if (!sAddress)
 		RETURN_ERROR(1, "CLTClient::GetTcpIpAddress", LT_INVALIDPARAMS);
 
-	return g_pClientMgr->m_NetMgr.GetTcpIpAddress(sAddress, dwBufferSize, hostPort);
+	return ((CNetMgr*)g_pClientMgr->m_NetMgr)->GetTcpIpAddress(sAddress, dwBufferSize, hostPort);
 }
 
 LTBOOL ci_PlayBreak(char* szSong, uint32 dwBoundaryFlags)
@@ -1834,7 +1829,7 @@ LTRESULT ci_UnoptimizeSurface(HSURFACE hSurface)
 	{
 		((CSurface*)hSurface)->m_nFlags &= ~2;
 
-		if (g_pRender->m_nCanOptimizeSurfaces)
+		if (g_pRender->m_bInited)
 			g_pRender->UnoptimizeSurface(((CSurface*)hSurface)->m_pRenderData);
 	}
 
@@ -1883,27 +1878,6 @@ LTRESULT ci_ScaleSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRe
 // The request RenderStruct+0xec / +0xf0 / +0xfc take (clientblit.cpp
 // measures it).  Five of the six head fields constructed, +0x08 skipped;
 // the two tail fields are 0x0040e4d0's and are not constructed.
-class CIBlitRequest
-{
-public:
-	CIBlitRequest()
-	{
-		m_pSurfaceData = LTNULL;
-		m_bTransparent = 0;
-		m_pSrcRect     = LTNULL;
-		m_pDestRect    = LTNULL;
-		m_fAlpha       = 1.0f;
-	}
-
-	void*   m_pSurfaceData;                  // 0x00
-	uint32  m_bTransparent;                  // 0x04
-	void*   m_pUnknown08;                    // 0x08
-	LTRect* m_pSrcRect;                      // 0x0c
-	LTRect* m_pDestRect;                     // 0x10
-	float   m_fAlpha;                        // 0x14
-	void*   m_pPoints;                       // 0x18
-	uint32  m_nPoints;                       // 0x1c
-};
 
 // RenderStruct+0xec (0x004b4444): g_RenderStruct.BlitToScreen.
 
@@ -1920,11 +1894,7 @@ LTBOOL cis_ClipScaledBlitQ438(int nSrcWidth, int nSrcHeight,
 #ifdef AVP2SRC_MODERN
 // M-29 (cissurf.cpp): the renderer's solid-colour draw onto the screen.
 // pStep gives the source pixel of each screen pixel (NULL: one for one).
-struct CisSolidStepQ40C
-{
-	int32 m_nU, m_nDU;                       // 16.16: column 0, and per column
-	int32 m_nV, m_nDV;                       // 16.16: row 0, and per row
-};
+#include "solidstep.h"
 LTBOOL cis_ModernSolidToScreen(CSurfaceQ40C* hSrc, LTRect* pSrcRect, LTRect* pDestRect,
                                CisSolidStepQ40C* pStep);
 #endif
@@ -1975,7 +1945,7 @@ LTRESULT sub_40dcc0(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRect,
 				sub_40d7d0((CSurfaceView*)hSrc);
 
 				request.m_pSurfaceData = pSrc->m_pRenderData;
-				request.m_pUnknown08   = (void*)g_TransColorQ40C;
+				request.m_TransColor   = g_TransColorQ40C;
 				request.m_pSrcRect     = &srcRect;
 				request.m_pDestRect    = &destRect;
 				request.m_bTransparent = (nMode == 0);
@@ -2101,21 +2071,15 @@ LTRESULT ci_WarpSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoord
 //  tables (0x0043a390, warpblit.cpp's cis_SetupWarpEdgesQ438) and hand
 //  everything to the per-pixel warp routine the entry chose.  The two
 //  0x3000-byte tables are 1024 twelve-byte edges each (warpblit.cpp's
-//  SWarpEdgeW12Q438).  (names ours except the function's)
+//  SWarpEdgeQ438).  (names ours except the function's)
 // ----------------------------------------------------------------------- //
 
 #define MAX_WARP_POINTS_Q40E 10
 
-struct SWarpEdgeQ40E
-{
-	int16 x;                                 // 0x00
-	int16 m_pad02;                           // 0x02
-	int32 u;                                 // 0x04  16.16
-	int32 v;                                 // 0x08  16.16
-};
+#include "warpedges.h"
 
 typedef LTRESULT (*WarpFnQ40E)(HSURFACE hDest, HSURFACE hSrc,
-                               SWarpEdgeQ40E* pLeft, SWarpEdgeQ40E* pRight,
+                               SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
                                uint32 nMinY, uint32 nMaxY);
 
 // ----------------------------------------------------------------------- //
@@ -2137,19 +2101,8 @@ typedef LTRESULT (*WarpFnQ40E)(HSURFACE hDest, HSURFACE hSrc,
 
 struct LTWarpPtQ438;
 
-class CWarpClipTopQ438
-{
-public:
-	void InterpolateQ438(LTWarpPtQ438* pPrev, LTWarpPtQ438* pCur,
-	                     LTWarpPtQ438* pOut);                 // 0x0043a9c0
-};
+#include "warpclip.h"
 
-class CWarpClipRightQ438
-{
-public:
-	void InterpolateQ438(LTWarpPtQ438* pPrev, LTWarpPtQ438* pCur,
-	                     LTWarpPtQ438* pOut);                 // 0x0043a960
-};
 
 LTBOOL cis_ClipWarpDestBottomQ438(int nUnused1Q438, int nUnused2Q438,
                                   LTWarpPt** ppPts, int* pnPts);     // 0x0043b270
@@ -2334,7 +2287,7 @@ LTBOOL cis_ClipWarpPolyQ40E(LTWarpPt** ppPts, int* pnPts, float fLeft,
 
 	return LTFALSE;
 }
-void   cis_SetupWarpEdgesQ40E(SWarpEdgeQ40E* pLeft, SWarpEdgeQ40E* pRight,
+void   cis_SetupWarpEdgesQ40E(SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
                               LTWarpPt* pPts, int nPts,
                               uint32* pMinY, uint32* pMaxY);           // 0x0043a390
 
@@ -2346,8 +2299,8 @@ LTRESULT sub_40e120(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoords,
 	int           i;
 	uint32        nMinY, nMaxY;
 	// One edge per scanline, up to 1600 lines: the shipped frame is 0x9618.
-	SWarpEdgeQ40E right[1600];
-	SWarpEdgeQ40E left[1600];
+	SWarpEdgeQ438 right[1600];
+	SWarpEdgeQ438 left[1600];
 
 	pDest = (CSurface*)hDest;
 	pSrc  = (CSurface*)hSrc;
@@ -2390,11 +2343,11 @@ LTRESULT ci_IsLobbyLaunched(char* sDriver)
 	if (!sDriver)
 		sDriver = "dplay2";
 
-	pDriver = g_pClientMgr->m_NetMgr.FindDriver(sDriver);
+	pDriver = ((CNetMgr*)g_pClientMgr->m_NetMgr)->FindDriver(sDriver);
 
 	if (!pDriver)
 	{
-		pDriver = g_pClientMgr->m_NetMgr.AddDriver(sDriver);
+		pDriver = ((CNetMgr*)g_pClientMgr->m_NetMgr)->AddDriver(sDriver);
 
 		if (!pDriver)
 			RETURN_ERROR(1, "CLTClient::IsLobbyLaunched", LT_ERROR);
@@ -2598,7 +2551,7 @@ LTRESULT sub_40e4d0(HSURFACE hDest, HSURFACE hSrc, LTFloatPt* pOrigin, int destX
 			sub_40d7d0((CSurfaceView*)hSrc);
 
 			request.m_pSurfaceData = pSrc->m_pRenderData;
-			request.m_pUnknown08   = (void*)g_TransColorQ40C;
+			request.m_TransColor   = g_TransColorQ40C;
 			request.m_pSrcRect     = &srcRect;
 			request.m_pDestRect    = &destRect;
 			request.m_bTransparent = (nMode != 0);
@@ -3063,7 +3016,7 @@ LTRESULT ci_OptimizeSurface(HSURFACE hSurface, HLTCOLOR hTransparentColor)
 
 	pSurface->m_nFlags |= 2;
 
-	if (g_pRender && g_pRender->m_nCanOptimizeSurfaces)
+	if (g_pRender && g_pRender->m_bInited)
 	{
 		if (g_pRender->OptimizeSurface(pSurface->m_pRenderData, pSurface->m_hTransColor))
 			pSurface->m_nFlags &= ~4;
@@ -3174,11 +3127,11 @@ LTRESULT ci_GetLobbyLaunchInfo(char* sDriver, void** ppLobbyLaunchData)
 	if (!sDriver)
 		sDriver = "dplay2";
 
-	pDriver = g_pClientMgr->m_NetMgr.FindDriver(sDriver);
+	pDriver = ((CNetMgr*)g_pClientMgr->m_NetMgr)->FindDriver(sDriver);
 
 	if (!pDriver)
 	{
-		pDriver = g_pClientMgr->m_NetMgr.AddDriver(sDriver);
+		pDriver = ((CNetMgr*)g_pClientMgr->m_NetMgr)->AddDriver(sDriver);
 
 		if (!pDriver)
 			RETURN_ERROR(1, "CLTClient::GetLobbyLaunchInfo", LT_ERROR);
@@ -3200,24 +3153,7 @@ LTRESULT ci_GetLobbyLaunchInfo(char* sDriver, void** ppLobbyLaunchData)
 // blitter sub-object (0x0040c120 -> 0x0045f5e0) against the screen format
 // 0x004b1758. Unlock (render +0xe0), then the surface's bit 4 (+0x1c) says
 // it has been written.
-class CSurfaceQ19
-{
-public:
-	uint8  m_pad_00[0xc];
-	void*  m_pRenderData;                    // 0x00c
-	uint32 m_nWidth;                         // 0x010
-	uint32 m_nHeight;                        // 0x014
-	uint32 m_nPitch;                         // 0x018
-	uint32 m_nFlags;                         // 0x01c
-};
 
-class RenderStructQ19
-{
-public:
-	uint8  m_pad_00[0xdc];
-	void*  (*LockSurface)(void* pRenderData);    // 0x0dc
-	void   (*UnlockSurface)(void* pRenderData);  // 0x0e0
-};
 
 extern uint32 g_nBytesPerPixel;              // 0x004b1794  (cissurf.cpp)
 
@@ -3231,13 +3167,13 @@ extern uint32 g_nBytesPerPixel;              // 0x004b1794  (cissurf.cpp)
 // into *color; no flag is set on the surface afterwards.
 LTRESULT ci_GetPixel(HSURFACE hSurface, uint32 x, uint32 y, HLTCOLOR* color)
 {
-	CSurfaceQ19* pSurface = (CSurfaceQ19*)hSurface;
+	CSurfaceQ40C* pSurface = (CSurfaceQ40C*)hSurface;
 	uint8*       pBits;
 
 	if (!pSurface || x >= pSurface->m_nWidth || y >= pSurface->m_nHeight)
 		RETURN_ERROR(1, "ILTClient::GetPixel", LT_INVALIDPARAMS);
 
-	pBits = (uint8*)((RenderStructQ19*)g_pRender)->LockSurface(pSurface->m_pRenderData);
+	pBits = (uint8*)g_pRender->LockSurface(pSurface->m_pRenderData);
 	if (!pBits)
 		RETURN_ERROR(1, "ILTClient::GetPixel", LT_ERROR);
 
@@ -3252,20 +3188,20 @@ LTRESULT ci_GetPixel(HSURFACE hSurface, uint32 x, uint32 y, HLTCOLOR* color)
 		*(uint32*)(pBits + x * g_nBytesPerPixel + y * pSurface->m_nPitch), color);
 #endif
 
-	((RenderStructQ19*)g_pRender)->UnlockSurface(pSurface->m_pRenderData);
+	g_pRender->UnlockSurface(pSurface->m_pRenderData);
 
 	return LT_OK;
 }
 
 LTRESULT ci_SetPixel(HSURFACE hSurface, uint32 x, uint32 y, HLTCOLOR color)
 {
-	CSurfaceQ19* pSurface = (CSurfaceQ19*)hSurface;
+	CSurfaceQ40C* pSurface = (CSurfaceQ40C*)hSurface;
 	uint8*       pBits;
 
 	if (!pSurface || x >= pSurface->m_nWidth || y >= pSurface->m_nHeight)
 		RETURN_ERROR(1, "ILTClient::SetPixel", LT_INVALIDPARAMS);
 
-	pBits = (uint8*)((RenderStructQ19*)g_pRender)->LockSurface(pSurface->m_pRenderData);
+	pBits = (uint8*)g_pRender->LockSurface(pSurface->m_pRenderData);
 	if (!pBits)
 		RETURN_ERROR(1, "ILTClient::SetPixel", LT_ERROR);
 
@@ -3278,7 +3214,7 @@ LTRESULT ci_SetPixel(HSURFACE hSurface, uint32 x, uint32 y, HLTCOLOR color)
 		(uint32*)(pBits + x * g_nBytesPerPixel + y * pSurface->m_nPitch));
 #endif
 
-	((RenderStructQ19*)g_pRender)->UnlockSurface(pSurface->m_pRenderData);
+	g_pRender->UnlockSurface(pSurface->m_pRenderData);
 	pSurface->m_nFlags |= 4;
 
 	return LT_OK;

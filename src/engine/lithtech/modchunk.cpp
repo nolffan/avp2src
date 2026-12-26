@@ -213,9 +213,8 @@ static LTBOOL (CMoArray<CQ44CElem*, NoCache>::*s_pSetSizeInit3Q44C)(uint32, CQ44
 //  0x0044d9a0   386 bytes   Model::sub_1001c36c  -- the "AnimBindings" chunk
 // --------------------------------------------------------------------- //
 //
-//  MOVED to src/engine/server/commonmodel.cpp, together with the two views
-//  it needs (CModelQ44C for 0x00447180 / 0x100176b7, and CAnimInfoQ44C for
-//  AnimInfo+0x14).  Same reason as 0x1001bd54 above: this file is in
+//  MOVED to src/engine/server/commonmodel.cpp, together with the view
+//  it needs (CModelQ44C for 0x00447180 / 0x100176b7).  Same reason as 0x1001bd54 above: this file is in
 //  lithtech.exe's source list ONLY, the declaration is in the shared
 //  commonmodel.h, and commonmodel.cpp (a server TU) CALLS it from
 //  LoadChildModels -- so server.dll's 0x1001c36c (271 bytes) was never

@@ -113,17 +113,7 @@
 //  class; the name is repeated here because this is a separate scratch TU.
 // ----------------------------------------------------------------------- //
 
-// CClientMgr as far as this reaches it.  cltcursor.cpp already proves the
-// field: 0x0040fbdb in CClientMgr::Init files the CLTCursor it makes at
-// CClientMgr+0x1614.
-class CClientMgrCursorView3
-{
-public:
-	uint8      m_pad_00[0x1614];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 longer below here (0x00406a33 reads +0x1724).
-	uint8 m_padExtra[0x110];
-	ILTCursor* m_pCursor;                                  // 0x1614
-};
+#include "clientmgrlayout.h"
 
 class CClientCursorProxy3
 {
@@ -133,7 +123,7 @@ public:
 
 public:
 	uint8                  m_pad_00[0x04];                 // 0x000  the vptr
-	CClientMgrCursorView3* m_pClientMgr;                   // 0x004
+	CClientMgr* m_pClientMgr;                   // 0x004
 };
 
 // WHAT PINS IT
@@ -178,12 +168,7 @@ LTRESULT CClientCursorProxy3::LoadCursorBitmapResource(const char* pName,
 // reader agrees: CLTClient::EndMessage2 (0x00407590) does
 // `mov 0x1c(%esi),%cl` on that same pointer and passes the byte on as the
 // message id.
-class CLTMessageView
-{
-public:
-	uint8  m_pad_00[0x1c];
-	uint32 m_MessageID;                                    // 0x1c
-};
+#include "messageview.h"
 
 class CLTMessageEntryView
 {
@@ -192,16 +177,6 @@ public:
 	CLTMessageView m_Message;                              // 0x08
 };
 
-// 0x004113e0 -- __thiscall on the sub-object at CLTClient+0x3c0, no
-// arguments, returns the container or NULL.  (It builds a 0x1000-byte
-// buffer, seeds the container's +0x0c from mgr+0x4bc -- the object-IO hook
-// servermsg.h calls m_pObjectIO at LMessageImpl+0x04 -- and sets bit 0 of
-// +0x40.)
-class CClientMessageMgrView
-{
-public:
-	CLTMessageEntryView* Alloc();                          // 0x004113e0
-};
 
 class CLTClientView3
 {
@@ -224,7 +199,7 @@ public:
 	// A POINTER, not an embedded object: the shipped code is
 	// `mov 0x3c0(%ecx),%ecx`, which loads the member.  An embedded object
 	// would be `lea 0x3c0(%ecx),%ecx`.
-	CClientMessageMgrView* m_pMessageMgr;                  // 0x3c0
+	CClientMgr* m_pMessageMgr;                  // 0x3c0
 };
 
 // WHAT PINS IT (0x00407560)
@@ -250,7 +225,7 @@ public:
 //     another uint8 parameter and never widened.
 HMESSAGEWRITE CLTClientView3::StartMessage(uint8 messageID)
 {
-	CLTMessageEntryView* pEntry = m_pMessageMgr->Alloc();
+	CLTMessageEntryView* pEntry = (CLTMessageEntryView*)m_pMessageMgr->StartMessage();
 
 	if (pEntry)
 	{
@@ -315,27 +290,11 @@ LTRESULT CLTClientView3::ResetModelAnimation(HLOCALOBJ hObj)
 //
 // ======================================================================= //
 
-class CSurfaceView3
-{
-public:
-	uint8  m_pad_00[0x0c];
-	void*  m_pRenderData;                                  // 0x0c
-};
-
-class RenderStructUnlockView
-{
-public:
-	uint8 m_pad_00[0xd8];
-	void  (*UnlockSurface)(void* pRenderData);             // 0xd8
-	uint8 m_pad_dc[0xe8 - 0xdc];
-	void  (*UnlockScreen)();                               // 0xe8
-};
+#include "pixelformat.h"
 
 // cissurf.cpp defines both with its own class names; these one-line views
 // carry those names so the references link against the definitions.
-class RenderStructQ40C : public RenderStructUnlockView {};
-class CSurfaceQ40C : public CSurfaceView3 {};
-extern RenderStructQ40C* g_pRender;                        // 0x004b17a4
+#include "renderstruct.h"
 extern CSurfaceQ40C      g_ScreenSurface;                  // 0x004b1620
 
 // WHAT PINS IT
@@ -356,7 +315,7 @@ extern CSurfaceQ40C      g_ScreenSurface;                  // 0x004b1620
 // AVP2: not built. diblit.cpp's cis_UnlockSurfaceQ438 is this same function
 // (byte-identical at Primal Hunt's 0x00446fa0 and AvP2's 0x00443050, with its
 // callers); this copy has no caller in either image's link.
-void r_UnlockSurface(CSurfaceView3* pSurface)              // 0x0043afc0
+void r_UnlockSurface(CSurfaceQ40C* pSurface)              // 0x0043afc0
 {
 	if (pSurface == &g_ScreenSurface)
 		g_pRender->UnlockScreen();

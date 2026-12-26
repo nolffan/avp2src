@@ -156,68 +156,22 @@ void            dsi_ServerErrorS(char* pFormat, ...);   // 0x0042e6f0
 
 #define S_LT_OUTOFMEMORY 67
 
-class LTLinkS
-{
-public:
-	LTLinkS* m_pPrev;                        // 0x00
-	LTLinkS* m_pNext;                        // 0x04
-	void*    m_pData;                        // 0x08
-};
+#include "videotypes.h"
 
 // binkvideo.cpp's bare-head list: count at +0x00, head at +0x04.
-struct LTListS
-{
-	uint32   m_nElements;                    // 0x00
-	LTLinkS* m_pHead;                        // 0x04
-};
 
 // binkvideo.cpp's LTListBindingsK: the instance's binding list is a member
 // with a destructor of its own. Primal Hunt's constructor (0x004a7c00)
 // carries an exception state for it, its unwind funclet calling the
 // out-of-line copy Bink's shares (0x00402910 on this+0x10).
-struct LTListBindingsS : public LTListS
-{
-	LTListBindingsS() { m_nElements = 0; m_pHead = LTNULL; }
-	~LTListBindingsS() { m_pHead = LTNULL; m_nElements = 0; }
-};
 
 // binkvideo.cpp's k_AddToList, the hand-rolled insert (0x0048b311..).
-inline void s_AddToList(LTListS* pList, LTLinkS* pLink, void* pObj)
-{
-	if (pList->m_pHead)
-	{
-		LTLinkS* pAfter = pList->m_pHead->m_pPrev;
 
-		pAfter->m_pNext->m_pPrev = pLink;
-		pLink->m_pNext = pAfter->m_pNext;
-		pLink->m_pPrev = pAfter;
-		pAfter->m_pNext = pLink;
-		pLink->m_pData = pObj;
-	}
-	else
-	{
-		pLink->m_pPrev = pLink->m_pNext = pLink;
-		pLink->m_pData = pObj;
-		pList->m_pHead = pLink;
-	}
-
-	++pList->m_nElements;
-}
-
-// binkvideo.cpp's CBankLinkK: constructor 0x0045a350, Init 0x0045a370,
+// videotypes.h's CBankLinkQ46C: constructor 0x0045a350, Init 0x0045a370,
 // both out of class (the shipped code CALLS both).  Spelled with the name
 // the definitions carry (src/engine/server/netmgr.cpp's
 // ::CModelSub14, placed at both addresses) so the calls link to them.
-class CModelSub14
-{
-public:
-	CModelSub14();                           // 0x0045a350
-	LTBOOL Init(void* pOwner);               // 0x0045a370
-
-public:
-	void* m_pNextFree;                       // 0x00
-	void* m_pOwner;                          // 0x04
-};
+#include "modellink.h"
 
 // clienttexmgr.cpp's SharedTexture, 0x34 bytes -- binkvideo.cpp's
 // SharedTextureK field for field, constructor verbatim.
@@ -230,7 +184,7 @@ public:
 	CModelSub14 m_Bank;                      // 0x00
 	void*      m_pEngineData;                // 0x08
 	void*      m_pRenderData;                // 0x0c
-	LTLinkS    m_Link;                       // 0x10
+	LTLinkQ46C    m_Link;                       // 0x10
 	uint32     m_Unknown1c[2];               // 0x1c, 0x20
 	void*      m_pFileRef;                   // 0x24
 	uint32     m_Unknown28;                  // 0x28
@@ -307,7 +261,7 @@ public:
 
 public:
 	uint8   m_pad_00[0x20];
-	LTLinkS m_Link;                          // 0x20
+	LTLinkQ46C m_Link;                          // 0x20
 };
 
 // ----------------------------------------------------------------------- //
@@ -344,20 +298,7 @@ void          rif_BindTextureS(SharedTextureS* pTexture, LTBOOL bChanged);  // 0
 // clientrender.cpp's RenderStruct at 0x004b4358, the two members used here.
 // The "inited" flag at 0x004b439c is its +0x44 m_bInited, not a global of its
 // own, so both references are to the one g_RenderStruct.
-class RenderStruct
-{
-public:
-	uint8  m_pad_00[0x3c];
-	int    m_Width;                          // 0x3c  -> 0x004b4394
-	int    m_Height;                         // 0x40  -> 0x004b4398
-	uint32 m_bInited;                        // 0x44  -> 0x004b439c
-	// AVP2 and Primal Hunt: +0xc0, NOLF's +0xb8 plus 8 (two more renderer
-	// entries; clientrender.cpp)
-	uint8  m_pad_48[0xc0 - 0x48];
-	void*  (*GetHook)(char* pName);          // 0xc0  (NOLF 0xb8 -> 0x004b4410)
-};
-
-extern RenderStruct g_RenderStruct;                      // 0x004b4358
+#include "renderstruct.h"
 
 struct DDPIXELFORMATS
 {
@@ -510,7 +451,7 @@ public:
 	virtual void     OnTextureFreed(SharedTextureS* pTexture) = 0;  // slot 9
 
 public:
-	LTLinkS  m_Link;                         // 0x04  the manager's list
+	LTLinkQ46C  m_Link;                         // 0x04  the manager's list
 };
 
 // 0xa4 bytes. Slots as cmgsurf.cpp PART A indexes them from 0x004a38a4.
@@ -539,7 +480,7 @@ public:
 	// +0x20 is the surface Blt clears, +0x24 is set to 1 only on the
 	// non-565 arm that creates the SECOND surface at +0x28, and +0x64 is
 	// what tex_CreateTextureData's answer is stored into.  Names ours.
-	LTListBindingsS       m_Bindings;        // 0x10 count, 0x14 head
+	LTListBindingsK       m_Bindings;        // 0x10 count, 0x14 head
 	SmackS*               m_pSmack;          // 0x18
 	SmackVideoMgr*        m_pMgr;            // 0x1c
 	IDirectDrawSurfaceS*  m_pSurface;        // 0x20
@@ -584,7 +525,7 @@ LTRESULT SmackVideoInst::BindToSurface(CVideoPolyS* pPoly)
 
 		pPoly->m_pTexture = &m_Texture;
 
-		s_AddToList(&m_Bindings, &pBind->m_Link, pBind);
+		k_AddToList(&m_Bindings, &pBind->m_Link, pBind);
 
 		return LT_OK;
 	}
@@ -764,30 +705,8 @@ LTRESULT SmackVideoInst::InitTexture()
 // cissurf.cpp's caller-side view of the blitter (0x0040c120 accessor,
 // 0x0045f240 request constructor, 0x0045f3d0 convert); spelled with the
 // same names so the calls link to what cissurf.cpp's already resolve to.
-class BlitRequestQ40C
-{
-public:
-	BlitRequestQ40C();                       // 0x0045f240
+#include "blits.h"
 
-	PFormatS*    m_pSrcFormat;               // 0x00
-	void*        m_pSrc;                     // 0x04
-	long         m_nSrcPitch;                // 0x08
-	void*        m_pSrcPalette;              // 0x0c
-	PFormatS*    m_pDestFormat;              // 0x10
-	void*        m_pDest;                    // 0x14
-	long         m_nDestPitch;               // 0x18
-	uint32       m_nWidth;                   // 0x1c
-	uint32       m_nHeight;                  // 0x20
-	void*        m_pDestPalette;             // 0x24
-	uint8        m_SrcFormat[0x38];          // 0x28
-	uint8        m_DestFormat[0x38];         // 0x60
-};
-
-class CBlitterQ40C
-{
-public:
-	LTRESULT Blt(BlitRequestQ40C* pRequest);                   // 0x0045f3d0
-};
 
 CBlitterQ40C* cis_GetBlitterQ40C();                            // 0x0040c120
 
@@ -852,11 +771,11 @@ LTRESULT SmackVideoInst::DrawFrame()
 		sub_4209b0S(&ddsd.ddpfPixelFormat, &srcFormat);
 
 		request.m_pSrc = ddsd.lpSurface;
-		request.m_pSrcFormat = &srcFormat;
-		request.m_nSrcPitch = ddsd.lPitch;
+		request.m_pSrcVideo = &srcFormat;
+		request.m_nSrcPitch = static_cast<uint32>(ddsd.lPitch);
 		request.m_pDest = ddsd2.lpSurface;
-		request.m_pDestFormat = &m_Format;
-		request.m_nDestPitch = ddsd2.lPitch;
+		request.m_pDestVideo = &m_Format;
+		request.m_nDestPitch = static_cast<uint32>(ddsd2.lPitch);
 		request.m_nWidth = m_pSmack->Width;
 		request.m_nHeight = m_pSmack->Height;
 
@@ -934,3 +853,6 @@ LTRESULT SmackVideoInst::DrawFrame()
 
 	return LT_OK;
 }
+
+#include <stddef.h>
+

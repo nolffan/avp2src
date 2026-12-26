@@ -16,6 +16,7 @@
 #include "servermsg.h"
 #include "packet.h"
 #include "de_error.h"
+#include "../lithtech/modellink.h"
 
 // 0x10058778 — the net trace's timestamp counter, started at load (mode 1).
 // Its dynamic initialiser is server.dll 0x10021179 (the zero-displacement
@@ -65,15 +66,8 @@ LTRESULT CNetMgr::Init()
 // connection's name is the empty string, not the trace name buffer.
 // servermgr.h is shared, so the call goes through this view of the same
 // table (name ours).
-class CNetHandlerQ556
-{
-public:
-	virtual void _v00()=0;
-	virtual void _v04()=0;
-	virtual void _v08()=0;
-	virtual void _v0c()=0;
-	virtual void Notify(int nEvent, char* pName)=0;                 // 0x10
-};
+#include "netevents.h"
+
 
 // 0x100213ee — the manager handed back. Term() is the whole body; the five
 // sub-objects are the compiler's, expanded in reverse declaration order
@@ -1201,11 +1195,7 @@ void CNetMgr::SetGuid(LTGUID* pGuid)
 // pushes nothing, and the target is five bytes of `jmp`. Named by its
 // address; the forward is a masked relocation either way, so only the
 // shipped disassembly separates the two.
-class CBaseCounterReadView : public CBaseCounter
-{
-public:
-	uint32 sub_10005fab();
-};
+#include "counterread.h"
 
 // The "(%d)" in the trace line is the net counter's elapsed time in
 // server.dll only. Both lithtech.exe copies (0x459bb0 CNetMgr::DebugPrint,
@@ -1621,34 +1611,7 @@ public:
 // pointer that carries the template argument is what every call site pushes
 // as a literal zero. Declared here as ordinary members so this file can emit
 // the calls without pulling packet.h in (names ours).
-class ServerMessageTypeView
-{
-public:
-	uint16 ReadWord(uint16* pDummy);         // 0x1000ebd0
-	uint32 ReadDWord(uint32* pDummy);        // 0x100240f8
-	// 0x100260d9 again, with a *uint16* length. servermsg.h types it uint32
-	// because that is what LMessageImpl::ReadRawFL hands it, and a uint32
-	// variable pushes the same dword either way; the sub-type-3 call site
-	// here is the one that separates them — it pushes the raw dword its
-	// uint16 local sits in without zero-extending, which a uint32
-	// parameter would have forced.
-	void   ReadData(void* pData, uint16 nBytes);
-	// 0x1002616a with the same narrowing, and the same evidence: the
-	// fragment replay computes its length with a 16-bit `dec %cx` and
-	// pushes the dword it sits in.
-	void   WriteData(void* pData, uint16 nBytes);
-	// STAND-IN (name ours): WriteData through one inline level. See
-	// sub_10023d73 for why the level is measured.
-	void   WriteDataInline(void* pData, uint16 nBytes) { WriteData(pData, nBytes); }
-	// STAND-IN (name ours): ReadData through the same one inline level, for
-	// net_LogPacket's sub-packet copies, whose destination is loaded into a
-	// register and pushed (server.dll 0x1002b773 `mov 0x54(%eax),%eax ; push
-	// %eax`) where a direct call pushes the field.
-	void   ReadDataInline(void* pData, uint16 nBytes) { ReadData(pData, nBytes); }
-	void   WriteByte(uint8 nValue);          // 0x1001393e
-	void   WriteWord(uint16 nValue);         // 0x1000ec3d
-	void   WriteDWord(uint32 nValue);        // 0x1000ecd6
-};
+#include "messageviews.h"
 
 
 // 0x10022a7b — the send-side counterpart of CNetMgr::AddRecvBytes, with one
@@ -2812,17 +2775,7 @@ DECLARE_LTLINK(g_Un390List)
 //               carries a function pointer at +0x00 and its own next at
 //               +0x04, and every function is called cdecl with
 //               (this, pNode, arg1, arg2). Returns 0.
-class CModelSub14
-{
-public:
-	CModelSub14();                           // 0x100243f6
-	LTBOOL Init(void* pOwner);               // 0x10024409
-	void   sub_10024419();                   // 0x10024419
-	LTBOOL Walk(void* pArg1, void* pArg2);   // 0x10024431 (netobj.cpp's WalkQ458)
 
-	void*  m_pHead;                          // 0x00
-	void*  m_pOwner;                         // 0x04
-};
 
 CModelSub14::CModelSub14()
 {

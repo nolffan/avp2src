@@ -1292,9 +1292,6 @@ template class CObjectBank<CBankElem70>;
 template class CLockedObjectBank<CBankElem0c>;
 
 
-
-
-
 // *********************************************************************** //
 //  Three functions from the *neighbouring* translation unit.
 //
@@ -1306,22 +1303,9 @@ template class CLockedObjectBank<CBankElem0c>;
 //  be folded into it when the two files meet.
 // *********************************************************************** //
 
-// The four LTObject fields these reach, at their own offsets. The link is
-// the one the per-type object lists hold the object on (ltobject_internal.h
-// leaves 0x7c inside m_pad_07c), and the type is a *signed* char — both uses
-// sign-extend it, and the bound test against eleven is a signed `jge`.
-class CObjLinked
-{
-public:
-	uint8             m_pad_00[0x7c];
-	LTLink            m_Link7c;              // 0x07c
-	uint8             m_pad_88[0x098 - 0x088];
-	class Attachment* m_pAttachments;        // 0x098  singly linked
-	uint8             m_pad_9c[0x0b8 - 0x09c];
-	uint16            m_ObjectID;            // 0x0b8
-	uint8             m_pad_ba[0x0bc - 0x0ba];
-	char              m_ObjectType;          // 0x0bc  OT_*
-};
+// The per-type object lists hold an object on its link at +0x7c, and the type
+// is a *signed* char: both uses sign-extend it, and the bound test against
+// eleven is a signed `jge`.
 
 // The 0x390 manager, as far as these three need it: the eleven bank
 // pointers and the eleven per-type lists. Named apart from servermgr.h's
@@ -1483,7 +1467,7 @@ CObjMgrView::~CObjMgrView()
 //
 // The bound test guards only the Free, so an object whose type is eleven or
 // more is unlinked and then leaked. That is what shipped.
-LTRESULT un390_RemoveObject(CObjMgrView* p, CObjLinked* pObject)
+LTRESULT un390_RemoveObject(CObjMgrView* p, CObjBase* pObject)
 {
 	dl_RemoveAt(&p->m_Lists[pObject->m_ObjectType], &pObject->m_Link7c);
 
@@ -1509,7 +1493,7 @@ LTRESULT un390_RemoveObject(CObjMgrView* p, CObjLinked* pObject)
 //
 // The record's own free link is its first dword, not m_pNext: the spare list
 // threads through offset zero while a live record threads through 0x24.
-LTRESULT am_RemoveAttachment(CObjMgrView* pAttachMgr, CObjLinked* pParent,
+LTRESULT am_RemoveAttachment(CObjMgrView* pAttachMgr, CObjBase* pParent,
                              Attachment* pAttachment)
 {
 	Attachment** ppLink = &pParent->m_pAttachments;
@@ -1547,7 +1531,7 @@ LTRESULT am_RemoveAttachment(CObjMgrView* pAttachMgr, CObjLinked* pParent,
 // them, while a null rotation is written out as the identity quaternion
 // through LTRotation::Init's defaults (fldz/fldz/fldz/fld1, interleaved with
 // their stores, which is four assignments and not one Init(x,y,z,w) call).
-LTRESULT am_CreateAttachment(CObjMgrView* pAttachMgr, CObjLinked* pParent,
+LTRESULT am_CreateAttachment(CObjMgrView* pAttachMgr, CObjBase* pParent,
                              uint16 nChildID, int iNode, LTVector* pOffset,
                              LTRotation* pRotOffset, Attachment** ppAttachment)
 {

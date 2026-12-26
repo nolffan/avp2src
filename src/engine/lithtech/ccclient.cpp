@@ -63,7 +63,7 @@
 //  Five handlers here (Bind, RangeBind, Scale, RangeScale, and AddAction
 //  next door at 0x0041dde0) call one entry of the input table and hand that
 //  same table back as the call's first argument.  The shipped code loads
-//  `g_pClientMgr->m_pInput` TWICE wherever an atof() sits between the two
+//  `g_pConsoleClientMgr->m_pInput` TWICE wherever an atof() sits between the two
 //  uses (Scale at 0x0041dcf9 and 0x0041dd18; RangeBind at 0x0041dc72 and
 //  0x0041dc9c; RangeScale at 0x0041dd67 and 0x0041dda6) and ONCE where
 //  nothing intervenes (Bind at 0x0041dbb9 and 0x0041dbe0).
@@ -72,12 +72,12 @@
 //  register and give ONE load everywhere; two textually identical loads with
 //  a call between them is what an expression written out twice gives, because
 //  VC6 will not carry a memory CSE across a call.  So every call site below
-//  repeats `g_pClientMgr->m_pInput` rather than caching it -- and the one
+//  repeats `g_pConsoleClientMgr->m_pInput` rather than caching it -- and the one
 //  place clientconsole.cpp already uses a local (cc_EnableDevice, which has
 //  no intervening call) is consistent with either, so it is left alone.
 //
 //  If the family comes out near, THIS is the single edit to flip: introduce
-//  `CConClientInput* pInput = g_pClientMgr->m_pInput;` in all five and use it.
+//  `CConClientInput* pInput = g_pConsoleClientMgr->m_pInput;` in all five and use it.
 
 
 // ----------------------------------------------------------------------- //
@@ -142,28 +142,14 @@ public:
 	CConWorldView* GetWorld();                                   // 0x00418990
 };
 
-// Only the two fields of CClientMgr this run touches, at clientmgr.h's
-// offsets, plus the one method.  StartGame is clientmgr.h's already.
-class CConClientMgr
-{
-public:
-	LTRESULT StartGame(StartGameRequest* pRequest);             // 0x0040fd90
-	void     Sub4105c0();                                       // 0x004105c0
-
-	// AVP2: 0x1508/0x150c are NOLF's; AvP2's and Primal Hunt's manager is
-	// 0x110 bytes longer ahead of these two, and both images' handlers load
-	// them from +0x1618 / +0x161c (Primal Hunt 0x004254a5, AvP2 0x00422d85).
-	uint8            m_pad_0000[0x1618];
-	CConClientInput* m_pInput;               // 0x1618
-	CConConnection*  m_pConnection;          // 0x161c
-};
+#include "clientmgrlayout.h"
 
 // The client's console state and the CClientMgr the console works through;
 // clientconsole.cpp and clientmgr2.cpp already name both.  NOTE the manager
-// pointer here is 0x004b2f44, which is NOT clientmgr.h's g_pClientMgr at
+// pointer here is 0x004b2f44, which is NOT the other units' g_pClientMgr at
 // 0x004b17e0 -- the console keeps its own.
 extern ConsoleState   g_ClientConsoleState;                     // 0x004b2f00
-extern CConClientMgr* g_pClientMgr;                             // 0x004b2f44
+extern CClientMgr* g_pConsoleClientMgr;                             // 0x004b2f44
 
 // The two console printers, both in the shared console TU.
 // clientconsole.cpp names them: con_ConsolePrint is variadic cdecl with the
@@ -200,27 +186,19 @@ int             dsi_GetNumConsoleBindings();                    // 0x0042f670
 // error/shutdown funnel -- it dispatches on bits 0x02000000 and 0x04000000
 // of its second argument, which is why both callers OR 0x04000000 into the
 // LTRESULT before handing it over.  (names ours where marked)
-void     sub_4627d0(CConClientMgr* pClientMgr, LTBOOL bReportFailure); // 0x004627d0
-LTRESULT sub_4116d0(CConClientMgr* pClientMgr);                 // 0x004116d0
-void     sub_41fc90(CConClientMgr* pClientMgr, uint32 nFlags);  // 0x0041fc90
+void     sub_4627d0(CClientMgr* pClientMgr, LTBOOL bReportFailure); // 0x004627d0
+LTRESULT sub_4116d0(CClientMgr* pClientMgr);                 // 0x004116d0
+void     sub_41fc90(CClientMgr* pClientMgr, uint32 nFlags);  // 0x0041fc90
 
 // clientmgr.h's CClientFileRef verbatim: 0xc bytes, zeroed by an inline
 // constructor -- which is exactly the dword/dword/word triple 0x0041e0bb
 // plants before anything else happens.  (redeclared rather than included so
 // this TU does not pull clientmgr.h in)
-class CConClientFileRef
-{
-public:
-	CConClientFileRef() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
+#include "clientfileref.h"
 
 // 0x0041ff90 -- lttexmod.cpp: resolve one CClientFileRef to a SharedTexture,
 // or null.  The SharedTexture type is not needed here, only the pointer.
-void* sub_41ff90(CConClientMgr* pClientMgr, CConClientFileRef* pRef);
+void* sub_41ff90(CClientMgr* pClientMgr, CClientFileRef* pRef);
 
 // The console's name-list hierarchy, all four classes already reconstructed
 // in clientconsole.cpp -- redeclared here under our own names, with the
@@ -352,14 +330,14 @@ void cc_TimeDemo(int argc, char** argv)
 	{
 		// The connection is what says a server is already running; starting
 		// one and still not having it is the failure.
-		if (!g_pClientMgr->m_pConnection)
+		if (!g_pConsoleClientMgr->m_pConnection)
 		{
 			memset(&req, 0, sizeof(req));
 			req.m_Type = STARTGAME_NORMAL;
 
-			g_pClientMgr->StartGame(&req);
+			g_pConsoleClientMgr->StartGame(&req);
 
-			if (!g_pClientMgr->m_pConnection)
+			if (!g_pConsoleClientMgr->m_pConnection)
 			{
 				con_ConsolePrint("Unable to start a server to run demo.");
 				return;
@@ -367,7 +345,7 @@ void cc_TimeDemo(int argc, char** argv)
 		}
 
 		sprintf(cmd, "timedemo %s", argv[0]);
-		g_pClientMgr->m_pConnection->RunConsoleString(cmd);
+		((CConConnection*)g_pConsoleClientMgr->m_pConnection)->RunConsoleString(cmd);
 	}
 	else
 	{
@@ -391,12 +369,12 @@ void cc_Bind(int argc, char** argv)
 	if (argc < 2)
 		return;
 
-	g_pClientMgr->m_pInput->ClearBindings(g_pClientMgr->m_pInput,
+	((CConClientInput*)g_pConsoleClientMgr->m_pInput)->ClearBindings((CConClientInput*)g_pConsoleClientMgr->m_pInput,
 	                                      argv[0], argv[1]);
 
 	for (i = 2; i < argc; i++)
 	{
-		if (!g_pClientMgr->m_pInput->AddBinding(g_pClientMgr->m_pInput,
+		if (!((CConClientInput*)g_pConsoleClientMgr->m_pInput)->AddBinding((CConClientInput*)g_pConsoleClientMgr->m_pInput,
 		                                        argv[0], argv[1], argv[i],
 		                                        0.0f, 0.0f))
 		{
@@ -430,14 +408,14 @@ void cc_RangeBind(int argc, char** argv)
 	if (argc < 4)
 		return;
 
-	g_pClientMgr->m_pInput->ClearBindings(g_pClientMgr->m_pInput,
+	((CConClientInput*)g_pConsoleClientMgr->m_pInput)->ClearBindings((CConClientInput*)g_pConsoleClientMgr->m_pInput,
 	                                      argv[0], argv[1]);
 
 	nRanges = (argc - 2) / 3;
 
 	for (i = 0; i < nRanges; i++)
 	{
-		if (!g_pClientMgr->m_pInput->AddBinding(g_pClientMgr->m_pInput,
+		if (!((CConClientInput*)g_pConsoleClientMgr->m_pInput)->AddBinding((CConClientInput*)g_pConsoleClientMgr->m_pInput,
 		                                        argv[0], argv[1], argv[i*3+4],
 		                                        (float)atof(argv[i*3+2]),
 		                                        (float)atof(argv[i*3+3])))
@@ -459,7 +437,7 @@ void cc_UnBind(int argc, char** argv)
 	if (argc < 2)
 		return;
 
-	g_pClientMgr->m_pInput->ClearBindings(g_pClientMgr->m_pInput,
+	((CConClientInput*)g_pConsoleClientMgr->m_pInput)->ClearBindings((CConClientInput*)g_pConsoleClientMgr->m_pInput,
 	                                      argv[0], argv[1]);
 }
 
@@ -475,7 +453,7 @@ void cc_Scale(int argc, char** argv)
 	if (argc < 3)
 		return;
 
-	if (!g_pClientMgr->m_pInput->ScaleTrigger(g_pClientMgr->m_pInput,
+	if (!((CConClientInput*)g_pConsoleClientMgr->m_pInput)->ScaleTrigger((CConClientInput*)g_pConsoleClientMgr->m_pInput,
 	                                          argv[0], argv[1],
 	                                          (float)atof(argv[2]),
 	                                          0.0f, 0.0f, 0.0f))
@@ -503,7 +481,7 @@ void cc_RangeScale(int argc, char** argv)
 	if (argc < 5)
 		return;
 
-	if (!g_pClientMgr->m_pInput->ScaleTrigger(g_pClientMgr->m_pInput,
+	if (!((CConClientInput*)g_pConsoleClientMgr->m_pInput)->ScaleTrigger((CConClientInput*)g_pConsoleClientMgr->m_pInput,
 	                                          argv[0], argv[1],
 	                                          (float)atof(argv[2]),
 	                                          (float)atof(argv[3]),
@@ -526,7 +504,7 @@ void cc_AddAction(int argc, char** argv)
 	if (argc < 2)
 		return;
 
-	g_pClientMgr->m_pInput->AddAction(g_pClientMgr->m_pInput,
+	((CConClientInput*)g_pConsoleClientMgr->m_pInput)->AddAction((CConClientInput*)g_pConsoleClientMgr->m_pInput,
 	                                  argv[0], atoi(argv[1]));
 }
 
@@ -540,21 +518,7 @@ void cc_AddAction(int argc, char** argv)
 // called through +0xbc (0x004252a3) and the environment map stored to +0x10c
 // (0x0042550d).  It also has a slot at +0x80 that RebindLightmaps calls,
 // after testing the initialised flag at +0x44.
-struct CConRenderStruct
-{
-	uint8 m_pad_000[0x44];
-	int   m_bInited;                                            // 0x44
-	uint8 m_pad_048[0x80 - 0x48];
-	void  (*RebindLightmaps)(void* pLightmapData);              // 0x80
-	uint8 m_pad_084[0xbc - 0x84];
-	void  (*RenderCommand)(int argc, char** argv);              // 0xbc
-	uint8 m_pad_0c0[0x10c - 0xc0];
-	void* m_pEnvMapTexture;                                     // 0x10c
-};
-
-class RenderStruct;
-extern RenderStruct g_RenderStruct;                             // 0x004b4358
-#define g_ConRenderStruct (*(CConRenderStruct*)&g_RenderStruct)
+#include "renderstruct.h"
 
 // 0x0041de80 -- "RenderCommand" / "RCom": hand the arguments to the
 // renderer.  The guard is the struct's ADDRESS (`mov $0x4b4358,%eax; test
@@ -563,7 +527,7 @@ extern RenderStruct g_RenderStruct;                             // 0x004b4358
 // fail (clientwin.cpp records the same test on the same address).
 void cc_RenderCommand(int argc, char** argv)
 {
-	CConRenderStruct* pStruct = &g_ConRenderStruct;
+	RenderStruct* pStruct = &g_RenderStruct;
 
 	if (pStruct)
 		pStruct->RenderCommand(argc, argv);
@@ -595,12 +559,12 @@ void cc_RestartRender(int argc, char** argv)
 		cc_RunConsoleString(str);
 	}
 
-	sub_4627d0(g_pClientMgr, 1);
+	sub_4627d0(g_pConsoleClientMgr, 1);
 
-	dResult = sub_4116d0(g_pClientMgr);
+	dResult = sub_4116d0(g_pConsoleClientMgr);
 
 	if (dResult)
-		sub_41fc90(g_pClientMgr, dResult | 0x4000000);
+		sub_41fc90(g_pConsoleClientMgr, dResult | 0x4000000);
 }
 
 
@@ -631,19 +595,19 @@ void cc_ResizeScreen(int argc, char** argv)
 	con_PrintColored(0xff00, 1, "Setting screen to %dx%d",
 	                 g_CV_ScreenWidth, g_CV_ScreenHeight);
 
-	sub_4627d0(g_pClientMgr, 1);
+	sub_4627d0(g_pConsoleClientMgr, 1);
 
-	if (sub_4116d0(g_pClientMgr))
+	if (sub_4116d0(g_pConsoleClientMgr))
 	{
 		// It refused the new size: go back to the old one, and only if THAT
 		// fails is the renderer really gone.
 		g_CV_ScreenWidth = nOldWidth;
 		g_CV_ScreenHeight = nOldHeight;
 
-		dResult = sub_4116d0(g_pClientMgr);
+		dResult = sub_4116d0(g_pConsoleClientMgr);
 
 		if (dResult)
-			sub_41fc90(g_pClientMgr, dResult | 0x4000000);
+			sub_41fc90(g_pConsoleClientMgr, dResult | 0x4000000);
 	}
 }
 
@@ -668,7 +632,7 @@ void cc_Serv(int argc, char** argv)
 	if (argc < 1)
 		return;
 
-	if (!g_pClientMgr->m_pConnection)
+	if (!g_pConsoleClientMgr->m_pConnection)
 		return;
 
 	str[0] = 0;
@@ -679,7 +643,7 @@ void cc_Serv(int argc, char** argv)
 		strcat(str, temp);
 	}
 
-	g_pClientMgr->m_pConnection->RunConsoleString(str);
+	((CConConnection*)g_pConsoleClientMgr->m_pConnection)->RunConsoleString(str);
 }
 
 
@@ -687,7 +651,7 @@ void cc_Serv(int argc, char** argv)
 // table itself; one load of the table serves both uses.
 void cc_ListInputDevices(int argc, char** argv)
 {
-	g_pClientMgr->m_pInput->ListDevices(g_pClientMgr->m_pInput);
+	((CConClientInput*)g_pConsoleClientMgr->m_pInput)->ListDevices((CConClientInput*)g_pConsoleClientMgr->m_pInput);
 }
 
 
@@ -701,9 +665,9 @@ void cc_ListInputDevices(int argc, char** argv)
 // materialised constant.
 void cc_EnvMap(int argc, char** argv)
 {
-	CConClientFileRef ref;
+	CClientFileRef ref;
 
-	if (!g_pClientMgr)
+	if (!g_pConsoleClientMgr)
 		return;
 
 	if (argc < 1)
@@ -712,9 +676,9 @@ void cc_EnvMap(int argc, char** argv)
 	ref.m_nFileType = 1;
 	ref.m_pFilename = argv[0];
 
-	g_ConRenderStruct.m_pEnvMapTexture = sub_41ff90(g_pClientMgr, &ref);
+	g_RenderStruct.m_pEnvMapTexture = (SharedTexture*)sub_41ff90(g_pConsoleClientMgr, &ref);
 
-	if (g_ConRenderStruct.m_pEnvMapTexture)
+	if (g_RenderStruct.m_pEnvMapTexture)
 		con_ConsolePrint("Environment map set to %s.", argv[0]);
 	else
 		con_ConsolePrint("Couldn't find texture %s.", argv[0]);
@@ -1092,10 +1056,10 @@ void cc_Quit(int argc, char** argv)
 }
 
 // 0x0041dea0 -- "RestartConsole": a tail `jmp` to 0x004105c0 on the
-// console's CClientMgr (clientrender.cpp's CClientMgrView::Sub4105c0).
+// console's CClientMgr (clientrender.cpp's CClientMgr::Sub4105c0).
 void cc_RestartConsole(int argc, char** argv)
 {
-	g_pClientMgr->Sub4105c0();
+	g_pConsoleClientMgr->Sub4105c0();
 }
 
 // 0x0041e150 -- "HeapCompact": a tail `jmp` to 0x00428ed0.
@@ -1112,15 +1076,15 @@ void cc_HeapCompact(int argc, char** argv)
 // shipped images; written here beside the other post-NOLF additions.)
 void cc_RebindLightmaps(int argc, char** argv)
 {
-	if (g_pClientMgr && g_pClientMgr->m_pConnection &&
-	    g_pClientMgr->m_pConnection->GetWorld() && g_ConRenderStruct.m_bInited)
+	if (g_pConsoleClientMgr && g_pConsoleClientMgr->m_pConnection &&
+	    ((CConConnection*)g_pConsoleClientMgr->m_pConnection)->GetWorld() && g_RenderStruct.m_bInited)
 	{
-		g_ConRenderStruct.RebindLightmaps(
-			g_pClientMgr->m_pConnection->GetWorld()->m_pLightmapData);
+		g_RenderStruct.RebindLightmaps(
+			((CConConnection*)g_pConsoleClientMgr->m_pConnection)->GetWorld()->m_pLightmapData);
 	}
 	else
 	{
-		g_ConRenderStruct.RebindLightmaps(LTNULL);
+		g_RenderStruct.RebindLightmaps(LTNULL);
 	}
 }
 

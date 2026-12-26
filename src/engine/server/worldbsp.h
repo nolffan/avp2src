@@ -524,7 +524,11 @@ public:
 	uint32   m_n70;                          // 0x70
 	uint32   m_n74;                          // 0x74
 	class CWorldTree* m_pTree;               // 0x78  released its own way
-	class CWorldSurfaces* m_pSurfaces;       // 0x7c  the surface table
+	union                                    // 0x7c
+	{
+		class CWorldSurfaces* m_pSurfaces;   //       the surface table
+		uint32 m_nSurfaces;                  //       w_LoadWorldModel's count
+	};
 	void*    m_p80;                          // 0x80
 	uint32   m_n84;                          // 0x84
 	void*    m_p88;                          // 0x88
@@ -574,7 +578,9 @@ class CWorldChunk
 {
 public:
 	void* m_pData;                           // 0x00
-	uint8 m_pad_04[0x24 - 0x04];
+	uint8 m_pad_04[0x06 - 0x04];
+	uint8 m_Flags;                           // 0x06  bit 0 tested
+	uint8 m_pad_07[0x24 - 0x07];
 };
 
 // The world's "diagonal" is the same function: Recalc (0x1000ae73) calls
@@ -621,7 +627,6 @@ public:
 };
 
 
-
 // What the world hangs off +0x78, and what it took a while to see: the
 // "release with a mode" the teardown calls at 0x1000796d, always with three,
 // is not a member the source wrote at all. It is VC6's own vector deleting
@@ -658,7 +663,10 @@ public:
 class CWorldTree
 {
 public:
-	uint8 m_pad_00[0x28];
+	void*  m_pVTable;                        // 0x00
+	void*  m_pCodeSource;                    // 0x04
+	uint32 m_nCurCode;                       // 0x08
+	uint8  m_pad_0c[0x28 - 0x0c];
 	CWorldTreeSub28 m_Sub28;                 // 0x28
 	uint8 m_pad_2c[0x48 - 0x2c];
 };

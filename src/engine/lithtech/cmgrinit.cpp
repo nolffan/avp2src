@@ -41,13 +41,8 @@
 #include <stdio.h>                   // sprintf
 #include <new.h>                     // placement new
 
-typedef unsigned char  uint8;
-typedef unsigned short uint16;
-typedef unsigned long  uint32;
-typedef long           int32;
-typedef unsigned long  LTBOOL;
+#include "ltbasedefs.h"
 
-#define LTNULL 0
 
 
 // ======================================================================= //
@@ -146,7 +141,7 @@ public:
 //  CClientMgr, the fields 0x00411560 reaches.
 //
 //  Every offset below is already in src/engine/lithtech/clientmgr2.cpp:
-//  m_pClientShell2 at 0x150c and m_pFileMgr at 0x1534 are its CClientMgrTail,
+//  m_pClientShell2 at 0x150c and m_pFileMgr at 0x1534 are its CClientMgr,
 //  and 0x1268 is the start of its `m_Sub1268`.  The only field this run adds
 //  is 0x14f0, which falls INSIDE that pad.
 //
@@ -161,25 +156,7 @@ public:
 	uint32 m_nConnID;                        // 0x34  <- 0x00411572
 };
 
-class CClientMgrQ46C
-{
-public:
-	uint8            m_pad_0000[0x1268];
-	// AVP2: as Primal Hunt (PH addresses) -- everything from the console state on sits 0x110 further in
-	// (0x004136c6 reads the file manager at 0x1644, the shell at 0x161c;
-	// the clear is at 0x1378).  Where below 0x1268 the extra bytes go is
-	// not pinned by this run.
-	uint8            m_padExtra[0x110];
-	ConsoleStateQ46C m_ConsoleState;         // 0x1268
-	uint8            m_pad_12ac[0x14f0 - 0x12ac];
-	// 0x0041155a's last store.  Nothing else in this run reads it; the
-	// name is ours, from the address.
-	uint32           m_Unknown14f0;          // 0x14f0
-	uint8            m_pad_14f4[0x150c - 0x14f4];
-	CClientShellQ46C* m_pClientShell2;       // 0x150c  (clientmgr2.cpp)
-	uint8            m_pad_1510[0x1534 - 0x1510];
-	void*            m_pFileMgr;             // 0x1534  (clientmgr2.cpp)
-};
+#include "clientmgrlayout.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -212,19 +189,19 @@ public:
 //      dwords' worth minus clu_fm_Init's two already-standing pushes -- so
 //      nothing between them forces a fixed %esp.
 // ----------------------------------------------------------------------- //
-void cm_OnShellInitQ46C(CClientMgrQ46C* pClientMgr)
+void cm_OnShellInitQ46C(CClientMgr* pClientMgr)
 {
 	clu_fm_InitQ46C(pClientMgr->m_pFileMgr,
-	                pClientMgr->m_pClientShell2->m_nConnID);
+	                ((CClientShellQ46C*)pClientMgr->m_pConnection)->m_nConnID);
 
-	memset(&pClientMgr->m_ConsoleState, 0, sizeof(ConsoleStateQ46C));
+	memset((ConsoleStateQ46C*)pClientMgr->m_ServerConsoleState, 0, sizeof(ConsoleStateQ46C));
 
-	pClientMgr->m_ConsoleState.m_pAlloc = dalloc;
-	pClientMgr->m_ConsoleState.m_pFree  = dfree;
+	((ConsoleStateQ46C*)pClientMgr->m_ServerConsoleState)->m_pAlloc = dalloc;
+	((ConsoleStateQ46C*)pClientMgr->m_ServerConsoleState)->m_pFree  = dfree;
 
-	con_InitQ46C(&pClientMgr->m_ConsoleState);
+	con_InitQ46C((ConsoleStateQ46C*)pClientMgr->m_ServerConsoleState);
 
-	pClientMgr->m_Unknown14f0 = 0;
+	pClientMgr->m_Unknown1600 = 0;
 }
 
 
@@ -262,7 +239,7 @@ void cm_OnShellInitQ46C(CClientMgrQ46C* pClientMgr)
 // one (clientmgr2.cpp's cm_RunPlusCommandsQ546: Primal Hunt 0x00413760,
 // AvP2 1.0.9.6 0x00412110, identical), and nothing of ours calls this.
 #if 0
-void cm_RunPlusCommandsQ46C(CClientMgrQ46C* /*pClientMgr*/, int nSource)
+void cm_RunPlusCommandsQ46C(CClientMgr* /*pClientMgr*/, int nSource)
 {
 	char buf[512];
 	int  i;
@@ -338,27 +315,10 @@ void cm_RunPlusCommandsQ46C(CClientMgrQ46C* /*pClientMgr*/, int nSource)
 // it at these addresses; the name and the members are binkvideo.cpp's.
 // Both members stay OUT of class: /Ob1 never expands a non-template member
 // declared out-of-class, and the shipped code CALLS both.
-class CBankLinkQ46C
-{
-public:
-	CBankLinkQ46C();                         // 0x0045a350
-	LTBOOL Init(void* pOwner);               // 0x0045a370
-	void   Release();                        // 0x0045a360
-
-public:
-	void* m_pNextFree;                       // 0x00
-	void* m_pOwner;                          // 0x04
-};
+#include "videotypes.h"
 
 class TextureDataQ46C;
 
-class LTLinkQ46C
-{
-public:
-	LTLinkQ46C* m_pPrev;                     // 0x00
-	LTLinkQ46C* m_pNext;                     // 0x04
-	void*       m_pData;                     // 0x08
-};
 
 // src/engine/lithtech/binkvideo.cpp:218's SharedTextureK, field for field;
 // clienttexmgr.cpp's SharedTextureView is the same class from the other end.

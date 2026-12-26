@@ -38,12 +38,7 @@
 // servermgr.h models the attachment manager's spare-record list the same way
 // and is not included here: the object manager at the bottom of this file
 // needs signatures that header does not yet carry (see there).
-class CAttachMgrView
-{
-public:
-	uint8  m_pad_00[0x64];
-	class Attachment* m_pFreeList;           // +0x64
-};
+#include "attachments.h"
 
 // The default is the plain object; every other type hands its own OT_ value
 // down instead.
@@ -486,21 +481,13 @@ float CObjCanvas::_v38()
 }
 
 
-// AVP2: the four words objtypes.h leaves as padding ahead of the field of
-// view are cleared first (lithtech 0x0046d7b7..0x0046d7c9), and the flag is
-// set before the two angles (names ours).
-struct CObjCameraFieldsQ518
-{
-	uint8  m_pad_000[0x1b0];
-	uint32 m_Unknown1b0;                     // 0x1b0
-	uint32 m_Unknown1b4;                     // 0x1b4
-	uint32 m_Unknown1b8;                     // 0x1b8
-	uint32 m_Unknown1bc;                     // 0x1bc
-};
+// AVP2: the four words ahead of the field of view are cleared first (lithtech
+// 0x0046d7b7..0x0046d7c9), and the flag is set before the two angles (names
+// ours).
 
 CObjCamera::CObjCamera() : CObjBase(OT_CAMERA)
 {
-	CObjCameraFieldsQ518* pFields = (CObjCameraFieldsQ518*)this;
+	CObjCamera* pFields = (CObjCamera*)this;
 
 	pFields->m_Unknown1b0 = 0;
 	pFields->m_Unknown1b4 = 0;
@@ -563,11 +550,7 @@ CObjLineSystem::CObjLineSystem() : CObjBase(OT_LINESYSTEM)
 // change; the two entry points below carry the signatures the bytes prove,
 // which for Term is not the `void` servermgr.h currently declares — its
 // epilogue puts a zero in eax.
-class StructBank
-{
-public:
-	uint8  m_pad_00[0x1c];
-};
+#include "structbank.h"
 
 void sb_Init(StructBank* pBank, uint32 structSize, uint32 cacheSize);   // 0x1003d170
 void sb_Init2(StructBank* pBank, uint32 structSize, uint32 cacheSize,

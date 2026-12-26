@@ -197,15 +197,7 @@ typedef uint32 HPOLYQ45C;
 class CClientMgrQ45C;
 
 // clientmgr.h's CClientFileRef verbatim (0xc bytes, inline constructor).
-class CClientFileRefQ45C
-{
-public:
-	CClientFileRefQ45C() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
+#include "clientfileref.h"
 
 // cmodelload.cpp's CSpriteFrame / CSpriteTracker, the same 0x14-byte record
 // the model instance keeps at +0x210.  Only the two words 0x0045c680 reads
@@ -305,10 +297,10 @@ LTBOOL con_ICompare(char* pA, char* pB);
 
 // 0x0041ff90 -- lttexmod.cpp's "resolve one CClientFileRef to a
 // SharedTexture, or null".  __cdecl, two arguments, returns the texture.
-void* sub_41ff90Q45C(CClientMgrQ45C* pClientMgr, CClientFileRefQ45C* pRef);
+void* sub_41ff90Q45C(CClientMgrQ45C* pClientMgr, CClientFileRef* pRef);
 
 // 0x00476e80 and 0x00483cc0 -- clientmgr.h lines 539/540 verbatim.
-LTRESULT sub_476e80Q45C(CClientMgrQ45C* pClientMgr, CClientFileRefQ45C* pRef,
+LTRESULT sub_476e80Q45C(CClientMgrQ45C* pClientMgr, CClientFileRef* pRef,
                         void** ppSprite);
 void     sub_483cc0Q45C(CSpriteTrackerQ45C* pTracker, void* pSprite);
 
@@ -408,7 +400,7 @@ LTRESULT sub_45c680Q45C(HLOCALOBJQ45C hObj, CClientMgrQ45C* pClientMgr,
                         char* pTextureName)
 {
 	CClientParticleSystemQ45C* pSys = (CClientParticleSystemQ45C*)hObj;
-	CClientFileRefQ45C         ref;
+	CClientFileRef         ref;
 	char                       szExt[4];
 	int                        nLen;
 
@@ -881,53 +873,12 @@ void sub_45cfb0Q45C(CClientParticleSystemQ45C* pSys)
 //
 // ======================================================================= //
 
-class FMFormatQ45C
-{
-public:
-	int IsSame(FMFormatQ45C* pOther);        // 0x0045f1e0
+#include "fmconvert.h"
 
-public:
-	uint32 m_pVTable;                        // 0x00
-	uint32 m_nCode;                          // 0x04
-	uint32 m_Masks[NUM_COLORPLANES];         // 0x08
-	uint32 m_nBits[NUM_COLORPLANES];         // 0x18
-	uint32 m_nShifts[NUM_COLORPLANES];       // 0x28
-};                                           // 0x38
 
-class FMConvertMgrQ45C
-{
-public:
-	FMFormatQ45C m_FormatPValue;             // 0x000
-	FMFormatQ45C m_Format565;                // 0x038
-	uint8        m_ToTables[9][256];         // 0x070
-	uint8*       m_pFromTables[9];           // 0x970
-	uint8        m_TableData[511];           // 0x994
-};                                           // 0xb94
-
-class FMConvertRequestQ45C
-{
-public:
-	FMFormatQ45C* m_pSrcFormat;              // 0x00
-	uint8*        m_pSrcData;                // 0x04
-	int32         m_nSrcPitch;               // 0x08
-	uint8*        m_pSrcPalette;             // 0x0c
-	FMFormatQ45C* m_pDestFormat;             // 0x10
-	uint8*        m_pDestData;               // 0x14
-	int32         m_nDestPitch;              // 0x18
-	uint32        m_nWidth;                  // 0x1c
-	uint32        m_nHeight;                 // 0x20
-	uint32        m_Flags;                   // 0x24
-};
 
 #define FMBLIT_ORQ45C   1
 
-struct FMPaletteEntryQ45C
-{
-	uint8 m_a;                               // 0
-	uint8 m_r;                               // 1
-	uint8 m_g;                               // 2
-	uint8 m_b;                               // 3
-};
 
 // fmconvert.cpp's two helper classes, declaration-for-declaration.  The
 // bodies are NOT repeated here: Convert8 (0x0045d580) and Init
@@ -935,38 +886,7 @@ struct FMPaletteEntryQ45C
 // emit second copies.  They are declared so the one new blitter below can
 // be compiled and spliced into that TU, where the inline expansion at
 // 0x0045d465..0x0045d4d5 will find Convert8's body.
-class FMFormatConvertQ45C
-{
-public:
-	// 0x0045d530, defined in-class so the DXT blit below gets the inline
-	// expansion at 0x0045f771..0x0045f7b7 (the body is fmconvert.cpp's).
-	void Init(FMConvertMgrQ45C* pMgr, FMFormatQ45C* pFormat)
-	{
-		m_pFormat = pFormat;
 
-		m_pTables[CP_ALPHA] = pMgr->m_ToTables[pFormat->m_nBits[CP_ALPHA]];
-		m_pTables[CP_RED]   = pMgr->m_ToTables[pFormat->m_nBits[CP_RED]];
-		m_pTables[CP_GREEN] = pMgr->m_ToTables[pFormat->m_nBits[CP_GREEN]];
-		m_pTables[CP_BLUE]  = pMgr->m_ToTables[pFormat->m_nBits[CP_BLUE]];
-	}
-	uint8  Convert8 (PValue* pValue);                            // 0x0045d580
-	uint16 Convert16(PValue* pValue);                            // 0x0045d760
-	PValue Convert32(PValue* pValue);                            // 0x0045d9c0
-
-public:
-	uint8*        m_pTables[NUM_COLORPLANES];   // 0x00
-	FMFormatQ45C* m_pFormat;                    // 0x10
-};
-
-class FMPaletteReadQ45C
-{
-public:
-	PValue ReadRGB (uint8* pSrc);            // 0x0045d990
-	PValue ReadARGB(uint8* pSrc);            // 0x0045eb60
-
-public:
-	FMPaletteEntryQ45C* m_pPalette;          // 0x00
-};
 
 
 // ======================================================================= //
@@ -1150,38 +1070,17 @@ PValue g_AlphaPValuesQ45C[16] =
 // both Init bodies, are EXPANDED INLINE here (0x0045f71b..0x0045f7b7 is
 // the two Inits), so this body has to be compiled where fmconvert.cpp's
 // definitions are visible.
-class FMFormatReadQ45C
-{
-public:
-	// 0x0045dbb0, in-class for the same reason (0x0045f71b..0x0045f770).
-	void Init(FMConvertMgrQ45C* pMgr, FMFormatQ45C* pFormat)
-	{
-		m_pTables[CP_ALPHA] = pMgr->m_pFromTables[pFormat->m_nBits[CP_ALPHA]];
-		m_pTables[CP_RED]   = pMgr->m_pFromTables[pFormat->m_nBits[CP_RED]];
-		m_pTables[CP_GREEN] = pMgr->m_pFromTables[pFormat->m_nBits[CP_GREEN]];
-		m_pTables[CP_BLUE]  = pMgr->m_pFromTables[pFormat->m_nBits[CP_BLUE]];
-
-		m_pFormat = pFormat;
-	}
-	PValue Read8 (uint8*  pSrc);                                 // 0x0045dc00
-	PValue Read16(uint16* pSrc);                                 // 0x0045e0d0
-	PValue Read32(uint32* pSrc);                                 // 0x0045e490
-
-public:
-	FMFormatQ45C* m_pFormat;                    // 0x00
-	uint8*        m_pTables[NUM_COLORPLANES];   // 0x04
-};
 
 // The two source format codes that carry an alpha block, numeric in the
 // shipped code (0x0045f6c7, 0x0045f6e6).
 #define FMCODE_DXT3Q45C   5
 #define FMCODE_DXT5Q45C   6
 
-LTRESULT fm_BlitDXTTo16Q45C(FMConvertMgrQ45C* pMgr, FMConvertRequestQ45C* pRequest,
+LTRESULT fm_BlitDXTTo16Q45C(FMConvertMgr* pMgr, FMConvertRequest* pRequest,
                             uint32 nUnused1, uint32 nUnused2)
 {
-	FMFormatReadQ45C    read;
-	FMFormatConvertQ45C convert;
+	FMFormatRead    read;
+	FMFormatConvert convert;
 	uint16              aColors[4];
 	uint16              aAlpha[16];
 	PValue              c0, c1, c2, c3;
@@ -1234,8 +1133,8 @@ LTRESULT fm_BlitDXTTo16Q45C(FMConvertMgrQ45C* pMgr, FMConvertRequestQ45C* pReque
 	// comes FIRST: 0x0045f721 loads m_pDestFormat and 0x0045f72b/0x0045f738
 	// invert its alpha mask in the middle of the reader's Init.
 	nAlphaMaskInv = ~pRequest->m_pDestFormat->m_Masks[CP_ALPHA];
-	read.Init(pMgr, &pMgr->m_Format565);
-	convert.Init(pMgr, pRequest->m_pDestFormat);
+	read.InitInline(pMgr, &pMgr->m_Format565);
+	convert.InitInline(pMgr, pRequest->m_pDestFormat);
 
 	if (bHasAlphaBlock)
 	{
@@ -1485,7 +1384,7 @@ LTRESULT fm_BlitDXTTo16Q45C(FMConvertMgrQ45C* pMgr, FMConvertRequestQ45C* pReque
 // 32-bit forwarder at 0x0045ed30 (fmcvt32.cpp) bar the call target, and
 // the same shape as filemgr.cpp's fs_OpenFile (0x0046b7a0), which
 // matched here while this was unwritten.
-LTRESULT fm_BlitDXTTo16EntryQ45C(FMConvertMgrQ45C* pMgr, FMConvertRequestQ45C* pRequest)
+LTRESULT fm_BlitDXTTo16EntryQ45C(FMConvertMgr* pMgr, FMConvertRequest* pRequest)
 {
 	return fm_BlitDXTTo16Q45C(pMgr, pRequest, 0, 0);
 }

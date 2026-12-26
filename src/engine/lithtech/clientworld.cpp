@@ -832,14 +832,7 @@ public:
 	virtual void _v58(void* pA, void* pB)=0;                  // 0x58
 };
 
-class CClientMgr61cView
-{
-public:
-	uint8               m_pad_000[0x61c];
-	// AVP2: as Primal Hunt (PH addresses) -- four more bytes in the world below here (0x004362b5 reads +0x620).
-	uint8 m_padExtra[4];
-	CClientHost61cView* m_p61c;              // +0x61c
-};
+#include "clientmgrlayout.h"
 
 // 0x0042e670 -- clientdsi.cpp's getter for the dword at 0x004b11e8; a
 // plain cdecl function, which IsRunning tail-jumps to with ecx untouched.
@@ -857,7 +850,7 @@ public:
 	uint8              m_pad_000[0x04];
 	uint32             m_n004;               // +0x04
 	uint8              m_pad_008[0x0c - 0x08];
-	CClientMgr61cView* m_pClientMgr;         // +0x0c
+	CClientMgr* m_pClientMgr;         // +0x0c
 	uint32             m_n010;               // +0x10
 	uint32             m_n014;               // +0x14
 	uint32             m_nMode018;           // +0x18
@@ -917,8 +910,8 @@ void CDemoMgrView::SeedAndStart()
 
 	if (m_pClientMgr)
 	{
-		if (m_pClientMgr->m_p61c)
-			m_pClientMgr->m_p61c->_v54();
+		if (m_pClientMgr->m_pClientShell)
+			((CClientHost61cView*)m_pClientMgr->m_pClientShell)->_v54();
 	}
 }
 
@@ -933,8 +926,8 @@ void CDemoMgrView::Forward58(void* pA, void* pB)
 {
 	if (m_pClientMgr)
 	{
-		if (m_pClientMgr->m_p61c)
-			m_pClientMgr->m_p61c->_v58(pA, pB);
+		if (m_pClientMgr->m_pClientShell)
+			((CClientHost61cView*)m_pClientMgr->m_pClientShell)->_v58(pA, pB);
 	}
 }
 

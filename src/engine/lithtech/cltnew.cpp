@@ -126,14 +126,7 @@ public:
 // clientmgr.h's CClientParticle: LTParticle plus the four fields the engine
 // keeps past the m_pNext the game walks.  0x3c bytes, which is what fixes
 // StructBank's element size and what puts m_pParticleBank at 0x1e4.
-class CClientParticleView : public LTParticle
-{
-public:
-	LTVector             m_Pos;              // 0x024
-	LTFLOAT              m_Lifetime;         // 0x030
-	LTFLOAT              m_TotalLifetime;    // 0x034
-	CClientParticleView* m_pPrev;            // 0x038
-};
+#include "particles.h"
 
 // stdlith's StructBank (src/LT2/lithshared/stdlith/struct_bank.h), which is the
 // field order src/engine/lithtech/clientsoundmgr.cpp already pinned for this
@@ -188,7 +181,7 @@ public:
 	// A node embedded in the system, used as the list's end marker: its own
 	// m_pPrev is at 0x1e8 and the bank pointer that follows the node lands
 	// at 0x1ec, which is what proves the node is 0x3c bytes.
-	CClientParticleView m_ParticleTail;      // 0x1b0
+	CClientParticle m_ParticleTail;      // 0x1b0
 	StructBankView*     m_pParticleBank;     // 0x1ec
 	uint8               m_pad_1f0[0x230 - 0x1f0];
 	uint32              m_nParticles;        // 0x230
@@ -328,36 +321,10 @@ public:
 // The connection object at CClientMgr+0x150c (clientmgr.h).  +0x34 is the
 // word SendToServer hands the net manager as its second argument, which is
 // the same thing CClientShell keeps at its own +0x?? and calls nConnID.
-class CClientConnectionView
-{
-public:
-	uint8  m_pad_00[0x34];
-	uint32 m_nConnID;                        // 0x34
-};
+#include "connections.h"
 
-class CClientMgrView
-{
-public:
-	uint8                  m_pad_00[0x6c];
-	// 0x06c -- the world, passed whole to the intersector and to the
-	// physics mover elsewhere; here its vptr answers the point query.
-	uint8                  m_World[0x508 - 0x6c];
-	// AVP2: four bytes more than NOLF's ahead of here (clientmgr2.cpp).
-	uint8                  m_pad_508[0x510 - 0x508];
-	CClientNetMgrView      m_NetMgr;         // 0x510 .. 0x60f
-	CBaseDriverQueryView*  m_pMainDriver;    // 0x610  (CNetMgr's own +0x100)
-	// 0x610/0x614 -- two string-resource module records, tried in that
-	// order by FormatString (0x614 first).  Each is a POINTER to a record
-	// whose first dword is the HINSTANCE: 0x00484780 dereferences it
-	// (clientstreams.cpp).  Named by address; nothing says which module is
-	// which.
-	void*                  m_pStringModule610;   // 0x614
-	void*                  m_pStringModule614;   // 0x618
-	uint8                  m_pad_61c[0x161c - 0x61c];
-	CClientConnectionView* m_pConnection;    // 0x161c
-};
+#include "clientmgrlayout.h"
 
-extern CClientMgrView* g_pClientMgr;         // 0x004b17e0
 
 
 // ---- free functions and globals this run calls ------------------------- //
@@ -383,25 +350,13 @@ void    str_FreeMessage(void* pRaw);
 // reached with an object whose bounding radius has just changed).  The
 // third has no name in the tree yet: it is __cdecl (pClientMgr, hObj), it
 // answers an LTRESULT, and RemoveObject returns whatever it says.
-void     sub_4207a0(CClientMgrView* pClientMgr, HLOCALOBJ hObj, LTVector* pPos, int bForce);
-void     sub_420670(CClientMgrView* pClientMgr, HLOCALOBJ hObj);
-LTRESULT sub_411bf0(CClientMgrView* pClientMgr, HOBJECT hObj);
+void     sub_4207a0(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pPos, int bForce);
+void     sub_420670(CClientMgr* pClientMgr, HLOCALOBJ hObj);
+LTRESULT sub_411bf0(CClientMgr* pClientMgr, HOBJECT hObj);
 
-// 0x004b4488 -- g_RenderStruct + 0x130, clientrender.cpp's
-// m_GlobalLightDir.  Reached as that member of the one struct (a view cut to
-// it), so it links to clientrender.cpp's g_RenderStruct; three dword loads
-// then three dword stores is the memberwise copy of an LTVector and nothing
-// else.
-class RenderStruct
-{
-public:
-	// AVP2 and Primal Hunt: +0x138, eight further on than NOLF's (the
-	// renderer's half of the struct is two entries longer; clientrender.cpp)
-	uint8    m_pad_000[0x138];
-	LTVector m_GlobalLightDir;                  // 0x138  (NOLF 0x130, 0x004b4488)
-};
-
-extern RenderStruct g_RenderStruct;             // 0x004b4358
+// Three dword loads and then three dword stores of g_RenderStruct.m_GlobalLightDir
+// are the memberwise copy of an LTVector.
+#include "renderstruct.h"
 
 
 // ======================================================================= //
@@ -503,7 +458,7 @@ public:
 	uint8            m_pad_000c[0x370 - 0x0c];
 	ILTVideoMgr*     m_pVideoMgr;            // 0x370
 	uint8            m_pad_0374[0x3d0 - 0x374];
-	CClientMgrView*  m_pClientMgr;           // 0x3d0
+	CClientMgr*  m_pClientMgr;           // 0x3d0
 	HVIDEO           m_hVideo;               // 0x3d4
 };
 
@@ -581,13 +536,13 @@ LTParticle* CLTClient::AddParticle(HLOCALOBJ hObj, LTVector* pPos, LTVector* pVe
                                    LTVector* pColor, float lifeTime)
 {
 	CClientParticleSystemView* pSystem = (CClientParticleSystemView*)hObj;
-	CClientParticleView*       pTail;
+	CClientParticle*       pTail;
 	LTParticle*                pRet;
 
 	if (hObj && ((CClientObjectView*)hObj)->m_ObjectType == OT_PARTICLESYSTEM)
 	{
-		CClientParticleView* pParticle =
-			(CClientParticleView*)sb_Allocate(pSystem->m_pParticleBank);
+		CClientParticle* pParticle =
+			(CClientParticle*)sb_Allocate(pSystem->m_pParticleBank);
 
 		// One result local set on both arms and returned once, with the
 		// outer refusal a separate `return LTNULL`: that makes the inner
@@ -671,7 +626,7 @@ LTRESULT CLTClient::EndQuery()
 {
 	// One load, kept: the shipped code reads 0x60c once and reuses %ecx for
 	// the test, the vtable fetch and the jump.
-	CBaseDriverQueryView* pDriver = m_pClientMgr->m_pMainDriver;
+	CBaseDriverQueryView* pDriver = (CBaseDriverQueryView*)m_pClientMgr->m_pMainDriver;
 
 	// Positive guard: shipped falls through `je` into the tail jump and
 	// puts the report after it (0x00406a6d).
@@ -732,11 +687,11 @@ LTRESULT CLTClient::SendToServer(IMessageWriteView& msg, uint8 msgID, uint32 fla
 
 	pMsg->m_pOwner->WriteType(msgID);
 
-	CClientConnectionView* pConn = m_pClientMgr->m_pConnection;
+	CClientConnectionView* pConn = (CClientConnectionView*)m_pClientMgr->m_pConnection;
 
 	if (pConn)
 	{
-		m_pClientMgr->m_NetMgr.SendTo(pMsg->m_pOwner, pConn->m_nConnID, flags);
+		((CClientNetMgrView*)m_pClientMgr->m_NetMgr)->SendTo(pMsg->m_pOwner, pConn->m_nConnID, flags);
 
 		return LT_OK;
 	}
@@ -1096,7 +1051,7 @@ uint32 CLTClient::GetPointContainers(LTVector* pPoint, HOBJECT* pList, uint32 ma
 {
 	uint32                     nElements;
 	ClientPointContainerGather gather;
-	CObjectQueryView*          pQuery = (CObjectQueryView*)g_pClientMgr->m_World;
+	CObjectQueryView*          pQuery = (CObjectQueryView*)g_pClientMgr->m_WorldTree;
 
 	if (pQuery && pPoint && pList && maxListSize)
 	{
@@ -1180,10 +1135,10 @@ HSTRING CLTClient::FormatString(int messageCode, ...)
 	uint32  nLen;
 	void*   pRaw;
 
-	if (g_pClientMgr->m_pStringModule614)
+	if (g_pClientMgr->m_hLocResModule)
 	{
 		va_start(marker, messageCode);
-		pRaw = str_FormatMessage(g_pClientMgr->m_pStringModule614, messageCode,
+		pRaw = str_FormatMessage(g_pClientMgr->m_hLocResModule, messageCode,
 		                         &marker, &nLen);
 		va_end(marker);
 
@@ -1195,10 +1150,10 @@ HSTRING CLTClient::FormatString(int messageCode, ...)
 		}
 	}
 
-	if (g_pClientMgr->m_pStringModule610)
+	if (g_pClientMgr->m_hResModule)
 	{
 		va_start(marker, messageCode);
-		pRaw = str_FormatMessage(g_pClientMgr->m_pStringModule610, messageCode,
+		pRaw = str_FormatMessage(g_pClientMgr->m_hResModule, messageCode,
 		                         &marker, &nLen);
 		va_end(marker);
 
@@ -1517,7 +1472,7 @@ LTBOOL cm_PointInsideWorldModel(LTVector* pPoint, CClientWorldModelView* pObj)
 //  6.  SendToServer keeps m_pClientMgr in one register across the
 //      connection test and the `lea 0x50c`.  Written above as two member
 //      expressions off `this`; if VC6 reloads 0x3c0, the fix is
-//      `CClientMgrView* pMgr = m_pClientMgr;` at the top of the tail block.
+//      `CClientMgr* pMgr = m_pClientMgr;` at the top of the tail block.
 //
 //  7.  FormatString's two locals.  The frame is exactly eight bytes with
 //      the va_list low and the length high; scope and not

@@ -102,32 +102,14 @@ struct ConsoleState
 // 0x0041b3e0, __cdecl.  Two arguments; the state first.
 extern LTCommandVar* cc_FindConsoleVar(ConsoleState* pState, char* pName);
 
-class CClientMgrView
-{
-public:
-	uint8        m_pad_0000[0x1268];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 longer below here (0x0040787f adds 0x1378).
-	uint8 m_padExtra[0x110];
-	// The SERVER's console state, mirrored into the client manager -- this
-	// is the copy GetServerConVarValue* reads, and it is a different
-	// object from the client's own (0x004b2f00, a file-scope global).
-	ConsoleState m_ServerConsoleState;        // 0x1268
-};
+#include "clientmgrlayout.h"
 
 // 0x004b44a0.  `fildll` of the value with an explicitly-zeroed high dword
 // is VC6's UNSIGNED int -> float sequence; a signed int is a plain
 // `fildl`, and a uint8/uint16 field would be a `movzx` first.  It is a
-// field of clientrender.cpp's g_RenderStruct (+0x148, m_Unknown148 there),
+// field of g_RenderStruct, m_nAmbientLight,
 // not a global of its own.
-class RenderStruct
-{
-public:
-	// AVP2 and Primal Hunt: +0x150, eight further on than NOLF's
-	// (clientrender.cpp)
-	uint8  m_pad_000[0x150];
-	uint32 m_Unknown148;                      // 0x150  (NOLF 0x148, 0x004b44a0)
-};
-extern RenderStruct g_RenderStruct;           // 0x004b4358
+#include "renderstruct.h"
 
 class CLTClient
 {
@@ -149,7 +131,7 @@ public:
 	uint8          m_pad_0014[0x3c0 - 0x14];
 	// AVP2: as Primal Hunt (PH addresses) -- CLTClient is 0x10 longer below here (0x00407879 reads +0x3d0).
 	uint8 m_padExtra[0x10];
-	CClientMgrView* m_pClientMgr;             // 0x3c0
+	CClientMgr* m_pClientMgr;             // 0x3c0
 };
 
 
@@ -238,7 +220,7 @@ char* CLTClient::GetServerConVarValueString(char* pName)
 {
 	if (pName)
 	{
-		LTCommandVar* pVar = cc_FindConsoleVar(&m_pClientMgr->m_ServerConsoleState, pName);
+		LTCommandVar* pVar = cc_FindConsoleVar((ConsoleState*)m_pClientMgr->m_ServerConsoleState, pName);
 
 		if (pVar)
 			return pVar->m_pStringVal;
@@ -264,7 +246,7 @@ char* CLTClient::GetServerConVarValueString(char* pName)
 //     `return LT_OK;`.
 LTRESULT CLTClient::GetAmbientLight(float& light)
 {
-	light = g_RenderStruct.m_Unknown148 * (1.0f / 255.0f);
+	light = g_RenderStruct.m_nAmbientLight * (1.0f / 255.0f);
 	return LT_OK;
 }
 
@@ -296,11 +278,7 @@ LTRESULT CLTClient::GetAmbientLight(float& light)
 // The polymorphic holder the light-anim table hangs off.  Slot 0 is
 // nonzero when the level has an animation of that name, with the handle
 // written through the second argument.  Names ours.
-class CWorldLightAnims
-{
-public:
-	virtual LTBOOL FindLightAnim(const char* pName, HLIGHTANIM* phLightAnim) = 0;
-};
+#include "lightlookup.h"
 
 class CLTLightAnimClient
 {
@@ -624,7 +602,7 @@ public:
 //
 // NOLF's shape of the create request's constructor.  Talon's request is
 // larger (a four-entry array, +0x3c and +0x40 = 1): cchandler.cpp's
-// CClientCreateRequestQ478 constructor, out of line in AvP2 1.0.9.6
+// CClientCreateRequestOOLQ478 constructor, out of line in AvP2 1.0.9.6
 // (0x0048b210, identical, called from OnUpdatePacket) and expanded into
 // ReadObjectSubPacket in Primal Hunt (0x00494775..0x004947b6), which has no
 // copy.  Nothing of ours calls this one.

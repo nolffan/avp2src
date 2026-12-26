@@ -119,11 +119,7 @@ LTRESULT LMessageImpl::GetStatus(uint32& flags)
 // half at 0x10031041), lithtech.exe 0x0044a050 (0x0046f380), each right
 // after GetStatus. servermsg.h declares neither half, so both are views
 // here (names ours).
-class CServerMessageStrQ528
-{
-public:
-	const char* ReadString();                // 0x10031041 / 0x0046f380
-};
+#include "messageviews.h"
 
 class CLMessageStrQ528 : public LMessageImpl
 {

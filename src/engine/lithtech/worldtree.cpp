@@ -145,12 +145,6 @@ public:
 // per-query stamp that keeps an object from being reported twice when it is
 // linked into more than one node (0x0048d2be/0x0048d2c5 and
 // 0x0048d90e/0x0048d915).
-class CWTObjectN48D
-{
-public:
-	uint8  m_pad_000[0x58];
-	uint32 m_nTouchCode;                     // 0x58
-};
 
 
 // The quadtree node is worldtree2.cpp's (0x5c bytes: the object lists at
@@ -162,7 +156,7 @@ typedef CWTNodeN48C CWTNodeN48D;
 
 // The segment-query descriptor 0x0048d210 builds at %esp+4 and 0x0048d290
 // consumes.  Every offset is a store in 0x0048d210 or a load in 0x0048d290.
-typedef uint32 (*WTSegCallbackN48D)(CWTObjectN48D *pObj, void *pUser);
+typedef uint32 (*WTSegCallbackN48D)(CWTObjN48C *pObj, void *pUser);
 
 class CWTSegInfoN48D
 {
@@ -179,7 +173,7 @@ public:
 // The box/sphere-query descriptor 0x0048d810 fills in.  The caller owns it;
 // 0x0048d810 only completes it.  m_pfnTest is defaulted to 0x00463d20 when
 // the caller left it null (0x0048d8b6..0x0048d8c4).
-typedef void (*WTBoxCallbackN48D)(CWTObjectN48D *pObj, void *pUser);
+typedef void (*WTBoxCallbackN48D)(CWTObjN48C *pObj, void *pUser);
 
 class CWTBoxInfoN48D
 {
@@ -431,7 +425,7 @@ uint32 wt_ProcessNodeSegN48D(CWTNodeN48D *pNode, CWTSegInfoN48D *pInfo)
 	uint32         nRet;
 	CheapLTLink*   pHead;
 	LTLink*        pCur;
-	CWTObjectN48D* pObj;
+	CWTObjN48C* pObj;
 	uint32         nCode;
 	uint32         nX, nZ;
 	uint32         nHit;
@@ -443,7 +437,7 @@ uint32 wt_ProcessNodeSegN48D(CWTNodeN48D *pNode, CWTSegInfoN48D *pInfo)
 	pCur = pHead->m_pNext;
 	while (pCur != (LTLink*)pHead)
 	{
-		pObj  = (CWTObjectN48D*)pCur->m_pData;
+		pObj  = (CWTObjN48C*)pCur->m_pData;
 		nCode = pInfo->m_pTree->m_nCurCode;
 
 		pCur = pCur->m_pNext;
@@ -723,13 +717,13 @@ void CWorldTreeN48D::FindObjectsInBox(CWTBoxInfoN48D *pInfo)
 void wt_WalkRootListN48D(CheapLTLink *pHead, CWTBoxInfoN48D *pInfo)
 {
 	LTLink*        pCur;
-	CWTObjectN48D* pObj;
+	CWTObjN48C* pObj;
 	uint32         nCode;
 
 	pCur = pHead->m_pNext;
 	while (pCur != (LTLink*)pHead)
 	{
-		pObj  = (CWTObjectN48D*)pCur->m_pData;
+		pObj  = (CWTObjN48C*)pCur->m_pData;
 		nCode = pInfo->m_pTree->m_nCurCode;
 
 		pCur = pCur->m_pNext;

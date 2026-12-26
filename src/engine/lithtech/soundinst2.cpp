@@ -171,18 +171,8 @@ public:
 	CClientLocalObjJ* m_pObject;             // 0x88
 };
 
-class CClientMgrJ
-{
-public:
-	// 0x110 bytes past NOLF's 0x150c: AvP2's and Primal Hunt's client
-	// manager is that much longer ahead of it (lvideomgr.cpp reads the
-	// same pointer at 0x161c).
-	uint8            m_pad_00[0x161c];
-	// 0x161c — the client-local object PLAYSOUND_CLIENTLOCAL follows.
-	CClientObjRefJ*  m_pLocalObjRef;         // 0x161c
-};
+#include "clientmgrlayout.h"
 
-extern CClientMgrJ* g_pClientMgrJ;           // 0x004b17e0
 
 
 // The Miles entries, with the import table's own stack sizes.
@@ -692,7 +682,7 @@ LTRESULT CSndInstanceAmbientJ::UpdateImportance(CSndVec3J* pListenerPos)
 	float             fDistance;
 
 	if ((m_dwFlags & PLAYSOUND_CLIENTLOCAL)
-	    && (pLocalObjRef = g_pClientMgrJ->m_pLocalObjRef) != LTNULL
+	    && (pLocalObjRef = ((CClientObjRefJ*)g_pClientMgr->m_pConnection)) != LTNULL
 	    && (pLocalObj = pLocalObjRef->m_pObject) != LTNULL)
 	{
 		m_vPos = pLocalObj->m_vPos;
@@ -1006,7 +996,7 @@ LTRESULT CSndInstance3DJ::UpdateImportance(CSndVec3J* pListenerPos)
 	float             fDistance;
 
 	if ((m_dwFlags & PLAYSOUND_CLIENTLOCAL)
-	    && (pLocalObjRef = g_pClientMgrJ->m_pLocalObjRef) != LTNULL
+	    && (pLocalObjRef = ((CClientObjRefJ*)g_pClientMgr->m_pConnection)) != LTNULL
 	    && (pLocalObj = pLocalObjRef->m_pObject) != LTNULL)
 	{
 		m_vPos = pLocalObj->m_vPos;

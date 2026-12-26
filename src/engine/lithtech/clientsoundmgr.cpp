@@ -107,15 +107,7 @@ struct Sound3DProviderInternal
 // with the address of the voice itself, so a link found on the list yields
 // its voice with one dereference — which is what 0x00481a30's tail
 // (`mov 0x8(%eax),%eax; mov (%eax),%eax`) does.
-struct SoundVoice
-{
-	// Empty inline constructor: Alloc3DVoices/AllocSWVoices' `new SoundVoice[n]`
-	// leaves the dead count-1 store of VC6's construction loop (0x00480698).
-	SoundVoice() {}
-
-	void*  m_hSample;   // 0x00
-	LTLink m_Link;      // 0x04
-};                      // 0x10
+#include "soundtypes.h"
 
 
 // ---- StructBank / ObjectBank, as the manager embeds them ----------------- //
@@ -132,16 +124,6 @@ struct SoundVoice
 // Modelled by hand rather than by including object_bank.h, because that
 // header is not on this target's include path (see build/engine.sh: the
 // lithtech target compiles with /I LT2\sdk\inc /I ..\server /I .).
-struct StructBankView
-{
-	uint32 m_StructSize;          // +0x00
-	uint32 m_AlignedStructSize;   // +0x04
-	uint32 m_CacheSize;           // +0x08
-	uint32 m_nPages;              // +0x0c
-	uint32 m_nTotalObjects;       // +0x10
-	void*  m_pPageHead;           // +0x14
-	void*  m_pFreeListHead;       // +0x18
-};                                // 0x1c
 
 struct ObjectBankView
 {
@@ -152,7 +134,7 @@ struct ObjectBankView
 	// as virtuals because nothing in this file calls through it and a member
 	// of an abstract type will not compile.
 	void*          m_pVTable;    // +0x00
-	StructBankView m_Bank;       // +0x04
+	StructBankQ47C m_Bank;       // +0x04
 	uint32         m_CS;         // +0x20  the empty CS member's padding
 
 	// The sample bank's ObjectBank<CSoundData>::Allocate.  Primal Hunt's
@@ -360,22 +342,22 @@ public:
 // RE-READ, unlink) and then placement new behind its own null test.  The
 // layout is ObjectBankView's; restated as a template (and sb_Allocate by
 // hand) because object_bank.h is not on this target's include path.
-int sb_AllocateNewStructPage(StructBankView* pBank, unsigned long nAllocations);
+int sb_AllocateNewStructPage(StructBankQ47C* pBank, unsigned long nAllocations);
 
-inline void* sb_AllocateRef(StructBankView* pBank)
+inline void* sb_AllocateRef(StructBankQ47C* pBank)
 {
 	void* pRet;
 
-	pRet = pBank->m_pFreeListHead;
+	pRet = pBank->m_FreeListHead;
 	if (!pRet)
 	{
 		sb_AllocateNewStructPage(pBank, pBank->m_CacheSize);
-		pRet = pBank->m_pFreeListHead;
+		pRet = pBank->m_FreeListHead;
 		if (!pRet)
 			return 0;
 	}
 
-	pBank->m_pFreeListHead = *(void**)pRet;
+	pBank->m_FreeListHead = *(void**)pRet;
 	return pRet;
 }
 
@@ -398,13 +380,13 @@ inline void operator delete(void* pDataPtr, DummyThingForConstructorRef* pThing,
 // struct_bank.h's sb_Free, release build: AvP2's lithshared refuses a null
 // object or bank before linking the object in (the `test; je` pair after
 // each explicit destructor call); NOLF's had only the two stores.
-inline void sb_FreeRef(StructBankView* pBank, void* pObj)
+inline void sb_FreeRef(StructBankQ47C* pBank, void* pObj)
 {
 	if (!pObj || !pBank)
 		return;
 
-	*(void**)pObj = pBank->m_pFreeListHead;
-	pBank->m_pFreeListHead = pObj;
+	*(void**)pObj = pBank->m_FreeListHead;
+	pBank->m_FreeListHead = pObj;
 }
 
 class NullCSRef
@@ -441,7 +423,7 @@ struct ObjectBankRef
 	}
 
 	void*          m_pVTable;    // +0x00
-	StructBankView m_Bank;       // +0x04
+	StructBankQ47C m_Bank;       // +0x04
 	CS             m_CS;         // +0x20
 };                               // 0x24
 
@@ -1039,18 +1021,6 @@ __declspec(dllimport) uint32 __stdcall AIL_ms_count(void);
 
 // mmsystem.h's WAVEFORMATEX (pshpack1: 18 bytes), which windows.h would
 // bring in; restated because this TU does not include it.
-#pragma pack(push, 1)
-struct SoundWaveFormatRef
-{
-	uint16 wFormatTag;
-	uint16 nChannels;
-	uint32 nSamplesPerSec;
-	uint32 nAvgBytesPerSec;
-	uint16 nBlockAlign;
-	uint16 wBitsPerSample;
-	uint16 cbSize;
-};
-#pragma pack(pop)
 
 #define SOUNDMGR_DIG_MIXER_CHANNELS 1    // mss.h's DIG_MIXER_CHANNELS
 #define SOUNDMGR_MAX_VOICES         256
@@ -1087,7 +1057,7 @@ LTRESULT CSoundMgrView::Init(InitSoundInfo* pSoundInfo)
 	CSoundInstanceRef* pSound;
 	CSoundDataRef*     pData;
 	LTLink*            pCur;
-	SoundWaveFormatRef wf;
+	WaveFormatEx wf;
 	ReverbProperties   reverb;
 	int                nRoomType;
 
@@ -2177,15 +2147,8 @@ struct CSndClientShellRef
 	CSndClientObjectRef* m_pClientObject;    // 0x088
 };
 
-struct CSndClientMgrRef
-{
-	// 0x110 bytes past NOLF's 0x150c, as lvideomgr.cpp reads it.
-	uint8               m_pad_000[0x161c];
-	CSndClientShellRef* m_pConnection;       // 0x161c
-};
+#include "clientmgrlayout.h"
 
-class CClientMgr;
-extern CClientMgr* g_pClientMgr;             // 0x004b17e0
 
 // The sound, as Update drives it: CSoundInstanceRef's layout with the
 // vtable slots Update calls (+0x0c, +0x10, +0x14, +0x18, +0x1c, +0x50;
@@ -2301,7 +2264,7 @@ LTRESULT CSoundMgrView::Update()
 	// The listener follows the client object.
 	if (m_bListenerInClient)                                 // 0x00480dce
 	{
-		pShell = ((CSndClientMgrRef*)g_pClientMgr)->m_pConnection;
+		pShell = (CSndClientShellRef*)g_pClientMgr->m_pConnection;
 		if (pShell && (pObj = pShell->m_pClientObject) != LTNULL)
 		{
 			m_vListenerPos = pObj->m_Pos;                    // 0x00480e04
@@ -2746,11 +2709,7 @@ LTRESULT CSoundMgrView::KillSoundLoop(HLTSOUND hSound)
 // own fade (clientsoundinst.cpp's CSoundInstanceView::KillFade, 0x0049a9d0,
 // reached by a direct call at 0x0049eedf; declared here under that class's
 // name so the call links to it).
-class CSoundInstanceView
-{
-public:
-	LTRESULT KillFade(float fFadeOutTime);
-};
+#include "soundinstances.h"
 
 LTRESULT CSoundMgrView::KillSoundFade(HLTSOUND hSound, LTFLOAT fFadeOutTime)
 {

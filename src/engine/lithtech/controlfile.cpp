@@ -127,20 +127,7 @@ private:
 
 template<class ItemType> class CLithBaseList;
 
-template<class Type>
-class CLithBaseListItem
-{
-public:
-	Type*   Next()      { return (Type*)m_pNext; }
-	Type*   Prev()      { return (Type*)m_pPrev; }
-
-public:
-	friend class CLithBaseList<Type>;
-
-protected:
-	Type*   m_pNext;
-	Type*   m_pPrev;
-};
+#include "../../lithshared/lith/lithbaselistitem.h"
 
 template<class ItemType>
 class CLithBaseList

@@ -62,15 +62,6 @@ public:
 	uint8      m_pad_16[0x18 - 0x16];
 };
 
-// 0x24 bytes, at CWorldBsp +0xb0 (m_pChunks).
-class CVisChunk_C
-{
-public:
-	uint8   m_pad_00[0x06];
-	uint8   m_Flags;                         // 0x06  bit 0 tested
-	uint8   m_pad_07[0x24 - 0x07];
-};
-
 class CVisRecordArray_C
 {
 public:
@@ -96,7 +87,7 @@ public:
 	uint8        m_pad_90[0x9c - 0x90];
 	void*        m_pRootNode;                // 0x9c
 	uint8        m_pad_a0[0xb0 - 0xa0];
-	CVisChunk_C* m_pChunks;                  // 0xb0
+	CWorldChunk* m_pChunks;                  // 0xb0
 
 };
 
@@ -122,7 +113,7 @@ typedef void (*VisObjFn_C)(CVisObject_C* pObj, void* pUser);
 typedef void (*VisRecordFn_C)(CVisRecord_C* pRecord, void* pUser);
 typedef void (*VisCollectFn_C)(CVisLinkHead_C* pHead, CVisObject_C*** ppArray,
                                uint32* pnCount);
-typedef int  (*VisFilterFn_C)(CVisChunk_C* pChunk);
+typedef int  (*VisFilterFn_C)(CWorldChunk* pChunk);
 
 class CWorldVisQuery_C
 {
@@ -179,7 +170,7 @@ void wt_VisibilityTraversal(CWorldVisQuery* pVisQuery)
 
 			if (i != 0)
 			{
-				CVisChunk_C* pChunk = &pQuery->m_pWorld->m_pChunks[pEntry->m_iChunk];
+				CWorldChunk* pChunk = &pQuery->m_pWorld->m_pChunks[pEntry->m_iChunk];
 
 				if (!(pChunk->m_Flags & 1))
 					continue;

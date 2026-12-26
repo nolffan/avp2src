@@ -112,18 +112,7 @@ public:
 // 0x00435230 -- serverlightanim.cpp's la_GetInfo, __cdecl (pAnim, pInfo).
 void la_GetInfo(LightAnim* pAnim, LAInfo* pInfo);
 
-// CClientMgr as far as ClientLightAnimLT reaches it: the light-anim array
-// at +0x08 and its count at +0x0c (the server's m_pLightAnims /
-// m_nLightAnims, same pair).
-class CClientMgr
-{
-public:
-	uint8       m_pad_00[0x08];
-	LightAnim*  m_pLightAnims;               // 0x08
-	uint32      m_nLightAnims;               // 0x0c
-	// 0x00425580, thiscall (entry): tell the renderer an entry changed.
-	void        LightAnimChanged(LightAnim* pAnim);
-};
+#include "clientmgrlayout.h"
 
 // 0x00404af0, __cdecl: (pClientMgr, index, pInfo, bGet). Range-checks index
 // against pClientMgr->[0x0c], then works on pClientMgr->[0x08] + index*96.

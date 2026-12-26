@@ -438,21 +438,6 @@ public:
 
 
 // ----------------------------------------------------------------------- //
-// One socket.  0x34 bytes; the layout is commonmodel.h's, confirmed here by
-// 0x004478ef (m_iNode at 0x2c) and 0x00447918 (the rotation at 0x0c).
-// ----------------------------------------------------------------------- //
-class ModelSocketQ444
-{
-public:
-	LTVector   m_vPos;                                  // 0x000
-	LTRotation m_rRot;                                  // 0x00c
-	char       m_Name[0x2c - 0x1c];                     // 0x01c
-	uint32     m_iNode;                                 // 0x02c
-	uint32     m_Unknown030;                            // 0x030
-};
-
-
-// ----------------------------------------------------------------------- //
 // One child-model record.  0x30 bytes (commonmodel.h: 0x1d4 + 0x30 lands on
 // m_nFileVersion).  Only the four fields 0x00447800 writes are named.
 // ----------------------------------------------------------------------- //
@@ -487,21 +472,6 @@ public:
 
 
 // ----------------------------------------------------------------------- //
-// The model's string store at +0x84 (commonmodel.h's CMoDataRef): a head
-// link and the allocator.  Only the lookup 0x00446db0 forwards to is named.
-// ----------------------------------------------------------------------- //
-class CMoDataRefQ444
-{
-public:
-	// 0x00445280 (server 0x1001638c), thiscall, one argument.
-	char* sub_1001638cQ444(char* pName);
-
-	void*        m_pLinks;                              // 0x00
-	class LAlloc* m_pAlloc;                             // 0x04
-};
-
-
-// ----------------------------------------------------------------------- //
 // The model.
 // ----------------------------------------------------------------------- //
 class ModelQ444
@@ -529,9 +499,9 @@ public:
 	uint8  m_pad_054[0x070 - 0x054];
 	CMoArray<LTMatrix, NoCache>           m_NodeTransforms; // 0x070
 	uint8  m_pad_080[0x084 - 0x080];
-	CMoDataRefQ444 m_Names;                                 // 0x084 (0x00446db4)
+	CMoDataRef m_Names;                                 // 0x084 (0x00446db4)
 	uint8  m_pad_08c[0x154 - 0x08c];
-	CMoArray<ModelSocketQ444*, NoCache>   m_Sockets;        // 0x154
+	CMoArray<ModelSocket*, NoCache>   m_Sockets;        // 0x154
 	uint8  m_pad_164[0x174 - 0x164];
 	void*  m_pDataBlock;                                    // 0x174
 	uint8  m_pad_178[0x194 - 0x178];
@@ -809,7 +779,7 @@ ModelWeightSetQ444::~ModelWeightSetQ444()
 
 char* ModelQ444::sub_100173faQ444(char* pName)
 {
-	return m_Names.sub_1001638cQ444(pName);
+	return m_Names.sub_1001638c(pName);
 }
 
 
@@ -891,13 +861,6 @@ void ModelQ444::sub_10017517Q444()
 //  real tree it should stay exactly where it is, in ltanimtracker.h.
 // ======================================================================= //
 
-class FrameLocatorQ444
-{
-public:
-	uint16 m_iAnim;                                     // 0x00
-	uint16 m_iFrame;                                    // 0x02
-	uint32 m_Time;                                      // 0x04
-};
 
 class AnimTimeRefQ444
 {
@@ -908,8 +871,8 @@ public:
 	          float percent);
 
 	ModelQ444*       m_pModel;                          // 0x00
-	FrameLocatorQ444 m_Prev;                            // 0x04
-	FrameLocatorQ444 m_Cur;                             // 0x0c
+	FrameLocator m_Prev;                            // 0x04
+	FrameLocator m_Cur;                             // 0x0c
 	float            m_Percent;                         // 0x14
 	uint32           m_iWeightSet;                      // 0x18
 };

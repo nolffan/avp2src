@@ -322,22 +322,8 @@ HSTRING CLTClientView::CreateString(char* pString)
 // ======================================================================= //
 
 // CClientMgr, as far as this reaches it.
-class CClientMgrCursorView
-{
-public:
-	uint8      m_pad_00[0x1724];
-	ILTCursor* m_pCursor;                    // 0x1724  (NOLF's 0x1614)
-};
+#include "cursortypes.h"
 
-class CClientCursorProxy
-{
-public:
-	uint8                 m_pad_00[0x04];    // 0x000  the vptr
-	CClientMgrCursorView* m_pClientMgr;      // 0x004
-
-	LTRESULT SetCursorMode(CursorMode cMode);                         // 0x00405dc0
-	LTRESULT RefreshCursor();                                         // 0x00405f10
-};
 
 // 0x00405dc0, 33 bytes — slot 0.  lt2new2.cpp writes slots 1, 2, 4, 5, 6
 // and leaves this one; same shape, the argument pushed and a `call *(%eax)`
@@ -823,21 +809,8 @@ CNode1cView* CSub48e680Owner::GetValue1c(CNode1cView* pNode)
 // OVER A DIFFERENT LAYOUT: head at +0x00 of the list, key at +0x00 of the
 // node, next at +0x08 of the node.  Same rotated `while`, same hoisted key,
 // same shared `ret` with `xor %eax,%eax` falling into it.
-class CKeyedNodeView
-{
-public:
-	void*           m_pKey;                  // 0x000
-	uint8           m_pad_04[0x08 - 0x04];
-	CKeyedNodeView* m_pNext;                 // 0x008
-};
+#include "keyednode.h"
 
-class CKeyedListView
-{
-public:
-	CKeyedNodeView* m_pHead;                 // 0x000
-
-	CKeyedNodeView* FindByKey(void* pKey);                            // 0x0045a430
-};
 
 CKeyedNodeView* CKeyedListView::FindByKey(void* pKey)
 {
@@ -1554,14 +1527,7 @@ public:
 
 extern CDMPlayingBankQ440 g_PlayingBank;     // PH 0x004f55d0
 
-class CDMPlayingNode
-{
-public:
-	CDMPlayingNode* m_pNext;                 // 0x000
-	uint8  m_pad_04[0x08 - 0x04];
-	IDirectMusicSegmentState* m_pSegState;   // 0x008
-	CDMSegment* m_pSegment;                  // 0x00c
-};
+#include "musictypes.h"
 
 class CDMPlayingList
 {
@@ -1685,10 +1651,10 @@ struct CModelOwnerLtn1
 	CModelRecLtn1* m_pRec;                   // 0x004
 };
 
-extern class CClientMgrLtn1* g_pClientMgr;  // 0x004b17e0
+extern CClientMgr* g_pClientMgr;
 
 // 0x00477830 (name ours).
-void sub_477830(CClientMgrLtn1* pClientMgr, void* pModel, CModelRecLtn1* pRec);
+void sub_477830(CClientMgr* pClientMgr, void* pModel, CModelRecLtn1* pRec);
 
 int sub_411d10(void* pUnused, CModelOwnerLtn1* pOwner, int bFlag)
 {
@@ -1712,14 +1678,7 @@ int sub_411d10(void* pUnused, CModelOwnerLtn1* pOwner, int bFlag)
 // once, here; cmodelload.cpp and csvis.cpp reach it as an extern.
 class CDepLink;
 
-class CDepRecord
-{
-public:
-	LTRESULT (*m_pfnRun)(void* pArg1, class CDepLink* pLink, int nArg3);  // 0x00
-	void*  m_pUnknown04;                     // 0x04
-	uint32 m_Unknown08;                      // 0x08
-	uint32 m_Unknown0c;                      // 0x0c
-};
+#include "serverfile.h"
 
 extern CDepRecord g_DepUnlinkRecord;         // 0x004ab398
 

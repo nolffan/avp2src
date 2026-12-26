@@ -422,13 +422,7 @@ extern char*          g_pBindAddress;
 // The driver's table of live connections, at +0x9c (names ours).
 // One node in the query table: the same two-word link the net queues use,
 // with the connection hung off it (names ours).
-class TCPConnNode
-{
-public:
-	TCPConnNode* m_pNext;                    // 0x00
-	TCPConnNode* m_pPrev;                    // 0x04
-	void*        m_pData;                    // 0x08
-};
+#include "../lithtech/connodes.h"
 
 class TCPConnTable
 {
@@ -2243,26 +2237,14 @@ LTBOOL TCPDriver::ReceivePacket(ServerMessage* pMsg)
 // pointer INTO the packet's own bytes at the read cursor and walks the cursor
 // past the string; nothing is copied, which is why UpdateQuery has to strcpy
 // the result into its own block before the packet is reused.
-class CMsgStringReader
-{
-public:
-	char* ReadStringInPlace();               // 0x1002609f
-};
+#include "msgreader.h"
 
 // 0x10026137 — sharedcommon.cpp defines this one (CMsgStringWriter).
-class CMsgStringWriter
-{
-public:
-	void WriteString(char* pStr);            // 0x10026137
-};
+#include "msgwriter.h"
 
 // 0x100240f8 — netmgr.cpp's view of CPacket::ReadType<uint32>.  Same class
 // name so the symbol matches netmgr.obj's.
-class ServerMessageTypeView
-{
-public:
-	uint32 ReadDWord(uint32* pDummy);        // 0x100240f8
-};
+#include "messageviews.h"
 
 // 0x1002294f — netmgr.cpp's CNetMgrSendView::sub_1002294f: hand everything
 // parked on a connection's send queue to the local-connection pipe.  Called
@@ -2646,15 +2628,7 @@ LTRESULT TCPDriver::UpdateQuery()
 // AVP2: the net handler's two-argument notification slot (+0x10), as
 // netmgr.cpp's CNetHandlerQ556 has it; servermgr.h still declares NOLF's
 // three arguments (name ours).
-class CNetHandlerTQ556
-{
-public:
-	virtual void _v00()=0;
-	virtual void _v04()=0;
-	virtual void _v08()=0;
-	virtual void _v0c()=0;
-	virtual void Notify(int nEvent, char* pName)=0;                 // 0x10
-};
+#include "netevents.h"
 
 void TCPDriver::HandleConnPacket(ServerMessage* pMsg, struct sockaddr_in* pFrom)
 {
@@ -2863,7 +2837,7 @@ void TCPDriver::HandleConnPacket(ServerMessage* pMsg, struct sockaddr_in* pFrom)
 			// server.dll 0x100471f7, lithtech.exe 0x004a3372; AvP2
 			// server.dll 0x10042682).  netmgr.cpp's CNetHandlerQ556 note.
 			if (m_pNetMgr->m_pHandler)
-				((CNetHandlerTQ556*)m_pNetMgr->m_pHandler)->Notify(4, g_EmptyString);
+				((CNetHandlerQ556*)m_pNetMgr->m_pHandler)->Notify(4, g_EmptyString);
 
 			m_pNetMgr->CloseConnection(pConn);
 			m_ConnTable.Remove((TCPConnNode*)&pConn->m_TableNode);
@@ -2944,3 +2918,4 @@ uint32 TCPDriver::GetRecvSize()
 	return 0x1c;
 }
 #endif
+

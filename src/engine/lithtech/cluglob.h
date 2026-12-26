@@ -22,7 +22,7 @@
 
 struct HWND__;
 struct HINSTANCE__;
-class  CluClientMgrView;
+class  CClientMgr;
 
 struct CluClientGlob
 {
@@ -34,7 +34,7 @@ struct CluClientGlob
 	char*             m_pWindowTitle;        // 0x050  0x004b0b10
 	// The client manager; other TUs read the same dword as the engine hook
 	// manager / render callback manager (0x004b0b14).
-	CluClientMgrView* m_pClientMgr;          // 0x054  0x004b0b14
+	CClientMgr* m_pClientMgr;          // 0x054  0x004b0b14
 	int               m_bInInitRender;       // 0x058  0x004b0b18
 	int               m_bBreakOnError;       // 0x05c  0x004b0b1c  the debug-break flag
 	int               m_nUnknown60;          // 0x060  1 at start-up, toggled by

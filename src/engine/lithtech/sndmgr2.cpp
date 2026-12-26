@@ -68,32 +68,23 @@
 // stdlith's StructBank / ObjectBank, modelled by hand because object_bank.h
 // is off this target's include path (build/engine.sh: /I LT2\sdk\inc
 // /I ..\server /I .).  Offsets are clientsoundmgr.cpp's and struct_bank.h's.
-struct StructBankQ480
-{
-	uint32 m_StructSize;                     // +0x00
-	uint32 m_AlignedStructSize;              // +0x04
-	uint32 m_CacheSize;                      // +0x08
-	uint32 m_nPages;                         // +0x0c
-	uint32 m_nTotalObjects;                  // +0x10
-	void*  m_pPageHead;                      // +0x14
-	void*  m_FreeListHead;                   // +0x18
-};                                           // 0x1c
+#include "soundtypes.h"
 
 struct ObjectBankQ480
 {
 	void*          m_pVTable;                // +0x00  BaseObjectBank's vptr
-	StructBankQ480 m_Bank;                   // +0x04
+	StructBankQ47C m_Bank;                   // +0x04
 	uint32         m_CS;                     // +0x20  the empty CS member
 };                                           // 0x24
 
 // 0x00490c20 -- struct_bank.h's page grower, __cdecl.  clientsoundmgr.cpp,
 // cltnew.cpp, sndinst2.cpp and clienttexmgr.cpp all name it at this address.
-int sb_AllocateNewStructPageQ480(StructBankQ480* pBank, unsigned long nAllocations);
+int sb_AllocateNewStructPageQ480(StructBankQ47C* pBank, unsigned long nAllocations);
 
 // struct_bank.h's own body.  `inline` and defined ABOVE its caller because
 // /Ob1 expands only what is marked inline, and the shipped 0x00480a88
 // has it expanded -- head, grow, RE-READ of the head, unlink.
-inline void* sb_AllocateQ480(StructBankQ480* pBank)
+inline void* sb_AllocateQ480(StructBankQ47C* pBank)
 {
 	void* pRet;
 
@@ -114,7 +105,7 @@ inline void* sb_AllocateQ480(StructBankQ480* pBank)
 // what lets the free path at 0x00480ad0 reuse the bank address the
 // allocate path already has in %edi (disp8 stores through it) instead of
 // re-deriving this+0x2a0.
-inline void sb_FreeQ480(StructBankQ480* pBank, void* pObj)
+inline void sb_FreeQ480(StructBankQ47C* pBank, void* pObj)
 {
 #ifndef PRIMAL_HUNT
 	// AVP2: its lithshared's sb_Free refuses a null object or bank
@@ -147,11 +138,6 @@ inline void* operator new(size_t size, DummyThingForConstructorQ480* pThing,
 // the sample handle at +0x00 and an LTLink at +0x04 whose m_pData points back
 // at the voice.  0x00481b80 reads +0x00 off a link found on the free list and
 // 0x00481b56 unlinks through +0x04, which is both fields at once.
-struct SoundVoiceQ480
-{
-	void*  m_hSample;                        // 0x00
-	LTLink m_Link;                           // 0x04
-};                                           // 0x10
 
 
 // The client file manager's cached record -- src/engine/lithtech/clientwin.cpp
@@ -483,8 +469,8 @@ CSoundDataQ480* CSoundMgrQ480::GetSoundData(CSoundFileRecQ480* pFileRec)
 // ======================================================================== //
 void* CSoundMgrQ480::GetFree3DVoice(CSoundInstanceQ480* pSound)
 {
-	SoundVoiceQ480* pVoice;
-	SoundVoiceQ480* pFound;
+	SoundVoice* pVoice;
+	SoundVoice* pFound;
 	LTLink*         pCur;
 	LTVector        vSoundPos;
 	LTVector        vVoicePos;
@@ -500,7 +486,7 @@ void* CSoundMgrQ480::GetFree3DVoice(CSoundInstanceQ480* pSound)
 		pCur = m_3DVoiceList.m_Head.m_pPrev;                 // 0x00481aad
 		while (pCur != &m_3DVoiceList.m_Head)                // 0x00481ab9
 		{
-			pVoice = (SoundVoiceQ480*)pCur->m_pData;         // 0x00481ac1
+			pVoice = (SoundVoice*)pCur->m_pData;         // 0x00481ac1
 
 			if (pVoice)                                      // 0x00481ac4
 			{
@@ -538,7 +524,7 @@ void* CSoundMgrQ480::GetFree3DVoice(CSoundInstanceQ480* pSound)
 		{
 			pCur = m_3DVoiceList.m_Head.m_pNext;             // 0x00481b45
 			if (pCur)                                        // 0x00481b4b
-				pFound = (SoundVoiceQ480*)pCur->m_pData;     // 0x00481b4f
+				pFound = (SoundVoice*)pCur->m_pData;     // 0x00481b4f
 		}
 
 		if (pFound)                                          // 0x00481b52
@@ -555,7 +541,7 @@ void* CSoundMgrQ480::GetFree3DVoice(CSoundInstanceQ480* pSound)
 		pCur = m_3DVoiceList.m_Head.m_pNext;                 // 0x00481b91
 		if (pCur)                                            // 0x00481b97
 		{
-			pVoice = (SoundVoiceQ480*)pCur->m_pData;         // 0x00481b9b
+			pVoice = (SoundVoice*)pCur->m_pData;         // 0x00481b9b
 			if (pVoice)                                      // 0x00481b9e
 				AIL_end_3D_sample(pVoice->m_hSample);        // 0x00481ba6
 		}

@@ -4236,9 +4236,6 @@ fail:
 }
 
 
-
-
-
 // --------------------------------------------------------------------- //
 //  0x00447180    37 bytes (server.dll 0x100176b7) -- declared, not defined
 // --------------------------------------------------------------------- //
@@ -4261,19 +4258,6 @@ class CModelQ44C : public Model
 public:
 	uint32 sub_100176b7Q44C();               // really Model::sub_100176b7
 };
-
-// AnimInfo::m_pad_14 in commonmodel.h is this: the three floats the
-// "AnimBindings" chunk writes into the table entry (0x0044dad1-0x0044dade).
-// IT BELONGS IN commonmodel.h as `LTVector m_vAnimBinding;  // 0x14`,
-// replacing m_pad_14; the overlay is here only so that this move touches no
-// header (a commonmodel.h change has to be measured against both images).
-class CAnimInfoQ44C
-{
-public:
-	uint8    m_pad_00[0x14];
-	LTVector m_vAnimBinding;                 // 0x14
-};
-
 
 // --------------------------------------------------------------------- //
 //  0x1001c36c   271 bytes   Model::sub_1001c36c
@@ -4368,7 +4352,7 @@ LTBOOL Model::sub_1001c36c(CModelLoadRequest* pRequest, ILTStream* pStream,
 				pInfo = FindAnimInModel(szName, pRec->m_pOwner28, &iAnim);
 
 				if (pInfo)
-					((CAnimInfoQ44C*)pInfo)->m_vAnimBinding = vBinding;
+					((AnimInfo*)pInfo)->m_vAnimBinding = vBinding;
 			}
 		}
 	}
@@ -5222,14 +5206,6 @@ public:
 	class LTPlane* m_pPlane;                 // 0x34
 };
 
-class CWorldPolyRec
-{
-public:
-	uint8             m_pad_00[0x28];
-	// The node projection pass's plane (CWorldTreeNodeQT1::GetPlane).
-	LTPlane*          m_pPlane;              // 0x28
-	CWorldSurfaceRec* m_pSurface;            // 0x2c
-};
 
 // The collection at CServerWorld+0x19c: the same 0x14-byte shape as the
 // world table, buffer at +0x04 and count at +0x08. It holds every polygon in
@@ -5379,7 +5355,7 @@ void CWorldPolyArray<T>::_DeleteAndDestroyArray(LAlloc* pAlloc, uint32 nElements
 	m_CacheSize = 0;
 }
 
-typedef CWorldPolyArray<CWorldPolyRec*> CWorldPolyList;
+typedef CWorldPolyArray<WorldPolyOwner*> CWorldPolyList;
 
 // The one sub-object of the nine whose extent every field is readable from:
 // the point-shade state at CServerWorld+0xfc (CServerMgr's own 0x2a0 run).
@@ -5500,11 +5476,7 @@ void CWorldSubFC::Clear()
 // Clear();`. smgr.cpp, the file that calls it directly, carries the body as
 // CWorldSubFCView::Term, so this reaches that one definition rather than
 // growing a second copy of it.
-class CWorldSubFCView
-{
-public:
-	void Term();                             // 0x10014295
-};
+#include "worldrec.h"
 
 // 0x10014185 — `jmp 0x10014295` and nothing else.
 void CWorldSubFC::Release()
@@ -5682,7 +5654,7 @@ public:
 	uint8  m_pad_090[0x0a0 - 0x090];
 	// worldmodels.h reads the same pair as CWorldModelData::m_pPolies and
 	// m_nPolies, and worldbsp.h as CWorldBsp::m_ppParts/m_nParts.
-	CWorldPolyRec** m_pPolies;               // 0x0a0
+	WorldPolyOwner** m_pPolies;               // 0x0a0
 	uint32 m_nPolies;                        // 0x0a4
 	uint8  m_pad_0a8[0x0b0 - 0x0a8];
 	// The world's portals: a run of 0x24-byte records with the name first,
@@ -5738,38 +5710,6 @@ public:
 // current. worldmodels.h calls the same record CWorldModelEntry and names
 // +0x00 `char* m_pName`; the loader ORs 3 into that word, so +0x00 is flags
 // and the name is not in the record (names ours).
-class CServerWorldRec
-{
-public:
-	CServerWorldRec();                       // 0x10007ead
-	// 0x10007eb9 -- five bytes, `jmp 0x10007ecc`: the destructor is Term.
-	// LDelete_Array's BaseDelete for this sixteen-byte element (0x1000d22c)
-	// calls it directly, once per record.
-	~CServerWorldRec();                      // 0x10007eb9
-
-	// 0x10007ebe — the record back to empty: one `xor eax,eax` and four
-	// stores, in field order. It leaves the zero register in eax, so it is
-	// an ordinary void member and not the constructor (a VC6 constructor
-	// ends `mov %ecx,%eax`); 0x10007ead is the constructor and its whole
-	// body is a call to this, and 0x10007ecc (Term) calls it again after
-	// giving the two geometry objects back (name ours).
-	void Clear();                            // 0x10007ebe
-
-	// 0x10007ecc — the record emptied: each of the two geometry objects
-	// is given back if its own flag bit is set, and then Clear. The
-	// `delete` is expanded (destructor, then operator delete, under
-	// delete's own null test), and the destructor it reaches is
-	// 0x1000abe5 -- ~CWorldBsp, called NON-virtually, so the pointer's
-	// static type in the shipped source is the concrete world and the
-	// abstract view below is ours. Relocations are masked, so which
-	// destructor the `call` names costs nothing here.
-	void Term();                             // 0x10007ecc
-
-	uint32      m_Flags;                     // 0x00
-	CWorldGeom* m_pWorldBsp;                 // 0x04
-	CWorldGeom* m_pOriginal;                 // 0x08
-	CWorldGeom* m_pCurrent;                  // 0x0c
-};
 
 // 0x10007ead — the whole constructor is the clear, called (not expanded:
 // Clear is defined out of class) and `this` handed back in eax.
@@ -6616,7 +6556,7 @@ public:
 		return (m_pPoly && m_pPoly->m_pSurface) ? m_pPoly->m_pPlane : LTNULL;
 	}
 
-	CWorldPolyRec* m_pPoly;                  // 0x00
+	WorldPolyOwner* m_pPoly;                  // 0x00
 	uint8          m_pad_04[0x17 - 0x04];
 	uint8          m_nProjection;            // 0x17
 };
@@ -6650,8 +6590,6 @@ void w_SetNodeProjectionsQT1(void* pNodes, uint32 nNodes, int bCurrent)
 }
 
 
-
-
 // One sample of the point-shade grid: four bytes, and only three of them are
 // ever written. The fourth is left holding whatever the stack slot the local
 // occupies happened to contain — the high byte of the `pColor` parameter,
@@ -6659,14 +6597,6 @@ void w_SetNodeProjectionsQT1(void* pNodes, uint32 nNodes, int bCurrent)
 // every cell of the grid. That is in the shipped bytes, not ours: the three
 // stores go to +2, +1 and +0 of a four-byte slot and the fill reads the slot
 // as a dword. Names ours.
-class CShadeSample
-{
-public:
-	uint8 m_b;                               // 0x00
-	uint8 m_g;                               // 0x01
-	uint8 m_r;                               // 0x02
-	uint8 m_a;                               // 0x03  never assigned
-};
 
 // 0x10026350 — the grid's cell size for a named world, off the world's own
 // properties. Declared, not reconstructed; it answers a float and takes the
@@ -7311,12 +7241,12 @@ void CServerWorldFull::AddLights(LTLink* pHead)
 // its address into a register for the whole function instead. server.dll's
 // /O1 declines SetSize2 either way and still calls 0x1000c470.
 typedef CMoArray<CServerWorldRec*, DefaultCache> CWorldRecMoArray;
-typedef CMoArray<CWorldPolyRec*, DefaultCache>   CWorldPolyMoArray;
+typedef CMoArray<WorldPolyOwner*, DefaultCache>   CWorldPolyMoArray;
 
 int CServerWorldFull::CollectFlaggedPolies()
 {
 	CWorldGeom*    pData;
-	CWorldPolyRec* pPoly;
+	WorldPolyOwner* pPoly;
 	uint32         nCount;
 	uint32         nOut;
 	uint32         i;
@@ -7450,7 +7380,7 @@ int CServerWorldFull::ResolvePolyKeys()
 // ======================================================================= //
 
 // One vertex record of a world polygon, 0x18 bytes.  svnew.cpp's
-// WorldPolyVertexView is the same record with the two coordinates padded
+// WorldPolyVertex is the same record with the two coordinates padded
 // over (names ours).
 class CWorldPolyVertexQT1
 {
@@ -7488,16 +7418,6 @@ public:
 	CWorldPolyVertexQT1 m_Vertices[1];       // 0x54
 };
 
-// worldbsp.cpp's w_LoadWorldModel calls the function below with a
-// `CWorldPart*`, so that is the parameter's type and it has to mangle that
-// way for the link. Empty single inheritance at offset zero: the base
-// conversion is free (cl 8447 spells a non-zero one `neg/sbb/and`, and
-// there is none here), and GetVertexCount still mangles as the base's, so
-// it reaches svnew.cpp's definition.
-class CWorldPart : public CWorldPolyOwnerView
-{
-};
-
 // server.dll's only (called per poly at 0x100091b9): neither Talon
 // lithtech.exe's w_LoadWorldModel has the per-poly pass (each goes from the
 // size sum straight to w_LinkSurfacePoliesQT1: Primal Hunt 0x0042c9e6, AvP2
@@ -7506,7 +7426,7 @@ class CWorldPart : public CWorldPolyOwnerView
 // either (worldbsp.cpp), and neither image has a function of this shape.
 // NOLF's server.dll only.
 #if 0
-void w_SetupPolyTexCoordsQT1(CWorldPart* pPoly)
+void w_SetupPolyTexCoordsQT1(WorldPolyOwner* pPoly)
 {
 	CWorldPolyVertexQT1* pVert;
 	CWorldPolyVertexQT1* pEnd;
@@ -7820,8 +7740,6 @@ LTBOOL Model::CModelSub14::Init(uint32 nValue)
 
 	return LTTRUE;
 }
-
-
 
 
 // One row of the seven-entry name/float* table sub_100176dc builds on its
@@ -8157,14 +8075,6 @@ uint32 Model::sub_10017b69(Model* pModel, uint32* pOut)
 // same pair under Q3S names; they are .cpp-local there, so this file needs
 // its own copy. Offsets are identical.
 // src/engine/server/commonmodel.cpp:4368 verbatim.
-class CShadeSampleQB2
-{
-public:
-	uint8 m_b;                               // 0x00
-	uint8 m_g;                               // 0x01
-	uint8 m_r;                               // 0x02
-	uint8 m_a;                               // 0x03  never assigned
-};
 
 // src/engine/server/commonmodel.cpp:3416's CWorldSubFC with the two changes
 // REPORT item 1 asks for: the three clamp bounds SIGNED and INDEXABLE.
@@ -8183,7 +8093,7 @@ public:
 class CWorldSubFCQB2
 {
 public:
-	CShadeSampleQB2* m_pData;                // 0x00
+	CShadeSample* m_pData;                // 0x00
 	uint32   m_n04;                          // 0x04
 	int32    m_nYStride;                     // 0x08
 	uint32   m_n0c;                          // 0x0c
@@ -8277,14 +8187,14 @@ void w_AddFastLight(LTVector* pPos, LTVector* pColor, float fRadius,
 	LTVector     vCellPos;
 	LTVector     vAdd;
 	LTVector     vSample;
-	CShadeSampleQB2 sample;
+	CShadeSample sample;
 	float        fRadiusSq;
 	int32        x, y, z;
 
 	int32        i;
 	float        fDistSq;
 	float        fRatio;
-	CShadeSampleQB2* pCell;
+	CShadeSample* pCell;
 
 	// -- 0x1000993f .. 0x100099ac, six `__ftol` calls (0x1003e0f0) ------ //
 	//
@@ -8487,8 +8397,6 @@ void w_AddFastLight(LTVector* pPos, LTVector* pColor, float fRadius,
 		}
 	}
 }
-
-
 
 
 // ======================================================================= //

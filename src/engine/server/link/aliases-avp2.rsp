@@ -23,12 +23,8 @@
 /ALTERNATENAME:??0CUnknown390@@QAE@XZ=??0CObjMgrView@@QAE@XZ
 # 0x100487a0 I
 /ALTERNATENAME:??0CUnknownA14@@QAE@XZ=??0CStringHolder@@QAE@XZ
-# 0x10044c08 I
-/ALTERNATENAME:??0CWTNode_E@@QAE@XZ=??0CWTNode_D@@QAE@XZ
 # 0x10044b90 I
 /ALTERNATENAME:??0CWorldLightRoot@@QAE@H@Z=??0CWTObj_D@@QAE@K@Z
-# 0x100487a0 I
-/ALTERNATENAME:??0CXferBaseView@@QAE@XZ=??0CStringHolder@@QAE@XZ
 # 0x1001b92c I
 /ALTERNATENAME:??0ModelPiece@@QAE@PAVModel@@@Z=??0ModelPieceQ444@@QAE@PAVModelQ444@@@Z
 # 0x100414ae I
@@ -49,8 +45,6 @@
 /ALTERNATENAME:??1CWorldGeom@@QAE@XZ=??1CWorldBsp@@QAE@XZ
 # 0x10044c14 I
 /ALTERNATENAME:??1CWorldSub6CSub0C@@QAE@XZ=??1CWTNode_D@@QAE@XZ
-# 0x100487c0 I
-/ALTERNATENAME:??1CXferBaseView@@QAE@XZ=??1CStringHolder@@QAE@XZ
 # 0x1001b965 I
 /ALTERNATENAME:??1ModelPiece@@QAE@XZ=??1ModelPieceQ444@@QAE@XZ
 # 0x100290f7 I
@@ -58,11 +52,11 @@
 # 0x1002ab44 I
 /ALTERNATENAME:?AddConnection@CNetMgr@@QAEIPAVNetConnection@@@Z=?AddConnection@CNetMgrSendView@@QAEIPAVNetConnection@@@Z
 # 0x10044fc3 I
-/ALTERNATENAME:?AddObjectLinkQ458@CWTNodeQ458@@QAEXPAVCWTLinkQ458@@K@Z=?AddObjectLink@CWTNode_E@@QAEXPAVCWTLink_E@@K@Z
+/ALTERNATENAME:?AddObjectLinkQ458@CWTNodeQ458@@QAEXPAVCWTLinkQ458@@K@Z=?AddObjectLink@CWTNode_D@@QAEXPAVCWTLink_D@@K@Z
 # 0x10048690 I
 /ALTERNATENAME:?Alloc@CMoMemBlock@@QAEIPAVIMoAllocator@@K@Z=?Init@LAllocSimpleBlock@@QAEHPAVLAlloc@@K@Z
 # 0x10044e26 I
-/ALTERNATENAME:?AllocChildren@CWTNode_D@@QAEIXZ=?AllocChildren@CWTNode_E@@QAEIXZ
+/ALTERNATENAME:?AllocChildren@CWTNode_D@@QAEIXZ=?AllocChildren@CWTNode_D@@QAEIXZ
 # 0x1003599a I
 /ALTERNATENAME:?Allocate@CHashElementBank@@QAEPAVCHashElement@@XZ=?Allocate@CXferFileBank@@QAEPAVCXferFile@@XZ
 # 0x1003599a I
@@ -75,8 +69,6 @@
 /ALTERNATENAME:?Clear@CWorldSubFCView@@QAEXXZ=?Clear@CWorldSubFC@@QAEXXZ
 # 0x10045021 I
 /ALTERNATENAME:?CodeSourceSlot1Q458@CWTCodeHolderQ458@@QAEKXZ=?CodeSourceSlot1@CWorldTree_E@@QAEKXZ
-# 0x10007a96 I
-/ALTERNATENAME:?Find@CommandParserQ468@@QAEIPADIH@Z=?Find@CommandParser@@QAEIPADIH@Z
 # 0x10044c74 I
 /ALTERNATENAME:?GetBounds@CWMBounded@@QAEXPAV?$_CVector@M@@0@Z=?GetDims@CWTNode_D@@QAEXPAV?$_CVector@M@@0@Z
 # 0x1002d4c5 I
@@ -103,8 +95,6 @@
 /ALTERNATENAME:?Load@CServerWorld@@QAEHPAVWorldLoadRequest@@@Z=?Load@CServerWorldFull@@QAEHPAVWorldLoadRequest@@@Z
 # 0x1000d70d Iq
 /ALTERNATENAME:?Load@CWorldSub108@@QAEIPAVILTStream@@@Z=?Load@CSubGrid@@QAEIPAVILTStream@@@Z
-# 0x10044d9e I
-/ALTERNATENAME:?LoadNodes@CWTNode_F@@QAEIPAVILTStream@@PAE1@Z=?LoadNodes@CWTNode_D@@QAEIPAVILTStream@@PAE1@Z
 # 0x1000ceef I
 /ALTERNATENAME:?LoadObjects@CServerWorld@@QAEHPAVILTStream@@@Z=?LoadObjects@CWorldData@@QAEKPAVILTStream@@@Z
 # 0x1003e479 I
@@ -129,10 +119,6 @@
 /ALTERNATENAME:?SendTo@TCPDriver_A@@QAEIKPAXKPAUsockaddr_in@@@Z=?SendTo@TCPDriver@@QAEIIPAXKPAUsockaddr_in@@@Z
 # 0x10029aad I
 /ALTERNATENAME:?SendToConnection@CNetMgrSendView@@QAEHPAVServerMessage@@PAVNetConnection@@K@Z=?SendToConnection@CNetMgrSendView@@QAEIPAVServerMessage@@PAVNetConnection@@H@Z
-# 0x10044c8f I
-/ALTERNATENAME:?SetDims@CWTNode_E@@QAEXV?$_CVector@M@@0@Z=?SetDims@CWTNode_D@@QAEXV?$_CVector@M@@0@Z
-# 0x10044c8f I
-/ALTERNATENAME:?SetDims@CWTNode_F@@QAEXV?$_CVector@M@@0@Z=?SetDims@CWTNode_D@@QAEXV?$_CVector@M@@0@Z
 # 0x1001b8cd I
 /ALTERNATENAME:?SetModelQ44C@CPieceDataQ44C@@QAEXPAVModel@@@Z=?SetModelQ444@ModelPieceDataQ444@@QAEXPAVModelQ444@@@Z
 # 0x1001e992 I
@@ -147,8 +133,6 @@
 /ALTERNATENAME:?Term@CServerWorldFull@@QAEXXZ=?Term@CServerWorld@@QAEXXZ
 # 0x1000d6e4 I
 /ALTERNATENAME:?Term@CSubGrid@@QAEXXZ=?Term@CWorldSub108@@QAEXXZ
-# 0x10044d39 I
-/ALTERNATENAME:?Term@CWTNode_E@@QAEXXZ=?Term@CWTNode_D@@QAEXXZ
 # 0x1000df18 N
 /ALTERNATENAME:?Term@CWorldArrayInner@@QAEXXZ=?FreeTree@CWorldBsp@@QAEXXZ
 # 0x1004503b N
@@ -178,8 +162,6 @@
 # 0x10031474 I
 /ALTERNATENAME:?WriteFloat@CMsgWriteQ291@@QAEXM@Z=?WriteType@CPacket@@QAEXM@Z
 # 0x1002ea7c I
-/ALTERNATENAME:?WriteString@CMsgStringView@@QAEXPAD@Z=?WriteString@CMsgStringWriter@@QAEXPAD@Z
-# 0x1002ea7c I
 /ALTERNATENAME:?WriteString@CMsgWriteQ291@@QAEXPAD@Z=?WriteString@CMsgStringWriter@@QAEXPAD@Z
 # 0x1002ea7c I
 /ALTERNATENAME:?WriteString@CMsgWriteView@@QAEXPAD@Z=?WriteString@CMsgStringWriter@@QAEXPAD@Z
@@ -192,15 +174,15 @@
 # 0x1000ea7d D
 /ALTERNATENAME:?_v04@?$TCPQueryArrayT@VTCPQueryResponse@@@@UAEIPAK@Z=?GenIsValid@?$CMoArray@VTCPQueryResponse_A@@VDefaultCache@@@@UBEIABVGenListPos@@@Z
 # 0x10040955 D
-/ALTERNATENAME:?_v18@CObjectMoverQ47C@@UAEHXZ=?ObjectBlocks@CObjectMover@@UAEHPAVCMoveRequest@@PAXPAVLTObject@@@Z
+/ALTERNATENAME:?_v18@CObjectMoverQ47C@@UAEHXZ=?ObjectBlocks@CObjectMover@@UAEHPAUWMMoveState@@PAXPAVLTObject@@@Z
 # 0x1004097c D
-/ALTERNATENAME:?_v20@CObjectMoverQ47C@@UAEXXZ=?CheckMaxPos@CObjectMover@@UAEXPAVCMoveRequest@@PAV?$_CVector@M@@@Z
+/ALTERNATENAME:?_v20@CObjectMoverQ47C@@UAEXXZ=?CheckMaxPos@CObjectMover@@UAEXPAUWMMoveState@@PAV?$_CVector@M@@@Z
 # 0x1003c0bd D
 /ALTERNATENAME:?_v30@CObjectMoverQ47C@@UAEKXZ=?GetUnknown928Value@CObjectMover@@UAEKXZ
 # 0x1002de1d I
-/ALTERNATENAME:?am_CreateAttachment@@YAKPAVCUnknown390@@PAVLTObject@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z=?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z
+/ALTERNATENAME:?am_CreateAttachment@@YAKPAVCUnknown390@@PAVLTObject@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z=?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z
 # 0x1002deae I
-/ALTERNATENAME:?am_RemoveAttachment@@YAKPAVCUnknown390@@PAVLTObject@@PAVAttachment@@@Z=?am_RemoveAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@PAVAttachment@@@Z
+/ALTERNATENAME:?am_RemoveAttachment@@YAKPAVCUnknown390@@PAVLTObject@@PAVAttachment@@@Z=?am_RemoveAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@PAVAttachment@@@Z
 # 0x10009b4f I
 /ALTERNATENAME:?ar_GetFileInfoQ468@@YAHPAXPADPAVCFileFindStateQ468@@@Z=?ar_FindFile@@YAHPAVCOpenTree@@PADPAVCFileFindState@@@Z
 # 0x10009cb9 I
@@ -254,11 +236,11 @@
 # 0x10034c82 I
 /ALTERNATENAME:?fs_GetFileIdentifier@@YAHPAVCFileMgr@@PADHPAPAX@Z=?se_LoadFile@@YAHPAVCFileMgr@@PADGPAPAX@Z
 # 0x10034dd1 I
-/ALTERNATENAME:?fs_GetFileName@@YAPADPAVSavFileMgrQ4S@@PAX@Z=?fs_GetFileName@@YAPADPAVCFileMgr@@PAX@Z
+/ALTERNATENAME:?fs_GetFileName@@YAPADPAVSavFileMgr@@PAX@Z=?fs_GetFileName@@YAPADPAVCFileMgr@@PAX@Z
 # 0x10034dd1 I
 /ALTERNATENAME:?fs_GetFilename@@YAPADPAVCFileMgr@@PAX@Z=?fs_GetFileName@@YAPADPAVCFileMgr@@PAX@Z
 # 0x10044717 I
-/ALTERNATENAME:?fs_GetSourceInfo@@YAHPAVICacheSource@@PAUCCacheSourceInfo@@@Z=?wav_ParseFile_D@@YAIPAVILTStream@@PAUWaveInfo_D@@@Z
+/ALTERNATENAME:?fs_GetSourceInfo@@YAHPAVICacheSource@@PAUCCacheSourceInfo@@@Z=?wav_ParseFile_D@@YAIPAVILTStream@@PAUWaveInfo@@@Z
 # 0x10034ad7 I
 /ALTERNATENAME:?fs_OpenCacheSource@@YAPAVICacheSource@@PAVCFileMgr@@PAD@Z=?fs_OpenFile@@YAPAVILTStream@@PAVCFileMgr@@PAD@Z
 # 0x10009cb9 I
@@ -374,7 +356,7 @@
 # 0x1003d879 I
 /ALTERNATENAME:?sm_StartWorldA@@YAXPAVCServerMgr@@H@Z=?sm_StartCachePass@@YAKPAVCServerMgr@@H@Z
 # 0x10032889 q
-/ALTERNATENAME:?snd_MergeSentState@@YAXPAVCSoundSentState@@0@Z=?snd_MergeSentStateQ468@@YAXPAVCSoundSentStateQ468@@0@Z
+/ALTERNATENAME:?snd_MergeSentState@@YAXPAVCSoundSentState@@0@Z=?snd_MergeSentState@@YAXPAVCSoundSentState@@0@Z
 # 0x1001a687 I
 /ALTERNATENAME:?sub_10015ce2@@YAXPAVLTRotation@@PAVLTMatrix@@@Z=?quat_ConvertFromMatrix@@YAXPAMQAY03$$CBM@Z
 # 0x1001b814 I
@@ -412,9 +394,9 @@
 # 0x1002df1f I
 /ALTERNATENAME:?un390_ClearSaveIndices@@YAXPAX@Z=?un390_ClearSaveIndicesQ458@@YAXPAVCUnknown390SaveViewQ458@@@Z
 # 0x1002de1d I
-/ALTERNATENAME:?un390_CreateAttachment@@YAKPAXPAVSavObject@@GKPAM20@Z=?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjLinked@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z
+/ALTERNATENAME:?un390_CreateAttachment@@YAKPAXPAVSavObject@@GKPAM20@Z=?am_CreateAttachment@@YAKPAVCObjMgrView@@PAVCObjBase@@GHPAV?$_CVector@M@@PAVLTRotation@@PAPAVAttachment@@@Z
 # 0x1002ddca I
-/ALTERNATENAME:?un390_RemoveObject@@YAKPAVCUnknown390@@PAVLTObject@@@Z=?un390_RemoveObject@@YAKPAVCObjMgrView@@PAVCObjLinked@@@Z
+/ALTERNATENAME:?un390_RemoveObject@@YAKPAVCUnknown390@@PAVLTObject@@@Z=?un390_RemoveObject@@YAKPAVCObjMgrView@@PAVCObjBase@@@Z
 # 0x1000c874 q
 /ALTERNATENAME:?w_AddFastLight@@YAXPAV?$_CVector@M@@0MPAVCWorldSubFC@@@Z=?w_AddFastLight@@YAXPAV?$_CVector@M@@0MPAVCWorldSubFCQB2@@@Z
 # 0x1002ec29 I
@@ -422,9 +404,9 @@
 # 0x1000ef9d I
 /ALTERNATENAME:?w_ReadVectorQT1@@YAXPAVILTStream@@PAV?$_CVector@M@@@Z=?w_ReadVector@@YAXPAVILTStream@@PAV?$_CVector@M@@@Z
 # 0x10044a0d I
-/ALTERNATENAME:?wt_FindInBox_F@@YAXPAVCWTNode_F@@PAUWTSphereInfo_F@@H@Z=?wt_FindObjectsInBox_D@@YAXPAVCWTNode_D@@PAUWTFindInfo_D@@K@Z
+/ALTERNATENAME:?wt_FindInBox_F@@YAXPAVCWTNode_D@@PAUWTSphereInfo_F@@H@Z=?wt_FindObjectsInBox_D@@YAXPAVCWTNode_D@@PAUWTFindInfo_D@@K@Z
 # 0x1004534f I
-/ALTERNATENAME:?wt_SegQueryNode_E@@YAKPAVCWTNode_E@@PAUWTSegQuery_E@@@Z=?wt_FindInRect_F@@YAXPAVCWTNode_F@@PAUWTRectInfo_F@@@Z
+/ALTERNATENAME:?wt_SegQueryNode_E@@YAKPAVCWTNode_D@@PAUWTSegQuery_E@@@Z=?wt_FindInRect_F@@YAXPAVCWTNode_D@@PAUWTRectInfo_F@@@Z
 # 0x100442d5 I
 /ALTERNATENAME:?wt_VisibilityTraversalQ458@@YAXPAVCObjWorldQueryQ458@@@Z=?wt_VisibilityTraversal@@YAXPAVCWorldVisQuery@@@Z
 # 0x1004444e I
@@ -480,11 +462,10 @@
 # 0x100081d2 D; nolfsrc: ?WriteToMessageObject@ILTCSBase@@UAEKPAVILTMessage@@PAVLTObject@@@Z
 /ALTERNATENAME:?WriteToLoadSaveMessageObject@ILTCSBase@@UAEKPAVILTMessage@@PAVLTObject@@@Z=?WriteToMessageObject@CLTServer@@QAEKPAVIMessageWrite@@PAVLTObject@@@Z
 # 0x1000ea4d D; nolfsrc: ?GenBegin@?$CMoArray@PAVCWorldPart@@VDefaultCache@@@@UBE?AVGenListPos@@XZ
-/ALTERNATENAME:?_v00@?$CWorldPolyArray@PAVCWorldPolyRec@@@@UAEXXZ=?GenBegin@?$CMoArray@VTCPQueryResponse_A@@VDefaultCache@@@@UBE?AVGenListPos@@XZ
+/ALTERNATENAME:?_v00@?$CWorldPolyArray@PAVWorldPolyOwner@@@@UAEXXZ=?GenBegin@?$CMoArray@VTCPQueryResponse_A@@VDefaultCache@@@@UBE?AVGenListPos@@XZ
 # 0x10013cb5 D; nolfsrc: ?_v10@CObjBase@@UAEIXZ
 /ALTERNATENAME:?_v00@CSaveLoadMessage@@UAEKXZ=?WantsExtraLink@CWTObj_D@@UAEIXZ
 # 0x10013cb5 D; nolfsrc: ?_v10@CObjBase@@UAEIXZ
-/ALTERNATENAME:?_v00@CSaveLoadMessageQ4S@@UAEKXZ=?WantsExtraLink@CWTObj_D@@UAEIXZ
 # 0x1000ea4d D; nolfsrc: ?GenBegin@?$CMoArray@PAVCWorldPart@@VDefaultCache@@@@UBE?AVGenListPos@@XZ
 /ALTERNATENAME:?_v00@CWorldTable@@UAEXXZ=?GenBegin@?$CMoArray@VTCPQueryResponse_A@@VDefaultCache@@@@UBE?AVGenListPos@@XZ
 # 0x1001831e I; nolfsrc: ?sm_CreateInterObjectLink@@YAKPAVCLinkMgrView@@PAVCLinkedObject@@1H@Z
@@ -505,7 +486,7 @@
 # placement of its own, or only a look-alike one (its bytes recur in the
 # retail image, its relocations unconfirmed), or what retail reaches is
 # only such a look-alike, so retail neither confirms nor refutes it.
-/ALTERNATENAME:??0?$CWorldPolyArray@PAVCWorldPolyRec@@@@QAE@XZ=??0?$CMoArray@PAVCWorldPart@@VDefaultCache@@@@QAE@XZ
+/ALTERNATENAME:??0?$CWorldPolyArray@PAVWorldPolyOwner@@@@QAE@XZ=??0?$CMoArray@PAVCWorldPart@@VDefaultCache@@@@QAE@XZ
 /ALTERNATENAME:??0?$TCPQueryArrayT@VTCPQueryResponse@@@@QAE@XZ=??0?$CMoArray@VTCPQueryResponse_A@@VDefaultCache@@@@QAE@XZ
 /ALTERNATENAME:??0CCollElem24@@QAE@XZ=??0CCollElem24Rec@@QAE@XZ
 /ALTERNATENAME:??0CCollElem28@@QAE@PAVCCollElem24Owner@@@Z=??0ModelWeightSetQ444@@QAE@PAVModelQ444@@@Z
@@ -546,7 +527,6 @@
 /ALTERNATENAME:?mat_SetupTransform@@YAXPAV?$_CVector@M@@PAVLTRotation@@PAXPAVLTMatrix@@@Z=?mat_SetupTransform@@YAXPAV?$_CVector@M@@PAVLTRotation@@0PAVLTMatrix@@@Z
 /ALTERNATENAME:?sub_10015e17@@YAXPAVLTRotation@@PAV?$_CVector@M@@11@Z=?quat_GetVectors@@YAXPBMPAM11@Z
 /ALTERNATENAME:?sub_10015e69@@YAXPAVLTRotation@@00M@Z=?quat_Slerp@@YAXPAMPBM1M@Z
-/ALTERNATENAME:?sub_1001638cQ444@CMoDataRefQ444@@QAEPADPAD@Z=?sub_1001638c@CMoDataRef@@QAEPADPAD@Z
 /ALTERNATENAME:?sub_100173fa@Model@@QAEPADPAD@Z=?sub_100173faQ444@ModelQ444@@QAEPADPAD@Z
 /ALTERNATENAME:?sub_1001c1a5@ModelPiece@@QAEIPAVILTStream@@PAK@Z=?sub_1001c1a5Q44C@ModelPieceQ44C@@QAEIPAVILTStream@@PAK@Z
 /ALTERNATENAME:?sub_10024419@CModelSub14@Model@@QAEXXZ=?sub_10024419@CModelSub14@@QAEXXZ
@@ -597,13 +577,9 @@
 /ALTERNATENAME:?AllocVoid@CNetBank@@UAEPAXXZ=?Allocate@CNetBankAllocView@@QAEPAVCNetSentPacketView@@XZ
 /ALTERNATENAME:?Term@CNetBank@@UAEXXZ=?Term@?$CObjectBank@VCBankElem70@@@@UAEXXZ
 # 0x10031041 / 0x1002e9e2 -- the message's in-place string read.
-/ALTERNATENAME:?ReadString@CServerMessageStrQ528@@QAEPBDXZ=?ReadStringInPlace@CMsgStringReader@@QAEPADXZ
 # 0x1002a7ed / 0x10028e9a -- an attachment's transform.
-/ALTERNATENAME:?sub_1002a7edQ524@@YAXPAVLTObject@@PAVAttachment@@PAV?$_CVector@M@@PAVLTRotation@@@Z=?sm_GetAttachmentTransformQ523@@YAXPAVLTObject@@PAVAttachment@@PAV?$_CVector@M@@PAVLTRotation@@@Z
 # 0x1004879f / 0x10043afe -- the model walk's transform set-up,
 # transformmaker.cpp's.
-/ALTERNATENAME:?sub_100386c6@ModelWalkerQ521@@QAEIXZ=?SetupTransforms@CTransformMaker_C@@QAEIXZ
-/ALTERNATENAME:?sub_100386c6@ModelWalkerQ554@@QAEIXZ=?SetupTransforms@CTransformMaker_C@@QAEIXZ
 #
 # ---- the dedicated server: references the link left unresolved -----------
 #

@@ -105,23 +105,12 @@
 // address is CClientMgr+0x1268, which clientmgr2.cpp already records as
 // "m_Sub1268 — passed by address"; clientdsi.cpp already models the state
 // itself as an opaque 0x4c bytes.
-class ConsoleStateView
-{
-public:
-	uint8 m_pad_00[0x4c];
-};
+#include "consoletypes.h"
 
 // One console variable.  servermgr.h's LTCommandVar has m_pStringVal at
 // 0x14 and m_FloatVal at 0x18, which is exactly the pair the two readers
 // below take (`mov 0x14(%eax),%edx` for the string, `mov 0x18(%eax),%edx`
 // for the float).
-class LTCommandVarView
-{
-public:
-	uint8  m_pad_00[0x14];
-	char*  m_pStringVal;                     // 0x14
-	float  m_FloatVal;                       // 0x18
-};
 
 // 0x0041b3e0 — strlen(pName), a hash lookup in pState+0x3c, then 0x0042d080
 // on the element.  servermgr.h declares the server's twin as
@@ -130,13 +119,7 @@ public:
 // pName and then the state.
 LTCommandVarView* cc_FindConsoleVar(ConsoleStateView* pState, char* pName);
 
-// CClientMgr, as far as this block reaches it.
-class CClientMgrConsoleView
-{
-public:
-	uint8            m_pad_00[0x1378];
-	ConsoleStateView m_ServerConsoleState;   // 0x1378  (NOLF's 0x1268)
-};
+#include "clientmgrlayout.h"
 
 class CLTClientConsoleView
 {
@@ -151,7 +134,7 @@ public:
 	// bodies open with `mov 0x3c0(%ecx),%e??` in NOLF (0x3d0 here), and the
 	// two readers below then add 0x1268 (0x1378 here) to it, which is the
 	// offset clientmgr2.cpp already has as a sub-object passed by address.
-	CClientMgrConsoleView* m_pClientMgr;
+	CClientMgr* m_pClientMgr;
 	// 0x3d4 — the one video the client has playing (ltnew1.cpp block A).
 	HVIDEO m_hVideo;
 
@@ -193,7 +176,7 @@ LTRESULT CLTClientConsoleView::GetSConValueFloat(char* pName, float& val)
 
 	val = 0.0f;
 
-	pVar = cc_FindConsoleVar(&m_pClientMgr->m_ServerConsoleState, pName);
+	pVar = cc_FindConsoleVar((ConsoleStateView*)m_pClientMgr->m_ServerConsoleState, pName);
 
 	if (pVar)
 	{
@@ -233,7 +216,7 @@ LTRESULT CLTClientConsoleView::GetSConValueString(char* pName, char* valBuf, uin
 	{
 		valBuf[0] = 0;
 
-		pVar = cc_FindConsoleVar(&m_pClientMgr->m_ServerConsoleState, pName);
+		pVar = cc_FindConsoleVar((ConsoleStateView*)m_pClientMgr->m_ServerConsoleState, pName);
 
 		if (pVar)
 		{
@@ -359,13 +342,6 @@ public:
 	}
 };
 
-class CClientMgrPhysicsView
-{
-public:
-	// AVP2: 0x4c8, four bytes past NOLF's 0x4c4 (clientmgr2.cpp's layout).
-	uint8             m_pad_00[0x4c8];
-	CMoveAbstractView m_MoveAbstract;        // 0x4c8
-};
 
 // 0x004500d0 (name ours) — the integrator.  cdecl, one argument, and it
 // reads exactly the fields filled in above: +0x04 (the time, immediately
@@ -378,7 +354,7 @@ class CPhysicsLTView
 public:
 	uint8 m_pad_00[0x0c];
 	// 0x0c — clientphysics.h already has this as CClientMgr* m_pClientMgr.
-	CClientMgrPhysicsView* m_pClientMgr;
+	CClientMgr* m_pClientMgr;
 
 	LTRESULT GetGlobalForce(LTVector& vec);                           // 0x00405160
 	LTRESULT SetGlobalForce(LTVector& vec);                           // 0x00405190
@@ -401,7 +377,7 @@ public:
 //    is the reference iltphysics.h declares.
 LTRESULT CPhysicsLTView::GetGlobalForce(LTVector& vec)
 {
-	vec = m_pClientMgr->m_MoveAbstract.m_vGlobalForce;
+	vec = ((CMoveAbstractView*)m_pClientMgr->m_MoveAbstract)->m_vGlobalForce;
 
 	return LT_OK;
 }
@@ -419,7 +395,7 @@ LTRESULT CPhysicsLTView::GetGlobalForce(LTVector& vec)
 //  * the else arm is three zero stores off one `xor %eax,%eax`.
 LTRESULT CPhysicsLTView::SetGlobalForce(LTVector& vec)
 {
-	m_pClientMgr->m_MoveAbstract.SetGlobalForce(&vec);
+	((CMoveAbstractView*)m_pClientMgr->m_MoveAbstract)->SetGlobalForce(&vec);
 
 	return LT_OK;
 }
@@ -460,7 +436,7 @@ LTRESULT CPhysicsLTView::UpdateMovement(MoveInfoView* pInfo)
 	if (!pInfo || !pInfo->m_hObject)
 		RETURN_ERROR(2, "CPhysicsLT::UpdateMovement", LT_INVALIDPARAMS);
 
-	CMoveAbstractView* pMove = &m_pClientMgr->m_MoveAbstract;
+	CMoveAbstractView* pMove = (CMoveAbstractView*)m_pClientMgr->m_MoveAbstract;
 
 	pMove->m_pObject = (CPhysObjView*)pInfo->m_hObject;
 	pMove->m_fDeltaTime = pInfo->m_dt;
@@ -1102,20 +1078,14 @@ public:
 	virtual void SpecialEffectNotify(HLOCALOBJ hObj, void* hMessage);
 };
 
-class CClientMgrShellView
-{
-public:
-	uint8             m_pad_00[0x620];
-	CClientShellView* m_pClientShell;        // 0x620  (NOLF's 0x61c)
-
-	void sub_411440(class CMessageView* pMsg);
-};
 
 class CMsgCtxView
 {
 public:
-	uint8                 m_pad_00[0x78];
-	CClientMgrShellView*  m_pClientMgr;      // 0x78
+	uint8                 m_pad_00[0x6c - 0x00];
+	uint16 m_n6c;                            // 0x6c
+	uint8                 m_pad_6e[0x78 - 0x6e];
+	CClientMgr*  m_pClientMgr;      // 0x78
 };
 
 // The container the handler is handed: the read handle is eight bytes in.
@@ -1128,11 +1098,11 @@ public:
 
 LTRESULT sub_47ac40(CMsgCtxView* pCtx, CMessageView* pMsg)
 {
-	CClientShellView* pShell = pCtx->m_pClientMgr->m_pClientShell;
+	CClientShellView* pShell = (CClientShellView*)pCtx->m_pClientMgr->m_pClientShell;
 
 	if (pShell)
 	{
-		pCtx->m_pClientMgr->sub_411440(pMsg);
+		pCtx->m_pClientMgr->SetPacketHelper((CPacketHelperView*)pMsg);
 
 		pShell->SpecialEffectNotify(LTNULL, pMsg->m_ReadHandle);
 	}
@@ -1234,14 +1204,8 @@ LTRESULT sub_47a3e0(CPacketCtxView* pCtx, CPacket* pPacket)
 //    which is the single assignment statement this function is.
 //  * the two report tails differ only in the `add $0x10,%esp` the printing
 //    path owes, so they are the same statement seen twice, not two.
-class CField6cView
-{
-public:
-	uint8  m_pad_00[0x6c];
-	uint16 m_n6c;                            // 0x6c
-};
 
-LTRESULT sub_47ac80(CField6cView* pDest, CPacket* pPacket)
+LTRESULT sub_47ac80(CMsgCtxView* pDest, CPacket* pPacket)
 {
 	pDest->m_n6c = pPacket->ReadType((uint16*)0);
 

@@ -1015,22 +1015,6 @@ HMESSAGEWRITE CLTServer::StartSpecialEffectMessage(LPBASECLASS pObject)
 // code goes straight from the call into `Init`), and the return is
 // `lea 0x8(%esi),%eax` — the embedded LMessageImpl, exactly as the other
 // five return it.
-//
-// servermsg.h's CLTServer does not declare this method and that header is
-// not this reconstruction's to change, so it is written against a view of
-// the same layout; the padding is to AvP2's 0x244 for m_pServerMgr (every
-// AvP2 image's `mov 0x244(%ecx),%ecx`), where servermsg.h still has NOLF's
-// 0x224. WHAT SHOULD REPLACE THIS: one line in servermsg.h's
-// CLTServer, `HMESSAGEWRITE StartHMessageWrite();`, next to the other
-// starters, and this view can go.
-class CLTServerWriteView
-{
-public:
-	HMESSAGEWRITE StartHMessageWrite();
-
-	uint8       m_pad_000[0x244];
-	CServerMgr* m_pServerMgr;                // 0x244
-};
 
 #ifndef LT_SERVER_BUILD
 // lithtech.exe 0x0046f290 (138 bytes) expands ServerMessage::Init and,
@@ -1126,7 +1110,7 @@ public:
 };
 #endif
 
-HMESSAGEWRITE CLTServerWriteView::StartHMessageWrite()
+HMESSAGEWRITE CLTServer::StartHMessageWrite()
 {
 #ifdef LT_SERVER_BUILD
 	ServerMessage* pMsg = m_pServerMgr->StartMessage();
@@ -1686,12 +1670,7 @@ public:
 // 0x10021c55 — the net manager's queued send. Same view class, name and
 // signature sharedcommon.cpp and smgr.cpp use, so all three reference one
 // symbol.
-class CNetMgrSendView
-{
-public:
-	int SendToConnection(class ServerMessage* pMsg, class NetConnection* pConn,
-	                     uint32 flags);      // 0x10021c55
-};
+#include "sendview.h"
 
 // The three ServerMessage members servermsg.h does not carry, on a
 // layout-identical view: the dword writer, the string
@@ -1700,57 +1679,7 @@ public:
 // the WriteWord at 0x1000ec3d — and 0x10026137 is a length-prefixed string
 // write that forwards into WriteData with strlen+1 bytes (a null argument
 // writes one zero byte instead). Names ours.
-class CMsgWriteView
-{
-public:
-	void WriteDWord(uint32 nValue);          // 0x1000ecd6
-	void WriteString(char* pStr);            // 0x10026137
-
-	// 0x1000ebd0 — CPacket::ReadType<uint16>, the read side of the same
-	// template family (netmgr.cpp's ServerMessageTypeView names all six).
-	// The dummy pointer carries the template argument and every call site
-	// pushes a literal zero for it.
-	uint16 ReadWord(uint16* pDummy);         // 0x1000ebd0
-
-	// 0x1000e845 — the payload bytes still free: the limit, less the write
-	// cursor, less the seven-byte wire header, floored at zero. Eighteen
-	// bytes, and `inline` because lithtech.exe has no out-of-line copy of it
-	// inside xfer_SendPendingFiles: 0x0042fead/0x0042feb3 read m_Unknown38
-	// and m_MaxDataLen straight off %esi and 0x0042febe/0x0042fec1/0x0042fec3
-	// are the `sub $0x7 / jns / xor` floor, with the zero-extension of
-	// m_MaxDataLen riding on the %eax the inline strlen had just cleared.
-	//
-	// /O1-safe by construction rather than by the size rule: the original
-	// source must have had this body visible in this translation unit (only
-	// an inline candidate can be expanded at /Ob1), and server.dll's build of
-	// the SAME unit still CALLS 0x1000e845 from xfer_SendPendingFiles
-	// (0x1000e7ce). So /Os declines it at this size and marking it here
-	// cannot move the /O1 bytes. Nothing of ours defines the symbol today —
-	// the view was declaration-only — so there is no standalone match to
-	// lose either.
-	int GetSpaceLeft()
-	{
-		int nLeft = (int)m_MaxDataLen - (int)m_Unknown38 - 7;
-
-		// lithtech.exe: an if, not a ternary -- /O2 shows `sub $7; jns;
-		// xor %eax,%eax` at 0x0042febe where the ternary gives the
-		// branchless setl/dec/and. server.dll keeps the ternary: the if-form
-		// is expanded at /O1 too (xfer_SendPendingFiles 218 -> 234 bytes,
-		// server matched 110 -> 108), and shipped 0x1000e7ce still calls.
-#ifndef LT_SERVER_BUILD
-		if (nLeft < 0)
-			nLeft = 0;
-
-		return nLeft;
-#else
-		return nLeft < 0 ? 0 : nLeft;
-#endif
-	}
-
-	uint8  m_pad_00[0x36];
-	uint16 m_MaxDataLen;                     // 0x36  the payload limit
-	uint16 m_Unknown38;                      // 0x38  the write cursor
-};
+#include "messageoutput.h"
 
 // 0x10036d21 reached with THREE arguments. The engine's empty functions were
 // all folded together by /OPT:ICF, so this is not dsi_OnReturnError even
@@ -1776,15 +1705,6 @@ void sub_42f920(uint16 nA, uint32 nB, void* pC);             // 0x00436f90
 // The five dwords ph_CreateHolder copies to +0x60 in one piece: the three
 // hooks, the net manager and the connection. smgr.cpp builds one on its
 // frame (S:0x10026ea8..0x10026ebe) under the same name.
-class CPacketHolderDesc
-{
-public:
-	void*  m_pfnOpen;                        // +0x00  -> CClientFiles+0x60
-	void*  m_pfnDone;                        // +0x04
-	void*  m_pfnFail;                        // +0x08
-	void*  m_pNetMgr;                        // +0x0c
-	void*  m_pConn;                          // +0x10
-};
 
 // 0x1000e507 / 0x0042fbc0 -- build a client's file-transfer state. The base
 // at +0x00 is servermgr.h's CUnknownA14 (the same 0x1003d500 constructor

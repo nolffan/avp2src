@@ -15,12 +15,6 @@
 // same offsets; it is repeated here rather than included because that header
 // belongs to another module. Every offset is read off wm_Transform and
 // obj_UpdateTransform (names ours).
-class CWMPart
-{
-public:
-	uint8    m_pad_00[0x18];
-	LTVector m_vCentre;                      // 0x18
-};
 
 class CWMGeometry
 {
@@ -29,7 +23,7 @@ public:
 	LTPlane*  m_pPlanes;                     // 0x68
 	uint32    m_nPlanes;                     // 0x6c
 	uint8     m_pad_70[0xa0 - 0x70];
-	CWMPart** m_ppParts;                     // 0xa0
+	WorldPolyOwner** m_ppParts;                     // 0xa0
 	uint32    m_nParts;                      // 0xa4
 	LTVector* m_pVerts;                      // 0xa8
 	uint32    m_nVerts;                      // 0xac
@@ -42,14 +36,7 @@ public:
 // out inline at every site; it is repeated here rather than included because
 // that header belongs to another module -- the same local-view convention
 // packet.cpp uses for the same two declarations.
-class StructBank
-{
-public:
-	uint8  m_pad_00[0x08];
-	uint32 m_GrowCount;                      // +0x08  sb_Grow's argument
-	uint8  m_pad_0c[0x18 - 0x0c];
-	void*  m_pFreeList;                      // +0x18
-};
+#include "structbank.h"
 
 // 0x1003e1e0 and 0x10001c86. The allocate is INLINE in the header the engine
 // used and the grow is not: server.dll calls 0x10001c86 here (39 bytes is
@@ -59,35 +46,10 @@ public:
 // this file only needs to be able to name it.
 void  sb_Grow(StructBank* pBank, uint32 nCount);
 
-inline void* sb_Allocate(StructBank* pBank)
-{
-	void* pStruct = pBank->m_pFreeList;
-
-	if (!pStruct)
-	{
-		sb_Grow(pBank, pBank->m_GrowCount);
-
-		pStruct = pBank->m_pFreeList;
-		if (!pStruct)
-			return LTNULL;
-	}
-
-	pBank->m_pFreeList = *(void**)pStruct;
-
-	return pStruct;
-}
 
 // The free, as servermgr.h's: AvP2's checks both pointers first
 // (lithtech 0x00433b7d tests the record and 0x00433bb1 the bank's own
 // address before the two stores).
-inline void sb_Free(StructBank* pBank, void* pStruct)
-{
-	if (pStruct && pBank)
-	{
-		*(void**)pStruct = pBank->m_pFreeList;
-		pBank->m_pFreeList = pStruct;
-	}
-}
 
 // 0x100583c8 -- the bank the poly-grid records come from: dsi.cpp's
 // memtrack bank, which memtrack_Init sets up for 0x20-byte records.
@@ -290,8 +252,8 @@ void wm_Transform(LTObject* pObj, LTMatrix* pMat, int bMoveGeometry)
 
 
 // The world BSP as this file needs it. worldbsp.h models the whole of it as
-// CWorldBsp; it is repeated here rather than included, the same way CWMPart
-// and CWMGeometry above are. Only 0x9c is reached -- the world tree an object
+// CWorldBsp; it is repeated here rather than included, the same way
+// CWMGeometry above is. Only 0x9c is reached -- the world tree an object
 // gets placed in, which worldbsp.h still carries as a uint32 because nothing
 // there dereferences it.
 // A leaf of that tree as 0x1000d4a9 reaches it: 0x30 bytes in one flat

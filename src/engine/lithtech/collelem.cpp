@@ -756,43 +756,15 @@ LTRESULT CSurfCacheM5::SetCellSize(uint32 nWidth, uint32 nHeight)
 //  The last five are NOT separate globals: 0x004b43b0..0x004b43c0 is
 //  g_RenderStruct (0x004b4358) +0x58..+0x68, clientrender.cpp's
 //  m_nTagVisibleLeaves .. m_nTranslucent, which the renderer counts into.
-//  The view below carries only those five; its name is the real class's so
-//  the reference is to the one g_RenderStruct.
 uint32 g_nCntFOpenQ428, g_nCntMallocQ428, g_nCntFreeQ428;
 uint32 g_nCntMusicQ428, g_nCntSoundQ428, g_nCntInputQ428;
 uint32 g_nCntClientShellQ428, g_nCntRenderQ428;
 uint32 g_nCntNetQ428, g_nCntServerQ428, g_nCntProcessPacketsQ428;
 uint32 g_nCntGameClientShellQ428;
 
-class RenderStruct
-{
-public:
-	uint8  m_pad_000[0x58];
-	uint32 m_nTagVisibleLeaves;              // 0x058
-	uint32 m_nFlushObjectQueues;             // 0x05c
-	uint32 m_nModels;                        // 0x060
-	uint32 m_nWorldModels;                   // 0x064
-	uint32 m_nTranslucent;                   // 0x068
-};
+#include "renderstruct.h"
 
-extern RenderStruct g_RenderStruct;          // 0x004b4358
-
-class CCounterEntryQ428
-{
-public:
-	CCounterEntryQ428(uint32* pCounter, const char* pName)
-	{
-		m_pCounter = pCounter;
-		m_pName    = pName;
-		m_nMin     = (uint32)-1;
-		m_nMax     = 0;
-	}
-
-	uint32*     m_pCounter;                  // +0x00
-	const char* m_pName;                     // +0x04
-	uint32      m_nMin;                      // +0x08
-	uint32      m_nMax;                      // +0x0c
-};
+#include "countertypes.h"
 
 // 0x004b3098 .. 0x004b31a7.
 CCounterEntryQ428 g_CounterTableQ428[] =

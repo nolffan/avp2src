@@ -158,21 +158,11 @@ void con_Sub41b870(int nValue);                                  // 0x0041b870
 // declares the server's as cc_FindConsoleVar(ConsoleState*, char*); the
 // client's is kept under its address here so this TU does not have to pull
 // servermgr.h in.
-class ConsoleStateView
-{
-public:
-	uint8  m_pad_00[0x4c];
-};
+#include "consoletypes.h"
 
 // The record it hands back.  Only +0x14 is read in this run, and
 // servermgr.h's LTCommandVar already calls it m_pStringVal ("interned;
 // comparing the pointers compares the text").
-class LTCommandVarView
-{
-public:
-	uint8  m_pad_00[0x14];
-	char*  m_pStringVal;                     // 0x14
-};
 
 LTCommandVarView* sub_41b3e0(ConsoleStateView* pState, char* pName);  // 0x0041b3e0
 
@@ -191,13 +181,7 @@ extern ConsoleState g_ClientConsoleState;                        // 0x004b2f00
 // g_CluClientGlob (cluglob.h).
 // The render-up flag (0x004b439c) is clientrender.cpp's g_RenderStruct's
 // +0x44, reached through that definition.
-class RenderStruct
-{
-public:
-	uint8  m_pad_00[0x44];
-	int    m_bInited;                        // 0x044  0x004b439c
-};
-extern RenderStruct g_RenderStruct;          // 0x004b4358
+#include "renderstruct.h"
 
 
 // ======================================================================= //
@@ -301,18 +285,8 @@ struct CSurfaceQ407
 	uint16 m_iFirstPoly;                     // 0x38  0xffff: no polies
 };
 
-// g_pClientMgr, as far as this function reads it.
-class CClientMgrQ407
-{
-public:
-	uint8 m_pad_0000[0x1cc];
-	void* m_pUnknown1cc;                     // 0x1cc  (tested only)
-	// AVP2: the connection is at +0x161c in both (Primal Hunt 0x00408a76).
-	uint8 m_pad_01d0[0x161c - 0x1d0];
-	void* m_pConnection;                     // 0x161c (clientmgr.h's name)
-};
+#include "clientmgrlayout.h"
 
-extern CClientMgrQ407* g_pClientMgrQ407;     // 0x004b17e0
 
 // 0x00407e30 -- 340 bytes.  The bounding box of every vertex of every poly
 // on the surface's chain, starting from +/-100000.
@@ -325,7 +299,7 @@ LTBOOL ci_GetSurfaceBounds(SurfaceData* pSurface, LTVector* pMin, LTVector* pMax
 	uint16         iPoly;
 	uint16         i;
 
-	if (!g_pClientMgrQ407->m_pConnection || !g_pClientMgrQ407->m_pUnknown1cc ||
+	if (!g_pClientMgr->m_pConnection || !g_pClientMgr->m_pUnknown01cc ||
 	    !pSurface || !pMin || !pMax)
 		return LTFALSE;
 
@@ -361,23 +335,14 @@ LTBOOL ci_GetSurfaceBounds(SurfaceData* pSurface, LTVector* pMin, LTVector* pMax
 
 // ---- ci_SetRenderMode (0x0042df60) and the extract helper (0x0042e110) -- //
 
-class CClientMgrQ42D;
 
 // 0x004b17e0 -- g_pClientMgr, seen as the thing r_InitRender/r_TermRender
 // take and as the owner of the file manager at +0x1534.
-class CClientMgrQ42D
-{
-public:
-	// AVP2: +0x1644 in both (0x1534 is NOLF's; Primal Hunt 0x004384de).
-	uint8 m_pad_0000[0x1644];
-	void* m_pFileMgr;                        // 0x1644
-};
-
-extern CClientMgrQ42D* g_pClientMgrQ42D;     // 0x004b17e0
+#include "clientmgrlayout.h"
 
 // clientrender.cpp's pair.  Both return LTRESULT.
-LTRESULT r_TermRenderQ42D(CClientMgrQ42D* pClientMgr, LTBOOL bReport);  // 0x004627d0
-LTRESULT r_InitRenderQ42D(CClientMgrQ42D* pClientMgr, RMode* pMode);    // 0x004623d0
+LTRESULT r_TermRenderQ42D(CClientMgr* pClientMgr, LTBOOL bReport);  // 0x004627d0
+LTRESULT r_InitRenderQ42D(CClientMgr* pClientMgr, RMode* pMode);    // 0x004623d0
 
 // 0x004b4140 -- the current render mode (clientmgr.h's g_CurRenderMode).
 extern RMode g_CurRenderMode;
@@ -401,7 +366,7 @@ LTRESULT ci_SetRenderMode(RMode* pMode)
 	char  msg[256];
 	RMode oldMode;
 
-	if (r_TermRenderQ42D(g_pClientMgrQ42D, LTTRUE) != LT_OK)
+	if (r_TermRenderQ42D(g_pClientMgr, LTTRUE) != LT_OK)
 	{
 		sub_0042d770Q42D(msg, 255, LT_UNABLETORESTOREVIDEO, LTNULL);
 		sub_42e6a0Q42D(msg);
@@ -410,9 +375,9 @@ LTRESULT ci_SetRenderMode(RMode* pMode)
 
 	oldMode = g_CurRenderMode;
 
-	if (r_InitRenderQ42D(g_pClientMgrQ42D, pMode) != LT_OK)
+	if (r_InitRenderQ42D(g_pClientMgr, pMode) != LT_OK)
 	{
-		if (r_InitRenderQ42D(g_pClientMgrQ42D, &oldMode) != LT_OK)
+		if (r_InitRenderQ42D(g_pClientMgr, &oldMode) != LT_OK)
 		{
 			RETURN_ERROR(0, "SetRenderMode", LT_UNABLETORESTOREVIDEO);
 		}
@@ -425,7 +390,7 @@ LTRESULT ci_SetRenderMode(RMode* pMode)
 }
 
 
-// The file identifier 0x00404680 takes (clientwin.cpp's CluFileIdent).
+// The file identifier 0x00404680 takes.
 struct CFileIdentQ42E
 {
 	uint32 m_nType;                          // 0x00
@@ -453,7 +418,7 @@ int  fm_CopyFileQ42E(void* pFileMgr, char* pSrc, char* pDest);  // 0x00404950
 // 0x0042e110 -- 287 bytes.  The client's counterpart of counter.cpp's
 // sub_1000e05b: get a named file onto disk where the loader can open it
 // by path.  The lookup is by name (type 0, id 0) with flag 5.
-int sub_42e110(CClientMgrQ42D* pMgr, char* pTempPath, char* pFilename,
+int sub_42e110(CClientMgr* pMgr, char* pTempPath, char* pFilename,
                char* pOutPath, uint32 nOutLen)
 {
 	CFileIdentQ42E ident;
@@ -514,29 +479,6 @@ int sub_42e110(CClientMgrQ42D* pMgr, char* pTempPath, char* pFilename,
 
 // ---- InitClientShellDE (0x0042e230) ------------------------------------ //
 
-// The client manager as InitClientShellDE reaches it (view; name ours).
-// +0x610/+0x614 are the two resource-DLL module handles (cres.dll,
-// cresl.dll), +0x618 the shell DLL's module record, +0x61c the client
-// shell the DLL's create function hands back (clientmgr.h's
-// m_pClientShell), and +0x4c0 is what that create function is given.
-class CClientMgrQC5
-{
-public:
-	// clientrender.cpp's 0x0041fc60: a __cdecl VARARGS member, which is
-	// why `this` is pushed LAST.
-	LTRESULT SetupError(LTRESULT dResult, ...);         // 0x0041fc60
-
-	// AVP2: in both images everything here is four bytes further on than
-	// NOLF -- +0x4c4 and +0x614..+0x620 (Primal Hunt 0x00438764,
-	// 0x004385f8..0x00438772).
-	uint8  m_pad_0000[0x4c4];
-	void*  m_p4c0;                           // 0x4c4 (NOLF's 0x4c0; so on below)
-	uint8  m_pad_04c4[0x610 - 0x4c4];
-	void*  m_hResModule;                     // 0x610
-	void*  m_hLocResModule;                  // 0x614
-	void*  m_pShellModule;                   // 0x618
-	void*  m_pClientShell;                   // 0x61c
-};
 
 typedef void* (*CreateClientShellFnQC5)(void* p4c0);
 
@@ -573,7 +515,7 @@ void sub_42f5a0(void* pClientMgr);                                  // 0x0042f5a
 //     very end; it is still laid out inline after its test.  Written in
 //     place (the obvious form) the host goes to the cres.dll arm: 813/813
 //     with two blocks.
-LTRESULT InitClientShellDE(CClientMgrQC5* pMgr)
+LTRESULT InitClientShellDE(CClientMgr* pMgr)
 {
 	void* pCreate;
 	int   nVersion;
@@ -584,26 +526,26 @@ LTRESULT InitClientShellDE(CClientMgrQC5* pMgr)
 
 	pMgr->m_hResModule = LTNULL;
 	pMgr->m_hLocResModule = LTNULL;
-	pMgr->m_pShellModule = LTNULL;
+	pMgr->m_hShellModule = LTNULL;
 
 	if (!GetTempPath(sizeof(sTempPath), sTempPath))
 		strcpy(sTempPath, ".\\");
 
-	if (sub_42e110((CClientMgrQ42D*)pMgr, sTempPath, "cshell.dll", sFilename,
+	if (sub_42e110(pMgr, sTempPath, "cshell.dll", sFilename,
 	               sizeof(sFilename)) != 0)
 		goto CShellFailed;
 
 	nResult = sub_10034ec6(sFilename, "ClientShell",
-	                       &pMgr->m_pShellModule, 2, &nVersion);
+	                       &pMgr->m_hShellModule, 2, &nVersion);
 
 	if (nResult == -1)
 	{
-		if (sub_42e110((CClientMgrQ42D*)pMgr, sTempPath, "cres.dll", sFilename,
+		if (sub_42e110(pMgr, sTempPath, "cres.dll", sFilename,
 		               sizeof(sFilename)) != 0 ||
 		    sub_10001583(sFilename, (CModuleRef**)&pMgr->m_hResModule) != -1)
 		{
-			cb_FreeSoundTable(pMgr->m_pShellModule);
-			pMgr->m_pShellModule = LTNULL;
+			cb_FreeSoundTable(pMgr->m_hShellModule);
+			pMgr->m_hShellModule = LTNULL;
 
 			pMgr->SetupError(LT_ERRORCOPYINGFILE, "cres.dll");
 
@@ -611,13 +553,13 @@ LTRESULT InitClientShellDE(CClientMgrQC5* pMgr)
 			                      "cres.dll")
 		}
 
-		sub_42e110((CClientMgrQ42D*)pMgr, sTempPath, "cresl.dll", sFilename,
+		sub_42e110(pMgr, sTempPath, "cresl.dll", sFilename,
 		           sizeof(sFilename));
 		sub_10001583(sFilename, (CModuleRef**)&pMgr->m_hLocResModule);
 
-		sub_10034f9b((CModuleFuncs*)pMgr->m_pShellModule, &pCreate, &pDelete);
+		sub_10034f9b((CModuleFuncs*)pMgr->m_hShellModule, &pCreate, &pDelete);
 
-		pMgr->m_pClientShell = ((CreateClientShellFnQC5)pCreate)(pMgr->m_p4c0);
+		pMgr->m_pClientShell = (IClientShell*)((CreateClientShellFnQC5)pCreate)(pMgr->m_pClientDE);
 
 		if (!pMgr->m_pClientShell)
 			RETURN_ERROR(1, "InitClientShellDE", LT_CANTCREATECLIENTSHELL)
@@ -1538,17 +1480,7 @@ extern "C" void sub_42f120(SurfaceData* pSurfaceData, void* pData);  // 0x0042f1
 extern "C" void sub_42f2e0(SurfaceData* pSurfaceData, void* pData);  // 0x0042f2e0
 extern "C" void sub_42f4d0(SurfaceData* pSurfaceData, void* pData);  // 0x0042f4d0
 
-// g_pClientMgr (0x004b17e0; clientmgr.h names it) -- only the frame time at
-// +0x1258 is read here, with `flds`, so it is a float.
-class CClientMgrFrameView
-{
-public:
-	// AVP2: +0x1368 in both (0x1258 is NOLF's; 0x004398be).
-	uint8  m_pad_00[0x1368];
-	float  m_FrameTime;                      // 0x1368
-};
 
-extern CClientMgrFrameView* g_pClientMgr;    // 0x004b17e0
 
 
 // 0x0042eec0 -- 63 bytes.  "Portal" InitEffect.
@@ -1774,8 +1706,8 @@ extern "C" void sub_42f120(SurfaceData* pSurfaceData, void* pVoid)
 {
 	SurfaceEffectData* pData = (SurfaceEffectData*)pVoid;
 
-	pData->m_fUnknown38 += g_pClientMgr->m_FrameTime * pData->m_fRate;
-	pData->m_fUnknown3c += g_pClientMgr->m_FrameTime * pData->m_fUnknown34;
+	pData->m_fUnknown38 += g_pClientMgr->m_fFrameTime * pData->m_fRate;
+	pData->m_fUnknown3c += g_pClientMgr->m_fFrameTime * pData->m_fUnknown34;
 
 	pSurfaceData->O  = pData->m_P * pData->m_fUnknown38;
 	pSurfaceData->O += pData->m_Q * pData->m_fUnknown3c;
@@ -1794,7 +1726,7 @@ extern "C" void sub_42f2e0(SurfaceData* pSurfaceData, void* pVoid)
 	SurfaceEffectData* pData = (SurfaceEffectData*)pVoid;
 	LTMatrix           mat;
 
-	pData->m_fUnknown34 += g_pClientMgr->m_FrameTime * pData->m_fRate;
+	pData->m_fUnknown34 += g_pClientMgr->m_fFrameTime * pData->m_fRate;
 
 	Mat_SetupRot(&mat, &pData->m_vAxis, pData->m_fUnknown34);
 	MatVMul_3x3(&pSurfaceData->P, &mat, &pData->m_P);
@@ -1811,8 +1743,8 @@ extern "C" void sub_42f4d0(SurfaceData* pSurfaceData, void* pVoid)
 	float              fScaleP;
 	float              fScaleQ;
 
-	pData->m_fUnknown38 += g_pClientMgr->m_FrameTime * pData->m_fRate;
-	pData->m_fUnknown3c += g_pClientMgr->m_FrameTime * pData->m_fUnknown34;
+	pData->m_fUnknown38 += g_pClientMgr->m_fFrameTime * pData->m_fRate;
+	pData->m_fUnknown3c += g_pClientMgr->m_fFrameTime * pData->m_fUnknown34;
 
 	fScaleP = (float)cos(pData->m_fUnknown38) + 1.2f;
 	fScaleQ = (float)sin(pData->m_fUnknown3c) + 1.3f;
@@ -2364,7 +2296,6 @@ static char* GetFilePart(char* source)
 // with 0x00429080.  `test` at the top and `jne` at the bottom is a rotated
 // `while`, and the next pointer is read before the free -- which is the only
 // reason the list survives being walked.
-class CClientMgrView;
 
 class CList11d8Node
 {
@@ -2373,20 +2304,13 @@ public:
 	CList11d8Node* m_pNext;                  // 0x0c
 };
 
-// AVP2: the list is at +0x12e8 in both (0x11d8 is NOLF's; 0x004399b4).
-class CClientMgrView
-{
-public:
-	uint8          m_pad_00[0x12e8];
-	CList11d8Node* m_pList11d8;              // 0x12e8
-};
 
-void sub_42f5d0(CClientMgrView* pClientMgr)
+void sub_42f5d0(CClientMgr* pClientMgr)
 {
 	CList11d8Node* pCur;
 	CList11d8Node* pNext;
 
-	pCur = pClientMgr->m_pList11d8;
+	pCur = (CList11d8Node*)pClientMgr->m_pSurfaceEffects;
 
 	while (pCur)
 	{
@@ -2669,11 +2593,7 @@ void sub_42f920(uint16 nA, uint32 nB, void* pC)
 // FindResourceA / LoadResource / SizeofResource / LockResource, so the
 // version is a pair of dwords. EXTENT CORRECTION on that callee, filed while
 // reading it: it is 121 bytes, not the 36 the CSV carries.
-struct CEngineVersionQ42E
-{
-	uint32 m_nMajor;                         // 0x00
-	uint32 m_nMinor;                         // 0x04
-};
+#include "engineversion.h"
 
 // 0x004b0b08 — the module handle dsi_GetInstanceHandle hands out
 // (g_CluClientGlob.m_hInstance).

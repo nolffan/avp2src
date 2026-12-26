@@ -151,34 +151,8 @@ void  dhash_SetData(void* hElement, void* pData);
 
 // 0x00490c20 (server 0x1003d240) -- structbank.cpp's grow, declared here
 // exactly as smgr.cpp declares it so sm_sb_Allocate can be inline.
-class StructBank
-{
-public:
-	uint32 m_StructSize;                     // +0x00
-	uint32 m_Unknown04;                      // +0x04
-	uint32 m_Unknown08;                      // +0x08  (0x0047477e reads it)
-	uint8  m_pad_0c[0x18 - 0x0c];
-	void*  m_pFreeList;                      // +0x18  (0x00474748)
-};
+#include "structbank.h"
 void sb_Grow(StructBank* pBank, uint32 nCount);
-
-// smgr.cpp lines 38..53 verbatim -- KEEP the real one on paste.
-inline void* sm_sb_AllocateQ474(StructBank* pBank)
-{
-	void* pStruct = pBank->m_pFreeList;
-
-	if (!pStruct)
-	{
-		sb_Grow(pBank, pBank->m_Unknown08);
-
-		pStruct = pBank->m_pFreeList;
-		if (!pStruct)
-			return LTNULL;
-	}
-
-	pBank->m_pFreeList = *(void**)pStruct;
-	return pStruct;
-}
 
 #include "bankbase.h"
 
@@ -241,29 +215,9 @@ public:
 #endif
 };
 
-class CClassInfo
-{
-public:
-	char* m_pClassName;                      // 0x00
-	uint8 m_pad_04[0x24 - 0x04];
-	struct ClassDef* m_pClassDef;            // 0x24
-};
+#include "serverinfo.h"
 
-class CObjInfo                               // servermgr.h line 902
-{
-public:
-	uint16 m_ChangeFlags;
-	uint8  m_Unknown02;
-	uint8  m_Unknown03;
-};
 
-class CObjectMapEntry                        // servermgr.h line 452
-{
-public:
-	uint8  m_nFlags;                         // +0x00  (0x004763c9)
-	uint8  m_pad_01[0x04 - 0x01];
-	void*  m_pRecord;                        // +0x04  (0x004763d4)
-};
 
 class Client
 {
@@ -621,7 +575,7 @@ void* CMessageBank::Allocate()
 inline void* CMessageBank::Allocate()
 #endif
 {
-	void* pRec = sm_sb_AllocateQ474(&m_Bank);
+	void* pRec = sb_Allocate(&m_Bank);
 
 	if (pRec)
 		new ((CSObjDataCtorQ474*)pRec) CSObjDataCtorQ474;
@@ -846,13 +800,7 @@ void CServerMgrCmdViewQ474::NotifyCommandChanges(Client* pClient,
 #ifndef SMGR_CPP_Q474      // <- stand-in only
 
 // spritecontrol.cpp's CObjIDRec: the link is the record, +0x08 the index.
-class CObjIDRecQ474
-{
-public:
-	LTLink* m_pPrev;                         // +0x00
-	LTLink* m_pNext;                         // +0x04
-	uint32  m_nIndex;                        // +0x08
-};
+#include "objectids.h"
 
 // 0x10058bc0 / lithtech 0x004b17a8 -- the id-record bank: smgr.cpp's
 // CObjQueueBank / g_ObjQueueBank, under its real names so the reference
@@ -862,35 +810,13 @@ public:
 // this function, is expanded at /O1 as well (`push $bank+4 ; call
 // sm_sb_Allocate`, 175 bytes against 170), the same split servermessage.cpp's
 // CXferFileBank records.  So the body is lithtech-only.
-class CObjQueueBank
-{
-public:
-#if defined(LT_SERVER_BUILD) || defined(PRIMAL_HUNT)
-	// PH: Primal Hunt's lithtech.exe CALLS it from sm_CreateNewID
-	// (0x0048e7e9 `mov $0x4f0120,%ecx ; call 0x00404fb0`), and 0x00404fb0
-	// is the shared CObjectBank<T>::Allocate body; AvP2 1.0.9.6 expands it
-	// (0x0048633f..).  Its link needs the alias
-	// ?Allocate@CObjQueueBank@@QAEPAVLTLink@@XZ ->
-	// ?Allocate@?$CObjectBank@VCBankElem0c@@@@UAEPAXXZ.
-	LTLink* Allocate();                      // 0x1000ed6f
-#else
-	// lithtech 0x004761af..0x004761de: the forward and sb_Allocate both
-	// expanded, which only an inline body gives -- and only lithtech may
-	// have one (see above).
-	LTLink* Allocate() { return (LTLink*)sm_sb_AllocateQ474(&m_Bank); }
-#endif
-
-	uint8      m_vptr[4];
-	StructBank m_Bank;                       // +0x04
-};
-
-extern CObjQueueBank g_ObjQueueBank;       // 0x10058bc0
+#include "objqueue.h"
 
 #endif  // SMGR_CPP_Q474
 
 int sm_CreateNewID(CServerMgr* pMgr, void** ppRec)
 {
-	CObjIDRecQ474*  pRec;
+	CObjIDRec*  pRec;
 	CObjectMapEntry entry;
 
 	if (pMgr->m_Unknown8bc + 1 >= 0xfff)                     // S:0x100345c6
@@ -898,7 +824,7 @@ int sm_CreateNewID(CServerMgr* pMgr, void** ppRec)
 
 	*ppRec = LTNULL;                                         // S:0x1003460a
 
-	pRec = (CObjIDRecQ474*)g_ObjQueueBank.Allocate();       // S:0x1003460d
+	pRec = (CObjIDRec*)g_ObjQueueBank.Allocate();       // S:0x1003460d
 	pRec->m_nIndex = pMgr->m_Unknown8bc;                     // S:0x10034625
 	pMgr->m_Unknown8bc++;                                    // S:0x10034628
 
@@ -1017,44 +943,14 @@ LTRESULT sm_CheckObjectIntegrityQ474(CServerMgr* pMgr)
 
 class CClientMgrQ474;
 
-class CFileIdentQ474
-{
-public:
-	uint32 m_nFileType;
-	char*  m_pFilename;
-	uint16 m_nLocalID;
-};
-
-class ObjectCreateStructQ474
-{
-public:
-	uint16 m_ObjectType;                                       // 0x00
-	uint16 m_ContainerCode;                                    // 0x02
-};
-
-class CClientCreateRequestQ474
-{
-public:
-	CFileIdentQ474          m_ObjectFile;                      // 0x00
-	CFileIdentQ474          m_SkinFiles[MAX_MODEL_TEXTURES];   // 0x0c
-#ifdef PRIMAL_HUNT
-	// PH: one more file reference ahead of the create struct -- Primal
-	// Hunt's container hook reads it at 0x48 (0x00493717), AvP2's at 0x3c.
-	CFileIdentQ474          m_ExtraFile;                       // 0x3c
-#endif
-	ObjectCreateStructQ474* m_pStruct;                         // 0x3c (PH 0x48)
-};
+#include "../lithtech/clientcreate.h"
 
 class CSpriteQ474;
 
-class CSpriteTrackerQ474
-{
-public:
-	uint8 m_pad_00[0x14];
-};
+#include "../lithtech/tracker.h"
 
 // 0x00476e80 -- cmodelload.cpp's own cm_LoadSprite.
-LTRESULT cm_LoadSpriteQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent,
+LTRESULT cm_LoadSpriteQ474(CClientMgrQ474* pMgr, CClientFileRef* pIdent,
                            CSpriteQ474** ppSprite);
 // 0x00483cc0 -- clientmgr.h line 540.
 void sub_483cc0Q474(CSpriteTrackerQ474* pRec, void* pSprite);
@@ -1071,7 +967,7 @@ public:
 // 0x00477b80 -- cmodelload.cpp's cm_WorldModelExtraInitQ474.
 LTRESULT cm_WorldModelExtraInitQ474(CClientMgrQ474* pMgr,
                                     CClientModelInstQ474* pObject,
-                                    CClientCreateRequestQ474* pRequest,
+                                    CClientCreateRequest* pRequest,
                                     LTRESULT dResult);
 
 #endif  // CMODELLOAD_CPP_Q474
@@ -1101,7 +997,7 @@ LTRESULT cm_WorldModelExtraInitQ474(CClientMgrQ474* pMgr,
 
 LTRESULT cm_SpriteExtraInitQ474(CClientMgrQ474* pMgr,
                                 CClientModelInstQ474* pObject,
-                                CClientCreateRequestQ474* pRequest,
+                                CClientCreateRequest* pRequest,
                                 LTRESULT dResult)
 {
 	CSpriteQ474* pSprite;
@@ -1139,7 +1035,7 @@ LTRESULT cm_SpriteExtraInitQ474(CClientMgrQ474* pMgr,
 
 LTRESULT cm_ContainerExtraInitQ474(CClientMgrQ474* pMgr,
                                    CClientModelInstQ474* pObject,
-                                   CClientCreateRequestQ474* pRequest,
+                                   CClientCreateRequest* pRequest,
                                    LTRESULT dResult)
 {
 	if (dResult == LT_OK)                                // 0x00477d25

@@ -435,9 +435,9 @@ public:
 // table's own ~CMoArray (0x00414f30).  commonmodel.cpp's CWorldTable and
 // CWorldPolyList are wider views of the same two.
 class CServerWorldRec;
-class CWorldPolyRec;
+class WorldPolyOwner;
 typedef CMoArray<CServerWorldRec*> CCmgArray188;                // +0x188
-typedef CMoArray<CWorldPolyRec*>   CCmgArray19C;                // +0x19c
+typedef CMoArray<WorldPolyOwner*>   CCmgArray19C;                // +0x19c
 
 // The members with a plain out-of-line destructor and nothing else reached.
 #define DECLARE_CMG_DTOR(cls, size)                           \
@@ -475,33 +475,14 @@ DECLARE_CMG_CTOR(CCmgTexMod,  0x14);                            // ctor 0x0045f3
 // that file's names and bodies, token for token, so the two TUs' copies fold:
 // each teardown is the bank's own vptr, sb_FreeChunks(&m_Bank, 1), then the
 // base's 0x004a14c8.
-class StructBankView
-{
-public:
-	uint32 m_StructSize;                           // +0x00
-	uint32 m_Unknown04;                            // +0x04
-	uint32 m_Unknown08;                            // +0x08
-	uint8  m_pad_0c[0x18 - 0x0c];
-	void*  m_pFreeList;                            // +0x18  intrusive list
-};
+#include "structbankview.h"
 
 void sb_FreeChunks(StructBankView* pBank, int bAll);           // 0x00490bd0
 
 // The banks' base is bankbase.h's CBankBase.
 #include "bankbase.h"
 
-template<class T>
-class CObjBankView : public CBankBase
-{
-public:
-	virtual ~CObjBankView() { sb_FreeChunks(&m_Bank, 1); }
-	virtual void* AllocVoid();
-	virtual void  FreeVoid(void* pObj);
-	virtual void  Term();
-
-	StructBankView m_Bank;
-	uint32         m_Unknown20;
-};
+#include "objectbankview.h"
 
 #define DECLARE_ELEM(cls) class cls { public: uint8 m_pad[4]; }
 DECLARE_ELEM(CObjElem41c);
@@ -1032,14 +1013,7 @@ float cmg_GetClock();                                           // 0x00489600
 // collelem.cpp's seventeen-record counter table at 0x004b3098.
 // collelem.cpp defines it (g_CounterTableQ428); declared here under that
 // file's names with the same four fields.
-class CCounterEntryQ428
-{
-public:
-	uint32* m_pCounter;
-	char*   m_pName;
-	uint32  m_nMin;
-	uint32  m_nMax;
-};
+#include "countertypes.h"
 typedef CCounterEntryQ428 CCmgCounterRec;
 extern CCounterEntryQ428 g_CounterTableQ428[17];               // 0x004b3098
 #define g_CmgCounters g_CounterTableQ428
@@ -1067,22 +1041,8 @@ uint32 g_nCntUpdateSoundsQ513;
 // the 0x15d4 the drain below walks, and the destructor 0x004445a0 is the one
 // clientshell.cpp already pins as LThread's (CServerThread carries the same
 // base at CServerMgr+0xac4).  The constructor is the client's own.
-class CCmgThreadMessage
-{
-public:
-	CCmgThreadMessage();                                        // 0x004441a0
-	uint8 m_pad_00[0x20];       // 32 bytes -- the `sub $0x20,%esp` frame
-};
+#include "threadtypes.h"
 
-class CCmgThreadQueue
-{
-public:
-	// 0x00444400 -- LThreadQueue::GetMessage(pMsg, bWait).  LT_OK when one
-	// came off, which is why the drain runs WHILE the answer is zero.
-	LTRESULT GetMessage(CCmgThreadMessage* pMsg, LTBOOL bWait);
-
-	uint8 m_pad_00[0x28];
-};
 
 class CCmgThread
 {
@@ -1095,8 +1055,8 @@ public:
 	void     Term(LTBOOL bWaitForThread);                       // 0x00444710
 
 	void*           m_pVtable;                                  // 0x00
-	CCmgThreadQueue m_IncomingQueue;                            // 0x04
-	CCmgThreadQueue m_OutgoingQueue;                            // 0x2c
+	LThreadQueueQ414 m_IncomingQueue;                            // 0x04
+	LThreadQueueQ414 m_OutgoingQueue;                            // 0x2c
 	uint8           m_pad_54[0x160c - 0x15fc];
 };
 
@@ -1373,7 +1333,7 @@ public:
 	// Reached from this run but defined elsewhere.
 	void  SetGlobals();                                         // 0x00410620
 	void  Disconnect();                                         // 0x00410350
-	void  HandleThreadMessage(CCmgThreadMessage* pMsg);         // 0x00410640
+	void  HandleThreadMessage(LThreadMessage* pMsg);         // 0x00410640
 	void  Sub41fdd0(uint32* pCommands, int nCommands);          // 0x0041fdd0
 	LTRESULT SetupError(LTRESULT dResult, ...);                 // 0x0041fc60
 	void  Sub415810(CCmgNetMgr* pNetMgr, uint32 nConnID,
@@ -1596,8 +1556,8 @@ void cm_ParseConsoleCommands(CCmgClientMgr* pClientMgr, char* pCommands,
 void cm_RunPlusCommands(CCmgClientMgr* pClientMgr, int nStage,
                         struct CCmdArgsQ503* pArgs);           // 0x00411600
 // clientmgr2.cpp / clientconsole.cpp's name and type for 0x004b2f44.
-class CClientMgrView;
-extern CClientMgrView* g_pConsoleClientMgr;                     // 0x004b2f44
+class CClientMgr;
+extern CClientMgr* g_pConsoleClientMgr;                     // 0x004b2f44
 extern int g_CV_NullRender;                                     // 0x004b32a4  "NullRender"
 
 // The engine version pair at +0x11d0 (clientwin.cpp's CluVersionView):
@@ -1694,7 +1654,7 @@ LTRESULT CCmgClientMgr::Init(char** pResTrees, uint32 nResTrees, char* pCommands
 		}
 	}
 
-	g_pConsoleClientMgr = (CClientMgrView*)this;
+	g_pConsoleClientMgr = (CClientMgr*)this;
 	cm_ParseConsoleCommands(this, pCommands, 2);
 	cm_RunPlusCommands(this, 2, pArgs);
 
@@ -2005,7 +1965,7 @@ void CCmgClientMgr::TermClientShell()
 
 void CCmgClientMgr::ProcessThreadMessages()
 {
-	CCmgThreadMessage msg;
+	LThreadMessage msg;
 
 	while (m_Thread.m_OutgoingQueue.GetMessage(&msg, LTFALSE) == LT_OK)
 		HandleThreadMessage(&msg);
@@ -2477,19 +2437,11 @@ CCmgSoundMgr::~CCmgSoundMgr()
 //  instance table.
 // ======================================================================= //
 
-class CCmgFileRef
-{
-public:
-	CCmgFileRef() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-
-	uint32 m_nFileType;                                         // 0x00
-	char*  m_pFilename;                                         // 0x04
-	uint16 m_nLocalID;                                          // 0x08
-};
+#include "clientfileref.h"
 
 LTRESULT CCmgSoundMgr::PlaySound(PlaySoundInfo* pInfo, HLTSOUND& hResult)
 {
-	CCmgFileRef fileRef;
+	CClientFileRef fileRef;
 	void*       pFile;
 	LTRESULT    dResult;
 
@@ -3308,25 +3260,20 @@ void CCmgClientMgr::ProcessKeyEvents()
 //  malloc(12) through 0x00492938, both arguments stored, then prepended.
 // ======================================================================= //
 
-struct CCmgHandlerBlock
-{
-	void            (*m_pfn)(void*);                           // +0x00
-	CCmgClientMgr*    m_pContext;                              // +0x04
-	CCmgHandlerBlock* m_pNext;                                 // +0x08
-};
+#include "flushhook.h"
 
-extern CCmgHandlerBlock* g_pCmgHandlerBlocks;                   // 0x004b2fd8
+extern CFlushHook* g_pFlushHooks;                   // 0x004b2fd8
 
 void dsi_AddHandler(void (*pfn)(void*), CCmgClientMgr* pClientMgr)
 {
-	CCmgHandlerBlock* pBlock = (CCmgHandlerBlock*)malloc(sizeof(CCmgHandlerBlock));
+	CFlushHook* pBlock = (CFlushHook*)malloc(sizeof(CFlushHook));
 
 	if (pBlock)
 	{
-		pBlock->m_pfn      = pfn;
-		pBlock->m_pContext = pClientMgr;
-		pBlock->m_pNext    = g_pCmgHandlerBlocks;
-		g_pCmgHandlerBlocks = pBlock;
+		pBlock->m_pFn      = pfn;
+		pBlock->m_pUser = pClientMgr;
+		pBlock->m_pNext    = g_pFlushHooks;
+		g_pFlushHooks = pBlock;
 	}
 }
 
@@ -3502,7 +3449,7 @@ LTRESULT ci_FitPolyGrid(HLOCALOBJ hObj, LTVector* pMin, LTVector* pMax,
 //  count and position only.
 //
 //  0x00410670 — 4 calls
-//      0x004441a0  CCmgThreadMessage msg;
+//      0x004441a0  LThreadMessage msg;
 //      0x00444400  the while condition, first copy
 //      0x00410640  HandleThreadMessage(&msg)
 //      0x00444400  the while condition, bottom copy

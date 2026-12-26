@@ -833,11 +833,7 @@ void msg_ForceInstantiationTermMessage(CTermMessage* pMsg)
 // a `CPacket*` cast of `this` instead of deriving gave 58/58 with only the
 // SIB order of the NUL test reversed. The class is a view deriving from
 // CPacket because packet.h is not this reconstruction's to change.
-class CMsgStringReader : public CPacket
-{
-public:
-	char* ReadStringInPlace();               // 0x1002609f
-};
+#include "msgreader.h"
 
 char* CMsgStringReader::ReadStringInPlace()
 {

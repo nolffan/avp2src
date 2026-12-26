@@ -302,72 +302,7 @@ struct RenderStructInit
 #define RENDERSTRUCT_VERSION 0xd5d
 
 
-// The table itself.  Only the members this file touches are typed; the rest
-// are declared at their offsets so nothing below them can drift.  EVERY pad
-// is written as arithmetic.
-class RenderStruct
-{
-public:
-	// ---- part 1: what the engine installs (0x00462110) ---------------- //
-	void*    m_pfnCreateClientObject_00;                        // 0x000
-	void*    m_pfnLoadTexture_04;                               // 0x004
-	void*    m_pfnGetTextureData_08;                            // 0x008
-	void*    m_pfnFreeTextureData_0c;                           // 0x00c
-	void*    m_pfnConsolePrint_10;                              // 0x010
-	void*    m_pfnConsolePrintf_14;                             // 0x014
-	void*    m_pfnGetConsoleVar_18;                             // 0x018
-	void*    m_pfnGetVarValueFloat_1c;                          // 0x01c
-	void*    m_pfnGetVarValueString_20;                         // 0x020
-	void*    m_pfnEmpty_24;                                     // 0x024
-	void*    m_pfnShellSlot0_28;                                // 0x028
-	void*    m_pfnShellSlot1_2c;                                // 0x02c
-	void*    m_pfnSub411450_30;                                 // 0x030
-	void*    m_pfnAlloc_34;                                     // 0x034
-	void*    m_pfnFree_38;                                      // 0x038
-
-	// ---- part 2: engine data ------------------------------------------ //
-	uint32   m_Width;                                           // 0x03c
-	uint32   m_Height;                                          // 0x040
-	uint32   m_bInited;                                         // 0x044
-	uint8    m_pad_048[0x58 - 0x48];                            // 0x048
-	uint32   m_nTagVisibleLeaves;                               // 0x058
-	uint32   m_nFlushObjectQueues;                              // 0x05c
-	uint32   m_nModels;                                         // 0x060
-	uint32   m_nWorldModels;                                    // 0x064
-	uint32   m_nTranslucent;                                    // 0x068
-	// AVP2 and Primal Hunt: one more dword ahead of the renderer's part,
-	// which d3d.ren's RenderDLLSetup fills from +0x70 (AvP2 0x10010ffa,
-	// Primal Hunt's the same), not NOLF's +0x6c: r_InitRender calls Init
-	// through +0x70 (AvP2 0x0046f29a), r_TermRender Term through +0x74.
-	// Nothing in either engine reads or writes it.
-	uint32   m_Unknown06c;                                      // 0x06c
-
-	// ---- part 3: what d3d.ren installs -------------------------------- //
-	int      (*Init)(RenderStructInit* pInit);                  // 0x070
-	void     (*Term)();                                         // 0x074
-	void     (*BindTexture)(SharedTexture* pTexture, LTBOOL bChanged);// 0x078
-	void     (*UnbindTexture)(SharedTexture* pTexture);         // 0x07c
-	uint8    m_pad_080[0xcc - 0x80];                            // 0x080
-	// AVP2: as Primal Hunt -- the renderer's part is 38 entries, +0x70 to
-	// +0x104, so from CreateWorld on every slot is NOLF's plus 8 (cissurf.cpp
-	// and warpblit.cpp call every renderer slot from here 8 further in), the
-	// partial clear below runs to +0x108 (0x00475030) and the whole one is
-	// 0x158 bytes (0x00475029).
-	// Handed the screen PFormat to fill in; 0x0040eeb0 is its one caller.
-	void     (*GetScreenFormat)(void* pFormat);                 // 0x0cc
-	uint8    m_pad_0d0[0x108 - 0xd0];                           // 0x0d0
-
-	// ---- part 4: engine data, NOLF's plus 8 --------------------------- //
-	uint8    m_pad_108[0x138 - 0x108];                          // 0x108
-	// CLTClient's light getters and setters (cltnew.cpp) read and write
-	// these at +0x138 and +0x144 (AvP2 retail; NOLF's +0x130, +0x13c).
-	LTVector m_GlobalLightDir;                                  // 0x138
-	LTVector m_GlobalLightColor;                                // 0x144
-	uint32   m_Unknown148;                                      // 0x150
-	uint32   m_Unknown14c;                                      // 0x154
-};
-
-extern RenderStruct g_RenderStruct;                             // 0x004b4358
+#include "renderstruct.h"
 
 
 // The TextureData budget, initialised by 0x004627b0 with 10,000,000 bytes
@@ -407,38 +342,7 @@ public:
 	virtual void Term() = 0;                                    // slot 0x10
 };
 
-class CClientMgrView
-{
-public:
-	uint8         m_pad_000[0x61c];
-	// AVP2: as Primal Hunt (PH addresses) -- four more bytes in the world below here (0x004756f2 reads +0x620).
-	uint8 m_padExtra[4];
-	IClientShell* m_pClientShell;                               // 0x0061c
-	// The 0x12c-byte error string SetupError formats into (0x0041fc60 adds
-	// 0x620 to the manager and passes 0x12c as the length).
-	char          m_ErrorString[0x12c];                         // 0x00620
-	uint8         m_pad_74c[0x1610 - 0x74c];
-	// AVP2: as Primal Hunt (PH addresses) -- and the sound manager is 0x10c longer (0x00475705 reads +0x1720).
-	uint8 m_padExtra74c[0x10c];
-	CSub1610*     m_pSub1610;                                   // 0x01610
-
-	// A varargs member is __cdecl, which is why the shipped call pushes
-	// `this` LAST and cleans up itself.                        0x0041fc60
-	LTRESULT SetupError(LTRESULT dResult, ...);
-	// clientmgr2.cpp already reconstructed the middle three.
-	void   Sub4105c0();                                         // 0x004105c0
-	LTBOOL CreateRenderWorld();                                 // 0x00410510
-	void   DestroyRenderWorld();                                // 0x00410530
-	void   SetGlobals();                                        // 0x00410540
-	void   FreeList1110Contents();                              // 0x00410590
-	// clientmgr2.cpp writes this one as a cdecl free function `cm_Sub410610`
-	// and its BODY matches either way, but the call site here loads %ecx
-	// with the manager first, so the original is a member.      0x00410610
-	void   Sub410610();
-	// 0x00411450 -- clientmgr2.cpp's CClientMgrView::NextFrameCode; the
-	// renderer's +0x30 callback tail-calls it on g_pClientMgr.
-	uint16 NextFrameCode();
-};
+#include "clientmgrlayout.h"
 
 // 0x0042e740 -- the main window (clientinput.cpp names it).
 HWND dsi_GetMainWindow();
@@ -506,7 +410,7 @@ typedef void (*RenderDLLSetupFn)(RenderStruct* pStruct);
 // ======================================================================= //
 
 // The manager behind the pointer at 0x004b0b14 (ccline.cpp's
-// g_pCcnClientMgr), as much of it as the callbacks read: an embedded
+// g_pClientMgr), as much of it as the callbacks read: an embedded
 // polymorphic object at +0x1ec (a MEMBER -- the stubs `lea 0x1ec` straight
 // into %ecx with no null test) and the thiscall at 0x00411450.
 class CRenderCallbackSub
@@ -532,7 +436,7 @@ public:
 	// AVP2: as Primal Hunt (PH addresses) -- and the sound manager is 0x10c longer.
 	uint8 m_padExtra4c4[0x10c];
 	// clientmgr.h's m_pFileMgr (0x00461e8e).
-	class CRenderFileMgr* m_pFileMgr;                           // 0x1534
+	class CluFileMgr* m_pFileMgr;                           // 0x1534
 };
 
 // 0x004b0b14 -- g_CluClientGlob.m_pClientMgr, read through this view.
@@ -604,13 +508,8 @@ void sub_461dc0(TextureData* pData)
 
 // ---- 0x00461e30, r_LoadSystemTexture ----------------------------------- //
 
-// cmodelload.cpp's CFileIdentQ474: the name is at +0x1c (0x0046204d).
-class CRenderFileIdent
-{
-public:
-	uint8 m_pad_00[0x1c];
-	char* m_pName;                                              // 0x1c
-};
+// cmodelload.cpp's CRenderFileIdent: the name is at +0x1c (0x0046204d).
+#include "texturetypes.h"
 
 class CRenderStreamView
 {
@@ -620,7 +519,7 @@ public:
 };
 
 // 0x00404890 -- cmodelload.cpp's cm_OpenStream: a stream over one file.
-CRenderStreamView* cm_OpenStream(CRenderFileMgr* pFileMgr, CRenderFileIdent* pIdent);
+CRenderStreamView* cm_OpenStream(CluFileMgr* pFileMgr, CRenderFileIdent* pIdent);
 
 // 0x0042eab0 -- clientdsi.cpp's dtx_Create: read a DTX out of a stream.
 LTRESULT dtx_Create(CRenderStreamView* pStream, TextureData** ppData,
@@ -632,12 +531,7 @@ void rif_BindTexture(SharedTexture* pTexture, LTBOOL bChanged);
 // A 0x20-byte local nothing reads again, built by the constructor at
 // 0x004441a0 (`mov %ecx,%eax`, zero +0x08/+0x0c, `ret`) -- the same body
 // clientmgr3.cpp calls LThreadMessage's.  Only the frame slot is known.
-class CRenderLoadScratch
-{
-public:
-	CRenderLoadScratch();                                       // 0x004441a0
-	uint8 m_pad_00[0x20];
-};
+#include "threadtypes.h"
 
 // dl_AddHead, but with the head's m_pNext read AGAIN for the back link
 // (0x00461ef0 reloads 0x004b4138 after the store to pLink->m_pNext).  The
@@ -662,7 +556,7 @@ inline void rif_AddHead(LTList* pList, LTLink* pLink, void* pObj)
 // string keys links a second texture; DetailTex returns on its own.
 LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind)
 {
-	CRenderLoadScratch  scratch;
+	LThreadMessage  scratch;
 	ConParse            parse;
 	CRenderFileRef      ref;
 	CRenderCallbackMgr* pMgr;
@@ -740,16 +634,16 @@ LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind)
 
 // 0x004105c0 -- 65 bytes.  REAL HOME: clientmgr2.cpp (it sits between that
 // file's 0x00410590 and 0x00410610); written here because this file owns
-// CClientMgrView's declaration of it.  Restart the console on the top half
+// CClientMgr's declaration of it.  Restart the console on the top half
 // of the screen, printing through 0x0041e930.
-void CClientMgrView::Sub4105c0()
+void CClientMgr::Sub4105c0()
 {
 	LTRect rect;
 
 	rect.left   = 0;
 	rect.top    = 0;
 	rect.right  = g_RenderStruct.m_Width;
-	rect.bottom = g_RenderStruct.m_Height / 2;
+	rect.bottom = (uint32)g_RenderStruct.m_Height / 2;
 
 	con_Sub41b820(0);
 	con_Sub41b850((int)&rect, (int)con_PrintString, (int)&g_RenderStruct);
@@ -872,8 +766,8 @@ void r_InitRenderStruct(int bFullClear)
 	g_RenderStruct.m_GlobalLightDir.Init(0.0f, -2.0f, -1.0f);
 	g_RenderStruct.m_GlobalLightDir.Norm();
 
-	g_RenderStruct.m_Unknown148 = 0;
-	g_RenderStruct.m_Unknown14c = 0;
+	g_RenderStruct.m_nAmbientLight = 0;
+	g_RenderStruct.m_dwDirtyFlags = 0;
 }
 
 
@@ -966,7 +860,7 @@ void rs_ShellSlot0()
 // +0x30, 0x004623a0.
 void rs_Sub411450()
 {
-	((CClientMgrView*)g_CluClientGlob.m_pClientMgr)->NextFrameCode();
+	g_CluClientGlob.m_pClientMgr->NextFrameCode();
 }
 
 // +0x34, 0x004623b0 -- 14 bytes.
@@ -995,38 +889,20 @@ void rs_Free(void* ptr)
 // 61-byte body plus the first 60 bytes of surface_RestoreAll behind the
 // `jmp` (VC6's tail call: no frame, no arguments to pass).
 // fmconvert.cpp's name for PFormat, whose GetBytesPerPixel it defines.
-class FMFormat
-{
-public:
-	uint32 GetBytesPerPixel();                                  // 0x0045f230
-};
+#include "pixelformat.h"
 
-// cissurf.cpp defines g_pRender and g_ScreenFormat with its own class
-// names; these two one-line views carry those names (clientmgr.h has the
-// same RenderStructQ40C) so the references link against the definitions.
-class RenderStructQ40C : public RenderStruct {};
-class PFormatQ40C : public FMFormat {};
-
+// cissurf.cpp defines g_pRender and g_ScreenFormat.
 // The screen size this publishes (0x004b1630 / 0x004b1634) is not a global
 // of its own: it is cissurf.cpp's g_ScreenSurface's m_nWidth / m_nHeight.
-class CSurfaceQ40C
-{
-public:
-	uint8  m_pad_00[0x10];
-	int    m_nWidth;                                            // 0x010
-	int    m_nHeight;                                           // 0x014
-};
 
-extern RenderStructQ40C* g_pRender;                             // 0x004b17a4
 extern CSurfaceQ40C  g_ScreenSurface;                           // 0x004b1620
-extern PFormatQ40C   g_ScreenFormat;                            // 0x004b1758
 extern uint32        g_nBytesPerPixel;                          // 0x004b1794
 
 LTBOOL surface_RestoreAll();                                    // 0x0040eef0
 
 LTBOOL r_PublishRenderStruct(RenderStruct* pStruct)
 {
-	g_pRender = (RenderStructQ40C*)pStruct;
+	g_pRender = pStruct;
 	g_ScreenSurface.m_nWidth  = pStruct->m_Width;
 	g_ScreenSurface.m_nHeight = pStruct->m_Height;
 
@@ -1041,7 +917,7 @@ LTBOOL r_PublishRenderStruct(RenderStruct* pStruct)
 // in the shipped address order (0x004752c0, then 0x004756c0 and
 // 0x004756e0) -- which is why it calls both instead of expanding them.
 void     rif_InitTextureDataList(TextureDataList* pList, uint32 nMaxBytes);
-LTRESULT r_TermRender(CClientMgrView* pClientMgr, LTBOOL bReportFailure);
+LTRESULT r_TermRender(CClientMgr* pClientMgr, LTBOOL bReportFailure);
 
 // ======================================================================= //
 //  Bringing the renderer up
@@ -1094,7 +970,7 @@ public:
 	int  m_nValue;
 };
 
-LTRESULT r_InitRender(CClientMgrView* pClientMgr, RMode* pMode)
+LTRESULT r_InitRender(CClientMgr* pClientMgr, RMode* pMode)
 {
 	RenderStructInit init;
 	char             buf[200];
@@ -1298,7 +1174,7 @@ void tex_FreeTextureData(SharedTexture* pTexture)
 //
 // clientmgr.h declares this address `void sub_4627d0(...)`.  It returns
 // LTRESULT -- 0x0046284d is `mov $0x30,%eax` -- and every caller discards it.
-LTRESULT r_TermRender(CClientMgrView* pClientMgr, LTBOOL bReportFailure)
+LTRESULT r_TermRender(CClientMgr* pClientMgr, LTBOOL bReportFailure)
 {
 	LTLink*      pCur;
 	LTLink*      pNext;
@@ -1309,8 +1185,8 @@ LTRESULT r_TermRender(CClientMgrView* pClientMgr, LTBOOL bReportFailure)
 		if (pClientMgr->m_pClientShell)
 			pClientMgr->m_pClientShell->OnEvent(LTEVENT_RENDERTERM, 0);
 
-		if (pClientMgr->m_pSub1610)
-			pClientMgr->m_pSub1610->Term();
+		if (pClientMgr->m_pVideoMgr)
+			((CSub1610*)pClientMgr->m_pVideoMgr)->Term();
 
 		if (!r_UnpublishRenderStruct() && bReportFailure == 1)
 		{

@@ -326,13 +326,7 @@ ConsoleBinding g_EngineConsoleBindings[96] =
 // its outstanding / lifetime counts -- so they are defined here under that
 // file's names and declared `extern` there; CFlushHook is that file's class
 // (names ours, from the offsets).
-class CFlushHook
-{
-public:
-	void        (*m_pFn)(void* pUser);       // +0x00
-	void*       m_pUser;                     // +0x04
-	CFlushHook* m_pNext;                     // +0x08
-};
+#include "flushhook.h"
 
 static uint32      g_nMemRefs;               // 0x1005837c
 CFlushHook*        g_pFlushHooks;            // 0x10058370

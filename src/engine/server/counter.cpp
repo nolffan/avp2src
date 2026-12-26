@@ -145,11 +145,7 @@ uint32 CBaseCounter::ReadRaw()
 // place: `Read` and this forwarder are two different relocation targets, and
 // the oracle masks both to the same bytes. Update and DebugPrint had been
 // calling Read directly and matching anyway.
-class CBaseCounterReadView : public CBaseCounter
-{
-public:
-	uint32 sub_10005fab();
-};
+#include "counterread.h"
 
 uint32 CBaseCounterReadView::sub_10005fab()
 {
