@@ -437,8 +437,8 @@ void sm_ResetDeactivationTimers(CServerMgr* pMgr)
 	LTLink* pHead;
 	LTLink* pCur;
 
-	pCur = pMgr->m_List8dc.m_Head.m_pNext;
-	pHead = &pMgr->m_List8dc.m_Head;
+	pCur = pMgr->m_ObjectList.m_Head.m_pNext;
+	pHead = &pMgr->m_ObjectList.m_Head;
 
 	while (pCur != pHead)
 	{
@@ -465,7 +465,7 @@ void sm_ResetDeactivationTimers(CServerMgr* pMgr)
 				LTObject* pView = (LTObject*)pObj;
 
 				if (pView->m_Link60.m_pNext == &pView->m_Link60)
-					pMgr->m_Unknown210.BumpObject(pObj, 0);
+					pMgr->m_WorldTree.BumpObject(pObj, 0);
 			}
 		}
 	}
@@ -504,8 +504,8 @@ void cc_OnVarCreated(ConsoleState* pState, LTCommandVar* pVar)
 	{
 		ServerMessage* pMsg = msg.m_pMsg;
 
-		pMsg->m_Unknown38 = 1;
-		pMsg->m_Unknown34 = 1;
+		pMsg->m_Pos = 1;
+		pMsg->m_DataLen = 1;
 	}
 
 	((CMsgStringWriter*)msg.m_pMsg)->WriteString(pVar->m_pName);

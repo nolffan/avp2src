@@ -272,7 +272,7 @@ void sm_LightAnimChanged(CServerMgr* pServerMgr, HLIGHTANIM hLightAnim,
 		else
 		{
 			if (pClient->m_nChanges >= MAX_CLIENTLACHANGES)
-				sm_Unknown26755(pServerMgr, (Client*)pClient);
+				sm_SendLightAnimChanges(pServerMgr, (Client*)pClient);
 
 			pClient->m_Changes[pClient->m_nChanges].m_hLightAnim = hLightAnim;
 			pClient->m_Changes[pClient->m_nChanges].m_ChangeFlags = dwChangeFlags;
@@ -363,7 +363,7 @@ void la_WriteChange(CServerMgr* pMgr, LightAnim* pAnim, uint32 hLightAnim,
 		((CPacket*)pMsg)->WriteType(pAnim->m_fLightRadius);
 }
 
-// 0x1000e845 (GetSpaceLeft) and 0x10026755 (sm_Unknown26755) are in
+// 0x1000e845 (GetSpaceLeft) and 0x10026755 (sm_SendLightAnimChanges) are in
 // smgr.cpp, which is where both images put the latter: lithtech.exe's
 // 0x00462fd0 sits between two of smgr.cpp's functions (0x00462ee0,
 // 0x004630f0), as server.dll's 0x10026755 sits inside that file's run.
@@ -524,7 +524,7 @@ void world_PointInsideCB(LTObject* pObj, CPointQuery* pQuery)
 // record — one dword past the twelve bytes of the point, with eax already
 // zero. So a point nothing rejects stays inside, and the callback's argument
 // is the record itself.
-LTBOOL world_IsPointInside(CUnknown210* pWorld, LTVector* pPoint)
+LTBOOL world_IsPointInside(CObjectTree* pWorld, LTVector* pPoint)
 {
 	CPointQuery query;
 

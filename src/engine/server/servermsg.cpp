@@ -419,16 +419,16 @@ void quat_ToMatrix2(LTRotation* pRot, LTMatrix* pMat);
 // shape).
 //
 // `inline` because lithtech.exe's /O2 build EXPANDS it into both its callers
-// and keeps no standalone copy: 0x00435ad0 (sub_1001307f) runs the whole
+// and keeps no standalone copy: 0x00435ad0 (lmsg_PackRotation) runs the whole
 // decode with no call at all, and so does 0x00435d90 (lmsg_ReadCompRotation,
-// which is sub_10013382 expanded in turn). server.dll's /O1 build calls it at
-// both sites -- 0x10013119 inside sub_1001307f and 0x100133b1 inside
-// sub_10013382 -- so /Os declines the expansion at 198 bytes with the true
+// which is lmsg_UnpackRotation expanded in turn). server.dll's /O1 build calls it at
+// both sites -- 0x10013119 inside lmsg_PackRotation and 0x100133b1 inside
+// lmsg_UnpackRotation -- so /Os declines the expansion at 198 bytes with the true
 // source and this object still emits the standalone COMDAT there.
-inline void sub_100131c1(uint8* pData, LTVector* pVecA, LTVector* pVecB);
+inline void lmsg_UnpackShortRotation(uint8* pData, LTVector* pVecA, LTVector* pVecB);
 
 // 0x1001307f — turn a rotation into the six bytes 0x10013287 sends.
-void sub_1001307f(LTRotation* pRot, uint8* pOut);
+void lmsg_PackRotation(LTRotation* pRot, uint8* pOut);
 
 // 0x10013287 — the compressed rotation's bytes, through WriteByte: three
 // always, and three more only when the first byte is non-negative. Read as
@@ -439,7 +439,7 @@ void lmsg_WriteCompRotationBytes(class IMessageWrite* pMsg, uint8* pData);
 // 0x10015ce2 — the matrix-to-quaternion arithmetic, with the rotation as
 // its first argument (servermath.h declares the same address, and its note
 // about the argument order is why it is named there too).
-void sub_10015ce2(LTRotation* pRot, LTMatrix* pMat);
+void quat_ConvertFromMatrix(LTRotation* pRot, LTMatrix* pMat);
 
 // 0x10013382 — the other end of that: six (or three) bytes back into a
 // rotation.
@@ -447,10 +447,10 @@ void sub_10015ce2(LTRotation* pRot, LTMatrix* pMat);
 // `inline` because lithtech.exe's /O2 build expands it into its ONE caller
 // and keeps no standalone copy: lmsg_ReadCompRotation is 0x00435d90, 980
 // bytes, three virtual ReadBytes and then this whole decode (with
-// sub_100131c1 expanded inside it in the short-form arm). server.dll's /O1
+// lmsg_UnpackShortRotation expanded inside it in the short-form arm). server.dll's /O1
 // build calls it out of line at 0x10013378 -- the only call site there -- so
 // /Os declines the expansion at 391 bytes and the standalone COMDAT survives.
-inline void sub_10013382(uint8* pData, LTRotation* pRot);
+inline void lmsg_UnpackRotation(uint8* pData, LTRotation* pRot);
 
 
 // 0x1002417f. A fresh queue entry. The base clears the refcount and stores
@@ -895,11 +895,11 @@ char* CMsgStringReader::ReadStringInPlace()
 // 0x0046f380.., AvP2's 0x00469320..) are contiguous without it.
 uint8 ServerMessage::ReadByteFromEnd(uint8 nDummy)
 {
-	if ((uint32)(m_Unknown34 - m_Unknown38) >= 1)
+	if ((uint32)(m_DataLen - m_Pos) >= 1)
 	{
-		uint8 nRet = m_pData[m_Unknown34 - 1];
+		uint8 nRet = m_pData[m_DataLen - 1];
 
-		m_Unknown34--;
+		m_DataLen--;
 
 		return nRet;
 	}
@@ -912,7 +912,7 @@ uint8 ServerMessage::ReadByteFromEnd(uint8 nDummy)
 void ServerMessage::ReadData(void* pData, uint32 nBytes)
 {
 	uint16 nCount = (uint16)nBytes;
-	uint16 nPos   = m_Unknown38;
+	uint16 nPos   = m_Pos;
 	uint16 nLimit = m_MaxDataLen;
 
 	if (nPos + nCount >= nLimit)
@@ -934,7 +934,7 @@ void ServerMessage::ReadData(void* pData, uint32 nBytes)
 
 	memcpy(pData, &m_pData[nPos], nCount);
 
-	m_Unknown38 += nCount;
+	m_Pos += nCount;
 }
 
 
@@ -948,7 +948,7 @@ void ServerMessage::ReadData(void* pData, uint32 nBytes)
 //
 // IDENTICAL, 129 of 129 bytes. The count starts as the argument and the
 // clip ASSIGNS over it, reading both members afresh (`nCount = m_MaxDataLen
-// - m_Unknown38`, not the two locals): that is what makes VC6 keep the
+// - m_Pos`, not the two locals): that is what makes VC6 keep the
 // argument's own copy in its dead parameter slot (`mov %edi,0xc(%ebp)`) and
 // give the un-clipped path a reload from there (`jmp` + `mov 0xc(%ebp),%ebx`),
 // the eight bytes every if/else, `?:` and inner-scope spelling came out
@@ -971,14 +971,14 @@ void ServerMessage::ReadData(void* pData, uint32 nBytes)
 // Insert (one level deeper) nor an inline grow helper moved it.
 void ServerMessage::WriteData(void* pData, uint32 nBytes)
 {
-	uint16 nPos   = m_Unknown38;
+	uint16 nPos   = m_Pos;
 	uint16 nLimit = m_MaxDataLen;
 	uint16 nCount = (uint16)nBytes;
 
 	if (nPos + nCount >= nLimit)
 #ifdef AVP2SRC_MODERN
 	{
-		nCount = (uint16)(m_MaxDataLen - m_Unknown38);
+		nCount = (uint16)(m_MaxDataLen - m_Pos);
 		// fixed: ServerMessage::WriteData clips the count, then grows the
 		// buffer anyway (RETAIL_BUGS.md). The clip is the packet-size cap
 		// and stays; the lost tail is reported (to OutputDebugString, the
@@ -994,16 +994,16 @@ void ServerMessage::WriteData(void* pData, uint32 nBytes)
 		}
 	}
 #else
-		nCount = (uint16)(m_MaxDataLen - m_Unknown38);
+		nCount = (uint16)(m_MaxDataLen - m_Pos);
 #endif
 
 	// GetSize(), not the bare m_DataSize: lithtech.exe's /O2 copy reads the
 	// dword and masks it (0x0045c3ce / 0x0045c4ad `mov 0x58 ; and $0xffff`)
 	// where a bare member narrows to a 16-bit load.
 #ifdef AVP2SRC_MODERN
-	while (m_Unknown38 + nCount >= ((CMoArray<uint8>*)&m_PacketData)->GetSize())
+	while (m_Pos + nCount >= ((CMoArray<uint8>*)&m_PacketData)->GetSize())
 #else
-	while (m_Unknown38 + nCount >= (uint16)((CMoArray<uint8>*)&m_PacketData)->GetSize())
+	while (m_Pos + nCount >= (uint16)((CMoArray<uint8>*)&m_PacketData)->GetSize())
 #endif
 	{
 		uint8            dummy  = 0;
@@ -1012,10 +1012,10 @@ void ServerMessage::WriteData(void* pData, uint32 nBytes)
 		pPData->Insert2(pPData->GetSize(), dummy, &g_DefAlloc);
 	}
 
-	memcpy(&m_pData[m_Unknown38], pData, nCount);
+	memcpy(&m_pData[m_Pos], pData, nCount);
 
-	m_Unknown38 += nCount;
-	m_Unknown34 += nCount;
+	m_Pos += nCount;
+	m_DataLen += nCount;
 }
 
 
@@ -1049,7 +1049,7 @@ void lmsg_CompressPos(uint8* pOut, LTVector* pVec, CPosRef* pRef)
 // 0x100131c1. The three-byte short form back into a forward vector and the
 // up vector that goes with it.
 //
-// The forward vector is the same decode the long form (sub_10013382's else
+// The forward vector is the same decode the long form (lmsg_UnpackRotation's else
 // arm) uses — 1/63 less one on the two bytes the writer produced as an
 // unsigned 0..126 over -1..1, 1/127 on the third — read
 // out of bytes 1, 0 and 2 in that order, which is the order the shipped
@@ -1094,7 +1094,7 @@ void lmsg_CompressPos(uint8* pOut, LTVector* pVec, CPosRef* pRef)
 //     local because the accumulating form needs to name its components.
 //     That is the server.dll spelling only: lithtech.exe wants the SDK's
 //     Dot itself (see the LT_SERVER_BUILD split in the body).
-inline void sub_100131c1(uint8* pData, LTVector* pUp, LTVector* pForward)
+inline void lmsg_UnpackShortRotation(uint8* pData, LTVector* pUp, LTVector* pForward)
 {
 	LTVector v;
 	float    fScale;
@@ -1121,7 +1121,7 @@ inline void sub_100131c1(uint8* pData, LTVector* pUp, LTVector* pForward)
 	// lithtech.exe /O2: the SDK's by-value Dot.  lmsg_ReadCompRotation
 	// (0x00435d90) CALLS it -- `call 0x436790`, ltvector.h's Dot, with the
 	// twelve-byte argument built at 0x00436033..0x00436050 -- and
-	// sub_1001307f (0x00435ad0) expands it with its terms in the shipped
+	// lmsg_PackRotation (0x00435ad0) expands it with its terms in the shipped
 	// z, x, y order; the accumulating form above gives x, z, y there.
 	// A genuine per-image difference in term order (VC6 reassociates), so
 	// the spelling is split.
@@ -1157,7 +1157,7 @@ inline void sub_100131c1(uint8* pData, LTVector* pUp, LTVector* pForward)
 // written as an assignment whose value is a conditional expression: both
 // arms leave the result in %al and there is one store, where two separate
 // assignments would have stored an immediate for the zero case.
-void sub_1001307f(LTRotation* pRot, uint8* pOut)
+void lmsg_PackRotation(LTRotation* pRot, uint8* pOut)
 {
 	LTMatrix mat;
 	LTVector vOther;
@@ -1183,7 +1183,7 @@ void sub_1001307f(LTRotation* pRot, uint8* pOut)
 	pOut[4] = (uint8)(int)(mat.m[1][1] * 127.0f + 0.5f);
 	pOut[5] = (uint8)(int)(mat.m[2][1] * 127.0f + 0.5f);
 
-	sub_100131c1(pOut, &vCheck, &vOther);
+	lmsg_UnpackShortRotation(pOut, &vCheck, &vOther);
 
 	fMagSqr = vCheck.x * vCheck.x + vCheck.y * vCheck.y + vCheck.z * vCheck.z;
 
@@ -1266,7 +1266,7 @@ void lmsg_WriteCompRotation(LMessageImpl* pMsg, LTRotation* pRot)
 {
 	uint8 data[6];
 
-	sub_1001307f(pRot, data);
+	lmsg_PackRotation(pRot, data);
 
 	lmsg_WriteCompRotationBytes((IMessageWrite*)pMsg, data);
 }
@@ -1290,7 +1290,7 @@ void lmsg_WriteCompRotation(LMessageImpl* pMsg, LTRotation* pRot)
 // so each cross product costs a twelve-byte by-value copy and
 // a twelve-byte copy back out of the operator's return temporary — which is
 // the single -0x30 slot the frame reserves for all four of them.
-inline void sub_10013382(uint8* pData, LTRotation* pRot)
+inline void lmsg_UnpackRotation(uint8* pData, LTRotation* pRot)
 {
 	LTMatrix mat;
 	LTVector vRight;
@@ -1311,7 +1311,7 @@ inline void sub_10013382(uint8* pData, LTRotation* pRot)
 			bFlip = LTTRUE;
 		}
 
-		sub_100131c1(pData, &vUp, &vForward);
+		lmsg_UnpackShortRotation(pData, &vUp, &vForward);
 
 		vUp.Norm();
 		vForward.Norm();
@@ -1321,7 +1321,7 @@ inline void sub_10013382(uint8* pData, LTRotation* pRot)
 	}
 	else
 	{
-		// AVP2: 1/63 less one, as in sub_100131c1.
+		// AVP2: 1/63 less one, as in lmsg_UnpackShortRotation.
 		vForward.y = (char)pData[0] * (1.0f / 63.0f) - 1.0f;
 		vForward.x = (char)pData[1] * (1.0f / 63.0f) - 1.0f;
 		vForward.z = (char)pData[2] * (1.0f / 127.0f);
@@ -1341,7 +1341,7 @@ inline void sub_10013382(uint8* pData, LTRotation* pRot)
 
 	mat.SetBasisVectors(&vRight, &vUp, &vForward);
 
-	sub_10015ce2(pRot, &mat);
+	quat_ConvertFromMatrix(pRot, &mat);
 }
 
 
@@ -1370,7 +1370,7 @@ void lmsg_ReadCompRotation(LMessageImpl* pMsg, LTRotation* pRot)
 		{ uint8 b; ((IMessageRead*)pMsg)->ReadByte(&b); data[5] = b; }
 	}
 
-	sub_10013382((uint8*)data, pRot);
+	lmsg_UnpackRotation((uint8*)data, pRot);
 }
 
 
@@ -1804,7 +1804,8 @@ void CServerMessageInitQ12::Init(uint16 nMaxDataLen, uint16 nGrowSize)
 // comes out 86 bytes.
 void quat_ConvertToMatrix(LTRotation* pRot, LTMatrix* pMat);   // 0x10015bcd
 
-void sub_10013585(ServerMessage* pMsg, LTRotation* pRot)
+// 0x10013585
+void lmsg_WriteYRotation(ServerMessage* pMsg, LTRotation* pRot)
 {
 	LTMatrix mat;
 	LTVector vRight, vUp, vForward;

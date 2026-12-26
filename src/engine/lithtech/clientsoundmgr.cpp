@@ -174,15 +174,15 @@ public:
 	// the list with: +0x10 before the old sound system is torn down, +0x14
 	// after the new one is up; a sample either answers true for is freed.
 	virtual LTBOOL _v10()=0;
-	virtual LTBOOL sub_47d020()=0;
+	virtual LTBOOL Reload()=0;
 	virtual LTBOOL Load()=0;
 
 	// 0x0047d160 — of the instances playing this sample, the one to give up
-	// (clientsoundinst.cpp's CSoundDataView::sub_47d160).
-	CSoundInstanceRef* sub_47d160();
-	// 0x0047d1a0 — sndinst2.cpp's CSoundDataQ47C::sub_47d1a0: may this
+	// (clientsoundinst.cpp's CSoundDataView::GetLowestPriorityInstance).
+	CSoundInstanceRef* GetLowestPriorityInstance();
+	// 0x0047d1a0 — sndinst2.cpp's CSoundDataQ47C::CanStartInstance: may this
 	// instance start on this sample now?  Update calls it at 0x004811c7.
-	LTBOOL sub_47d1a0(CSoundInstanceRef* pInst);
+	LTBOOL CanStartInstance(CSoundInstanceRef* pInst);
 
 public:
 	// 0x04 — the file record the sample was loaded from; its +0x1c is the
@@ -199,7 +199,7 @@ public:
 	// to be zero before 0x00481ca0 will free a sample.  A "wanted since the
 	// last sweep" mark; the name is by address because nothing here proves
 	// more than that.
-	uint32 m_nUnknown40;                     // 0x40
+	uint32 m_bUsed;                          // 0x40
 	uint8  m_pad_44[0x88 - 0x44];
 	uint32 m_nInstances;                     // 0x88
 	LTLink m_Instances;                      // 0x8c
@@ -236,8 +236,8 @@ public:
 	// 0x0047e360 / 0x0047e390 -- clientsoundinst.cpp's detach and reattach
 	// (CSoundInstanceView).  Init (0x0047f9e0) calls both with a direct
 	// `call` and releases the sound when the answer is non-zero.
-	LTRESULT sub_47e360();
-	LTBOOL   sub_47e390();
+	LTRESULT DetachData();
+	LTBOOL   ReattachData();
 
 public:
 	uint32 m_Type;                           // 0x04
@@ -247,7 +247,7 @@ public:
 	// (0x004800b9) reports a sound that still has it as an unfreed handle,
 	// 0x00481ca0 spares such a sound, and 0x00481cce releases the rest.  Bit 9
 	// (0x200) is what makes a handle valid, which is 0x00480d28's test.
-	uint32 m_Flags10;                        // 0x10
+	uint32 m_dwFlags;                          // 0x10
 	uint32 m_nTableSlot;                     // 0x14
 	uint8  m_pad_18[0x1c - 0x18];
 	// 0x1c — a float here.  clientsoundinst.cpp calls it m_Unknown1c and does
@@ -256,11 +256,11 @@ public:
 	float  m_f1c;                            // 0x1c
 	float  GetF1c() const { return m_f1c; }
 	uint8  m_pad_20[0x24 - 0x20];
-	uint32 m_nPriority;                      // 0x24
+	uint32 m_nTimeLeftMS;                    // 0x24
 	uint8  m_pad_28[0x2c - 0x28];
-	// 0x2c — read only beside m_nPriority, as a signed difference
-	// (0x0048159a's `sub` is followed by `jns`).  Name by address.
-	int32  m_nUnknown2c;                     // 0x2c
+	// 0x2c — read only beside m_nTimeLeftMS, as a signed difference
+	// (0x0048159a's `sub` is followed by `jns`).
+	int32  m_nDurationMS;                   // 0x2c
 	// From 0x38 on AvP2 and Primal Hunt have two words NOLF does not
 	// (clientsoundinst.cpp), so everything below sits eight bytes later.
 	uint8  m_pad_30[0x48 - 0x30];
@@ -537,10 +537,10 @@ public:
 	void*     GetFreeSWVoice();                                  // 0x00481a30
 	void      FreeSWVoice(void* hSample);                        // 0x00481bc0
 	void      Free3DVoice(void* h3DSample);                      // 0x00481c10
-	LTRESULT  sub_481c60();                                      // 0x00481c60
-	LTRESULT  sub_481ca0();                                      // 0x00481ca0
-	LTRESULT  sub_481e70();                                      // 0x00481e70
-	LTRESULT  sub_481ef0();                                      // 0x00481ef0
+	LTRESULT  UnmarkSoundData();                                      // 0x00481c60
+	LTRESULT  FreeUnusedSoundData();                                      // 0x00481ca0
+	LTRESULT  ReleaseDigitalHandle();                                      // 0x00481e70
+	LTRESULT  ReacquireDigitalHandle();                                      // 0x00481ef0
 	LTRESULT  PlaySoundFromFile(PlaySoundInfo* pInfo, void* pFileRec,
 	                            uint32 nUnknown);                // 0x004816c0
 	// 0x00480a40 — sndmgr2.cpp's GetSoundData: find or load the sample.
@@ -550,7 +550,7 @@ public:
 	// 0x00480250 (name ours) — enumerate Miles' 3D providers into the
 	// internal list at 0x12c.  GetSound3DProviderLists forwards to it and
 	// then converts.
-	LTRESULT sub_480250(Sound3DProviderInternal** ppList, LTBOOL bVerify);
+	LTRESULT BuildProviderList(Sound3DProviderInternal** ppList, LTBOOL bVerify);
 	// 0x0047f9b0 — clientsoundinst.cpp's snd_SetMilesPreferences.  Reached
 	// from 0x0048027b with `mov %ebp,%ecx` in front of the call, so it is a
 	// member here; its body never reads `this`, which is why a free
@@ -571,8 +571,8 @@ public:
 	// ends exactly at 0x124).
 	InitSoundInfo m_InitSoundInfo;           // 0x008
 	void*  m_pSoundSys;                       // 0x124
-	uint32 m_Unknown128;                      // 0x128
-	// 0x12c — the internal provider list sub_480250 builds.
+	uint32 m_bEnabled;                        // 0x128
+	// 0x12c — the internal provider list BuildProviderList builds.
 	Sound3DProviderInternal* m_pProviderList; // 0x12c
 	// 0x130 — the Miles HDIGDRIVER.  Every volume and software-voice call
 	// goes through it, and Term closes it with AIL_waveOutClose.
@@ -772,7 +772,7 @@ void CSoundMgrView::Term(LTBOOL bFull)
 			pSound = m_pSoundInstances[i];
 			if (pSound)
 			{
-				if ((pSound->m_Flags10 & 0x10) && g_DebugLevel >= 2)
+				if ((pSound->m_dwFlags & 0x10) && g_DebugLevel >= 2)
 				{
 					if (pSound->m_pData)
 						dsi_ServerError("Unfreed sound handle %s", pSound->m_pData->m_pFileRec->m_pFilename);
@@ -840,7 +840,7 @@ void CSoundMgrView::Term(LTBOOL bFull)
 	AIL_shutdown();
 
 	m_pSoundSys = LTNULL;
-	m_Unknown128 = 0;
+	m_bEnabled = 0;
 }
 
 
@@ -866,9 +866,9 @@ void CSoundMgrView::FreeProviderList(Sound3DProviderInternal* pList)
 }
 
 
-// ---- sub_480250 --------------------------------------------------------- //
+// ---- BuildProviderList --------------------------------------------------------- //
 
-// The Miles entries sub_480250 reaches (import-table names).
+// The Miles entries BuildProviderList reaches (import-table names).
 extern "C" {
 __declspec(dllimport) int    __stdcall AIL_startup(void);
 __declspec(dllimport) void   __stdcall AIL_shutdown(void);
@@ -897,7 +897,7 @@ extern "C" int __cdecl MSS_auto_cleanup(void);
 // last pair is a ternary: `setne; add $6`), probed for EAX support when
 // bVerify asks (a provider that will not open is skipped), and pushed on
 // the FRONT of the list at 0x12c.  The list is handed back either way.
-LTRESULT CSoundMgrView::sub_480250(Sound3DProviderInternal** ppList, LTBOOL bVerify)
+LTRESULT CSoundMgrView::BuildProviderList(Sound3DProviderInternal** ppList, LTBOOL bVerify)
 {
 	void*   hDig;
 	uint32  nNext;
@@ -1078,7 +1078,7 @@ LTRESULT CSoundMgrView::Init(InitSoundInfo* pSoundInfo)
 		for (i = 0; i < m_nSoundInstances; i++)
 		{
 			pSound = m_pSoundInstances[i];
-			if (pSound && pSound->sub_47e360())
+			if (pSound && pSound->DetachData())
 			{
 				ReleaseSound(pSound);
 				i--;
@@ -1099,7 +1099,7 @@ LTRESULT CSoundMgrView::Init(InitSoundInfo* pSoundInfo)
 	Term(bFull);
 
 	m_pSoundSys = (void*)1;
-	m_Unknown128 = 1;
+	m_bEnabled = 1;
 
 	MSS_auto_cleanup();
 	AIL_startup();
@@ -1133,7 +1133,7 @@ LTRESULT CSoundMgrView::Init(InitSoundInfo* pSoundInfo)
 	m_bHandleReleased = 0;
 	m_bReacquireFailed = 0;
 
-	sub_480250(&m_pProviderList, LTFALSE);
+	BuildProviderList(&m_pProviderList, LTFALSE);
 
 	if (pSoundInfo->m_sz3DProvider[0] && SetProvider(pSoundInfo->m_sz3DProvider))
 	{
@@ -1231,14 +1231,14 @@ LTRESULT CSoundMgrView::Init(InitSoundInfo* pSoundInfo)
 			pData = (CSoundDataRef*)pCur->m_pData;
 			pCur = pCur->m_pNext;
 
-			if (pData && pData->sub_47d020())
+			if (pData && pData->Reload())
 				FreeSoundData(pData);
 		}
 
 		for (i = 0; i < m_nSoundInstances; i++)
 		{
 			pSound = m_pSoundInstances[i];
-			if (pSound && pSound->sub_47e390())
+			if (pSound && pSound->ReattachData())
 			{
 				ReleaseSound(pSound);
 				i--;
@@ -1288,7 +1288,7 @@ LTRESULT CSoundMgrView::Init(InitSoundInfo* pSoundInfo)
 }
 
 
-// 0x004825a0 — vtable slot +0x14.  Two halves: ask sub_480250 to build the
+// 0x004825a0 — vtable slot +0x14.  Two halves: ask BuildProviderList to build the
 // internal list, then copy it into fresh public records.  The copy is
 // front-inserting (each new record takes the old head as its next and becomes
 // the head), so the public list comes out in the reverse of the internal one.
@@ -1297,7 +1297,7 @@ LTRESULT CSoundMgrView::Init(InitSoundInfo* pSoundInfo)
 // and nothing else — yet it needs somewhere to put the internal list head.
 // It uses the first parameter's own home slot: `mov 0x8(%esp),%ebx` copies the
 // reference into ebx at 0x004825a5 and `lea 0x8(%esp),%edx` on the very next
-// instruction hands that now-dead slot to sub_480250 as its out-parameter.
+// instruction hands that now-dead slot to BuildProviderList as its out-parameter.
 // This is the documented lever, not source that assigns to its own parameter.
 // The walk itself runs on a separate cursor (pCur, esi at 0x004825c8) because
 // pInternal is address-taken and would otherwise be re-read from memory every
@@ -1314,7 +1314,7 @@ LTRESULT CSoundMgrView::GetSound3DProviderLists(Sound3DProvider*& pSound3DProvid
 
 	pSound3DProviderList = LTNULL;
 
-	if (sub_480250(&pInternal, bVerify) != LT_OK)
+	if (BuildProviderList(&pInternal, bVerify) != LT_OK)
 		return LT_ERROR;
 
 	pCur = pInternal;
@@ -1823,7 +1823,7 @@ LTRESULT CSoundMgrView::GetVolumeByType(uint16& nVolume, uint8 nType)
 //
 // 0x004a9ec0 is the "SoundsPerBuffer" console variable (its row at
 // 0x004aa058 names it): past that many instances on one sample the one
-// sub_47d160 picks is retired.
+// GetLowestPriorityInstance picks is retired.
 extern int g_CV_SoundsPerBuffer;
 
 // 0x00483630, 18 bytes -- the in-head sound's constructor: base constructor
@@ -1856,7 +1856,7 @@ LTRESULT CSoundMgrView::PlaySoundFromFile(PlaySoundInfo* pInfo, void* pFileRec,
 	if (!m_pSoundSys)
 		return LT_ERROR;
 
-	if (!m_Unknown128)
+	if (!m_bEnabled)
 		return LT_OK;
 
 	pData = GetSoundData(pFileRec);
@@ -1885,7 +1885,7 @@ LTRESULT CSoundMgrView::PlaySoundFromFile(PlaySoundInfo* pInfo, void* pFileRec,
 
 			if (pData->m_nInstances > (uint32)g_CV_SoundsPerBuffer)
 			{
-				pOther = pData->sub_47d160();
+				pOther = pData->GetLowestPriorityInstance();
 				if (pOther)
 					ReleaseSound(pOther);
 			}
@@ -1929,7 +1929,7 @@ LTRESULT CSoundMgrView::PlaySoundFromFile(PlaySoundInfo* pInfo, void* pFileRec,
 // PauseSounds slot.  The provider test is written negative with the pause
 // in the else: the shipped build places the pause arm last, after the
 // release path's own returns.
-LTRESULT CSoundMgrView::sub_481e70()
+LTRESULT CSoundMgrView::ReleaseDigitalHandle()
 {
 	if (!m_hDigDriver)
 		return LT_ERROR;
@@ -1962,14 +1962,14 @@ LTRESULT CSoundMgrView::sub_481e70()
 
 
 // 0x00481ef0 — the other half.  `call *0x60(%edx)` is ResumeSounds.  As in
-// sub_481e70 the provider test is written negative with the resume in the
+// ReleaseDigitalHandle the provider test is written negative with the resume in the
 // else: shipped places that arm last (0x00481f56), falling into the shared
 // LT_OK tail.
 //
 // The failure arm is where this image's habit of reusing a constant already in
 // a register is easiest to see: 0x00481f35 loads 1 for the LT_ERROR return and
 // the very next instruction stores that same eax into m_bReacquireFailed.
-LTRESULT CSoundMgrView::sub_481ef0()
+LTRESULT CSoundMgrView::ReacquireDigitalHandle()
 {
 	if (!m_3DProvider.m_hProvider)
 	{
@@ -2082,7 +2082,7 @@ CSoundInstanceRef* CSoundMgrView::GetSoundInstance(HLTSOUND hSound, LTBOOL bIsPo
 	{
 		CSoundInstanceRef* pSound = (CSoundInstanceRef*)hSound;
 
-		if (pSound && (pSound->m_Flags10 & 0x200))
+		if (pSound && (pSound->m_dwFlags & 0x200))
 			return pSound;
 	}
 	else if ((uint32)hSound != 0xffff)
@@ -2092,7 +2092,7 @@ CSoundInstanceRef* CSoundMgrView::GetSoundInstance(HLTSOUND hSound, LTBOOL bIsPo
 			CSoundInstanceRef* pSound = m_pSoundInstances[i];
 
 			if (pSound && pSound->m_nTableSlot == (uint32)hSound &&
-			    !(pSound->m_Flags10 & 0x200))
+			    !(pSound->m_dwFlags & 0x200))
 				return pSound;
 		}
 	}
@@ -2110,7 +2110,7 @@ CSoundInstanceRef* CSoundMgrView::GetSoundInstance(HLTSOUND hSound, LTBOOL bIsPo
 //
 //    * with no sound system (0x124/0x128) it returns LT_ERROR; after a
 //      failed reacquire (0x134 and 0x138 both set) it retries
-//      (sub_481ef0);
+//      (ReacquireDigitalHandle);
 //    * the handle packet at 0x780 is reset to one byte, and the frame's
 //      milliseconds come from AIL_ms_count under AIL_lock; every 100 ms
 //      m_bCommitChanges is raised;
@@ -2172,22 +2172,22 @@ public:
 	virtual void     _v38()=0;  virtual void _v3c()=0;
 	virtual void     _v40()=0;  virtual void _v44()=0;
 	virtual void     _v48()=0;  virtual void _v4c()=0;
-	virtual LTBOOL   sub_47d3b0()=0;                           // +0x50 0x0047d3b0
+	virtual LTBOOL   HasFilter()=0;                           // +0x50 0x0047d3b0
 
-	LTRESULT sub_47d860(uint32 nFrameTime);                    // 0x0047d860
-	LTRESULT sub_47d9a0();                                     // 0x0047d9a0 (2D voice)
-	LTRESULT sub_47dd50();                                     // 0x0047dd50 (stream)
+	LTRESULT UpdateTimer(uint32 nFrameTime);                    // 0x0047d860
+	LTRESULT InitSample();                                     // 0x0047d9a0 (2D voice)
+	LTRESULT InitStream();                                     // 0x0047dd50 (stream)
 
 public:
 	uint32         m_Type;                   // 0x04
 	CSoundDataRef* m_pData;                  // 0x08
 	uint8          m_pad_0c[0x10 - 0x0c];
-	uint32         m_Flags10;                // 0x10
+	uint32         m_dwFlags;                // 0x10
 	uint32         m_nTableSlot;             // 0x14
 	uint8          m_pad_18[0x24 - 0x18];
-	uint32         m_nPriority;              // 0x24
+	uint32         m_nTimeLeftMS;            // 0x24
 	uint8          m_pad_28[0x2c - 0x28];
-	uint32         m_nUnknown2c;             // 0x2c
+	uint32         m_nDurationMS;           // 0x2c
 	uint8          m_pad_30[0x48 - 0x30];    // (two more words than NOLF)
 	uint32         m_StateFlags;             // 0x48
 	void*          m_hSample;                // 0x4c
@@ -2241,11 +2241,11 @@ LTRESULT CSoundMgrView::Update()
 	CSndClientObjectRef*  pObj;
 	LTVector              vFace, vUp;
 
-	if (!m_pSoundSys || !m_Unknown128)                       // 0x00480d4b
+	if (!m_pSoundSys || !m_bEnabled)                       // 0x00480d4b
 		return LT_ERROR;
 
 	if (m_bHandleReleased && m_bReacquireFailed)             // 0x00480d63
-		sub_481ef0();
+		ReacquireDigitalHandle();
 
 	m_Packet.m_Pos = 1;                                      // 0x00480d7d
 	m_Packet.m_DataLen = 1;
@@ -2357,27 +2357,27 @@ LTRESULT CSoundMgrView::Update()
 			continue;
 		if (!pSound->m_pData)
 			continue;
-		if (pSound->m_nPriority > pSound->m_nUnknown2c)      // 0x004811be
+		if (pSound->m_nTimeLeftMS > pSound->m_nDurationMS)      // 0x004811be
 			continue;
-		if (!pSound->m_pData->sub_47d1a0((CSoundInstanceRef*)pSound))  // 0x004811c7
+		if (!pSound->m_pData->CanStartInstance((CSoundInstanceRef*)pSound))  // 0x004811c7
 			continue;
 
 		if (pSound->m_pData->m_Flags28 & 1)                  // 0x004811d7
 		{
-			pSound->sub_47dd50();                            // 0x004811df
+			pSound->InitStream();                            // 0x004811df
 			continue;
 		}
 
 		if (m_nNum3DVoicesWanted &&
-		    (pSound->m_Type == 2 || (m_bReverbB && (pSound->m_Flags10 & 0x100))) &&
-		    !pSound->sub_47d3b0())                           // 0x0048120f
+		    (pSound->m_Type == 2 || (m_bReverbB && (pSound->m_dwFlags & 0x100))) &&
+		    !pSound->HasFilter())                           // 0x0048120f
 		{
 			if (pSound->Get3DVoice() == LT_OK)               // 0x0048121a
 				continue;
 		}
 		else
 		{
-			if (pSound->sub_47d9a0() == LT_OK)               // 0x00481229
+			if (pSound->InitSample() == LT_OK)               // 0x00481229
 				continue;
 		}
 
@@ -2387,8 +2387,8 @@ LTRESULT CSoundMgrView::Update()
 			pOther = (CSoundInstanceUpdRef*)m_pSoundInstances[j];
 
 			if (m_nNum3DVoicesWanted &&
-			    (pSound->m_Type == 2 || (m_bReverbB && (pSound->m_Flags10 & 0x100))) &&
-			    !pSound->sub_47d3b0())                       // 0x0048127c
+			    (pSound->m_Type == 2 || (m_bReverbB && (pSound->m_dwFlags & 0x100))) &&
+			    !pSound->HasFilter())                       // 0x0048127c
 			{
 				if (pOther->m_h3DSample && pSound->m_Type == 2 &&
 				    !(pSound->m_pData->m_Flags28 & 1))       // 0x00481283
@@ -2401,7 +2401,7 @@ LTRESULT CSoundMgrView::Update()
 			else if (pOther->m_hSample)                      // 0x0048129b
 			{
 				pOther->_v1c(0);                             // 0x004812d2
-				pSound->sub_47d9a0();                        // 0x004812d7
+				pSound->InitSample();                        // 0x004812d7
 				break;
 			}
 		}
@@ -2418,24 +2418,24 @@ LTRESULT CSoundMgrView::Update()
 			pSound->Update(dwFrameTime);                     // 0x0048134f
 		}
 
-		if (pSound->sub_47d860(dwFrameTime) != LT_OK)        // 0x00481359
+		if (pSound->UpdateTimer(dwFrameTime) != LT_OK)        // 0x00481359
 			continue;
 
 		pSound->Stop(0);                                     // 0x0048136b
 
 		// AVP2: bit 7 as well as bit 6 (`testb $0xc0` at 0x0049dc1c;
 		// AvP2 1.0.9.6's 0x00494157).
-		if ((pSound->m_StateFlags & 0xc0) || !(pSound->m_Flags10 & 0x438))
+		if ((pSound->m_StateFlags & 0xc0) || !(pSound->m_dwFlags & 0x438))
 		{
 			ReleaseSound((CSoundInstanceRef*)pSound);        // 0x00481499
 			i--;
 		}
-		else if (!(pSound->m_Flags10 & 0x200) && (pSound->m_Flags10 & 0x428) &&
-		         !(pSound->m_Flags10 & 4) &&
+		else if (!(pSound->m_dwFlags & 0x200) && (pSound->m_dwFlags & 0x428) &&
+		         !(pSound->m_dwFlags & 4) &&
 		         (nSlot = pSound->m_nTableSlot) != 0xffff)   // 0x004813a2
 		{
 			snd_WriteSlot((CPacket*)&m_Packet, nSlot);                      // 0x004813b1
-			pSound->m_Flags10 &= ~0x428;                     // 0x00481440
+			pSound->m_dwFlags &= ~0x428;                     // 0x00481440
 		}
 	}
 
@@ -2522,7 +2522,7 @@ CSoundDataRef* CSoundMgrView::GetSoundData(void* pFileRec)
 		    ((CSoundFileRecRef*)pFileRec)->m_nFlag != 0xff)
 			return LTNULL;
 
-		pSoundData->m_nUnknown40 = 1;
+		pSoundData->m_bUsed = 1;
 		return pSoundData;
 	}
 
@@ -2582,10 +2582,10 @@ LTRESULT CSoundMgrView::FreeSoundData(CSoundDataRef* pData)
 
 
 // 0x00481c60 — clear the +0x40 mark on every loaded sample, so that the next
-// sweep (sub_481ca0) is free to throw away anything nothing asks for again.
+// sweep (FreeUnusedSoundData) is free to throw away anything nothing asks for again.
 // No frame at all in the shipped build: three scratch registers cover the
 // cursor, the sample and the sentinel's address.
-LTRESULT CSoundMgrView::sub_481c60()
+LTRESULT CSoundMgrView::UnmarkSoundData()
 {
 	LTLink* pCur;
 
@@ -2598,7 +2598,7 @@ LTRESULT CSoundMgrView::sub_481c60()
 	{
 		LTLink* pNext = pCur->m_pNext;
 
-		((CSoundDataRef*)pCur->m_pData)->m_nUnknown40 = 0;
+		((CSoundDataRef*)pCur->m_pData)->m_bUsed = 0;
 
 		pCur = pNext;
 	}
@@ -2608,13 +2608,13 @@ LTRESULT CSoundMgrView::sub_481c60()
 
 
 // 0x00481ca0 — the sweep.  Every sound the game does not hold a handle to
-// (bit 4 of m_Flags10) is released, and then every sample that nothing marked
+// (bit 4 of m_dwFlags) is released, and then every sample that nothing marked
 // and nothing is playing is freed.  The `i--` after a release is what keeps
 // the walk correct across ReleaseSound's move-the-last-one-down, and it is
 // also why this loop counts signed where PauseSounds' counts unsigned:
 // 0x00481cc0's `jle` and 0x00481cec's `jl` are both signed, so `i` is an
 // int32 here and the count is compared as one.
-LTRESULT CSoundMgrView::sub_481ca0()
+LTRESULT CSoundMgrView::FreeUnusedSoundData()
 {
 	int32   i;
 	LTLink* pCur;
@@ -2626,7 +2626,7 @@ LTRESULT CSoundMgrView::sub_481ca0()
 	{
 		CSoundInstanceRef* pSound = m_pSoundInstances[i];
 
-		if (pSound && !(pSound->m_Flags10 & 0x10))
+		if (pSound && !(pSound->m_dwFlags & 0x10))
 		{
 			ReleaseSound(pSound);
 			i--;
@@ -2641,7 +2641,7 @@ LTRESULT CSoundMgrView::sub_481ca0()
 
 		pCur = pCur->m_pNext;
 
-		if (pData && !pData->m_nUnknown40 && !pData->m_nInstances)
+		if (pData && !pData->m_bUsed && !pData->m_nInstances)
 			FreeSoundData(pData);
 	}
 
@@ -2741,7 +2741,7 @@ LTRESULT CSoundMgrView::KillSoundFade(HLTSOUND hSound, LTFLOAT fFadeOutTime)
 // assumed: m_Type zero first; m_f1c descending (0x00481540's `flds A; flds B;
 // fcompp` tests C0, which is set when B < A, and that arm returns -1);
 // m_StateFlags bit 1 set first; and finally the signed difference
-// m_nUnknown2c - m_nPriority ascending, with either side's difference coming
+// m_nDurationMS - m_nTimeLeftMS ascending, with either side's difference coming
 // out negative short-circuiting the answer.  A sound with no sample compares
 // equal to everything.
 //
@@ -2799,12 +2799,12 @@ int __cdecl SortSoundInstances(const void* pElem1, const void* pElem2)
 
 			if (pA->m_pData && pB->m_pData)
 			{
-				nA = pA->m_nUnknown2c - pA->m_nPriority;
+				nA = pA->m_nDurationMS - pA->m_nTimeLeftMS;
 
 				if (nA < 0)
 					return 1;
 
-				nB = pB->m_nUnknown2c - pB->m_nPriority;
+				nB = pB->m_nDurationMS - pB->m_nTimeLeftMS;
 
 				if (nB < 0)
 					return -1;

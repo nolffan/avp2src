@@ -69,7 +69,7 @@ public:
 
 		Set(&vForce);
 
-		m_Unknown30 = -0.70709997f;
+		m_fGroundSlope = -0.70709997f;
 	}
 #endif
 
@@ -81,7 +81,7 @@ public:
 	LTVector m_Force;                        // +0x14
 	LTVector m_Dir;                          // +0x20
 	float    m_fMag;                         // +0x2c
-	float    m_Unknown30;                    // +0x30
+	float    m_fGroundSlope;                 // +0x30
 	LTVector m_vFrameMove;                   // +0x34
 };
 
@@ -234,7 +234,7 @@ void obj_MaybeRetransformWorldModel(class LTObject* pObj, int bFlag);
 //
 // The 0x6a8 object as Setup and wm_MoveObject reach it: eleven virtual slots
 // so slot 10 (+0x28) exists, dispatched through the abstract base so VC6
-// cannot devirtualize. servermgr.h's CUnknown6A8Obj declares only slot 0 and
+// cannot devirtualize. servermgr.h's CObjectMoverSlot declares only slot 0 and
 // is not a file this reconstruction owns, hence the stand-in (name ours).
 // The argument counts are the ones wm_MoveObject's call sites push; none of
 // the names is attested.
@@ -283,9 +283,9 @@ public:
 	void Setup();                            // 0x1001efd8
 
 	uint8           m_pad_00[0x04];
-	IWMSetupSource* m_pUnknown04;            // 0x04  (WMMoveState::m_pUnknown04)
+	IWMSetupSource* m_pMover;                // 0x04  (WMMoveState::m_pMover)
 	uint8           m_pad_08[0x18 - 0x08];
-	void*           m_Unknown18;             // 0x18
+	void*           m_bServer;               // 0x18
 };
 
 // 0x10024ae3 writes an object's m_Dims from a by-value vector and then calls

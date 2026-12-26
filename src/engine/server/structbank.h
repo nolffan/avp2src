@@ -14,7 +14,7 @@ public:
 	// sb_AllocateCleared, the only thing that reads it.
 	uint32 m_StructSize;                     // +0x00
 	uint32 m_Unknown04;                      // +0x04  sb_Grow's stride
-	uint32 m_Unknown08;                      // Init pokes the message bank's to 0x40
+	uint32 m_nCacheSize;                     // Init pokes the message bank's to 0x40
 	uint8  m_pad_0c[0x18 - 0x0c];
 	void*  m_pFreeList;                      // +0x18  intrusive free list
 };
@@ -25,7 +25,7 @@ inline void* sb_Allocate(StructBank* pBank)
 
 	if (!pStruct)
 	{
-		sb_Grow(pBank, pBank->m_Unknown08);
+		sb_Grow(pBank, pBank->m_nCacheSize);
 
 		pStruct = pBank->m_pFreeList;
 		if (!pStruct)

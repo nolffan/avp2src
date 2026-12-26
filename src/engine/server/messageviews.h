@@ -20,7 +20,7 @@ public:
 	// pushes the dword it sits in.
 	void   WriteData(void* pData, uint16 nBytes);
 	// STAND-IN (name ours): WriteData through one inline level. See
-	// sub_10023d73 for why the level is measured.
+	// WriteSubPacket for why the level is measured.
 	void   WriteDataInline(void* pData, uint16 nBytes) { WriteData(pData, nBytes); }
 	// STAND-IN (name ours): ReadData through the same one inline level, for
 	// net_LogPacket's sub-packet copies, whose destination is loaded into a

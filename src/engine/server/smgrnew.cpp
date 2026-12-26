@@ -26,7 +26,7 @@
 //   0x004745a0  185  CServerMgr::CreateObject            ALREADY WRITTEN, /O2 gap
 //   0x00474740  202  sm_GrowClientObjInfos (name ours)   NEW -- section A1
 //   0x00474810  351  sm_CreateServerData (name shipped)  NEW -- section A2
-//   0x00474a60   73  sub_100334cc                        ALREADY WRITTEN, /O2 gap
+//   0x00474a60   73  sm_FreeGameObject                        ALREADY WRITTEN, /O2 gap
 //   0x00474ab0  749  sm_AddObjectToWorld (name shipped)  ALREADY WRITTEN, near
 //   0x00475302  171  NOT A FUNCTION -- interior block of CServerMgr::DoStartWorld
 //   0x00475910   89  CServerMgr::NotifyCommandChanges    NEW -- section A3
@@ -52,7 +52,7 @@
 //          0x10033253  A1  sm_GrowClientObjInfos   <-- here
 //          0x100332e8  A2  sm_CreateServerData     <-- here
 //          0x100333fc  sm_ObjectRemoved2
-//          0x100334cc  sub_100334cc
+//          0x100334cc  sm_FreeGameObject
 //          0x100334fe  sm_CreateObjectInWorld
 //          ...
 //          0x10033fca  A3  NotifyCommandChanges    <-- here
@@ -253,8 +253,8 @@ public:
 	class Client* m_pOwningClient;           // +0x1c  (0x00474874)
 	class BaseClass* m_pBaseClass;           // +0x20  (0x00474869)
 	CClassInfo* m_pClass;                    // +0x24  (0x00474871)
-	void*  m_Unknown28;                      // +0x28  (0x004748a1)
-	uint32 m_Unknown2c;                      // +0x2c  (the SFX message ref)
+	void*  m_pObjectID;                      // +0x28  (0x004748a1)
+	uint32 m_pSFXMessage;                    // +0x2c  (the SFX message ref)
 	void*  m_pModelFile;                     // +0x30  (0x0047486e)
 	void*  m_pSkinFile;                      // +0x34  (0x0047486c)
 	// AVP2: ltobject_internal.h's SObjData -- +8 from the state link on
@@ -305,10 +305,10 @@ extern LAlloc g_DefAlloc;                    // 0x10058c7c
 // _AllocateTArray 0x1002cecf and _DeleteAndDestroyArray 0x1000d020), so both
 // images use the real class -- the declared-only server stand-in that stood
 // here named an Insert2 nothing defined.  The map is CMoArray<CObjectMapEntry>
-// (collection.h's header lists CUnknown8FC among the classes derived from it).
+// (collection.h's header lists CObjectMap among the classes derived from it).
 #include "collection.h"
 
-class CUnknown8FC : public CMoArray<CObjectMapEntry>
+class CObjectMap : public CMoArray<CObjectMapEntry>
 {
 };
 
@@ -322,14 +322,14 @@ public:
 	uint8        m_pad_c04[0xc1c - 0xc04];
 	CClassMgr    m_ClassMgr;                 // 0xc1c  shell at 0xc30 (0x00475947)
 	uint8        m_pad_c4c[0xcc8 - 0xc4c];
-	uint32       m_Unknown8b8;               // 0xcc8  (0x0047477b)
-	uint32       m_Unknown8bc;               // 0xccc
+	uint32       m_nMaxObjectInfos;          // 0xcc8  (0x0047477b)
+	uint32       m_nObjectIDs;               // 0xccc
 	class CHashTable* m_hHash8c0;            // 0xcd0  (0x004748d8)
-	LTLink       m_Link8c4;                  // 0xcd4  free id records (0x004761e4)
+	LTLink       m_FreeIDs;                  // 0xcd4  free id records (0x004761e4)
 	uint8        m_pad_ce0[0xcec - 0xce0];
-	LTList       m_List8dc;                  // 0xcec  head 0xcf0 (0x004748fd)
+	LTList       m_ObjectList;               // 0xcec  head 0xcf0 (0x004748fd)
 	uint8        m_pad_cfc[0xd0c - 0xcfc];
-	CUnknown8FC  m_Unknown8fc;               // 0xd0c  (0x004763b7)
+	CObjectMap  m_ObjectMap;                 // 0xd0c  (0x004763b7)
 	uint8        m_pad_d20[0xe00 - 0xd20];
 	CMessageBank m_MessageBank;              // 0xe00  (0x00474751)
 };
@@ -349,11 +349,11 @@ public:
 //
 //  IT IS A MEMBER, thiscall: `ret $0x4` at 0x004747f2 with %ecx live-in at
 //  0x00474745.  src/engine/server/spritecontrol.cpp ALREADY declares it, as
-//  `CServerMgrIDView::Unknown33253(uint32 nCount)` (line 456), for exactly
+//  `CServerMgrIDView::GrowClientObjInfos(uint32 nCount)` (line 456), for exactly
 //  the reason repeated here: servermgr.h does not carry it.  The same view
 //  trick is used below so no header has to change.
 //
-//  WHAT IT DOES.  m_Unknown8b8 is the number of CObjInfo entries every
+//  WHAT IT DOES.  m_nMaxObjectInfos is the number of CObjInfo entries every
 //  client's table at Client+0x190 currently holds -- servermgr.h's comment
 //  "= 200 at Init".  sm_ClaimObjectID's grow path runs this when the id
 //  count has passed it (0x004730e3 `cmp 0x8b8`, 0x004730ee the only call),
@@ -369,7 +369,7 @@ public:
 //  loaded BEFORE the head (0x0047474b then 0x00474751), which is
 //  "order the loads before the head".
 //
-//  TWO READS OF m_Unknown8b8, not one: 0x0047477b for the copy count and
+//  TWO READS OF m_nMaxObjectInfos, not one: 0x0047477b for the copy count and
 //  0x004747ab for the memset's base.  Repeated member loads are
 //  written out at each use.
 // ======================================================================= //
@@ -382,7 +382,7 @@ public:
 	uint8  m_pad_000[0xbf4];
 	LTList m_ClientList;                     // 0xbf4  (head 0x7e8)
 	uint8  m_pad_c04[0xcc8 - 0xc04];
-	uint32 m_Unknown8b8;                     // 0xcc8
+	uint32 m_nMaxObjectInfos;                // 0xcc8
 };
 
 void CServerMgrObjInfoViewQ474::GrowClientObjInfos(uint32 nCount)
@@ -403,11 +403,11 @@ void CServerMgrObjInfoViewQ474::GrowClientObjInfos(uint32 nCount)
 
 		// 0x0047477b..0x004747a0 -- /Oi memcpy, byte count in %eax.
 		memcpy(pNew, pClient->m_pObjInfos,
-		       m_Unknown8b8 * sizeof(CObjInfo));
+		       m_nMaxObjectInfos * sizeof(CObjInfo));
 
 		// 0x004747a6 `mov $0x28,%ecx` + `rep stos` -- 40 dwords, i.e. a
 		// CONSTANT 0xa0 bytes (server.dll pushes $0xa0 at 0x100332a1).
-		memset(pNew + m_Unknown8b8, 0, 40 * sizeof(CObjInfo));
+		memset(pNew + m_nMaxObjectInfos, 0, 40 * sizeof(CObjInfo));
 
 		dfree(pClient->m_pObjInfos);         // 0x004747bd
 
@@ -415,7 +415,7 @@ void CServerMgrObjInfoViewQ474::GrowClientObjInfos(uint32 nCount)
 	}
 
 	// 0x004747e3 / 0x004747f9 -- duplicated in both exits by /O2.
-	m_Unknown8b8 = nCount + 40;
+	m_nMaxObjectInfos = nCount + 40;
 }
 
 
@@ -428,7 +428,7 @@ void CServerMgrObjInfoViewQ474::GrowClientObjInfos(uint32 nCount)
 //
 //  /O1 ORACLE: server.dll 0x100332e8, 276 bytes.  ALREADY CALLED FROM OUR
 //  SOURCE: src/engine/server/smgr.cpp line 7569 declares and calls it as
-//  `sub_100332e8(pMgr, pStruct, pClassDef, pLTObject, pObject,
+//  `sm_CreateServerData(pMgr, pStruct, pClassDef, pLTObject, pObject,
 //  &pLTObject->m_pSData)`, so the six-argument signature is not a guess --
 //  and the fifth argument really is unread in both images (nothing touches
 //  %ebp+0x18 at /O1 or %esp+0x14 at /O2).
@@ -476,7 +476,7 @@ void CServerMgrObjInfoViewQ474::GrowClientObjInfos(uint32 nCount)
 //      ours enregisters it into %ebx the moment the constant zero dies
 //      (one 3-byte load saved at each of the two uses, 2 bytes net gained).
 //      That is the register-versus-memory placement class this file already
-//      records for sm_CreateObjectInWorld and sub_10027ad0.
+//      records for sm_CreateObjectInWorld and sm_WriteUnguaranteedInfo.
 //      It is tied to the constant zero in %ebx: moving
 //      `m_hIdentifier = LTNULL` into an `else` keeps that zero live across
 //      the if-body, and pLTObject then gets the shipped memory home and
@@ -524,7 +524,7 @@ void CServerMgrObjInfoViewQ474::GrowClientObjInfos(uint32 nCount)
 // constructing a two-element array whose element constructor zeroes one
 // pointer; the record's own body is empty.  `inline` and out of class:
 // /Os declines it (server.dll CALLS 0x10010e03 from 0x1002ce28) and /O2
-// expands it into sub_100332e8 (0x0047485d..0x00474862).
+// expands it into sm_CreateServerData (0x0047485d..0x00474862).
 class CSObjDataRefQ474
 {
 public:
@@ -632,7 +632,8 @@ void CMessageBank::FreeVoid(void* pRec)
 }
 #endif
 
-LTRESULT sub_100332e8(CServerMgr* pMgr, ObjectCreateStruct* pStruct,
+// 0x100332e8
+LTRESULT sm_CreateServerData(CServerMgr* pMgr, ObjectCreateStruct* pStruct,
                           struct ClassDef* pClassDef, LTObject* pLTObject,
                           class BaseClass* pObject, SObjData** ppSData)
 {
@@ -660,9 +661,9 @@ LTRESULT sub_100332e8(CServerMgr* pMgr, ObjectCreateStruct* pStruct,
 	pSData->m_DeactivationTime = pStruct->m_fDeactivationTime; // 0x00474886
 	pSData->m_UpdateTimer      = pStruct->m_fDeactivationTime; // 0x0047488f
 
-	((CMsgCursorViewQ474*)&pSData->m_Unknown2c)->Init(LTNULL);
+	((CMsgCursorViewQ474*)&pSData->m_pSFXMessage)->Init(LTNULL);
 
-	pSData->m_Unknown28        = LTNULL;                     // 0x004748a1
+	pSData->m_pObjectID        = LTNULL;                     // 0x004748a1
 	pSData->m_bAutoLoad = 0;                                 // 0x004748a4
 	pSData->m_ClientChangeFlags = 0;                         // 0x004748a7
 	pSData->m_NetFlags          = 0;                         // 0x004748ab
@@ -709,7 +710,7 @@ LTRESULT sub_100332e8(CServerMgr* pMgr, ObjectCreateStruct* pStruct,
 	}
 
 	dl_TieOff(&pSData->m_Links);                             // 0x00474903
-	dl_AddHead(&pMgr->m_List8dc, &pSData->m_StateLink, pLTObject);
+	dl_AddHead(&pMgr->m_ObjectList, &pSData->m_StateLink, pLTObject);
 
 	*ppSData = pSData;                                       // 0x0047492c
 
@@ -819,20 +820,20 @@ int sm_CreateNewID(CServerMgr* pMgr, void** ppRec)
 	CObjIDRec*  pRec;
 	CObjectMapEntry entry;
 
-	if (pMgr->m_Unknown8bc + 1 >= 0xfff)                     // S:0x100345c6
+	if (pMgr->m_nObjectIDs + 1 >= 0xfff)                     // S:0x100345c6
 		RETURN_ERROR_Q474(1, "sm_CreateNewID", 1);
 
 	*ppRec = LTNULL;                                         // S:0x1003460a
 
 	pRec = (CObjIDRec*)g_ObjQueueBank.Allocate();       // S:0x1003460d
-	pRec->m_nIndex = pMgr->m_Unknown8bc;                     // S:0x10034625
-	pMgr->m_Unknown8bc++;                                    // S:0x10034628
+	pRec->m_nIndex = pMgr->m_nObjectIDs;                     // S:0x10034625
+	pMgr->m_nObjectIDs++;                                    // S:0x10034628
 
-	dl_Insert(&pMgr->m_Link8c4, (CheapLTLink*)pRec);         // S:0x10034634
+	dl_Insert(&pMgr->m_FreeIDs, (CheapLTLink*)pRec);         // S:0x10034634
 
 	entry.m_nFlags  = 0;                                     // S:0x10034643
 	entry.m_pRecord = LTNULL;                                // S:0x10034647
-	pMgr->m_Unknown8fc.Append(entry);                        // S:0x10034652
+	pMgr->m_ObjectMap.Append(entry);                         // S:0x10034652
 
 	*ppRec = pRec;                                           // S:0x10034657
 	return 0;
@@ -853,7 +854,7 @@ int sm_CreateNewID(CServerMgr* pMgr, void** ppRec)
 //  /O1 tail-merges into a `jmp`.
 //
 //  src/engine/server/saveio.cpp line 606 ALREADY DECLARES IT, as
-//  `void sm_Sub34688(SavServerMgr*)`, and calls it three times; savobj.cpp
+//  `void sm_CheckObjectIntegrity(SavServerMgr*)`, and calls it three times; savobj.cpp
 //  line 231 names the client-side twin 0x00433d50.  It returns LTRESULT, not
 //  void -- both exits set %eax (0x004763e4 `xor`, 0x00476423 `mov $0x1`) --
 //  so the saveio declaration is the one that is wrong, harmlessly (the
@@ -868,7 +869,7 @@ int sm_CreateNewID(CServerMgr* pMgr, void** ppRec)
 //
 //  THE HEAD IS A NAMED LOCAL: `lea 0x8e0(%ecx),%edi` at 0x004763ad computes
 //  it into a fresh callee-saved register and keeps it for the whole walk,
-//  which is distinct from the inline `&pMgr->m_List8dc.m_Head`
+//  which is distinct from the inline `&pMgr->m_ObjectList.m_Head`
 //  spelling (that lets VC6 destroy the base with `add`).  The cursor is
 //  loaded first (0x004763a7), the head second -- but the SOURCE names the
 //  head first and reads the cursor through it: `pCur = pMgr->...m_pNext`
@@ -881,7 +882,7 @@ LTRESULT sm_CheckObjectIntegrityQ474(CServerMgr* pMgr)
 	LTLink* pCur;
 	LTLink* pHead;
 
-	pHead = &pMgr->m_List8dc.m_Head;                         // 0x004763ad
+	pHead = &pMgr->m_ObjectList.m_Head;                      // 0x004763ad
 	pCur  = pHead->m_pNext;                                  // 0x004763a7
 
 	while (pCur != pHead)
@@ -890,8 +891,8 @@ LTRESULT sm_CheckObjectIntegrityQ474(CServerMgr* pMgr)
 
 		// 0x004763b7 hoists m_pEntries; 0x004763c2 is the uint16 id;
 		// 0x004763c9 is the entry's first BYTE and 0x004763d4 its +0x4.
-		if (pMgr->m_Unknown8fc.m_pArray[pObject->m_ObjectID].m_nFlags != 1 ||
-		    !pMgr->m_Unknown8fc.m_pArray[pObject->m_ObjectID].m_pRecord)
+		if (pMgr->m_ObjectMap.m_pArray[pObject->m_ObjectID].m_nFlags != 1 ||
+		    !pMgr->m_ObjectMap.m_pArray[pObject->m_ObjectID].m_pRecord)
 		{
 			RETURN_ERROR_SYM_DESC_Q474(1, "sm_CheckObjectIntegrity", LT_ERROR,
 			                           pObject->m_pSData->m_pClass->m_pClassName);
@@ -953,7 +954,7 @@ class CSpriteQ474;
 LTRESULT cm_LoadSpriteQ474(CClientMgrQ474* pMgr, CClientFileRef* pIdent,
                            CSpriteQ474** ppSprite);
 // 0x00483cc0 -- clientmgr.h line 540.
-void sub_483cc0Q474(CSpriteTrackerQ474* pRec, void* pSprite);
+void spr_InitTrackerQ474(CSpriteTrackerQ474* pRec, void* pSprite);
 
 class CClientModelInstQ474
 {
@@ -1008,7 +1009,7 @@ LTRESULT cm_SpriteExtraInitQ474(CClientMgrQ474* pMgr,
 	if (dRes != LT_OK)                                   // 0x00477cf7
 		return dRes;
 
-	sub_483cc0Q474(&pObject->m_SpriteTracker, pSprite);  // 0x00477d0b
+	spr_InitTrackerQ474(&pObject->m_SpriteTracker, pSprite);  // 0x00477d0b
 
 	return LT_OK;                                        // 0x00477d13
 }

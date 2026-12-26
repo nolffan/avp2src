@@ -46,7 +46,7 @@ void  con_ConsolePrint(char* pFormat, ...);                 // 0x0042e6f0
 // The engine's outer allocator pair, the global operator new and operator
 // delete (one-line forwards to dalloc and dfree): what every allocation in
 // this file calls (AvP2 lithtech.exe 0x004235e0 and 0x004235f0, reached
-// from CConsoleHistory::SetSize and CConsoleView::Free29c; clientfilemgr.cpp
+// from CConsoleHistory::SetSize and CConsoleView::FreeCharBits; clientfilemgr.cpp
 // calls the pair so too).  Primal Hunt's are 0x004290b0 and 0x004290c0.
 #define con_dalloc(nSize)  operator new(nSize)
 #define con_dfree(pMem)    operator delete(pMem)
@@ -56,7 +56,7 @@ void  con_ConsolePrint(char* pFormat, ...);                 // 0x0042e6f0
 LTRESULT ci_DeleteSurface(HSURFACE hSurface);               // 0x0040c4b0
 
 // src/engine/lithtech/clientmgr2.cpp names this one.
-void  cm_FreeList1110AndMore(CClientMgr* pClientMgr);   // 0x00411a50
+void  cm_RebindTextures(CClientMgr* pClientMgr);        // 0x00411a50
 
 // src/engine/server/console.cpp is where these live; they are reached from
 // the client's console command handlers.
@@ -97,10 +97,10 @@ void cc_DoStartWorld(char* pWorldName, char* pRecordFilename); // 0x0041d870
 // reaches it under this name too).  Its shipped home is the dsi TU's .data
 // run (src/engine/server/dsi.cpp): 0x004a9f18 sits between ConsoleEnable
 // (0x004a9f14) and the next initialised word at 0x004a9f7c, a 100-byte
-// buffer, with server.dll's twin at 0x10051cb0.  g_nUnknown4a9efc (1) is
+// buffer, with server.dll's twin at 0x10051cb0.  g_bRunServer (1) is
 // dsi.cpp's, lithtech-only.
 char   g_szScreenshotName[100] = "Screenshot";               // 0x004a9f18
-extern int    g_nUnknown4a9efc;                              // 0x004a9efc
+extern int    g_bRunServer;                                  // 0x004a9efc
 
 // The two model-offset vectors the config-file writer prints.  (names ours,
 // after the console commands the writer emits)
@@ -744,7 +744,7 @@ public:
 	void MoveCursor(int nDelta);                       // 0x0041bd30
 	void HandleKey(int nKey);                          // 0x0041bea0 (conline.cpp)
 
-	uint32 m_Unknown00;                      // 0x000
+	uint32 m_pConsole;                       // 0x000
 	int    m_nLen;                           // 0x004
 	char   m_szText[0x100];                  // 0x008
 	uint32 m_Unknown108;                     // 0x108
@@ -777,7 +777,7 @@ CConsoleLine::CConsoleLine()
 	m_ColorText   = 0x00b4b4ff;
 	m_ColorBack   = 0x001e1e1e;
 	m_ColorCaret  = 0x00ffffff;
-	m_Unknown00   = 0;
+	m_pConsole   = 0;
 	m_nUnknown128 = 500;
 
 	Clear();
@@ -938,14 +938,14 @@ public:
 	void   Term(LTBOOL bFreeLines);                    // 0x0041c4e0 (dmgrow.cpp)
 	void   VPrintf(uint32 nColor, int nLevel, char* pFormat, va_list ap);  // 0x0041d320
 	LTBOOL Init(LTRect* pRect, void (*pfnCommand)(char* pText),
-	            uint32 nUnknown268, CConsoleNameList* pHistory);  // 0x0041c3e0
+	            uint32 hScreen, CConsoleNameList* pHistory);      // 0x0041c3e0
 	LTBOOL InitFont();                                 // 0x0041c5a0
 	LTRESULT LoadBackground();                         // 0x0041cd50 (cltcursor.cpp)
 	LTBOOL SetNumLines(uint32 nNumLines);              // 0x0041c910 (ccline.cpp)
 	void   RefreshFromVars();                          // 0x0041ca60 (ccline.cpp)
 	LTBOOL InitLines();                                // 0x0041c4c0
-	void   Sub41d1c0(uint32 nColor, int nLevel, char* pText);  // 0x0041d1c0
-	void   Sub41d3a0(int nKey);                        // 0x0041d3a0
+	void   OutputText(uint32 nColor, int nLevel, char* pText);  // 0x0041d1c0
+	void   HandleKey(int nKey);                        // 0x0041d3a0
 	// ccline.cpp's CcnConsole methods, the ones the key handler reaches.
 	void   OnEnter();                                  // 0x0041ca10
 	void   SearchHistory(int nCount);                  // 0x0041cae0
@@ -956,10 +956,10 @@ public:
 	void   Scroll(int nDelta);                         // 0x0041cee0
 	void   SetHistory(CConsoleNameList* pHistory);     // 0x0041cba0
 	void   FreeSurface();                              // 0x0041c570
-	void   Free29c();                                  // 0x0041c8e0
+	void   FreeCharBits();                             // 0x0041c8e0
 
-	uint32             m_Unknown000;         // 0x000  1 in the ctor, 0 in the dtor
-	uint32             m_Unknown004;         // 0x004
+	uint32             m_bInitted;           // 0x000  1 in the ctor, 0 in the dtor
+	uint32             m_bConsoleInit;       // 0x004
 	uint8              m_pad_008[0x010 - 0x008];
 	CConsoleLine       m_Line;               // 0x010 .. 0x140
 	uint8              m_pad_140[0x144 - 0x140];
@@ -968,7 +968,7 @@ public:
 	uint32             m_Unknown248;         // 0x248
 	uint32             m_Color24c;           // 0x24c  0x00ffffff
 	CConsoleCritSec    m_CS;                 // 0x250 .. 0x268
-	uint32             m_Unknown268;         // 0x268
+	uint32             m_hScreen;            // 0x268
 	LTRect             m_rcConsole;          // 0x26c  (ccline.cpp's name)
 	LTRect             m_rc27c;              // 0x27c
 	LTRect             m_rc28c;              // 0x28c
@@ -979,7 +979,7 @@ public:
 	void*              m_hSurface;           // 0x3a4
 	float              m_fAlpha;             // 0x3a8  (ccline.cpp's name); 1.0f
 	LTRESULT           m_nOptimized;         // 0x3ac  (ccline.cpp's name)
-	uint32             m_Unknown3b0;         // 0x3b0
+	uint32             m_pfnPrintHook;       // 0x3b0
 	void*              m_hMainWnd;           // 0x3b4  the window GetDC takes
 	CConsoleLineList   m_Lines;              // 0x3b8 .. 0x3c4
 	int                m_nNumVisible;        // 0x3c4  (ccline.cpp's name)
@@ -995,8 +995,8 @@ public:
 // the one-store constructor 0x0041b940, atexit of 0x0041b980).
 //
 // The history the console commands work on (0x004b2ec4) and the hook word
-// con_Sub41b870 sets (0x004b2ea8) are NOT globals of their own: they are
-// g_Console's m_History (+0x3cc) and m_Unknown3b0 (+0x3b0).  Nothing
+// con_SetOutputHook sets (0x004b2ea8) are NOT globals of their own: they are
+// g_Console's m_History (+0x3cc) and m_pfnPrintHook (+0x3b0).  Nothing
 // constructs 0x004b2ec4 separately; g_Console's constructor does.
 CConsoleView     g_Console;                                  // 0x004b2af8
 CConsoleNameList g_EmptyNameList;                            // 0x004b2af0
@@ -1013,12 +1013,12 @@ CConsoleView::CConsoleView() : m_History(0)
 	m_nLevel      = 1;
 	m_Unknown248  = 0;
 	m_nFontHeight = 1;
-	m_Unknown268  = 0;
-	m_Unknown3b0  = 0;
+	m_hScreen  = 0;
+	m_pfnPrintHook  = 0;
 	m_hSurface    = LTNULL;
 	m_nOptimized  = 0;
-	m_Unknown000  = 1;
-	m_Unknown004  = 0;
+	m_bInitted  = 1;
+	m_bConsoleInit  = 0;
 	m_Color24c    = 0x00ffffff;
 	m_fAlpha      = 1.0f;
 	m_pHistory    = &g_EmptyNameList;
@@ -1032,7 +1032,7 @@ CConsoleView::~CConsoleView()
 {
 	Term(LTTRUE);
 
-	m_Unknown000 = 0;
+	m_bInitted = 0;
 }
 
 // 0x0041c3e0 (250 bytes) — bring the console up.  thiscall, `ret $0x10`,
@@ -1047,16 +1047,16 @@ CConsoleView::~CConsoleView()
 HWND dsi_GetMainWindow();                                   // 0x0042e740
 
 LTBOOL CConsoleView::Init(LTRect* pRect, void (*pfnCommand)(char* pText),
-                          uint32 nUnknown268, CConsoleNameList* pHistory)
+                          uint32 hScreen, CConsoleNameList* pHistory)
 {
 	void* hWnd;
 
 	hWnd = dsi_GetMainWindow();
 
-	if (m_Unknown004)
+	if (m_bConsoleInit)
 		Term(LTFALSE);
 
-	m_Unknown004 = 1;
+	m_bConsoleInit = 1;
 
 	if (!InitFont())
 	{
@@ -1067,13 +1067,13 @@ LTBOOL CConsoleView::Init(LTRect* pRect, void (*pfnCommand)(char* pText),
 	m_hMainWnd    = hWnd;
 	m_rc27c       = *pRect;
 	m_pfnCommand  = pfnCommand;
-	m_Unknown268  = nUnknown268;
+	m_hScreen  = hScreen;
 	m_nScrollPos  = 0;
 
 	if (!m_Lines.GetNumLines())
 		SetNumLines(200);
 
-	m_Line.m_Unknown00 = (uint32)this;
+	m_Line.m_pConsole = (uint32)this;
 
 	if (!m_History.GetMaxEntries())
 		m_History.SetSize(20);
@@ -1125,7 +1125,7 @@ void CConsoleView::FreeSurface()
 //  0x0041c5a0 (830 bytes) -- build the console's bitmap font.
 // ----------------------------------------------------------------------- //
 //
-// Between FreeSurface and Free29c in the shipped image, so this TU's; it
+// Between FreeSurface and FreeCharBits in the shipped image, so this TU's; it
 // builds cltdib.h's bitmap on its stack (0x478 frame: the 0x458-byte
 // bitmap at +0x30 and eight dwords under it).  Its one caller is Init
 // (0x0041c404).  It was first written in cltcursor.cpp, beside the bitmap
@@ -1221,8 +1221,8 @@ LTBOOL CConsoleView::InitFont()
 		hDC = GetDC((HWND)m_hMainWnd);
 		if (hDC)
 		{
-			charW = bitmap.m_Unknown438 >> 4;
-			charH = bitmap.m_Unknown43c >> 4;
+			charW = bitmap.m_nWidth >> 4;
+			charH = bitmap.m_nHeight >> 4;
 
 			m_pCharBits = (uint32*)con_dalloc(charH << 10);
 			if (m_pCharBits)
@@ -1235,7 +1235,7 @@ LTBOOL CConsoleView::InitFont()
 
 				for (y = 0; y < 16; y++)
 				{
-					pCell = bitmap.m_Data.GetArray() + bitmap.m_Unknown440 * y * charH;
+					pCell = bitmap.m_Data.GetArray() + bitmap.m_nPitch * y * charH;
 
 					for (x = 0; x < 16; x++)
 					{
@@ -1243,7 +1243,7 @@ LTBOOL CConsoleView::InitFont()
 
 						for (row = 0; row < charH; row++)
 						{
-							pSrc = pCell + row * bitmap.m_Unknown440;
+							pSrc = pCell + row * bitmap.m_nPitch;
 							bits = 0;
 							mask = 1;
 
@@ -1277,7 +1277,7 @@ LTBOOL CConsoleView::InitFont()
 
 // 0x0041c8e0 — the same for the font's row masks; a plain dfree, and the
 // clear is inside the test rather than after it.
-void CConsoleView::Free29c()
+void CConsoleView::FreeCharBits()
 {
 	if (m_pCharBits)
 	{
@@ -1341,13 +1341,14 @@ typedef void (*ModernConsoleOutputFn)(void* pUser, uint32 nColor, int nLevel,
 extern ModernConsoleOutputFn g_pfnModernConsoleOutput;
 extern void*                 g_pModernConsoleOutputUser;
 #endif
-void CConsoleView::Sub41d1c0(uint32 nColor, int nLevel, char* pText)
+// 0x0041d1c0
+void CConsoleView::OutputText(uint32 nColor, int nLevel, char* pText)
 {
 	char*             pEnd;
 	int               nLen;
 	CConsoleTextLine* pLine;
 
-	if (!m_Unknown000 || nLevel > m_nLevel)
+	if (!m_bInitted || nLevel > m_nLevel)
 		return;
 
 	m_CS.Enter();
@@ -1357,8 +1358,8 @@ void CConsoleView::Sub41d1c0(uint32 nColor, int nLevel, char* pText)
 		g_pfnModernConsoleOutput(g_pModernConsoleOutputUser, nColor, nLevel, pText);
 #endif
 
-	if (m_Unknown3b0)
-		((void (*)(char*))m_Unknown3b0)(pText);
+	if (m_pfnPrintHook)
+		((void (*)(char*))m_pfnPrintHook)(pText);
 
 	if (g_CV_TraceConsole)
 	{
@@ -1412,7 +1413,7 @@ void CConsoleView::VPrintf(uint32 nColor, int nLevel, char* pFormat, va_list ap)
 	if (nLevel <= m_nLevel)
 	{
 		_vsnprintf(szBuf, sizeof(szBuf) - 1, pFormat, ap);
-		Sub41d1c0(nColor, nLevel, szBuf);
+		OutputText(nColor, nLevel, szBuf);
 	}
 }
 
@@ -1427,7 +1428,7 @@ void con_PrintOn(CConsoleView* pConsole, uint32 nColor, int nLevel,
 	pConsole->VPrintf(nColor, nLevel, pFormat, ap);
 }
 
-// 0x0041d3a0 — the console's key handler (con_Sub41b8e0 hands it every key).
+// 0x0041d3a0 — the console's key handler (con_HandleKey hands it every key).
 // A switch over VK 0x09..0x28: the byte index table at 0x0041d4f8 maps TAB,
 // RETURN, PRIOR, NEXT, UP and DOWN onto six arms and everything else onto
 // the default, which leaves any editing mode and hands the key to the input
@@ -1436,7 +1437,7 @@ void con_PrintOn(CConsoleView* pConsole, uint32 nColor, int nLevel,
 // the TAB arm's second one included: shipped pushes $0x11 twice (0x0041d427,
 // 0x0041d43c), so control-TAB lists and the "previous" branch is dead.
 // The callees are ccline.cpp's CcnConsole methods.
-void CConsoleView::Sub41d3a0(int nKey)
+void CConsoleView::HandleKey(int nKey)
 {
 	switch (nKey)
 	{
@@ -1491,16 +1492,16 @@ void CConsoleView::Sub41d3a0(int nKey)
 // 0x0041b820 — Term (0x0041c4e0) on the global console, the argument passed
 // straight through.  Byte-for-byte the same masked shape as 0x0041b8e0
 // below (only the callee differs), so without this body a
-// greedy placement hands 0x0041b820 to con_Sub41b8e0 and leaves 0x0041b8e0
+// greedy placement hands 0x0041b820 to con_HandleKey and leaves 0x0041b8e0
 // unclaimed.  Callers: clientmgr2.cpp (0) and clientmgr3.cpp (1).
-void con_Sub41b820(int nStage)
+void con_TermConsole(int nStage)
 {
 	g_Console.Term(nStage);
 }
 
 // 0x0041b830 -- `mov $0x4b2af8,%ecx; jmp 0x0041c4c0`: InitLines on the
 // global console, tail-called.  Caller: clientmgr3.cpp's CClientMgr::Init.
-void con_Sub41b830()
+void con_InitLines()
 {
 	g_Console.InitLines();
 }
@@ -1508,34 +1509,34 @@ void con_Sub41b830()
 // 0x0041b840 -- `mov $0x4b2af8,%ecx; jmp 0x0041cd50`: reload console.pcx
 // on the global console (LoadBackground, written in cltcursor.cpp),
 // tail-called.  Caller: clientrender.cpp (after the renderer is restarted).
-void con_Sub41b840()
+void con_LoadBackground()
 {
 	g_Console.LoadBackground();
 }
 
 // 0x0041b850 — three arguments through to Init (0x0041c3e0) with a fourth
 // of zero.
-void con_Sub41b850(int p1, int p2, int p3)
+void con_InitConsole(int p1, int p2, int p3)
 {
 	g_Console.Init((LTRect*)p1, (void (*)(char*))p2, (uint32)p3, LTNULL);
 }
 
 // 0x0041b870
-void con_Sub41b870(int nValue)
+void con_SetOutputHook(int nValue)
 {
-	g_Console.m_Unknown3b0 = nValue;
+	g_Console.m_pfnPrintHook = nValue;
 }
 
 // 0x0041b880
-void con_Sub41b880(int p1, int p2, int p3)
+void con_OutputText(int p1, int p2, int p3)
 {
-	g_Console.Sub41d1c0((uint32)p1, p2, (char*)p3);
+	g_Console.OutputText((uint32)p1, p2, (char*)p3);
 }
 
 // 0x0041b8e0
-void con_Sub41b8e0(int p1)
+void con_HandleKey(int p1)
 {
-	g_Console.Sub41d3a0(p1);
+	g_Console.HandleKey(p1);
 }
 
 
@@ -1724,17 +1725,17 @@ void cc_Screenshot(int argc, char** argv)
 }
 
 // 0x0041de60 — one integer console command: atoi straight into a global.
-void cc_Sub41de60(int argc, char** argv)
+void cc_UpdateServer(int argc, char** argv)
 {
 	if (argc >= 1)
-		g_nUnknown4a9efc = atoi(argv[0]);
+		g_bRunServer = atoi(argv[0]);
 }
 
 // 0x0041e130 — free the client manager's 0x1110 list, if there is a manager.
-void cc_Sub41e130(int argc, char** argv)
+void cc_RebindTextures(int argc, char** argv)
 {
 	if (g_pConsoleClientMgr)
-		cm_FreeList1110AndMore(g_pConsoleClientMgr);
+		cm_RebindTextures(g_pConsoleClientMgr);
 }
 
 // 0x0041e340 — every command in the history, then how many there were.

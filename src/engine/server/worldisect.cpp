@@ -92,7 +92,7 @@ void (*g_pIsectPolyTest)();                  // 0x1005859c
 // 0x100585a0 — a float in this run that only smgr.cpp's Update touches: it
 // zeroes it each frame beside the two counters below (0x10032ebb, the one
 // reference in the image). servermgr.h names it (name ours).
-float g_Unknown585a0;
+float g_fIsectTotalLength;
 
 // 0x100585a4 and 0x100585a8 — how many segment queries have run and how long
 // they have taken.
@@ -259,7 +259,7 @@ WorldPoly* bsp_IntersectLine(class BSPNode* pRoot, LTVector* pStart,
 // which AvP2's client defines too. The query counter goes up FIRST and the
 // counter is constructed after it (0x10012e1f, then 0x10012e2f).
 LTBOOL w_IntersectSegment(IntersectQuery* pQuery, IntersectInfo* pInfo,
-                          CUnknown210* pObjects, int nFlags)
+                          CObjectTree* pObjects, int nFlags)
 {
 	// Unoptimised code lays the frame out by the locals' NAMES, so these four
 	// are named to reproduce it (isectCounter at -0x8, then fInvSqr,
@@ -296,7 +296,7 @@ LTBOOL w_IntersectSegment(IntersectQuery* pQuery, IntersectInfo* pInfo,
 
 	// AVP2: the running total of every query's length, the float smgr.cpp's
 	// Update zeroes each frame (0x10012f63).
-	g_Unknown585a0 += g_fIsectLength;
+	g_fIsectTotalLength += g_fIsectLength;
 
 	fMagSqr = g_vIsectDir.MagSqr();
 

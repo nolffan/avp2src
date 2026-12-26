@@ -94,9 +94,9 @@ public:
 	{
 		m_pData = LTNULL;                    // +0x98 -- shipped stores this
 		m_Unknown9c = 0.0f;                  // +0x9c    one FIRST
-		m_Unknown80 = 0;
+		m_nPingIndex = 0;
 		memset(m_Text, 0, sizeof(m_Text));
-		m_UnknownA0 = 0.0f;
+		m_fPing = 0.0f;
 		m_Time = 0.0f;
 	}
 	~TCPQueryResponse() { if (m_pData) ::operator delete(m_pData); }
@@ -105,12 +105,12 @@ public:
 #endif
 
 	char               m_Text[0x80];         // 0x00
-	uint32             m_Unknown80;          // 0x80  0xff for a broadcast sweep
+	uint32             m_nPingIndex;         // 0x80  0xff for a broadcast sweep
 	float              m_Time;               // 0x84  when the request went out
 	struct sockaddr_in m_Addr;               // 0x88
 	uint8*             m_pData;              // 0x98
 	float              m_Unknown9c;          // 0x9c
-	float              m_UnknownA0;          // 0xa0
+	float              m_fPing;              // 0xa0
 };
 
 // The packet's in-class accessors, as this file sees them (names ours).
@@ -145,8 +145,8 @@ public:
 	uint32  GetDataSize() { return ((ServerMessage*)this)->m_DataSize; }
 	void    Reset()
 	{
-		((ServerMessage*)this)->m_Unknown38 = 1;
-		((ServerMessage*)this)->m_Unknown34 = 1;
+		((ServerMessage*)this)->m_Pos = 1;
+		((ServerMessage*)this)->m_DataLen = 1;
 	}
 };
 
@@ -516,7 +516,7 @@ public:
 	struct sockaddr_in m_Addr;               // 0xbc  who is on the other end
 	uint8              m_TableNode[0x0c];    // 0xcc  the connection table fills it
 	SOCKET             m_Socket;             // 0xd8
-	uint32             m_Unknown_dc;         // 0xdc
+	uint32             m_bConnected;         // 0xdc
 };
 
 // CBaseDriver again, with the eight slots servermgr.h has as argument-less
@@ -892,7 +892,7 @@ LTRESULT TCPDriver::StartQuery(char* pAddresses)
 						resp.m_Addr.sin_family = AF_INET;
 						resp.m_Addr.sin_port = htons(nPort);
 						resp.m_Addr.sin_addr.S_un.S_addr = INADDR_BROADCAST;
-						resp.m_Unknown80 = 0xff;
+						resp.m_nPingIndex = 0xff;
 
 						resp.m_Time = dsi_GetTime();
 						m_Query.Append(resp);
@@ -1007,7 +1007,7 @@ LTRESULT TCPDriver::JoinSession(struct sockaddr_in* pHostAddr)
 					hostAddr.sin_addr.S_un.S_un_b.s_b3, hostAddr.sin_addr.S_un.S_un_b.s_b4,
 					ntohs(hostAddr.sin_port));
 
-			SendTo(hSocket, TCP_MSGDATA_Q556(msgOut.m_pMsg), msgOut.m_pMsg->m_Unknown34, &hostAddr);
+			SendTo(hSocket, TCP_MSGDATA_Q556(msgOut.m_pMsg), msgOut.m_pMsg->m_DataLen, &hostAddr);
 			lastSend = now;
 		}
 
@@ -1022,8 +1022,8 @@ LTRESULT TCPDriver::JoinSession(struct sockaddr_in* pHostAddr)
 				dsi_ServerError("IP: Got PacketID %d (len %d) while connecting",
 					tcp_PacketIDQ556(msgIn.m_pMsg), nRead);
 
-			msgIn.m_pMsg->m_Unknown34 = (uint16)nRead;
-			msgIn.m_pMsg->m_Unknown38 = 1;
+			msgIn.m_pMsg->m_DataLen = (uint16)nRead;
+			msgIn.m_pMsg->m_Pos = 1;
 
 			if (msgIn.m_pMsg->m_pData[0] == 0)
 			{
@@ -1060,7 +1060,7 @@ LTRESULT TCPDriver::JoinSession(struct sockaddr_in* pHostAddr)
 								// order (0x00486dae / 0x00486db8);
 								// server.dll's bytes are the same either way.
 								pConn->m_Addr = fromAddr;
-								pConn->m_Unknown_dc = 1;
+								pConn->m_bConnected = 1;
 								pConn->m_pDriver = (CBaseDriver*)this;
 
 								if (m_pNetMgr->AddConnection(pConn))
@@ -1787,7 +1787,7 @@ void TCPDriver::Disconnect(NetConnection* pConn, uint32 nReason)
 LTBOOL TCPDriver::_p60(void* pData, uint32 nLen, uint32 nUnused,
                        NetConnection* pConn)
 {
-	if (pConn && m_Socket && ((TCPConnection*)pConn)->m_Unknown_dc)
+	if (pConn && m_Socket && ((TCPConnection*)pConn)->m_bConnected)
 	{
 		return SendTo(m_Socket, pData, nLen,
 		              &((TCPConnection*)pConn)->m_Addr);
@@ -2118,7 +2118,7 @@ LTRESULT TCPDriver::GetQueryResults(NetSession** ppList)
 				        MAX_NETSESSIONNAME_LEN - 1);
 				pName[MAX_NETSESSIONNAME_LEN - 1] = 0;
 
-				pSession->m_Ping = (uint32)(pResp->m_UnknownA0 * 1000.0f);
+				pSession->m_Ping = (uint32)(pResp->m_fPing * 1000.0f);
 
 				memset(&pSession->m_guidInst, 0, sizeof(LTGUID));
 				pSession->m_guidInst.a = (uint32)pResp;
@@ -2190,7 +2190,7 @@ LTBOOL TCPDriver::ReceivePacket(ServerMessage* pMsg)
 	                             &from)) != -1 &&
 	       nRecv != 0)
 	{
-		pMsg->m_Unknown34 = (uint16)nRecv;
+		pMsg->m_DataLen = (uint16)nRecv;
 
 		// A zero first byte is a connection-level message, not game traffic.
 		if (pMsg->m_pData[0] == 0)
@@ -2246,14 +2246,14 @@ LTBOOL TCPDriver::ReceivePacket(ServerMessage* pMsg)
 // name so the symbol matches netmgr.obj's.
 #include "messageviews.h"
 
-// 0x1002294f — netmgr.cpp's CNetMgrSendView::sub_1002294f: hand everything
+// 0x1002294f — netmgr.cpp's CNetMgrSendView::ResendQueue: hand everything
 // parked on a connection's send queue to the local-connection pipe.  Called
 // here with `mov 0x48(%ebx),%ecx / push %esi / call` at 0x10037199, i.e. as a
 // member of the net manager with the new connection as its one argument.
 class CNetMgrSendView
 {
 public:
-	void sub_1002294f(class NetConnection* pConn);   // 0x1002294f
+	void ResendQueue(class NetConnection* pConn);   // 0x1002294f
 };
 
 
@@ -2401,14 +2401,14 @@ LTRESULT TCPDriver::UpdateQuery()
 			msgOut.m_pMsg->WriteByte(1);
 			msgOut.m_pMsg->WriteData(&m_pNetMgr->m_Guid, sizeof(LTGUID));
 
-			// m_Unknown80 is READ TWICE in the shipped code -- once into
+			// m_nPingIndex is READ TWICE in the shipped code -- once into
 			// %eax for the 0xff test and the increment (0x100367a4), once
 			// as a byte into %cl for the mask (0x100367b6) -- which is the
 			// "a member named twice in source is loaded twice" rule, and is
 			// why the mask is written as its own statement rather than as
-			// `m_Unknown80++ & 0x1f`.  The byte-wide load is the uint32
+			// `m_nPingIndex++ & 0x1f`.  The byte-wide load is the uint32
 			// field / uint8 local truncation.
-			if (pResp->m_Unknown80 == 0xff)
+			if (pResp->m_nPingIndex == 0xff)
 			{
 				// `or %al,-0x10(%ebp)` at 0x100367b1: /Os stores all-ones
 				// through the 0xff already sitting in %al rather than
@@ -2418,8 +2418,8 @@ LTRESULT TCPDriver::UpdateQuery()
 			}
 			else
 			{
-				nSlot = (uint8)(pResp->m_Unknown80 & 0x1f);
-				pResp->m_Unknown80++;
+				nSlot = (uint8)(pResp->m_nPingIndex & 0x1f);
+				pResp->m_nPingIndex++;
 				// `fstps (%esi,%eax,4)` at 0x100367d2 -- a float array at
 				// offset 0 of the record, i.e. m_Text reinterpreted.  See
 				// the RENAMES block: this is m_SendTimes[nSlot].
@@ -2438,7 +2438,7 @@ LTRESULT TCPDriver::UpdateQuery()
 			// again instead of naming a pointer -- a named pointer would
 			// have survived in %esi.
 			SendTo(m_QuerySocket, TCP_MSGDATA_Q556(msgOut.m_pMsg),
-			       msgOut.m_pMsg->m_Unknown34, &m_Query.m_pArray[i].m_Addr);
+			       msgOut.m_pMsg->m_DataLen, &m_Query.m_pArray[i].m_Addr);
 		}
 
 		m_QueryEndTime = dsi_GetTime();
@@ -2456,8 +2456,8 @@ LTRESULT TCPDriver::UpdateQuery()
 	                             ((TCPMsgView*)msgIn.m_pMsg)->GetDataSize(),
 	                             &from)) != -1)
 	{
-		msgIn.m_pMsg->m_Unknown34 = (uint16)nRead;
-		msgIn.m_pMsg->m_Unknown38 = 1;
+		msgIn.m_pMsg->m_DataLen = (uint16)nRead;
+		msgIn.m_pMsg->m_Pos = 1;
 
 		nType = msgIn.m_pMsg->ReadByte(0);
 
@@ -2539,7 +2539,7 @@ LTRESULT TCPDriver::UpdateQuery()
 						if (((float*)pResp->m_Text)[nSlot] == 0.0f)
 						{
 							// `fldz` at 0x1003698c.
-							pResp->m_UnknownA0 = 0.0f;
+							pResp->m_fPing = 0.0f;
 						}
 						else
 						{
@@ -2548,7 +2548,7 @@ LTRESULT TCPDriver::UpdateQuery()
 							// (`lea (%esi,%eax,4),%edi` at 0x10036984),
 							// which is what naming the subscript twice
 							// gives.
-							pResp->m_UnknownA0 = dsi_GetTime() -
+							pResp->m_fPing = dsi_GetTime() -
 								((float*)pResp->m_Text)[nSlot];
 						}
 					}
@@ -2586,7 +2586,7 @@ LTRESULT TCPDriver::UpdateQuery()
 //  void, not LTBOOL — see change (2) at the top of this file.
 //
 //  CONTROL FLOW (shipped addresses):
-//      0x10036ee5  prologue; msgOut constructed; m_Unknown38 = 1
+//      0x10036ee5  prologue; msgOut constructed; m_Pos = 1
 //      0x10036f01  nType = pMsg->ReadByte(0)
 //      0x10036f0d  if (read error) return          — jumps INTO the tail at
 //                                                    0x100372c9
@@ -2642,7 +2642,7 @@ void TCPDriver::HandleConnPacket(ServerMessage* pMsg, struct sockaddr_in* pFrom)
 
 	// Byte 0 is the zero marker ReceivePacket already tested, so the read
 	// starts at 1.
-	pMsg->m_Unknown38 = 1;
+	pMsg->m_Pos = 1;
 	nType = pMsg->ReadByte(0);
 
 	if (pMsg->m_MsgFlags & MSGFLAG_READERROR)
@@ -2683,7 +2683,7 @@ void TCPDriver::HandleConnPacket(ServerMessage* pMsg, struct sockaddr_in* pFrom)
 
 			msgOut.Init(msg_AllocPacket(0x44c, 0x44c));
 
-			// m_Unknown34 / m_Unknown38 are NOT set here the way
+			// m_DataLen / m_Pos are NOT set here the way
 			// UpdateQuery's loop sets them: this packet is fresh, and
 			// ServerMessage::Init (reached through msg_AllocPacket) has
 			// already put 1 in both.
@@ -2698,7 +2698,7 @@ void TCPDriver::HandleConnPacket(ServerMessage* pMsg, struct sockaddr_in* pFrom)
 			msgOut.m_pMsg->WriteByte(nSub);
 
 			SendTo(m_Socket, TCP_MSGDATA_Q556(msgOut.m_pMsg),
-			       msgOut.m_pMsg->m_Unknown34, pFrom);
+			       msgOut.m_pMsg->m_DataLen, pFrom);
 			return;
 		}
 		else if (nType == 3)
@@ -2743,7 +2743,7 @@ void TCPDriver::HandleConnPacket(ServerMessage* pMsg, struct sockaddr_in* pFrom)
 				// Zero here and 1 only once the connection is fully filed
 				// (0x1003718f); JoinSession's client-side copy sets 1
 				// straight away.
-				pConn->m_Unknown_dc = 0;
+				pConn->m_bConnected = 0;
 				pConn->m_pDriver = (CBaseDriver*)this;
 
 				if (m_pNetMgr->AddConnection(pConn))
@@ -2765,11 +2765,11 @@ void TCPDriver::HandleConnPacket(ServerMessage* pMsg, struct sockaddr_in* pFrom)
 					for (i = 0; i < 5; i++)
 					{
 						SendTo(m_Socket, TCP_MSGDATA_Q556(msgOut.m_pMsg),
-						       msgOut.m_pMsg->m_Unknown34, pFrom);
+						       msgOut.m_pMsg->m_DataLen, pFrom);
 					}
 
-					pConn->m_Unknown_dc = 1;
-					((CNetMgrSendView*)m_pNetMgr)->sub_1002294f(pConn);
+					pConn->m_bConnected = 1;
+					((CNetMgrSendView*)m_pNetMgr)->ResendQueue(pConn);
 					return;
 				}
 
@@ -2810,7 +2810,7 @@ void TCPDriver::HandleConnPacket(ServerMessage* pMsg, struct sockaddr_in* pFrom)
 
 			// Sent once, not five times.
 			SendTo(m_Socket, TCP_MSGDATA_Q556(msgOut.m_pMsg),
-			       msgOut.m_pMsg->m_Unknown34, pFrom);
+			       msgOut.m_pMsg->m_DataLen, pFrom);
 		}
 	}
 

@@ -253,7 +253,7 @@ struct MusicStructQ4545
 // word that is zero at every site, the line).  src/engine/lithtech's
 // clientdsi.cpp, cltnew.cpp and clientshell.cpp all already declare it at
 // this address with this shape.
-void sub_41b880(uint32 nColor, int nUnknown, char* pMsg);
+void con_OutputText(uint32 nColor, int nUnknown, char* pMsg);
 
 // Defined here: nothing outside this module touches either address, and
 // both are zero-initialised (.bss past the end of the raw .data).
@@ -289,7 +289,7 @@ void music_PrintQ4545(char* pMsg, ...)
 	va_start(marker, pMsg);
 	_vsnprintf(msg, sizeof(msg) - 1, pMsg, marker);
 
-	sub_41b880(0x0064ff64, 0, msg);
+	con_OutputText(0x0064ff64, 0, msg);
 }
 
 
@@ -520,8 +520,8 @@ void music_DynInitQ4545(void)
 //  The server's copy opens with BOTH halves of commonphysics.cpp's counted-
 //  move idiom:
 //
-//      g_Unknown58728++;
-//      CountAdder cntAdder((uint32*)&g_Unknown5872c);
+//      g_nMoveObjectCount++;
+//      CountAdder cntAdder((uint32*)&g_nMoveObjectTicks);
 //
 //  — `incl 0x10058728` at 0x10020a60, then CBaseCounter(0) at 0x10020a80,
 //  `m_pTotal = 0x1005872c` at 0x10020a88, cnt_StartCounter at 0x10020a90 and

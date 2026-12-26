@@ -22,7 +22,7 @@ public:
 	uint32 m_nSize;                          // 0x108
 	void*  m_pCursor;                        // 0x10c
 #ifdef PRIMAL_HUNT
-	char   m_Unknown110[0x104];              // 0x110 (PH)
+	char   m_szRezPath[0x104];               // 0x110 (PH)
 #endif
 };                                           // 0x110, PH: 0x214
 

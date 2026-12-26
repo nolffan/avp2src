@@ -473,7 +473,7 @@ LTRESULT ci_FindObjectsInSphereQ440(LTVectorQ440* pCenter, float radius,
 //      g_DebugLevel >= 1 the error print with "60" and " " -- RETURN_ERROR.
 //    * &g_GlobalPanInfo[index] (0x004b4460, stride 0x14) is formed before
 //      the filename test (0x0040a555/0x0040a55a).
-//    * a filename: type 1 and the name into the ref, sub_41ff90 (lttexmod's
+//    * a filename: type 1 and the name into the ref, cm_AddSharedTexture (lttexmod's
 //      texture lookup), the result into PanInfo+0; null => 0x3d with
 //      "LT_NOTFOUND" and the FILENAME as the description (0x0040a5a2) --
 //      RETURN_ERROR_SYM_DESC.  No filename: +0 = 0 (0x0040a5c1).
@@ -492,7 +492,7 @@ void dsi_ServerError(char* pFormat, ...);        // 0x0042e6f0
 
 #include "renderstruct.h"
 
-void* sub_41ff90Q440(CClientMgr* pClientMgr, CClientFileRef* pRef); // 0x0041ff90
+void* cm_AddSharedTextureQ440(CClientMgr* pClientMgr, CClientFileRef* pRef); // 0x0041ff90
 
 LTRESULT ci_SetGlobalPanTextureQ440(uint32 index, char* pFilename)
 {
@@ -514,7 +514,7 @@ LTRESULT ci_SetGlobalPanTextureQ440(uint32 index, char* pFilename)
 		ref.m_nFileType = 1;
 		ref.m_pFilename = pFilename;
 
-		pInfo->m_pTexture = (SharedTexture*)sub_41ff90Q440(g_pClientMgr, &ref);
+		pInfo->m_pTexture = (SharedTexture*)cm_AddSharedTextureQ440(g_pClientMgr, &ref);
 		if (!pInfo->m_pTexture)
 		{
 			dsi_OnReturnError(LT_NOTFOUND_Q440);
@@ -592,7 +592,7 @@ class CcnLineQ440
 {
 public:
 	void   ResetQ440();                      // 0x0041bb80
-	uint32 m_Unknown00;                      // 0x000
+	uint32 m_pConsole;                       // 0x000
 	uint8  m_pad_04[0x130 - 0x004];
 };
 
@@ -601,7 +601,7 @@ public:
 // and Clear (0x0041bb90); written here beside its one caller (name ours).
 void CcnLineQ440::ResetQ440()
 {
-	m_Unknown00 = 0;
+	m_pConsole = 0;
 }
 
 class CcnConsoleQ440
@@ -611,14 +611,14 @@ public:
 
 	// Both are calls, so both are out-of-class definitions elsewhere.
 	void   FreeSurfaceQ440();                // 0x0041c570 (releases m_hSurface)
-	void   FreeUnknown29cQ440();             // 0x0041c8e0 (dfree's m_pUnknown29c)
+	void   FreeCharBitsQ440();               // 0x0041c8e0 (dfree's m_pUnknown29c)
 
 	uint8            m_pad_000[0x004];
-	uint32           m_Unknown004;           // 0x004
+	uint32           m_bConsoleInit;         // 0x004
 	uint8            m_pad_008[0x010 - 0x008];
 	CcnLineQ440      m_Line;                 // 0x010
 	uint8            m_pad_140[0x268 - 0x140];
-	uint32           m_Unknown268;           // 0x268
+	uint32           m_hScreen;              // 0x268
 	uint8            m_pad_26c[0x29c - 0x26c];
 	void*            m_pUnknown29c;          // 0x29c
 	uint8            m_pad_2a0[0x3a4 - 0x2a0];
@@ -659,13 +659,13 @@ void CcnConsoleQ440::TermQ440(LTBOOL bFreeLines)
 		m_History.SetSize(0);                // 0x0041c533
 	}
 
-	FreeUnknown29cQ440();                    // 0x0041c53b
+	FreeCharBitsQ440();                      // 0x0041c53b
 	m_Line.ResetQ440();                      // 0x0041c543
 
 	m_Unknown3b4 = 0;                        // 0x0041c548
 	m_pfnCommand = LTNULL;                   // 0x0041c54e
-	m_Unknown268 = 0;                        // 0x0041c554
-	m_Unknown004 = 0;                        // 0x0041c55a
+	m_hScreen = 0;                           // 0x0041c554
+	m_bConsoleInit = 0;                      // 0x0041c55a
 }
 
 
@@ -955,19 +955,19 @@ public:
 
 // The 0x50-byte record: CDMSegment's layout without m_nStopEnact (the
 // ctor at 0x00442c17..0x00442c1c writes +8, +c as a byte, +4c).
-class CDMRec50Q440
+class CDMStyleNodeQ440
 {
 public:
-	CDMRec50Q440()
+	CDMStyleNodeQ440()
 	{
 		m_pObject   = LTNULL;
 		m_szName[0] = 0;
 		m_pName     = LTNULL;
 	}
-	~CDMRec50Q440() {}                       // emits the cookie; see above
+	~CDMStyleNodeQ440() {}                       // emits the cookie; see above
 
-	CDMRec50Q440* m_pNext;                   // 0x000
-	CDMRec50Q440* m_pPrev;                   // 0x004
+	CDMStyleNodeQ440* m_pNext;               // 0x000
+	CDMStyleNodeQ440* m_pPrev;               // 0x004
 	void*         m_pObject;                 // 0x008
 	char          m_szName[0x40];            // 0x00c
 	char*         m_pName;                   // 0x04c
@@ -979,7 +979,7 @@ public:
 	int Grow();                              // 0x004429d0
 };
 
-class CDMRec50BankQ440 : public CDMBankQ440
+class CDMStyleNodeBankQ440 : public CDMBankQ440
 {
 public:
 	int Grow();                              // 0x00442bd0
@@ -1019,14 +1019,14 @@ int CDMSegmentBankQ440::Grow()
 	return 1;
 }
 
-int CDMRec50BankQ440::Grow()
+int CDMStyleNodeBankQ440::Grow()
 {
 	CDMChunkQ440* pChunk = new CDMChunkQ440;  // push $0xc, 0x00442bd5
 
 	if (!pChunk)                              // 0x00442be3
 		return 0;
 
-	CDMRec50Q440* pRecords = new CDMRec50Q440[m_nGrowCount];
+	CDMStyleNodeQ440* pRecords = new CDMStyleNodeQ440[m_nGrowCount];
 
 	pChunk->m_pRecords = pRecords;            // 0x00442c2d
 

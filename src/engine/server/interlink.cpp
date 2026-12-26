@@ -17,7 +17,7 @@
 // still builds them for 1.0.9.6, and this file is Primal Hunt's alone.
 //
 // What a link is: an InterObjectLink record (servermgr.h) from
-// CServerMgr::m_Bank848, threaded onto the owner's SObjData::m_Links through
+// CServerMgr::m_InterLinkBank, threaded onto the owner's SObjData::m_Links through
 // a node from the link-node bank, and onto the linked end's the same way for
 // types 0 and 1. A type-2 link's far end is a SoundInstance holding the
 // record in its m_pObjectRef slot; a type-3 link's is an LTSmartLink_Body
@@ -201,7 +201,7 @@ void sm_BreakInterObjectLink(CServerMgr* pMgr, LTObject* pOwner,
 
 				sb_Free(&g_ObjQueueBank.m_Bank, pLink->m_pOwnerLink);
 
-				sb_Free(&pMgr->m_Bank848, pLink);
+				sb_Free(&pMgr->m_InterLinkBank, pLink);
 
 				if (!bAll)
 					return;
@@ -275,7 +275,7 @@ void sm_BreakAttachments(CServerMgr* pMgr, LTObject* pObject,
 
 			sb_Free(&g_ObjQueueBank.m_Bank, pLink->m_pOwnerLink);
 
-			sb_Free(&pMgr->m_Bank848, pLink);
+			sb_Free(&pMgr->m_InterLinkBank, pLink);
 		}
 
 		pCur = pNext;
@@ -312,7 +312,7 @@ LTRESULT sm_CreateInterObjectLink(CServerMgr* pMgr, LTObject* pOwner,
 	if (pOwner == pLinked)
 		return LT_ERROR;
 
-	pLink = (InterObjectLink*)sb_Allocate(&pMgr->m_Bank848);
+	pLink = (InterObjectLink*)sb_Allocate(&pMgr->m_InterLinkBank);
 #ifdef AVP2SRC_MODERN
 	// M-B05.  RETAIL BUG (RETAIL_BUGS.md): no allocation was checked; one
 	// that fails now gives back what was taken and LT_ERROR.
@@ -328,7 +328,7 @@ LTRESULT sm_CreateInterObjectLink(CServerMgr* pMgr, LTObject* pOwner,
 #ifdef AVP2SRC_MODERN
 	if (!pNode)
 	{
-		sb_Free(&pMgr->m_Bank848, pLink);
+		sb_Free(&pMgr->m_InterLinkBank, pLink);
 		return LT_ERROR;
 	}
 #endif
@@ -348,7 +348,7 @@ LTRESULT sm_CreateInterObjectLink(CServerMgr* pMgr, LTObject* pOwner,
 		{
 			dl_Remove(pLink->m_pOwnerLink);
 			sb_Free(&g_ObjQueueBank.m_Bank, pLink->m_pOwnerLink);
-			sb_Free(&pMgr->m_Bank848, pLink);
+			sb_Free(&pMgr->m_InterLinkBank, pLink);
 			return LT_ERROR;
 		}
 #endif

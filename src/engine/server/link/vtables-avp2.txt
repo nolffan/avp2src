@@ -162,7 +162,7 @@ vtable ??_7CLTServer@@6B@ 0x1006a4b8  # compiled with 125 slots; 79 _purecall wh
 vtable ??_7CObjContainer@@6B@ 0x1006a2f8  # compiled with 14 slots
     ??_GCObjContainer@@UAEPAXI@Z  # the compiled slot, kept over ??_GCObjSprite@@UAEPAXI@Z placed there
     ?WantsTreeQ458@CObjWorldModelQ458@@QAEIPAVCWorldTreeQ458@@@Z  # the class's own, placed here, over the inherited ?_v04@CObjBase@@UAEIPAVCObjVisitor@@@Z
-    ?sub_10024d41@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
+    ?TermLinks@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
     ?GetDims@CObjBase@@UAEXPAV?$_CVector@M@@0@Z
     ?ForwardToWorldBsp@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v10@CObjBase@@UAEIXZ
     ?GetLink@CObjWorldModel@@QAEPAVLTLink@@K@Z  # the class's own, placed here, over the inherited ?_v14@CObjBase@@UAEPAXK@Z
@@ -178,7 +178,7 @@ vtable ??_7CObjContainer@@6B@ 0x1006a2f8  # compiled with 14 slots
 vtable ??_7CObjWorldModel@@6B@ 0x1006a0bc  # compiled with 14 slots
     ??_GCObjWorldModel@@UAEPAXI@Z  # the compiled slot, kept over ??_GCStreamFields@@UAEPAXI@Z placed there
     ?WantsTreeQ458@CObjWorldModelQ458@@QAEIPAVCWorldTreeQ458@@@Z  # the class's own, placed here, over the inherited ?_v04@CObjBase@@UAEIPAVCObjVisitor@@@Z
-    ?sub_10024d41@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
+    ?TermLinks@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
     ?GetDims@CObjBase@@UAEXPAV?$_CVector@M@@0@Z
     ?ForwardToWorldBsp@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v10@CObjBase@@UAEIXZ
     ?GetLink@CObjWorldModel@@QAEPAVLTLink@@K@Z  # the class's own, placed here, over the inherited ?_v14@CObjBase@@UAEPAXK@Z

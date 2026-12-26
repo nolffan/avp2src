@@ -147,7 +147,7 @@ inline void* operator new(size_t size, DummyThingForConstructorQ480* pThing,
 //   * +0x00, which clientwin.cpp calls m_nUnknown00 ("cleared, never
 //     written") because nothing in THAT file writes it.  0x00480a5d reads it
 //     and 0x00480a7d pokes +0x40 of what comes out, which is
-//     CSoundData::m_nUnknown40 -- so for a sound record it is the loaded
+//     CSoundData::m_bUsed -- so for a sound record it is the loaded
 //     sample.  cchandler.cpp reached the same conclusion for a MODEL record.
 //   * +0x18, clientwin.cpp's m_nFlag: the file type the record was created
 //     for, a BYTE, with 0xff meaning "matches anything" (that file's
@@ -192,7 +192,7 @@ public:
 	virtual void _v08();
 	virtual void Free();
 	virtual void _v10();
-	virtual LTBOOL sub_47d020();
+	virtual LTBOOL Reload();
 	virtual LTBOOL Load();
 
 public:
@@ -200,8 +200,8 @@ public:
 	// 0x40 -- the "wanted since the last sweep" mark.  0x00480a7d sets it
 	// when the manager hands back a sample that is already loaded (this
 	// file), 0x00481c60 clears it for every sample and 0x00481ca0 refuses to
-	// free a sample whose mark is set.  Name by address; clientsoundmgr.cpp's.
-	uint32 m_nUnknown40;                     // 0x40
+	// free a sample whose mark is set.
+	uint32 m_bUsed;                          // 0x40
 	uint8  m_pad_44[0x98 - 0x44];
 	// 0x98 -- this sample's place on the manager's list at 0x2a8.
 	// 0x00480ae7 ties it on with dl_AddTail and 0x00480b34 takes it off.
@@ -241,7 +241,7 @@ public:
 	// 0x10 -- bit 4 (0x10) is the game-owns-this-handle bit
 	// (clientsoundmgr.cpp).  ReleaseSoundHandle below is the function that
 	// CLEARS it, which is what the SDK header says ReleaseSoundHandle means.
-	uint32 m_Flags10;                        // 0x10
+	uint32 m_dwFlags;                          // 0x10
 };
 
 
@@ -301,7 +301,7 @@ public:
 public:
 	uint8  m_pad_04[0x124 - 0x04];
 	void*  m_pSoundSys;                       // 0x124
-	uint32 m_Unknown128;                      // 0x128
+	uint32 m_bEnabled;                        // 0x128
 	uint8  m_pad_12c[0x25c - 0x12c];
 	LTList m_3DVoiceList;                     // 0x25c  count 0x25c, head 0x260
 	uint8  m_pad_26c[0x284 - 0x26c];
@@ -405,7 +405,7 @@ CSoundDataQ480* CSoundMgrQ480::GetSoundData(CSoundFileRecQ480* pFileRec)
 		if (pFileRec->m_nFlag != 4 && pFileRec->m_nFlag != 0xff)  // 0x00480a64
 			return LTNULL;                                   // 0x00480a74
 
-		pSoundData->m_nUnknown40 = 1;                        // 0x00480a7d
+		pSoundData->m_bUsed = 1;                             // 0x00480a7d
 		return pSoundData;
 	}
 
@@ -593,7 +593,7 @@ LTRESULT CSoundMgrQ480::SetListener(LTBOOL bListenerInClient, LTVector* pPos,
 {
 	m_bListenerInClient = bListenerInClient;                 // 0x00481d3d
 
-	if (!m_pSoundSys || !m_Unknown128)                       // 0x00481d43/0x00481d51
+	if (!m_pSoundSys || !m_bEnabled)                       // 0x00481d43/0x00481d51
 		return LT_ERROR;                                     // 0x00481e61
 
 	if (!bListenerInClient)                                  // 0x00481d59
@@ -695,10 +695,10 @@ LTRESULT CSoundMgrQ480::ReleaseSoundHandle(HLTSOUND hSound)
 	if (!pSound)                                             // 0x00482afc
 		return LT_INVALIDPARAMS;                             // 0x00482b00
 
-	if (!(pSound->m_Flags10 & 0x10))                         // 0x00482b0b
+	if (!(pSound->m_dwFlags & 0x10))                         // 0x00482b0b
 		return LT_ERROR;                                     // 0x00482b10
 
-	pSound->m_Flags10 &= ~0x10;                              // 0x00482b18
+	pSound->m_dwFlags &= ~0x10;                                // 0x00482b18
 
 	return LT_OK;                                            // 0x00482b1e
 }

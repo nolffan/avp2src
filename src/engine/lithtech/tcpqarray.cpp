@@ -181,9 +181,9 @@ public:
 	{
 		m_pData = 0;
 		m_Unknown9c = 0.0f;
-		m_Unknown80 = 0;
+		m_nPingIndex = 0;
 		memset(m_Text, 0, sizeof(m_Text));
-		m_UnknownA0 = 0.0f;
+		m_fPing = 0.0f;
 		m_Time = 0.0f;
 	}
 
@@ -259,12 +259,12 @@ public:
 	void AssignOutOfLine(const TCPQueryResponseC4& other) { AssignCopy(other); }
 
 	char               m_Text[0x80];         // 0x00
-	uint32             m_Unknown80;          // 0x80  0xff for a broadcast sweep
+	uint32             m_nPingIndex;         // 0x80  0xff for a broadcast sweep
 	float              m_Time;               // 0x84  when the request went out
 	struct sockaddr_in m_Addr;               // 0x88
 	char*              m_pData;              // 0x98
 	float              m_Unknown9c;          // 0x9c
-	float              m_UnknownA0;          // 0xa0
+	float              m_fPing;              // 0xa0
 };
 
 

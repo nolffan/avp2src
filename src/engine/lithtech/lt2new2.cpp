@@ -203,7 +203,7 @@ LTRESULT CClientCursorProxy::IsValidCursor(HLTCURSOR hCursor)
 // copy it out to the destination.  cdecl, three arguments, answers an
 // LTRESULT (`mov $0x1,%eax` for a null manager, `mov $0x3d,%eax` == 61 when
 // no tree has the file).  Not reconstructed here; only its shape matters.
-extern LTRESULT sub_00404950(class CFileMgrView* pFileMgr,
+extern LTRESULT clu_fm_CopyFile(class CFileMgrView* pFileMgr,
                              const char* pszSourceFile,
                              const char* pszDestFile);
 
@@ -234,7 +234,7 @@ public:
 LTRESULT CLTClientFiles::CopyFile(const char* pszSourceFile,
                                   const char* pszDestFile)
 {
-	return sub_00404950((CFileMgrView*)m_pClientMgr->m_pFileMgr, pszSourceFile, pszDestFile);
+	return clu_fm_CopyFile((CFileMgrView*)m_pClientMgr->m_pFileMgr, pszSourceFile, pszDestFile);
 }
 
 #ifdef PRIMAL_HUNT
@@ -348,7 +348,7 @@ LTRESULT CNetMgrSessionView::GetSessionList(NetSession*& pListHead,
 //
 //  Both are pinned by our commonmodel.obj's matches in
 //  lithtech.exe: Model::FindAnimInModel at 0x00446eb0,
-//  Model::GetTotalAnimCount at 0x00447130, Model::sub_10017add at
+//  Model::GetTotalAnimCount at 0x00447130, Model::SetFadeRange at
 //  0x00447670, Model::SetFilename at 0x004476c0, Model::FreeFilename at
 //  0x00447720 and Model::FindSocket at 0x00447860.  0x00447180 and
 //  0x00447750 are two of the holes in that run, and both read fields
@@ -405,7 +405,7 @@ public:
 // CHILD models and adds each one's whole table; this walks THIS model's
 // table and counts only the entries whose animation belongs to this model
 // -- i.e. the animations the model owns as opposed to the ones a child
-// contributed.  Model::sub_100170f2 frees exactly that subset.  Name ours.
+// contributed.  Model::TermAnims frees exactly that subset.  Name ours.
 uint32 CModelAnimsView::CountOwnAnims()
 {
 	uint32 nCount = 0;
@@ -421,12 +421,12 @@ uint32 CModelAnimsView::CountOwnAnims()
 }
 
 
-// RETIRED (#if 0): this is commonmodel.cpp's Model::sub_10017b69, which is
+// RETIRED (#if 0): this is commonmodel.cpp's Model::CompareNodeTree, which is
 // identical at Primal Hunt 0x00454ad0 (the roots at +0x2c4, not NOLF's
 // +0x2c0) and at AvP2's; nothing calls this copy.
 #if 0
 // commonmodel.h:978 already declares this, as a friend of
-// Model::CModelSub20C, at server.dll's 0x10016304; commonmodel.cpp:1526
+// Model::CModelNode, at server.dll's 0x10016304; commonmodel.cpp:1526
 // defines it.  In lithtech.exe it is 0x004451c0, and 0x00447750 is its only
 // caller.
 class CModelSub20CView;
@@ -803,7 +803,7 @@ public:
 	char* m_pName;                           // 0x1c
 };
 
-extern ILTStream* sub_00420ec0(void* pTree, char* pName, uint32 nFlags);
+extern ILTStream* fs_OpenStreamInTree(void* pTree, char* pName, uint32 nFlags);
 
 // 0x00404890, 34 bytes.
 //
@@ -821,12 +821,12 @@ extern ILTStream* sub_00420ec0(void* pTree, char* pName, uint32 nFlags);
 //     pointer and this returns it untouched.
 //   * push order is $0, then +0x1c, then +0x10 -> the callee takes
 //     (tree, name, flags) and the flags are a literal zero.
-ILTStream* sub_00404890(CFileMgrView* pFileMgr, CFileRecView* pRec)
+ILTStream* fm_OpenRec(CFileMgrView* pFileMgr, CFileRecView* pRec)
 {
 	if (!pFileMgr)
 		return LTNULL;
 
-	return sub_00420ec0(pRec->m_pTree, pRec->m_pName, 0);
+	return fs_OpenStreamInTree(pRec->m_pTree, pRec->m_pName, 0);
 }
 
 
@@ -1354,8 +1354,8 @@ LTRESULT ver_GetModuleVersionQ42E(void* hModule, CEngineVersionQ42E* pVersion)
 
 #include "clientmgrlayout.h"
 
-// 0x004048c0 -- clientworldinfo.cpp's sub_4048c0.
-ILTStream* sub_4048c0Q442(void* pFileMgr, CClientFileRef* pRef);
+// 0x004048c0 -- clientworldinfo.cpp's clu_fm_OpenFile.
+ILTStream* clu_fm_OpenFileQ442(void* pFileMgr, CClientFileRef* pRef);
 
 void* dalloc(unsigned long size);            // 0x004290b0
 void  dfree(void* ptr);                      // 0x004290c0
@@ -1382,7 +1382,7 @@ public:
 //   * `ret $4`, %ecx kept in %ebx: thiscall, one argument, the name.
 //   * CClientFileRef's three zero stores, then dalloc(strlen+1) and an
 //     inline strcpy of the name into it: the reference owns a copy.
-//   * sub_4048c0(g_pClientMgr->m_pFileMgr, &ref); each failure dfrees the
+//   * clu_fm_OpenFile(g_pClientMgr->m_pFileMgr, &ref); each failure dfrees the
 //     name copy (and Releases the stream, slot 1) and returns 0.
 //   * GetLen (slot 7) is called three times into ONE local, before each
 //     use: dalloc(len) into +0x2c, Read (slot 2) of len bytes into it, and
@@ -1397,7 +1397,7 @@ int CDMControlFileMgr::FileOpen(const char* sName)
 	ref.m_pFilename = (char*)dalloc(strlen(sName) + 1);
 	strcpy(ref.m_pFilename, sName);
 
-	pStream = sub_4048c0Q442(g_pClientMgr->m_pFileMgr, &ref);
+	pStream = clu_fm_OpenFileQ442(g_pClientMgr->m_pFileMgr, &ref);
 	if (!pStream)
 	{
 		dfree(ref.m_pFilename);
@@ -1605,7 +1605,7 @@ LTRESULT ci_GetBorderSizeQ40CA(HSURFACE hSurface, HLTCOLOR hColor, LTRect* pRect
 //    0x0041fe30  CClientMgr::CountFrame        (CRateTracker tick)
 //    0x0040c5a0  surf_FreeRenderData           (g_pRender +0xcc)
 //    0x00414df0  CObjectBank<0x54-elem>::Free  (client-shell TU)
-//    0x00404890  sub_00404890                  (client file manager)
+//    0x00404890  fm_OpenRec                  (client file manager)
 //    0x00442cc0  CDMBank block list AddHead    (dmloader.cpp)
 //    0x0048db00  CObjVisitor::Visit            ** declared ..\server\objtypes.h **
 //    0x0048d070  CClass4A38D8::Slot10
@@ -1624,7 +1624,7 @@ LTRESULT ci_GetBorderSizeQ40CA(HSURFACE hSurface, HLTCOLOR hColor, LTRect* pRect
 //    0x00442e60  CDMControlFileMgr::FileGetChar (block 21)
 //    0x00442e90  CDMControlFileMgr::FileEOF    (block 21)
 //    0x0040ca50  ci_GetBorderSize -- cissurf.cpp's (block 22)
-//  Not here: 0x00446f20 is ..\server\commonmodel.cpp's Model::sub_10017517
+//  Not here: 0x00446f20 is ..\server\commonmodel.cpp's Model::CalcNodeOffsets
 //  (near: /O2 expands Mat_InverseTransformation where shipped calls
 //  0x00446fc0 -- a known dead end), and 0x00470c70 is
 //  ..\server\smgr.cpp's si_CreateObjectProps.

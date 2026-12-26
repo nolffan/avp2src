@@ -101,15 +101,15 @@ extern ConsoleState     g_ClientConsoleState;     // 0x004b2f00
 void con_ParseCommands(ConsoleStateRef* pState, char* pCommands, int nStage,
                        int nAlwaysOne);                             // 0x0041b420
 void con_RunFile(ConsoleStateRef* pState, char* pFilename);         // 0x0041b4c0
-void con_Sub41b820(int nWhich);                                     // 0x0041b820
+void con_TermConsole(int nWhich);                                     // 0x0041b820
 
 // 0x00462900 is NOT dfree -- the shipped call below resolves here, while our `dfree` links to dalloc.cpp's real one somewhere else
 // entirely.  This is the texture-data release: it hands the texture to the
 // render DLL's own entry, then frees m_pEngineData unless it carries
 // TDFLAG_TEXMOD.  See src/engine/lithtech/clienttexmgr.cpp, which decodes it.
 void  tex_FreeTextureData(void* pTexture);                          // 0x00462900
-void  sub_483c60(void* pItem);                                      // 0x00483c60
-void  sub_429080(void* pItem);                                      // 0x00429080
+void  spr_Destroy(void* pItem);                                      // 0x00483c60
+void  dfree(void* pItem);                                      // 0x00429080
 // 0x00490200 is the image's one bare `ret`: /OPT:ICF folded every empty
 // function onto it.  clienttexmgr.cpp defines it with one fixed argument,
 // the manager, and both sites here are reached through that.  It has to be
@@ -117,16 +117,16 @@ void  sub_429080(void* pItem);                                      // 0x0042908
 // up after each call instead of sharing BindAllTextures' one `add $0xc`.
 class CClientMgr;
 void  sub_490200(CClientMgr* pClientMgr);             // 0x00490200
-void  sub_404480(class CFileMgrView* pFileMgr);                     // 0x00404480
-void  sub_41b200(void* pSub1268);                                   // 0x0041b200
-void* sub_42cb20(int n1, int n2);                                   // 0x0042cb20
+void  fm_ResetServerFiles(class CFileMgrView* pFileMgr);                     // 0x00404480
+void  con_Term(void* pSub1268);                                   // 0x0041b200
+void* dhash_Create(int n1, int n2);                                   // 0x0042cb20
 // The client message-dispatch table fill: zeroes 0x100 dwords at 0x004b48d0
 // and stores nineteen handlers.  cdecl, no arguments -- reconstructed in
 // src/engine/lithtech/cmodelload.cpp under this name.
-void  cm_InitTable4b48d0Q474();                                     // 0x00477fe0
-void  sub_411c80(CClientMgr* pClientMgr, void* pRecord, int nFlag); // 0x00411c80
+void  cm_InitPacketHandlersQ474();                                  // 0x00477fe0
+void  cm_RemoveObjectList(CClientMgr* pClientMgr, void* pRecord, int nFlag); // 0x00411c80
 LTBOOL surface_CopyOut(CSurfaceView* pSurface);                     // 0x0040f150
-void  sub_414240(CClientMgr* pClientMgr, class CWtWorldView* pWorld); // 0x00414240
+void  cm_BindWorldTextures(CClientMgr* pClientMgr, class CWtWorldView* pWorld); // 0x00414240
 
 
 // ======================================================================= //
@@ -166,12 +166,11 @@ const char* CClientCSBase::GetSideName(void* /*pUnused*/)
 	return "CLIENT-OBJECT";
 }
 
-// 0x00415750 — slot 1 (+0x004): the address of the manager's 0x504 field.
+// 0x00415750 — slot 1 (+0x004): the address of the manager's m_pCollisionInfo.
 //
 // Nine bytes and no dereference of the result — `add $0x504,%eax` on the
 // back pointer and out.  The field is real: CClientMgr::Init zeroes it at
-// 0x0040fbd5.  What the caller does with the address is not visible from
-// here, so the field keeps its offset for a name.
+// 0x0040fbd5.  The server manager's twin of it is at 0x6ac.
 CollisionInfo** CClientCSBase::GetCollisionInfo()
 {
 	return &m_pClientMgr->m_pCollisionInfo;
@@ -262,16 +261,16 @@ struct WMMoveState
 	WMMoveState()
 	{
 		m_pContainer = LTNULL;
-		m_pUnknown04 = LTNULL;
+		m_pMover = LTNULL;
 		m_pObj       = LTNULL;
 		m_nUnknown64 = 0;
 		m_fUnknown68 = 0.0f;
 	}
 
 	void*                    m_pContainer;  // +0x00
-	void*                    m_pUnknown04;  // +0x04
+	void*                    m_pMover;      // +0x04
 	class CAttachObjectQ558* m_pObj;        // +0x08
-	uint32                   m_nUnknown0C;  // +0x0c
+	uint32                   m_nPriority;  // +0x0c
 	uint32                   m_pPushList;   // +0x10
 	uint32                   m_nPushCount;  // +0x14
 	uint8                    m_pad_18[0x64 - 0x18];
@@ -309,9 +308,9 @@ static inline void cm_InitMoveStateQ558(WMMoveState* pState, void* pContainer,
                                         uint32 nPriority)
 {
 	pState->m_pContainer = pContainer;
-	pState->m_pUnknown04 = pUnknown04;
+	pState->m_pMover = pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList  = 0;
 	pState->m_nPushCount = 0;
 }
@@ -338,8 +337,8 @@ void CClientCSBase::UpdateAttachments(WMMoveState* pState)
 
 			LTVector vNew = pState->m_pObj->m_Pos + vOffset;
 
-			cm_InitMoveStateQ558(&state, pState->m_pContainer, pState->m_pUnknown04,
-			                     pChild, pState->m_nUnknown0C);
+			cm_InitMoveStateQ558(&state, pState->m_pContainer, pState->m_pMover,
+			                     pChild, pState->m_nPriority);
 
 			wm_MoveObject(&state, vNew, 5);
 
@@ -351,7 +350,7 @@ void CClientCSBase::UpdateAttachments(WMMoveState* pState)
 				               pChild->m_ObjectType == OT_CONTAINER))
 				{
 					cm_InitMoveStateQ558(&state, pState->m_pContainer,
-					                     pState->m_pUnknown04, pChild,
+					                     pState->m_pMover, pChild,
 					                     pChild->m_BlockingPriority);
 
 					wm_RotateWorldModel(&state, &rRot, 1);
@@ -366,34 +365,34 @@ void CClientCSBase::UpdateAttachments(WMMoveState* pState)
 }
 
 // 0x00410eb0 — slot 12 (+0x030): two dereferences off the back pointer.
-// Thirteen bytes, no null checks, no work: the manager's 0x4c0 object and
-// its dword at +0x0c.  Both keep their offsets — nothing in this run
-// establishes what either is.
-uint32 CClientCSBase::GetUnknown4c0_0c()
+// Thirteen bytes, no null checks, no work: the manager's ILTClient and its
+// dword at +0x0c, which is ILTCSBase's m_pPhysicsLT (iltcsbase.h: the vptr,
+// ILTMath, m_pCommonLT, m_pPhysicsLT).
+uint32 CClientCSBase::GetPhysicsLT()
 {
-	return *(uint32*)((uint8*)((class CUnknown4C0*)m_pClientMgr->m_pClientDE) + 0x0c);
+	return *(uint32*)((uint8*)((class CClientInterfaceView*)m_pClientMgr->m_pClientDE) + 0x0c);
 }
 
 // 0x00419b00 — slot 13 (+0x034), PH (AvP2 0x00417a00, the same bytes):
-// copy the manager's vector at +0x4dc out through the second argument when
+// copy the manager's global force out through the second argument when
 // it is there, and say LT_OK either way.  The two copies are two arms on the
 // first argument's null test (0x00419b0a), each with its own copy; only the
 // null arm returns from inside (0x00419b2b).  What the first argument is is
 // not visible here.
-LTRESULT CClientCSBase::GetUnknown4dc(void* p1, LTVector* pVec)
+LTRESULT CClientCSBase::GetGlobalForce(void* p1, LTVector* pVec)
 {
 	if (!p1)
 	{
 		if (pVec)
 		{
-			*pVec = m_pClientMgr->m_vUnknown04dc;
+			*pVec = m_pClientMgr->m_vGlobalForce;
 			return LT_OK;
 		}
 	}
 	else
 	{
 		if (pVec)
-			*pVec = m_pClientMgr->m_vUnknown04dc;
+			*pVec = m_pClientMgr->m_vGlobalForce;
 	}
 
 	return LT_OK;

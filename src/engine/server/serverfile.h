@@ -15,7 +15,7 @@ public:
 	// The one dword the tree lookup hands back about the file, out of the
 	// 0x110-byte record 0x10006fb4 filled (at its +0x108). What it means is
 	// not visible from anything reconstructed so far.
-	uint32 m_Unknown04;                      // 0x04
+	uint32 m_nFileSize;                       // 0x04
 	// The manager's running file count at the moment this record was made,
 	// so: a per-file serial number, not a flags word. se_LoadModelData
 	// copies it into the model, where commonmodel.h calls the destination

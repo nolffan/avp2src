@@ -32,7 +32,7 @@ void*   str_FormatMessage(void* hModule, int messageCode, va_list* pMarker,
 void    str_FreeMessage(void* pRaw);       // 0x10035d39
 
 // 0x10034fb2 — one dereference, cdecl, seven bytes: an accessor VC6 left out
-// of line. WriteFormattedString hands it CClassMgr::m_pUnknown08 and passes
+// of line. WriteFormattedString hands it CClassMgr::m_pShellModule and passes
 // the result to str_FormatMessage, which dereferences again -- so the 0x814
 // field points at a record whose first word is the module handle, one
 // indirection further out than the m_hModule at 0x810 that FormatString uses
@@ -649,7 +649,7 @@ uint32 CLTServer::GetPointContainers(LTVector *pPoint, HOBJECT *pList, uint32 ma
 	gather.m_MaxListSize = maxListSize;
 	gather.m_Position = *pPoint;
 
-	((IObjectQuery*)&g_pServerMgr->m_Unknown210)->FindPointContainers(
+	((IObjectQuery*)&g_pServerMgr->m_WorldTree)->FindPointContainers(
 		pPoint, sm_GatherContainersCB, &gather, 0);
 
 	return gather.m_nElements;
@@ -1349,7 +1349,7 @@ LTRESULT CLTServer::SendToObject(IMessageWrite &msg, uint32 msgID, HOBJECT hSend
 	if (!hSendTo || msg.Verify() != LT_OK)
 		RETURN_ERROR(2, "ILTPhysics::SendToObject", LT_INVALIDPARAMS);
 
-	pMsg->m_pOwner->m_Unknown38 = 1;
+	pMsg->m_pOwner->m_Pos = 1;
 	pMsg->m_MessageID = msgID;
 
 	hSendTo->m_pSData->m_pBaseClass->ObjectMessageFn(hSender, msgID, (HMESSAGEREAD)&msg);
@@ -1390,7 +1390,7 @@ LTRESULT CLTServer::SendToServer(IMessageWrite &msg, uint32 msgID, HOBJECT hSend
 	if (pShell)
 	{
 		// The message's own routing fields, not the parameters, feed the shell.
-		pMsg->m_pOwner->m_Unknown38 = 1;
+		pMsg->m_pOwner->m_Pos = 1;
 		pShell->OnObjectMessage(pMsg->m_hSender->m_pSData->m_pBaseClass,
 			pMsg->m_MessageID, (HMESSAGEREAD)&msg);
 		return LT_OK;
@@ -1619,7 +1619,7 @@ class CXferFile
 public:
 	LTLink m_Link;                           // 0x00  m_pData points at THIS
 	uint32 m_nFileID;                        // 0x0c
-	uint32 m_nUnknown10;                     // 0x10
+	uint32 m_nFileSize;                      // 0x10
 	char*  m_pName;                          // 0x14
 	uint16 m_Flags;                          // 0x18
 };
@@ -1630,7 +1630,7 @@ public:
 
 // Client+0x18c. Everything below 0x3c is the record bank; everything above
 // is the list, the two counters, and the transfer in progress.
-class CClientFiles : public CUnknownA14
+class CClientFiles : public CStringHolderView
 {
 public:
 	// 0x1000e5a2 (svnew.cpp's CClientFilesView body): the base at +0x00 and
@@ -1691,14 +1691,14 @@ void xfer_OnFileAdded(uint32 nFileID, uint32 nUnknown, char* pName);
 #ifndef LT_SERVER_BUILD
 // lithtech.exe: the hook is not empty. Both lithtech.exe images call the
 // client file manager's dispatch here (AvP2 1.0.9.6 0x0043747b -> 0x00436f90,
-// clientdsi.cpp's sub_42f920). It gives each file to the local client's hook
+// clientdsi.cpp's fq_AddFile). It gives each file to the local client's hook
 // record (clientfilemgr.cpp's clu_fm_OnServerFile) at once. Thus the client
 // knows the server's file ids before sm_AddClientForConnection lets it take
 // the server's models (cs_InheritFileFromServer). Without this call the
 // client knows no id at that time. Then it loads each model again itself,
 // without the world's child-model links (childmodel.map), and the
 // animation numbers of the server and the client do not agree.
-void sub_42f920(uint16 nA, uint32 nB, void* pC);             // 0x00436f90
+void fq_AddFile(uint16 nA, uint32 nB, void* pC);             // 0x00436f90
 #endif
 
 
@@ -1707,7 +1707,7 @@ void sub_42f920(uint16 nA, uint32 nB, void* pC);             // 0x00436f90
 // frame (S:0x10026ea8..0x10026ebe) under the same name.
 
 // 0x1000e507 / 0x0042fbc0 -- build a client's file-transfer state. The base
-// at +0x00 is servermgr.h's CUnknownA14 (the same 0x1003d500 constructor
+// at +0x00 is servermgr.h's CStringHolderView (the same 0x1003d500 constructor
 // and 0x1003d600 Init); the bank the constructor made with sb_Init is
 // thrown away and remade with sb_Init2's 0x80/0x80. The descriptor goes in
 // with memcpy: a call at /O1, `rep movsl` of five dwords at /O2 (0x0042fc5e).
@@ -1812,7 +1812,7 @@ inline void xfer_WriteFileInfo(CClientFiles* pState, CXferFile* pFile, ServerMes
 	pMsg->m_pData[0] = 0x32;
 
 	pMsg->WriteWord((uint16)pFile->m_nFileID);
-	((CMsgWriteView*)pMsg)->WriteDWord(pFile->m_nUnknown10);
+	((CMsgWriteView*)pMsg)->WriteDWord(pFile->m_nFileSize);
 	((CMsgWriteView*)pMsg)->WriteString(pFile->m_pName);
 }
 
@@ -1839,7 +1839,7 @@ int xfer_AddFile(CClientFiles* pState, char* pName, uint32 nUnknown,
 	pFile->m_Link.m_pData = pFile;
 	pFile->m_Flags = nFlags;
 	pFile->m_nFileID = nFileID;
-	pFile->m_nUnknown10 = nUnknown;
+	pFile->m_nFileSize = nUnknown;
 	pFile->m_pName = pName;
 
 	if (nFlags & XFERFILE_COUNTED)
@@ -1873,7 +1873,7 @@ int xfer_AddFile(CClientFiles* pState, char* pName, uint32 nUnknown,
 	// and Primal Hunt's server.dll (0x1001259e) both have it.
 #ifndef LT_SERVER_BUILD
 	if (pState->m_Flags & 4)
-		sub_42f920((uint16)nFileID, nUnknown, pName);
+		fq_AddFile((uint16)nFileID, nUnknown, pName);
 #elif defined(PRIMAL_HUNT)
 	if (pState->m_Flags & 4)
 		xfer_OnFileAdded(nFileID, nUnknown, pName);
@@ -1909,7 +1909,7 @@ void xfer_OnFileAdded(uint32 nFileID, uint32 nUnknown, char* pName)
 // the space accessor's answer, and the flush happens when it does not fit —
 // before the write, not after. A flushed message is reset by storing 1 into
 // the write cursor and then into the payload length, in that order. The
-// trailing flush is guarded by `m_Unknown34 - 1 > 0`, an int subtraction on
+// trailing flush is guarded by `m_DataLen - 1 > 0`, an int subtraction on
 // a zero-extended word, so an empty message is not sent.
 void xfer_SendPendingFiles(CClientFiles* pState)
 {
@@ -1949,8 +1949,8 @@ void xfer_SendPendingFiles(CClientFiles* pState)
 				// (the first store could alias the reference) and the
 				// function is three bytes long.
 				ServerMessage* pMsg = msg.m_pMsg;
-				pMsg->m_Unknown38 = 1;
-				pMsg->m_Unknown34 = 1;
+				pMsg->m_Pos = 1;
+				pMsg->m_DataLen = 1;
 			}
 
 			xfer_WriteFileInfo(pState, pFile, msg.m_pMsg);
@@ -1961,7 +1961,7 @@ void xfer_SendPendingFiles(CClientFiles* pState)
 		pCur = pCur->m_pNext;
 	}
 
-	if (msg.m_pMsg->m_Unknown34 - 1 > 0)
+	if (msg.m_pMsg->m_DataLen - 1 > 0)
 	{
 		pState->m_pNetMgr->SendToConnection(msg.m_pMsg,
 			pState->m_pConnection, 0x80);
@@ -2133,7 +2133,7 @@ CXferFile* xfer_FindFileByID(CClientFiles* pState, uint16 nFileID);
 //     actually running.
 //
 // Anything else is refused. The loop is the payload-remaining test
-// xfer_SendPendingFiles uses at the other end, `m_Unknown34 - m_Unknown38`
+// xfer_SendPendingFiles uses at the other end, `m_DataLen - m_Pos`
 // as an int subtraction of two zero-extended words (name ours).
 //
 // One result local set on all three arms (the refusal included, as an
@@ -2149,7 +2149,7 @@ int xfer_HandleMessage(CClientFiles* pState, ServerMessage* pMsg)
 
 	if (nID == 0x36)
 	{
-		while (pMsg->m_Unknown34 - pMsg->m_Unknown38 > 0)
+		while (pMsg->m_DataLen - pMsg->m_Pos > 0)
 		{
 			// CPacket::ReadType<uint16> itself: server.dll calls it
 			// (0x1000ebd0), lithtech.exe expands it (0x00430080).
@@ -2235,7 +2235,7 @@ void xfer_Update(CClientFiles* pState, float fTime)
 			pState->m_pStream    = pStream;
 			pState->m_State      = 1;
 			pState->m_nChunks    = 0;
-			pState->m_nRemaining = pFile->m_nUnknown10;
+			pState->m_nRemaining = pFile->m_nFileSize;
 		}
 		else if (pState->m_pfnFail(pState, pFile->m_pName) == 1)
 		{
@@ -2348,10 +2348,10 @@ LTRESULT CMessageObjectHelper::ReadObjectID(IMessageWrite* pMsg, LTObject** ppOb
 	{
 		if (nID == 0xffff)
 			return LT_OK;
-		if (nID >= m_pServerMgr->m_Unknown8fc.m_nElements)
+		if (nID >= m_pServerMgr->m_ObjectMap.m_nElements)
 			return LT_OK;
 
-		CObjectMapEntry* pEntry = &m_pServerMgr->m_Unknown8fc.m_pArray[nID];
+		CObjectMapEntry* pEntry = &m_pServerMgr->m_ObjectMap.m_pArray[nID];
 
 		if (pEntry->m_nFlags != 1)
 			return LT_OK;
@@ -2379,7 +2379,7 @@ LTRESULT CMessageObjectHelper::WriteFormattedString(IMessageWrite* pMsg,
                                             va_list* pMarker)
 {
 	void* pRaw = str_FormatMessage(
-		clm_GetRecordModule(m_pServerMgr->m_ClassMgr.m_pUnknown08),
+		clm_GetRecordModule(m_pServerMgr->m_ClassMgr.m_pShellModule),
 		messageCode, pMarker, (uint32*)&pMarker);
 
 	if (pRaw)
@@ -2415,7 +2415,7 @@ class CPacketHolderView
 {
 public:
 	uint8  m_pad_00[0x74];
-	uint32 m_n74;                            // 0x74
+	uint32 m_pUserData;                      // 0x74
 };
 
 // 0x1000e613 and 0x1000e622 — the field at +0x74, guarded both ways: a null
@@ -2423,24 +2423,24 @@ public:
 // both take the holder on the stack and neither uses %ecx, and 0x10027110 --
 // one of the three function pointers the holder's descriptor carries --
 // forwards straight to the first (names ours).
-uint32 ph_GetUnknown74(CPacketHolderView* pHolder)
+uint32 ph_GetUserData(CPacketHolderView* pHolder)
 {
 	if (pHolder)
-		return pHolder->m_n74;
+		return pHolder->m_pUserData;
 
 	return 0;
 }
 
-void ph_SetUnknown74(CPacketHolderView* pHolder, uint32 nValue)
+void ph_SetUserData(CPacketHolderView* pHolder, uint32 nValue)
 {
 	if (pHolder)
-		pHolder->m_n74 = nValue;
+		pHolder->m_pUserData = nValue;
 }
 
 // 0x1000e632 and 0x1000e641 — what a packet queue still owes: whether
 // anything is waiting, and whether anything is still unacknowledged (names
 // ours, from where the answers are used; smgr.cpp's client-entry check is
-// the caller). They follow ph_SetUnknown74 in every image (AvP2 1.0.9.6
+// the caller). They follow ph_SetUserData in every image (AvP2 1.0.9.6
 // lithtech.exe 0x00437350, Primal Hunt 0x0043ad50).
 // Nothing in the image names the queue; the two dwords the answers come
 // straight out of are reached through a view (offsets ours). Both are cdecl
@@ -2474,11 +2474,11 @@ int msg_HasUnackedPackets(void* pQueue)
 // pump calls to open a file for sending (CClientFiles::m_pfnOpen). The
 // holder's +0x74 is the server manager it was made for; the file comes out of
 // that manager's file manager at +0xa2c. __cdecl, two dwords: the shipped
-// `add $0xc,%esp` cleans the one argument of ph_GetUnknown74 and the two of
+// `add $0xc,%esp` cleans the one argument of ph_GetUserData and the two of
 // fs_OpenFile together (name smgr.cpp's).
-void* ph_Forward74(void* pHolder, void* pArg)
+void* ph_OpenFile(void* pHolder, void* pArg)
 {
-	CServerMgr* pMgr = (CServerMgr*)ph_GetUnknown74((CPacketHolderView*)pHolder);
+	CServerMgr* pMgr = (CServerMgr*)ph_GetUserData((CPacketHolderView*)pHolder);
 
 	return fs_OpenFile(&pMgr->m_FileMgr, (char*)pArg);
 }

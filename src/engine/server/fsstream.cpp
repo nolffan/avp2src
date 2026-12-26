@@ -476,8 +476,8 @@ LTRESULT CMemStream::GetPos(unsigned long* offset)
 // did: the item it came out of and the position it ended at. A read that
 // carries on from exactly there tells the archive so with an all-ones offset
 // instead of a position, which is what lets the archive skip a seek.
-extern void* g_pUnknown58358;
-extern void* g_pUnknown582e0;
+extern void* g_pLastReadSource;
+extern void* g_pLastReadOffset;
 
 // 0x10007843 — read from an archive member.
 //
@@ -513,11 +513,11 @@ LTRESULT CMemStream::Read(void* pData, unsigned long size)
 	// in each call.
 	uint32 nOffset;
 
-	if (g_pUnknown58358 == m_pSource)
+	if (g_pLastReadSource == m_pSource)
 	{
 		nOffset = m_nOffset;
 
-		if ((uint32)g_pUnknown582e0 == nOffset)
+		if ((uint32)g_pLastReadOffset == nOffset)
 			nRead = m_pSource->Read(pData, size, 0xffffffff);
 		else
 			nRead = m_pSource->Read(pData, size, nOffset);
@@ -533,8 +533,8 @@ LTRESULT CMemStream::Read(void* pData, unsigned long size)
 
 	m_nOffset += nRead;
 
-	g_pUnknown58358 = m_pSource;
-	g_pUnknown582e0 = (void*)m_nOffset;
+	g_pLastReadSource = m_pSource;
+	g_pLastReadOffset = (void*)m_nOffset;
 
 	if (nRead != size)
 	{
@@ -655,7 +655,7 @@ inline ILTStream* CMemStreamBank::Allocate()
 
 // 0x1005835c — the running total the timed block below adds to; it sits one
 // dword past the archive layer's own two globals (name ours). Zeroed .bss.
-uint32 g_Unknown5835c;
+uint32 g_nOpenFileTicks;
 
 
 // 0x100070e3 — open a stream on one named file inside one mounted tree
@@ -710,7 +710,7 @@ ILTStream* fs_OpenStreamInTree(COpenFileTree* pTree, char* pFilename, int nFlag)
 			// AVP2: the client times the fopen as well (PH 0x004298f1
 			// CBaseCounter(0), 0x00429903 cnt_StartCounter, 0x0042991e
 			// cnt_EndCounter added to the total, AvP2 0x0042708e..0x004270c9).
-			CountAdder counter(&g_Unknown5835c);
+			CountAdder counter(&g_nOpenFileTicks);
 
 			pFile = fopen(szPath, "rb");
 		}

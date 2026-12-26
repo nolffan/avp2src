@@ -68,7 +68,7 @@ void* cm_FindSharedTextureQ474(CClientMgr* pMgr, CClientFileRef* pIdent);
 //  after the call), then per animation five dwords and per frame a
 //  uint16-length texture name (refused over 1000, 0x00483bb3) resolved
 //  through 0x0041ff90.  The stream's error status decides the result;
-//  failure frees through 0x00483c60 (clientmgr2.cpp's sub_483c60).
+//  failure frees through 0x00483c60 (clientmgr2.cpp's spr_Destroy).
 // ======================================================================= //
 void* dalloc(uint32 size);                                     // 0x00428fd0
 void  spr_DestroyQ474(CSpriteQ474* pSprite);                   // 0x00483c60
@@ -140,9 +140,9 @@ Error:
 //  spr_Destroy -- 0x00483c60, spr_InitTracker -- 0x00483cc0
 //
 //  The two sprite-module functions just ahead of spr_UpdateTracker in the
-//  image.  clientmgr2.cpp calls the first as sub_483c60 and
+//  image.  clientmgr2.cpp calls the first as spr_Destroy and
 //  clientmgr.h / cmodelload.cpp / partfm.cpp declare the second as
-//  sub_483cc0.  The sprite header is 0x14 bytes (0x00483a60 allocates it):
+//  spr_InitTracker.  The sprite header is 0x14 bytes (0x00483a60 allocates it):
 //  a list link, then the animation array (+0x0c, 0x3c-byte records) and its
 //  count (+0x10).  Every free goes to dfree (0x00429080).  (names ours,
 //  after the SDK's spr_ prefix)

@@ -31,7 +31,7 @@
 //  0x0045f660  59  WRITE          fm_GetImageDataSize -- now lives (identical)
 //                                 in src/engine/lithtech/fmconvert.cpp; the
 //                                 scratch copy here was deleted.
-//  0x00464060  59  WRITE          sub_100272d6, smgr.cpp
+//  0x00464060  59  WRITE          sm_DetachAttachedClients, smgr.cpp
 //                                 DECLARED AND NEVER DEFINED at smgr.cpp:6839
 //                                 (server 0x100272d6, 50 bytes)
 //  0x00468860 113  WRITE          snd_MergeSentState, smgr.cpp
@@ -400,12 +400,12 @@ float w_GetShadeCellSizeQ468(char* pWorldName)
 //      thiscall on the same object.
 //    * THE OPENING SIX INSTRUCTIONS ARE GetSpaceLeft() EXPANDED.  Compare
 //      src/engine/server/servermessage.cpp:1419:
-//          int nLeft = (int)m_MaxDataLen - (int)m_Unknown38 - 7;
+//          int nLeft = (int)m_MaxDataLen - (int)m_Pos - 7;
 //          return nLeft < 0 ? 0 : nLeft;
 //      against 0x0045c232..0x0045c245: cursor zero-extended first, limit
 //      second, `sub`, `sub $7`, `jns`, `xor`.  lithtech.exe's /O2 expands
 //      the view's in-class body; server.dll's /O1 calls 0x1000e845.
-//    * the argument's +0x34 is m_Unknown34 (CPacket::m_DataLen) and its
+//    * the argument's +0x34 is m_DataLen (CPacket::m_DataLen) and its
 //      +0x54 is m_pData.  The call pushes (m_pData + 1, m_DataLen - 1), so
 //      the packet-id byte at [0] is deliberately skipped -- and the caller
 //      at 0x0041593d has just written the id 7 into the DESTINATION's [0].
@@ -441,7 +441,7 @@ class ServerMessageQ468
 public:
 	int GetSpaceLeft()                       // 0x1000e845 / expanded here
 	{
-		int nLeft = (int)m_MaxDataLen - (int)m_Unknown38 - 7;
+		int nLeft = (int)m_MaxDataLen - (int)m_Pos - 7;
 
 		if (nLeft < 0)
 			nLeft = 0;
@@ -456,18 +456,18 @@ public:
 	LTBOOL AppendBody(ServerMessageQ468* pMsg);   // 0x0045c230
 
 	uint8  m_pad_00[0x34];
-	uint16 m_Unknown34;                      // 0x34  CPacket::m_DataLen
+	uint16 m_DataLen;                        // 0x34  CPacket::m_DataLen
 	uint16 m_MaxDataLen;                     // 0x36
-	uint16 m_Unknown38;                      // 0x38  CPacket::m_Pos
+	uint16 m_Pos;                            // 0x38  CPacket::m_Pos
 	uint8  m_pad_3a[0x54 - 0x3a];
 	uint8* m_pData;                          // 0x54
 };
 
 LTBOOL ServerMessageQ468::AppendBody(ServerMessageQ468* pMsg)
 {
-	if (GetSpaceLeft() >= pMsg->m_Unknown34 - 1)          // 0x0045c25a
+	if (GetSpaceLeft() >= pMsg->m_DataLen - 1)          // 0x0045c25a
 	{
-		WriteData(pMsg->m_pData + 1, pMsg->m_Unknown34 - 1);  // 0x0045c265
+		WriteData(pMsg->m_pData + 1, pMsg->m_DataLen - 1);    // 0x0045c265
 
 		return LTTRUE;                                    // 0x0045c26b
 	}
@@ -512,7 +512,7 @@ LTRESULT sm_DetachClientQ468(CServerMgrQ468* pMgr, ClientQ468* pClient);
 //
 //  ALREADY DECLARED AND NEVER DEFINED:
 //      src/engine/server/smgr.cpp:6839
-//          void sub_100272d6(CServerMgr* pMgr, Client* pClient);
+//          void sm_DetachAttachedClients(CServerMgr* pMgr, Client* pClient);
 //  called from sm_RemoveClient (smgr.cpp:6915).  server.dll's copy is
 //  0x100272d6, 50 bytes; the nine-byte difference is entirely the epilogue
 //  that /O1 tail-merges and /O2 duplicates (compare 0x10027303..0x10027307
@@ -541,10 +541,10 @@ LTRESULT sm_DetachClientQ468(CServerMgrQ468* pMgr, ClientQ468* pClient);
 //      the emptiness test) rather than re-read per iteration, which is a
 //      plain loop-invariant hoist -- no source consequence.
 //
-//  HOME: src/engine/server/smgr.cpp, at the sub_100272d6 declaration
+//  HOME: src/engine/server/smgr.cpp, at the sm_DetachAttachedClients declaration
 //  (:6839), annotated 0x100272d6.
 // ----------------------------------------------------------------------- //
-LTRESULT sub_100272d6Q468(CServerMgrQ468* pMgr, ClientQ468* pClient)
+LTRESULT sm_DetachAttachedClientsQ468(CServerMgrQ468* pMgr, ClientQ468* pClient)
 {
 	LTLinkQ468* pCur  = ((CClientAttachViewQ468*)pClient)->m_AttachHead.m_pNext;
 	LTLinkQ468* pHead = &((CClientAttachViewQ468*)pClient)->m_AttachHead;
@@ -621,10 +621,10 @@ void snd_MergeSentState(CSoundSentState* pStored,
 	}
 
 	if ((pStored->m_ChangeFlags & SNDSENT_BYTE04_Q468) ||     // 0x0046888a
-		pStored->m_Unknown04 != pNew->m_Unknown04)            // 0x00468892
+		pStored->m_nPriority != pNew->m_nPriority)            // 0x00468892
 	{
 		pStored->m_ChangeFlags |= SNDSENT_BYTE04_Q468;        // 0x00468897
-		pStored->m_Unknown04    = pNew->m_Unknown04;          // 0x0046889f
+		pStored->m_nPriority    = pNew->m_nPriority;          // 0x0046889f
 	}
 
 	if ((pStored->m_ChangeFlags & SNDSENT_RANGE_Q468) ||      // 0x004688a4
@@ -809,7 +809,7 @@ void sm_ModelStringKeyCallbackQ468(LTAnimTrackerQ468* pTracker,
 //  server.dll's copy is 0x1002ad18, 50 bytes.
 //
 //  WHAT PINS IT
-//    * the list is CServerMgr::m_Link8c4 (servermgr.h:1807): `lea` of +0x8c4
+//    * the list is CServerMgr::m_FreeIDs (servermgr.h:1807): `lea` of +0x8c4
 //      for the head and a load of +0x8c8 for its m_pNext (0x0046a3e5,
 //      0x0046a3eb), walked through +0x04 (0x0046a40c).
 //    * the key is the record's +0x08 with OBJIDREC_UNAVAILABLE masked OUT
@@ -840,7 +840,7 @@ class CServerMgrIDListQ468
 {
 public:
 	uint8      m_pad_000[0xcd4];
-	LTLinkQ468 m_Link8c4;                    // 0xcd4
+	LTLinkQ468 m_FreeIDs;                    // 0xcd4
 };
 
 void* sm_FindObjectIDRecQ468(CServerMgrIDListQ468* pMgr, uint16 nID)
@@ -852,7 +852,7 @@ void* sm_FindObjectIDRecQ468(CServerMgrIDListQ468* pMgr, uint16 nID)
 	// Written as the cast inline in the loop condition, VC6 recomputes the
 	// head address with `add` inside the loop; naming it first makes the
 	// address live from the top and the shipped bytes use `lea`.
-	pHead = (CObjIDRec*)&pMgr->m_Link8c4;
+	pHead = (CObjIDRec*)&pMgr->m_FreeIDs;
 
 	// The first record through the head, not the manager: AvP2's server.dll
 	// (cl 9044) reads it `mov 0x4(%ecx),%eax` off the head (0x10033ad5);
@@ -881,8 +881,8 @@ void* sm_FindObjectIDRecQ468(CServerMgrIDListQ468* pMgr, uint16 nID)
 //
 //      0x1002d355   48 bytes   the allocator wrapper.  ALREADY DECLARED AND
 //                              NEVER DEFINED at src/engine/server/smgr.cpp:4985
-//                                  class CUnknown928Obj* sm_CreateServerLTQ928(CServerMgr*);
-//                              (sm_CreateUnknown928, smgr.cpp:4987, calls it).
+//                                  class CServerInterfaceView* sm_CreateServerLTQ928(CServerMgr*);
+//                              (sm_CreateServerInterface, smgr.cpp:4987, calls it).
 //      0x1002d385  208 bytes   the constructor.  src/engine/server/svnew.cpp:914
 //                              lists it as NOT RECONSTRUCTED and blocked on
 //                              "the whole class graph".
@@ -1166,7 +1166,7 @@ LTRESULT fs_FileExists(CFileMgr* pFileMgr, const char* pFilename)
 //    src/engine/server/commonphysics.cpp 0x0046bbf0's constructor
 //                                        (svnew.cpp:914 says so)
 //
-//  ONE DECLARATION NEEDS CORRECTING: smgr.cpp:6840 types sub_100272d6 as
+//  ONE DECLARATION NEEDS CORRECTING: smgr.cpp:6840 types sm_DetachAttachedClients as
 //  `void`; it returns LT_OK.  sm_RemoveClient discards the result, so the
 //  caller's bytes cannot move.
 //
@@ -1175,10 +1175,10 @@ LTRESULT fs_FileExists(CFileMgr* pFileMgr, const char* pFilename)
 //  1. 0x0045c230, the doubled `m_DataLen - 1`.  ONE 16-bit load feeds TWO
 //     decrements (0x0045c259 on the zero-extended copy, 0x0045c261 on the
 //     partial register).  Written as the member expression twice:
-//         if (GetSpaceLeft() >= pMsg->m_Unknown34 - 1)
-//             WriteData(pMsg->m_pData + 1, pMsg->m_Unknown34 - 1);
+//         if (GetSpaceLeft() >= pMsg->m_DataLen - 1)
+//             WriteData(pMsg->m_pData + 1, pMsg->m_DataLen - 1);
 //     ALTERNATIVE, identical tree and identical load count:
-//         uint16 nLen = pMsg->m_Unknown34;
+//         uint16 nLen = pMsg->m_DataLen;
 //         if (GetSpaceLeft() >= nLen - 1)
 //             WriteData(pMsg->m_pData + 1, nLen - 1);
 //     If VC6 commons the subtraction and emits ONE `dec`, neither spelling

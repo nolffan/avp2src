@@ -77,7 +77,7 @@
 //    clientmgr2.cpp       CClientShell/CClientMgr views, cs_TermWorld,
 //                         cs_ReleaseListToWorld, cs_ReleaseArrayItems,
 //                         CClientMgr::OnEnterWorld, CClientShell::Init,
-//                         CClientShell::SetUnknown30, m_Records40c
+//                         CClientShell::SetConnection, m_Records40c
 //    clientshell.cpp      CClientShell's field map (0x14/0x18/0x1c, 0x3c,
 //                         0x40, 0x70, 0x78, 0x7c), sizeof 0x90,
 //                         CClientShell::StartupLocal, CMsgRef/ILTMessage,
@@ -140,7 +140,7 @@
 // Zeroed .bss; defined here beside its one reader (smgr.cpp externs it).
 CServerWorldQ2B* g_pServerWorldQ2B;                            // 0x004b17e8
 
-// clientmgr2.cpp's cs_TermWorld: UnloadWorld, ResetRecords, Sub4143f0.
+// clientmgr2.cpp's cs_TermWorld: UnloadWorld, ResetRecords, FreeWorldObjects.
 // __cdecl, one argument.
 void cs_TermWorldQ2B(CClientShellQ2B* pShell);                 // 0x004143b0
 // clientmgr2.cpp's cs_ReleaseListToWorld: hands every element of an LTList
@@ -175,13 +175,13 @@ ILTStreamQ2B* fm_OpenFileQ2B(CluFileMgr* pFileMgr, CClientFileRef* pRef); // 0x0
 // lt2new3.cpp reconstructs this one (its section D): __cdecl, two
 // arguments, void; it stores the float into the object's +0x28, copies the
 // owner's +0x125c into +0x2c and tie-offs the two LTLinks at +0x44/+0x50.
-void sub_460d80Q2B(CClientShellQ2B* pShell, float fTime);      // 0x00460d80
+void pred_InitQ2B(CClientShellQ2B* pShell, float fTime);      // 0x00460d80
 
 // clienttexmgr.cpp names both: 0x004202c0 runs the whole texture collection
 // twice, 0x004202f0 hands every texture with no render-side copy back to
 // the render DLL.  __cdecl, one argument each.
-void tex_Sub4202c0Q2B(CClientMgr* pClientMgr);              // 0x004202c0
-void tex_Sub4202f0Q2B(CClientMgr* pClientMgr);              // 0x004202f0
+void tm_FreeUnusedTexturesQ2B(CClientMgr* pClientMgr);              // 0x004202c0
+void tm_ReloadTexturesQ2B(CClientMgr* pClientMgr);              // 0x004202f0
 
 // clientdsi.cpp: the setter for the dword 0x0042e670 reads.  __cdecl, one
 // argument.  Declared with clientdsi.cpp's own name and signature so the
@@ -363,7 +363,7 @@ LTRESULT CClientShellQ2B::DoLoadWorld(CPacket* pMsg, int /*nUnused*/)
 	m_fGameTime     = fTime;                                        // 0x0041783a
 	m_fFrameTime    = 0.0f;                                         // 0x00417834
 	m_Unknown20     = *(uint32*)&m_pClientMgr->m_fTime;         // 0x0041784a
-	m_fUnknown24    = 1.0f / 30.0f;                                 // 0x00417843
+	m_fPredictScale24    = 1.0f / 30.0f;                            // 0x00417843
 
 	fileRef.m_nFileType = 2;                                        // 0x0041785b
 	fileRef.m_nLocalID  = pMsg->ReadType((uint16*)0);               // 0x0041784d
@@ -417,7 +417,7 @@ LTRESULT CClientShellQ2B::DoLoadWorld(CPacket* pMsg, int /*nUnused*/)
 		bWorldChanged = LTFALSE;                                    // 0x00417b55
 
 	pServerWorld = g_pServerWorldQ2B;                               // 0x00417b5c
-	sub_460d80Q2B(this, m_fGameTime);                               // 0x00417b64
+	pred_InitQ2B(this, m_fGameTime);                               // 0x00417b64
 	pClientMgr   = m_pClientMgr;                                    // 0x00417b6c
 
 	if (m_bLocal)                                                   // 0x00417b72
@@ -490,7 +490,7 @@ LTRESULT CClientShellQ2B::DoLoadWorld(CPacket* pMsg, int /*nUnused*/)
 		memset(&request, 0, sizeof(request));                       // 0x00417e17
 
 		request.m_pStream       = pStream;                          // 0x00417e21
-		request.m_nUnknown04    = (*(uint32*)&m_pClientMgr->m_pSurfaceEffects);      // 0x00417e43
+		request.m_pUserData    = (*(uint32*)&m_pClientMgr->m_pSurfaceEffects); // 0x00417e43
 		request.m_pfnCallback   = cs_WorldLoadNotifyQ2B;            // 0x00417e3b
 		request.m_pCallbackUser = m_pClientMgr;                     // 0x00417e49
 
@@ -501,7 +501,7 @@ LTRESULT CClientShellQ2B::DoLoadWorld(CPacket* pMsg, int /*nUnused*/)
 			// AVP2: the stream goes straight on to 0x0042e690 here, where
 			// NOLF tested +0x184 again after the two arms joined.
 			pClientMgr->m_pWorldStream = (ILTStream*)pStream;               // 0x00417e5d
-			pClientMgr->Sub4250e0Q2B((ILTStream*)pStream);                      // 0x00417e63
+			pClientMgr->LoadObjectsQ2B((ILTStream*)pStream);                      // 0x00417e63
 		}
 		else
 		{
@@ -518,14 +518,14 @@ LTRESULT CClientShellQ2B::DoLoadWorld(CPacket* pMsg, int /*nUnused*/)
 		RETURN_ERROR(1, "CClientShell::DoLoadWorld", LT_ERRORBINDINGWORLD)
 
 	if (bWorldChanged)                                              // 0x00417eb3
-		tex_Sub4202c0Q2B(m_pClientMgr);                             // 0x00417ebd
+		tm_FreeUnusedTexturesQ2B(m_pClientMgr);                             // 0x00417ebd
 
 	cs_ReleaseArrayItemsQ2B(m_pClientMgr, pClientMgr);              // 0x00417eca
-	tex_Sub4202f0Q2B(m_pClientMgr);                                 // 0x00417ed3
+	tm_ReloadTexturesQ2B(m_pClientMgr);                                 // 0x00417ed3
 
 	if (!CreateVisContainerObjects())                               // 0x00417edd
 	{
-		Sub4143f0Q2B();                                             // 0x00417ee8
+		FreeWorldObjectsQ2B();                                             // 0x00417ee8
 
 		RETURN_ERROR_SYM_DESC(1, "CClientShell::DoLoadWorld", LT_ERROR,
 		                      "CreateVisContainerObjects failed")
@@ -579,7 +579,7 @@ LTRESULT CClientShellQ2B::DoLoadWorld(CPacket* pMsg, int /*nUnused*/)
 //                   + 1 con_PrintColored + 1 LoadWorld + 1 SetupError
 //                   + 1 Sub4250e0 + 1 CreateRenderWorld + 1 0x004202c0
 //                   + 1 ReleaseArrayItems + 1 0x004202f0
-//                   + 1 CreateVisContainerObjects + 1 Sub4143f0
+//                   + 1 CreateVisContainerObjects + 1 FreeWorldObjects
 //                   + 1 ReleaseListToWorld + 1 OnEnterWorld;
 //                   2 indirect = PreLoadWorld, SetDisconnectCode.)
 //
@@ -587,7 +587,7 @@ LTRESULT CClientShellQ2B::DoLoadWorld(CPacket* pMsg, int /*nUnused*/)
 //                  this source 36 direct + 12 indirect = 48.
 //                  The INDIRECT count is exact -- 4 Disconnect(1), 3
 //                  AddRef/Release on the message holder and 5 driver slots.
-//                  The one direct EXCESS is CClientShell::SetUnknown30,
+//                  The one direct EXCESS is CClientShell::SetConnection,
 //                  which this source calls once in each of the CLIENT and
 //                  CLIENTTCP arms where the shipped code cross-jumps the
 //                  two into one copy at 0x0041019b.  That is a known
@@ -782,9 +782,9 @@ public:
 	// cache size set.
 	void Init(uint16 nMaxDataLen, uint16 nGrowSize)
 	{
-		m_Unknown34  = 1;
+		m_DataLen  = 1;
 		m_MaxDataLen = nMaxDataLen;
-		m_Unknown38  = 1;
+		m_Pos  = 1;
 		m_Unknown3a  = 1;
 		m_MsgFlags   = 0;
 
@@ -805,9 +805,9 @@ public:
 #endif
 
 	LMessageImplQ11               m_Write;                   // +0x08
-	uint16                        m_Unknown34;               // +0x34
+	uint16                        m_DataLen;                 // +0x34
 	uint16                        m_MaxDataLen;              // +0x36
-	uint16                        m_Unknown38;               // +0x38
+	uint16                        m_Pos;                     // +0x38
 	uint16                        m_Unknown3a;               // +0x3a
 	void*                         m_pConnection;             // +0x3c
 	uint32                        m_MsgFlags;                // +0x40
@@ -819,8 +819,8 @@ class CNetSentPacketQ11
 {
 public:
 	uint32           m_Unknown00;                            // +0x00
-	uint32           m_Unknown04;                            // +0x04
-	uint32           m_Unknown08;                            // +0x08
+	uint32           m_pNext;                                  // +0x04
+	uint32           m_nResendTimer;                         // +0x08
 	ServerMessageQ11 m_Packet;                               // +0x0c
 };
 

@@ -2030,7 +2030,7 @@ inline int ws_HitPoly(WorldPoly* pPoly, CBounceState* pState, CPolyTest* pTest)
 {
 	// AVP2 (PH server.dll 0x10005a58, 500 bytes): the impact is reported
 	// against a copy of the plane's normal, which a push-out move with
-	// m_n38 set flattens onto the horizontal when the surface is a slope
+	// m_bStairStep set flattens onto the horizontal when the surface is a slope
 	// steeper than 45 degrees (0.0 < y < 0.7071, then Norm(1.0)); the
 	// contact is always ws_AddContact's, and what moves is the end of the
 	// move, by ws_NudgeQ516, before the box is shifted: back along the
@@ -2059,7 +2059,7 @@ inline int ws_HitPoly(WorldPoly* pPoly, CBounceState* pState, CPolyTest* pTest)
 	vNormal  = pPlane->m_Normal;
 
 	if (bPushOut && vNormal.y > 0.0f && vNormal.y < 0.7071f &&
-	    g_pMoveState->m_n38)
+	    g_pMoveState->m_bStairStep)
 	{
 		vNormal.y = 0.0f;
 		vNormal.Norm(1.0f);
@@ -2282,12 +2282,12 @@ int bspq_IntersectLineRecQ544(BSPNode* pNode, CLineQuery* pQuery,
 					// whose MakeHPoly makes the handle the filter takes;
 					// the node stands for its polygon. A null filter, a
 					// null function or a null world all mean "accept".
-					IntersectQuery* pIQuery = (IntersectQuery*)pQuery->m_Unknown0c;
+					IntersectQuery* pIQuery = (IntersectQuery*)pQuery->m_pIntersectQuery;
 
 					if (!pIQuery || !pIQuery->m_PolyFilterFn ||
-					    !pQuery->m_Unknown10 ||
+					    !pQuery->m_pWorldBsp ||
 					    pIQuery->m_PolyFilterFn(
-					        ((IWorldBsp*)pQuery->m_Unknown10)->MakeHPoly(
+					        ((IWorldBsp*)pQuery->m_pWorldBsp)->MakeHPoly(
 					            (WorldPoly*)pNode),
 					        pIQuery->m_pUserData))
 					{
@@ -2330,8 +2330,8 @@ inline CLineQuery::CLineQuery()
 	m_pEnd      = LTNULL;
 	m_pHit      = LTNULL;
 	m_pPoly     = LTNULL;
-	m_Unknown0c = 0;
-	m_Unknown10 = 0;
+	m_pIntersectQuery = 0;
+	m_pWorldBsp = 0;
 }
 
 // The line query, from the outside: build the query object, hand it to the
@@ -3006,7 +3006,7 @@ void ws_MoveObject(CMoveState* pIn, CBounceState* pState)
 	g_vMoveBase.y = 0.0f;
 	g_vMoveBase.z = 0.0f;
 
-	if (pIn->m_n38)
+	if (pIn->m_bStairStep)
 	{
 		float fStepHeight;
 

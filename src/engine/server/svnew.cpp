@@ -303,7 +303,7 @@ CLinkNodeBank g_LinkNodeBank;
 //  that this file changes nothing.
 // *********************************************************************** //
 
-// CUnknownA14's constructor is 0x1003d500 and its destructor 0x1003d580, both
+// CStringHolderView's constructor is 0x1003d500 and its destructor 0x1003d580, both
 // above the app-region cut, so both are declared and neither is defined.
 
 // The record bank at CClientFiles+0x18. objbank.cpp's sweep lists its vtable
@@ -336,7 +336,7 @@ public:
 
 // Only the head of the class matters to the four functions here; the rest is
 // servermessage.cpp's.
-class CClientFilesView : public CUnknownA14
+class CClientFilesView : public CStringHolderView
 {
 public:
 	CClientFilesView();                      // 0x1000e5a2
@@ -360,7 +360,7 @@ CClientFilesView::CClientFilesView()
 
 // 0x1000e5ec (39 bytes). Equally empty, and the order is the destructor's:
 // the member first (its own vptr, sb_FreeChunks, the base bank vptr) and the
-// base class last, as a call because CUnknownA14's destructor is out of
+// base class last, as a call because CStringHolderView's destructor is out of
 // line.
 CClientFilesView::~CClientFilesView()
 {
@@ -545,16 +545,16 @@ class CObjWorldQuery
 public:
 	CObjWorldQuery();                        // 0x10024c87
 
-	uint32 m_Unknown00;                      // +0x00
-	uint32 m_Unknown04;                      // +0x04
-	void (*m_pFn08)(void*, void*);           // +0x08
-	void (*m_pFn0c)(void*, void*);           // +0x0c
-	uint32 m_Unknown10;                      // +0x10
-	int  (*m_pFn14)(void*, void*);           // +0x14
-	uint32 m_Unknown18;                      // +0x18
+	uint32 m_pViewPoly;                      // +0x00
+	uint32 m_pWorld;                         // +0x04
+	void (*m_pfnObject)(void*, void*);       // +0x08
+	void (*m_pfnLeaf)(void*, void*);        // +0x0c
+	uint32 m_pfnGather;                 // +0x10
+	int  (*m_pfnFilter)(void*, void*);      // +0x14
+	uint32 m_pUser;                          // +0x18
 	// Never written by the constructor, and the caller's frame is 0x20 —
 	// so the record is seven initialised words and one that is not.
-	uint32 m_Unknown1c;                      // +0x1c
+	uint32 m_nMark;                          // +0x1c
 };
 
 // The stores come out in declaration order with one register carrying the
@@ -562,13 +562,13 @@ public:
 // register. Neither is a source choice.
 CObjWorldQuery::CObjWorldQuery()
 {
-	m_Unknown00 = 0;
-	m_Unknown04 = 0;
-	m_pFn08 = ow_Ignore;
-	m_pFn0c = ow_IgnoreToo;
-	m_Unknown10 = 0;
-	m_pFn14 = ow_Accept;
-	m_Unknown18 = 0;
+	m_pViewPoly = 0;
+	m_pWorld = 0;
+	m_pfnObject = ow_Ignore;
+	m_pfnLeaf = ow_IgnoreToo;
+	m_pfnGather = 0;
+	m_pfnFilter = ow_Accept;
+	m_pUser = 0;
 }
 
 
@@ -726,32 +726,32 @@ public:
 	void Clear();                            // 0x10036bc5
 
 	uint8  m_pad_000[0x04];
-	uint32 m_Unknown04;                      // 0x04
+	uint32 m_dwFlags;                        // 0x04
 	uint8  m_pad_008[0x28 - 0x08];
-	uint32 m_Unknown28;                      // 0x28
-	uint32 m_Unknown2c;                      // 0x2c
-	uint32 m_Unknown30;                      // 0x30
-	char   m_Str34[0x54 - 0x34];             // 0x34
-	uint32 m_Unknown54;                      // 0x54
-	char   m_Str58[0x1058 - 0x58];           // 0x58
-	char   m_Str1058[0x1098 - 0x1058];       // 0x1058
-	uint32 m_Unknown1098;                    // 0x1098
+	uint32 m_dwMaxPlayers;                   // 0x28
+	uint32 m_dwCurPlayers;                   // 0x2c
+	uint32 m_Ping;                           // 0x30
+	char   m_HostIP[0x54 - 0x34];            // 0x34
+	uint32 m_HostPort;                       // 0x54
+	char   m_sName[0x1058 - 0x58];           // 0x58
+	char   m_sPassword[0x1098 - 0x1058];     // 0x1058
+	uint32 m_pNext;                          // 0x1098
 };
 
 void CNetSessionView::Clear()
 {
-	m_Unknown54 = 0xffff;
+	m_HostPort = 0xffff;
 
-	m_Unknown04 = 0;
-	m_Unknown28 = 0;
-	m_Unknown2c = 0;
-	m_Unknown30 = 0;
+	m_dwFlags = 0;
+	m_dwMaxPlayers = 0;
+	m_dwCurPlayers = 0;
+	m_Ping = 0;
 
-	m_Str58[0] = 0;
-	m_Str1058[0] = 0;
-	m_Str34[0] = 0;
+	m_sName[0] = 0;
+	m_sPassword[0] = 0;
+	m_HostIP[0] = 0;
 
-	m_Unknown1098 = 0;
+	m_pNext = 0;
 }
 
 

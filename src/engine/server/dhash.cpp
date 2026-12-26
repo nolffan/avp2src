@@ -542,7 +542,7 @@ void* dhash_AddElement(CHashTable* pTable, void* pKey, uint32 nKeyLen)
 	pSlot->m_nElements++;
 
 	if (pSlot->m_nElements > 1)
-		pTable->m_Unknown04++;
+		pTable->m_nCollisions++;
 
 	return pElement;
 }

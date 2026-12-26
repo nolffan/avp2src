@@ -25,7 +25,7 @@ class CVisObject_C
 {
 public:
 	uint8    m_pad_00[0x58];
-	uint32   m_Unknown58;                    // 0x058  the visit mark
+	uint32   m_nFrameCode;                   // 0x058  the visit mark
 };
 
 // The list head is the 8-byte half of a link (the SDK's CheapLTLink); the
@@ -220,7 +220,7 @@ void wt_CollectList_C(CVisLinkHead_C* pHead, CVisObject_C*** ppArray,
 		CVisObject_C* pObj = pCur->m_pData;
 
 		if (*ppArray < g_pVisLimit_C &&
-		    pObj->m_Unknown58 != g_pVisQuery_C->m_Mark)
+		    pObj->m_nFrameCode != g_pVisQuery_C->m_Mark)
 		{
 			(*ppArray)[*pnCount] = pObj;
 			(*pnCount)++;
@@ -297,7 +297,7 @@ struct VisQuery_D
 	void        (*m_pfnLeaf)(VisLeaf_D* pLeaf, void* pUser);         // 0x0c
 	void        (*m_pfnGather)(void* pList, CVisObj_D*** ppArray,
 	                           uint32* pnCount);                     // 0x10
-	int         (*m_pfn14)(void* pRecord);                           // 0x14
+	int         (*m_FilterFn)(void* pRecord);                        // 0x14
 	void*         m_pUser;                   // 0x18
 	uint32        m_nMark;                   // 0x1c
 };

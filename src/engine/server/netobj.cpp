@@ -11,8 +11,8 @@
 //
 //  What IS here, with the file each function belongs in once measured:
 //
-//    0x0045a3b0   73   netmgr.cpp   CModelSub14 chain walk   (/O1 0x10024431)
-//    0x0045bf90   55   objtypes.cpp un390_ClearSaveIndices   (/O1 0x10025a82)
+//    0x0045a3b0   73   netmgr.cpp   CNotifierList chain walk   (/O1 0x10024431)
+//    0x0045bf90   55   objtypes.cpp objmgr_ClearSaveIndices   (/O1 0x10025a82)
 //    0x0045aff0  212   objtypes.cpp CObjWorldModel slot 1    (/O1 0x10024d6e)
 //    0x0045aea0  288   objtypes.cpp CObjWorldModel slot 7    (/O1 0x10024c21)
 //    0x0045a160   91   msgterm.cpp  net-bank record teardown (no /O1 twin)
@@ -37,7 +37,7 @@
 // =====================================================================
 //  SECTION A -- 0x0045a3b0, 73 bytes.  BELONGS IN netmgr.cpp.
 //
-//  CModelSub14's chain walk.  netmgr.cpp already carries the class (its
+//  CNotifierList's chain walk.  netmgr.cpp already carries the class (its
 //  constructor at 0x100243f6 and Init at 0x10024409 both match
 //  server.dll) and already writes down, at netmgr.cpp:2924, exactly what
 //  this body does -- it was simply never written.  The /O1 twin is
@@ -66,52 +66,52 @@
 //  only pinned to "one register".
 // =====================================================================
 
-class CModelSub14NodeQ458;
+class CNotifierNodeQ458;
 
 // The hook's function pointer is called CDECL with four arguments -- the
 // owner, the node, and the walk's own two -- pushed at 0x0045a3d1..
 // 0x0045a3d4 as ebp, eax, edi, ebx and torn down with `add $0x10,%esp`
 // at 0x0045a3da.  /O1 pushes the same four at 0x1002444a..0x10024451.
-typedef void (*CModelSub14FnQ458)(void* pOwner, CModelSub14NodeQ458* pNode,
+typedef void (*CNotifierFnQ458)(void* pOwner, CNotifierNodeQ458* pNode,
                                   void* pArg1, void* pArg2);
 
 // The inner list: a function pointer and its own next.  0x0045a3d5
 // `call *(%esi)` and 0x0045a3d7 `mov 0x4(%esi),%esi`.
-class CModelSub14HookQ458
+class CNotifierHookQ458
 {
 public:
-	CModelSub14FnQ458    m_pFn;              // +0x00  0x0045a3d5
-	CModelSub14HookQ458* m_pNext;            // +0x04  0x0045a3d7
+	CNotifierFnQ458    m_pFn;                // +0x00  0x0045a3d5
+	CNotifierHookQ458* m_pNext;              // +0x04  0x0045a3d7
 };
 
 // The outer list: the hook chain at +0x00 (0x0045a3c0 `mov (%edi),%esi`),
 // one dword this walk never reads, and the next node at +0x08
 // (0x0045a3c2 `mov 0x8(%edi),%eax`).
-class CModelSub14NodeQ458
+class CNotifierNodeQ458
 {
 public:
-	CModelSub14HookQ458* m_pHooks;           // +0x00
+	CNotifierHookQ458* m_pHooks;             // +0x00
 	uint32               m_Unknown04;        // +0x04
-	CModelSub14NodeQ458* m_pNext;            // +0x08
+	CNotifierNodeQ458* m_pNext;              // +0x08
 };
 
-// netmgr.cpp's CModelSub14, repeated locally so this driver needs no
+// netmgr.cpp's CNotifierList, repeated locally so this driver needs no
 // include of it: m_pHead at +0x00 (0x0045a3b4 `mov (%ebx),%edi`) and the
 // owner at +0x04, both established there by 0x10024409.
-class CModelSub14Q458
+class CNotifierListQ458
 {
 public:
 	LTBOOL WalkQ458(void* pArg1, void* pArg2);   // 0x0045a3b0 / 0x10024431
 
-	CModelSub14NodeQ458* m_pHead;            // +0x00
+	CNotifierNodeQ458* m_pHead;              // +0x00
 	void*                m_pOwner;           // +0x04
 };
 
-LTBOOL CModelSub14Q458::WalkQ458(void* pArg1, void* pArg2)
+LTBOOL CNotifierListQ458::WalkQ458(void* pArg1, void* pArg2)
 {
-	CModelSub14NodeQ458* pNode;
-	CModelSub14NodeQ458* pNext;
-	CModelSub14HookQ458* pHook;
+	CNotifierNodeQ458* pNode;
+	CNotifierNodeQ458* pNext;
+	CNotifierHookQ458* pHook;
 
 	pNode = m_pHead;
 
@@ -136,7 +136,7 @@ LTBOOL CModelSub14Q458::WalkQ458(void* pArg1, void* pArg2)
 // =====================================================================
 //  SECTION B -- 0x0045bf90, 55 bytes.  BELONGS IN objtypes.cpp.
 //
-//  un390_ClearSaveIndices.  saveio.cpp:275 already DECLARES it, by that
+//  objmgr_ClearSaveIndices.  saveio.cpp:275 already DECLARES it, by that
 //  name and with its /O1 address (0x10025a82), as "every live object's
 //  save index back to not-saved", and saveio.cpp:165 already names the
 //  field -- SavObject::m_nSaveIndex at +0xba, with SAV_NOINDEX 0xffff.
@@ -144,7 +144,7 @@ LTBOOL CModelSub14Q458::WalkQ458(void* pArg1, void* pArg2)
 //  sav_SaveObjects (0x004317f2, inside the 0x00431770 row) and one more
 //  save-side function at 0x004325c9; both pass the manager's +0x390.
 //
-//  The walk is CUnknown390::Lock's (0x1002461c), which objtypes.cpp
+//  The walk is CObjectMgr::NextFrameCode's (0x1002461c), which objtypes.cpp
 //  already reconstructs byte-identically, with the body swapped: eleven
 //  per-type lists at +0x220, the inner traversal's initialiser hoisted
 //  to the outer loop's top, and `i` strength-reduced into a list pointer
@@ -170,10 +170,10 @@ public:
 	uint16 m_nSaveIndex;                     // 0x0ba  saveio.cpp:179
 };
 
-// objtypes.cpp's CUnknown390, cut to the one member this reaches. The
-// eleven and the +0x220 are that file's, read off un390_Init; LTList is
+// objtypes.cpp's CObjectMgr, cut to the one member this reaches. The
+// eleven and the +0x220 are that file's, read off objmgr_Init; LTList is
 // ltlink.h's, which is what makes the stride 0x10.
-class CUnknown390SaveViewQ458
+class CObjectMgrSaveViewQ458
 {
 public:
 	uint8  m_pad_000[0x220];
@@ -182,7 +182,7 @@ public:
 
 #define SAV_NOINDEXQ458 0xffff
 
-void un390_ClearSaveIndicesQ458(CUnknown390SaveViewQ458* p390)
+void objmgr_ClearSaveIndicesQ458(CObjectMgrSaveViewQ458* p390)
 {
 	LTLink* pLink;
 	int     i;
@@ -320,10 +320,10 @@ struct WTFindInfoQ458
 	LTVector           m_vCenter;            // +0x04   0x0045aeeb
 	float              m_fRadius;            // +0x10
 	WTBoxCallbackQ458  m_pfnCallback;        // +0x14   0x0045af73
-	uint32             m_n018;               // +0x18   0x0045af7d
+	uint32             m_pfnGather;          // +0x18   0x0045af7d
 	void*              m_pUserData;          // +0x1c   0x0045af76
-	uint32             m_n020;               // +0x20   0x0045af84
-	uint32             m_n024;               // +0x24   0x0045af9f
+	uint32             m_pfnLeaf;            // +0x20   0x0045af84
+	uint32             m_pfnFilter;          // +0x24   0x0045af9f
 	uint8              m_pad_028[0x44 - 0x28];
 	CWTCodeHolderQ458* m_pCodeHolder;        // +0x44   0x0045af8b
 };
@@ -485,27 +485,27 @@ public:
 	// the zero.  svnew.cpp's note applies unchanged.
 	CObjWorldQueryQ458()
 	{
-		m_Unknown00 = LTNULL;
-		m_Unknown04 = LTNULL;
-		m_pFn08 = ow_Ignore;
-		m_pFn0c = ow_IgnoreToo;
-		m_Unknown10 = 0;
-		m_pFn14 = ow_Accept;
-		m_Unknown18 = LTNULL;
+		m_pViewPoly = LTNULL;
+		m_pWorld = LTNULL;
+		m_pfnObject = ow_Ignore;
+		m_pfnLeaf = ow_IgnoreToo;
+		m_pfnGather = 0;
+		m_pfnFilter = ow_Accept;
+		m_pUser = LTNULL;
 	}
 
 	// svnew.cpp types the first two and +0x18 as uint32; they are typed
 	// as void* here only so the assignments below need no cast. A dword
 	// store is a dword store -- the codegen is identical either way.
-	void*  m_Unknown00;                      // +0x00
-	void*  m_Unknown04;                      // +0x04
-	void (*m_pFn08)(void*, void*);           // +0x08
-	void (*m_pFn0c)(void*, void*);           // +0x0c
-	uint32 m_Unknown10;                      // +0x10
-	int  (*m_pFn14)(void*, void*);           // +0x14
-	void*  m_Unknown18;                      // +0x18
+	void*  m_pViewPoly;                      // +0x00
+	void*  m_pWorld;                         // +0x04
+	void (*m_pfnObject)(void*, void*);       // +0x08
+	void (*m_pfnLeaf)(void*, void*);        // +0x0c
+	uint32 m_pfnGather;                 // +0x10
+	int  (*m_pfnFilter)(void*, void*);      // +0x14
+	void*  m_pUser;                          // +0x18
 	// Never written by the constructor; 0x0045afa2 is its only store.
-	uint32 m_Unknown1c;                      // +0x1c
+	uint32 m_nMark;                          // +0x1c
 };
 
 // fntdraw.cpp's visibility traversal, 0x0048b8e0 (server.dll 0x10038e77),
@@ -692,15 +692,15 @@ void CObjWorldModelQ458::OnFoundInBoxQ458(WTFindInfoQ458* pInfo)
 	// Primal Hunt (0x0046c6c0, 334 of 334 bytes, 0 mnemonic blocks): the
 	// y/z flip described above -- shipped takes DistTo's z term first
 	// (0x0046c765), ours y.
-	query.m_Unknown00 = w_FindPolyAtPointQ458(
+	query.m_pViewPoly = w_FindPolyAtPointQ458(
 		(CBspWorldViewQ458*)pWorldBsp, &pInfo->m_vCenter);
-	query.m_Unknown04 = pWorldBsp;                               // 0x0045af8e
-	query.m_pFn08     = (void (*)(void*, void*))pInfo->m_pfnCallback;  // 0x0045af79
-	query.m_Unknown18 = pInfo->m_pUserData;                      // 0x0045af92
-	query.m_pFn0c     = (void (*)(void*, void*))pInfo->m_n020;   // 0x0045af96
-	query.m_Unknown10 = pInfo->m_n018;                           // 0x0045af87
-	query.m_Unknown1c = pInfo->m_pCodeHolder->CodeSourceSlot1Q458();   // 0x0045afa2
-	query.m_pFn14     = (int (*)(void*, void*))pInfo->m_n024;    // 0x0045afaa
+	query.m_pWorld = pWorldBsp;                                  // 0x0045af8e
+	query.m_pfnObject     = (void (*)(void*, void*))pInfo->m_pfnCallback; // 0x0045af79
+	query.m_pUser = pInfo->m_pUserData;                          // 0x0045af92
+	query.m_pfnLeaf     = (void (*)(void*, void*))pInfo->m_pfnLeaf;   // 0x0045af96
+	query.m_pfnGather = pInfo->m_pfnGather;                           // 0x0045af87
+	query.m_nMark = pInfo->m_pCodeHolder->CodeSourceSlot1Q458();       // 0x0045afa2
+	query.m_pfnFilter     = (int (*)(void*, void*))pInfo->m_pfnFilter;    // 0x0045afaa
 
 	wt_VisibilityTraversalQ458(&query);                          // 0x0045afaf
 }

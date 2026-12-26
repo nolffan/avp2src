@@ -172,8 +172,8 @@ public:
 // 0x10058358 and 0x100582e0 — the archive layer's own two globals: the open
 // sets them to zero on success and the close zeroes them again, both times
 // outside anything conditional on the record's contents (names ours).
-void* g_pUnknown58358;
-void* g_pUnknown582e0;
+void* g_pLastReadSource;
+void* g_pLastReadOffset;
 
 // 0x10006e57 — the archive layer's whole start-up: zero the two globals and
 // nothing else. Not reference counted, unlike every other module the system
@@ -181,8 +181,8 @@ void* g_pUnknown582e0;
 // whatever was using it.
 void fs_InitModule()
 {
-	g_pUnknown58358 = LTNULL;
-	g_pUnknown582e0 = LTNULL;
+	g_pLastReadSource = LTNULL;
+	g_pLastReadOffset = LTNULL;
 }
 
 // 0x10036d21 — and its shutdown, which the system layer calls (dsi_Term,
@@ -658,8 +658,8 @@ void fs_CloseTree(void* pTree)
 		DeleteCriticalSection(&pRec->m_CS);
 	}
 
-	g_pUnknown58358 = LTNULL;
-	g_pUnknown582e0 = LTNULL;
+	g_pLastReadSource = LTNULL;
+	g_pLastReadOffset = LTNULL;
 
 	dfree(pRec);
 }
@@ -794,7 +794,7 @@ int ar_FindFile(COpenTree* pTree, char* pFilename, CFileFindState* pState)
 //
 // AVP2: with the forward-slash join below, byte-identical to Primal Hunt
 // (lithtech.exe 0x00429800, 106 bytes; server.dll 0x10009cd8, 79 bytes).
-int sub_100070b6(void* hTree, char* pFilename, char* pOutPath, uint32 nOutLen)
+int fs_GetFilePath(void* hTree, char* pFilename, char* pOutPath, uint32 nOutLen)
 {
 	COpenTree* pTree = (COpenTree*)hTree;
 
@@ -1040,8 +1040,8 @@ int fs_OpenTree(char* pName, void** phTree)
 
 		pRec->m_pArchive->SetDelimiters("\\/");
 
-		g_pUnknown58358 = LTNULL;
-		g_pUnknown582e0 = LTNULL;
+		g_pLastReadSource = LTNULL;
+		g_pLastReadOffset = LTNULL;
 
 		InitializeCriticalSection(&pRec->m_CS);
 	}
@@ -1056,7 +1056,7 @@ int fs_OpenTree(char* pName, void** phTree)
 // 0x10006fa5 — the handle a caller gets back for a tree it asked to mount.
 // A null handle answers 1 rather than zero, which is what lets the caller
 // tell "no tree" from "the tree has nothing in it".
-void* sub_10006fa5(void* hTree)
+void* fs_GetTreeType(void* hTree)
 {
 	if (!hTree)
 		return (void*)1;
@@ -1103,7 +1103,7 @@ void fs_AddResources(CFileMgr* pFileMgr, char** pResources, uint32 nResources,
 			pFileMgr->m_Trees.AddAfter(&pRec->m_Link);
 
 			if (pTrees)
-				pTrees[nAdded] = sub_10006fa5(hTree);
+				pTrees[nAdded] = fs_GetTreeType(hTree);
 
 			nAdded++;
 		}

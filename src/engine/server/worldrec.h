@@ -5,13 +5,13 @@
 
 // Use the owning world record and the matching Term and Clear declarations.
 class CWorldGeom;
-class CWorldSubFCView
+class CShadeGridView
 {
 public:
 	void*  m_pData;                          // +0x00
 
 	void Term();                             // 0x10014295
-	void Clear();                            // 0x1001424e  CWorldSubFC::Clear
+	void Clear();                            // 0x1001424e  CShadeGrid::Clear
 };
 
 class CServerWorldRec

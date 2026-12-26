@@ -115,8 +115,8 @@ void dsi_ServerError(char* pFormat, ...);
 		return code; \
 	}
 
-class CUnknown210;
-class CUnknown6A8Obj;
+class CObjectTree;
+class CObjectMoverSlot;
 class CCmgMusicMgrQ404;
 class ICommonMathQ404;
 
@@ -163,10 +163,10 @@ extern CClientMgr* g_pClientMgr;                          // 0x004b17e0
 
 struct WMMoveState
 {
-	CUnknown210*    m_pContainer;            // 0x00
-	CUnknown6A8Obj* m_pUnknown04;            // 0x04
+	CObjectTree*    m_pContainer;            // 0x00
+	CObjectMoverSlot* m_pMover;              // 0x04
 	HOBJECT         m_pObj;                  // 0x08
-	uint32          m_nUnknown0C;            // 0x0c
+	uint32          m_nPriority;            // 0x0c
 	uint32          m_pPushList;             // 0x10
 	uint32          m_nPushCount;            // 0x14
 	uint8           m_pad_18[0x64 - 0x18];
@@ -848,17 +848,17 @@ public:
 Q404_SIMPLE_IMPL(LVideoMgrQ404);             // +0x394, vtbl 0x004a1758
 Q404_SIMPLE_IMPL(ClientModelLTQ404);         // +0x39c, vtbl 0x004a16ec
 Q404_SIMPLE_IMPL(ClientLightAnimLTQ404);     // +0x3a8, vtbl 0x004a16b8
-Q404_SIMPLE_IMPL(CUnknown3b8Q404);           // +0x3b8, vtbl 0x004a1698
+Q404_SIMPLE_IMPL(LTCursorQ404);              // +0x3b8, vtbl 0x004a1698
 
 // +0x3a4: a vptr and nothing else -- no store follows 0x004a16c8.
 class ILTTransformQ404 { public: virtual void _t00(); };
 
 // +0x3b0: eight bytes, but its constructor is 0x00488260 and lives in
 // another translation unit, so it stays a call.
-class CUnknown3b0Q404
+class LTTexModQ404
 {
 public:
-	CUnknown3b0Q404(CClientMgr* pClientMgr); // 0x00488260
+	LTTexModQ404(CClientMgr* pClientMgr);    // 0x00488260
 	virtual void _u00();
 	CClientMgr* m_pClientMgr;
 };
@@ -918,8 +918,8 @@ public:
 	// the client manager at 0x3d0, as cltnew.cpp's CLTClient has it.
 	uint8                  m_pad_20[0x370 - 0x20];
 	LVideoMgrQ404*         m_pVideoMgr;      // 0x370
-	CUnknown3b0Q404*       m_p364;           // 0x374
-	CUnknown3b8Q404*       m_p368;           // 0x378
+	LTTexModQ404*       m_pTexMod;           // 0x374
+	LTCursorQ404*       m_pCursorLT;         // 0x378
 	CCmgMusicMgrQ404*      m_pMusicMgr;      // 0x37c
 	ClientCommonLTQ404     m_CommonLT;       // 0x380
 	CPhysicsLTQ404         m_PhysicsLT;      // 0x394
@@ -927,8 +927,8 @@ public:
 	ClientModelLTQ404      m_ModelLT;        // 0x3ac
 	ILTTransformQ404       m_TransformLT;    // 0x3b4
 	ClientLightAnimLTQ404  m_LightAnimLT;    // 0x3b8
-	CUnknown3b0Q404        m_Unknown3b0;     // 0x3c0
-	CUnknown3b8Q404        m_Unknown3b8;     // 0x3c8
+	LTTexModQ404        m_TexMod;            // 0x3c0
+	LTCursorQ404        m_CursorLT;          // 0x3c8
 	CClientMgr*            m_pClientMgr;     // 0x3d0
 	uint32                 m_hVideo;         // 0x3d4
 };                                           //      = 0x3d8
@@ -951,8 +951,8 @@ inline CLTClientQ404::CLTClientQ404(CClientMgr* pClientMgr)
 	  m_VideoMgr(pClientMgr),
 	  m_ModelLT(pClientMgr),
 	  m_LightAnimLT(pClientMgr),
-	  m_Unknown3b0(pClientMgr),
-	  m_Unknown3b8(pClientMgr)
+	  m_TexMod(pClientMgr),
+	  m_CursorLT(pClientMgr)
 {
 	// 0x00404c4c / 0x00404c5a -- the common implementation is handed the two
 	// interfaces ILTCommon itself declares, which is why ILTCommon's own
@@ -968,9 +968,9 @@ inline CLTClientQ404::CLTClientQ404(CClientMgr* pClientMgr)
 	m_pModelLT     = &m_ModelLT;                       // 0x00404c99
 	m_pTransformLT = &m_TransformLT;                   // 0x00404ca2
 	m_pLightAnimLT = &m_LightAnimLT;                   // 0x00404cab
-	m_p364         = &m_Unknown3b0;                    // 0x00404cb4
+	m_pTexMod         = &m_TexMod;                    // 0x00404cb4
 	m_pSoundMgr    = &pClientMgr->m_SoundMgr;          // 0x00404cc1
-	m_p368         = &m_Unknown3b8;                    // 0x00404cc4
+	m_pCursorLT         = &m_CursorLT;                    // 0x00404cc4
 	m_hVideo       = 0;                                // 0x00404cca
 
 	clt_InstallEntryPointsQ404(this);                  // 0x00404cd4
@@ -986,13 +986,13 @@ inline CLTClientQ404::CLTClientQ404(CClientMgr* pClientMgr)
 // link/aliases-avp2.rsp). Its two types are the caller's names for the
 // client manager and the interface.
 #ifdef PRIMAL_HUNT
-class CCmgSub4C0;
+class CCmgClientInterface;
 class CCmgClientMgr;
 CLTClientQ404* clt_CreateClientQ404(CClientMgr* pClientMgr);
 
-CCmgSub4C0* cmg_CreateClientDE(CCmgClientMgr* pClientMgr)
+CCmgClientInterface* cmg_CreateClientDE(CCmgClientMgr* pClientMgr)
 {
-	return (CCmgSub4C0*)clt_CreateClientQ404((CClientMgr*)pClientMgr);
+	return (CCmgClientInterface*)clt_CreateClientQ404((CClientMgr*)pClientMgr);
 }
 #endif
 

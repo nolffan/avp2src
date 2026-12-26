@@ -681,7 +681,8 @@ public:
 
 void dfree(void* pData);                     // 0x00429080
 
-void sub_40c5d0(CBuffer08View* pRec)
+// 0x0040c5d0
+void cis_FreeWorkBuffer(CBuffer08View* pRec)
 {
 	if (pRec->m_pData)
 	{
@@ -773,10 +774,11 @@ public:
 	uint8 m_pad_10[0x14 - 0x10];
 	int   m_nEnd;                            // 0x14
 
-	LTBOOL sub_41c0b0();
+	LTBOOL Advance();
 };
 
-LTBOOL CRingCursorView::sub_41c0b0()
+// 0x0041c0b0
+LTBOOL CRingCursorView::Advance()
 {
 	if (m_nCur == m_nEnd)
 		return LTFALSE;
@@ -810,29 +812,30 @@ LTBOOL CRingCursorView::sub_41c0b0()
 //    whose whole body is a call to another void function with no arguments.
 //    0x0045a450 is entry 10 of the function-pointer table at 0x004a7090,
 //    so it is a module hook that delegates to the reset below.
-//  * it is netmgr.cpp's g_Un390List (objtypes.cpp reads the same address
+//  * it is netmgr.cpp's g_ObjMgrList (objtypes.cpp reads the same address
 //    under that name), so this is an extern of that definition.
-extern LTLink g_Un390List;                   // 0x004b40c8
+extern LTLink g_ObjMgrList;                  // 0x004b40c8
 
 // Not a module hook: the "function-pointer table" that names the first of
 // the pair is the CRT's initialiser table (AvP2 1.0.9.6 0x004cf0d4 ->
 // 0x00466630, Primal Hunt 0x004e01a0 -> 0x0046ba80), and the pair is the
-// dynamic initialiser of netmgr.cpp's DECLARE_LTLINK(g_Un390List), its
+// dynamic initialiser of netmgr.cpp's DECLARE_LTLINK(g_ObjMgrList), its
 // `jmp` head and its TieOff body (0x00466640 / 0x0046ba90).  netmgr.obj
 // emits both; these two were a second copy of them.
 #if 0
-void sub_45a460();
+void objmgr_InitList();
 
 // Defined in the shipped order (0x0045a450 before 0x0045a460), which is the
 // source definition order for COFF layout.
-void sub_45a450()
+void objmgr_InitStatic()
 {
-	sub_45a460();
+	objmgr_InitList();
 }
 
-void sub_45a460()
+// 0x0045a460
+void objmgr_InitList()
 {
-	g_Un390List.TieOff();
+	g_ObjMgrList.TieOff();
 }
 #endif
 
@@ -885,17 +888,18 @@ public:
 	CSimpleListView*    m_pOld10;            // 0x10  (0x0048a680)
 	uint8               m_Node14[0x0c];      // 0x14  (0x0048a680)
 
-	void sub_48a620();
-	void sub_48a640(CListNodeOwnerView* pOwner);
-	void sub_48a680(CSimpleListView* pList);
+	void Term();
+	void SetOwner(CListNodeOwnerView* pOwner);
+	void SetOldTexture(CSimpleListView* pList);
 };
 
-void CListMemberView::sub_48a620()
+// 0x0048a620
+void CListMemberView::Term()
 {
 	if (m_pOwner)
 		m_pOwner->m_List28.Remove(m_Node04);
 
-	sub_48a680(LTNULL);
+	SetOldTexture(LTNULL);
 }
 
 
@@ -912,7 +916,8 @@ void CListMemberView::sub_48a620()
 //    first.  Both bases are adjusted in place (`add $0x4,%esi`), no lea.
 void lst_AddNodeQ48A(CSimpleListView* pList, void* pNode);   // 0x0043c580
 
-void CListMemberView::sub_48a640(CListNodeOwnerView* pOwner)
+// 0x0048a640
+void CListMemberView::SetOwner(CListNodeOwnerView* pOwner)
 {
 	if (m_pOwner)
 		m_pOwner->m_List28.Remove(m_Node04);
@@ -932,7 +937,7 @@ void CListMemberView::sub_48a640(CListNodeOwnerView* pOwner)
 // list is the texture's own +0x00 (`mov 0x10(%esi),%ecx` straight into
 // 0x0045a400; `push %eax` with no offset into 0x0043c580).  `ret $0x4`,
 // void.  0x0048a620 above calls it with LTNULL.
-void CListMemberView::sub_48a680(CSimpleListView* pList)
+void CListMemberView::SetOldTexture(CSimpleListView* pList)
 {
 	if (m_pOld10)
 		m_pOld10->Remove(m_Node14);
@@ -963,19 +968,20 @@ public:
 	uint8 m_pad_00[0x14];
 	class CChain14Item* m_p14;               // 0x14
 
-	LTBOOL sub_490710();
+	LTBOOL CloseAllFiles();
 };
 
 class CChain14Item
 {
 public:
-	void sub_490ac0();
+	void ReallyClose();
 };
 
-LTBOOL CChain14View::sub_490710()
+// 0x00490710
+LTBOOL CChain14View::CloseAllFiles()
 {
 	while (m_p14)
-		m_p14->sub_490ac0();
+		m_p14->ReallyClose();
 
 	return LTTRUE;
 }
@@ -1021,14 +1027,15 @@ public:
 class CCrushHostView
 {
 public:
-	LTRESULT sub_47c180(CCrushObjView* pObj, void* pData);
+	LTRESULT Crush(CCrushObjView* pObj, void* pData);
 };
 
 #if 0
 // AVP2: not built. objmover.cpp's CObjectMoverQ47C::Crush is this same vtable
 // entry (byte-identical at Primal Hunt's 0x00498630 and AvP2's 0x0048edb0);
 // this copy is in no vtable and has no caller.
-LTRESULT CCrushHostView::sub_47c180(CCrushObjView* pObj, void* pData)
+// 0x0047c180
+LTRESULT CCrushHostView::Crush(CCrushObjView* pObj, void* pData)
 {
 	return pObj->m_pSData->m_pBaseClass->EngineMessageFn(MID_CRUSH, pData, 0.0f);
 }
@@ -1083,7 +1090,7 @@ class CMsgCtxView
 {
 public:
 	uint8                 m_pad_00[0x6c - 0x00];
-	uint16 m_n6c;                            // 0x6c
+	uint16 m_ClientObjectID;                 // 0x6c
 	uint8                 m_pad_6e[0x78 - 0x6e];
 	CClientMgr*  m_pClientMgr;      // 0x78
 };
@@ -1096,7 +1103,8 @@ public:
 	uint8 m_ReadHandle[0x04];                // 0x08
 };
 
-LTRESULT sub_47ac40(CMsgCtxView* pCtx, CMessageView* pMsg)
+// 0x0047ac40
+LTRESULT OnSpecialEffectPacket(CMsgCtxView* pCtx, CMessageView* pMsg)
 {
 	CClientShellView* pShell = (CClientShellView*)pCtx->m_pClientMgr->m_pClientShell;
 
@@ -1172,7 +1180,8 @@ extern int g_CV_UpdateRate;
 // 1.0.9.6 0x0048d0..) keeps the step instead of the update rate: +0x24 is
 // how far the peak moved (`fsubs 0x18(%ecx)` before the store, 0x00496624),
 // zero (0x00496597, the store ahead of the read) when it did not.
-LTRESULT sub_47a3e0(CPacketCtxView* pCtx, CPacket* pPacket)
+// 0x0047a3e0
+LTRESULT ReadServerTime(CPacketCtxView* pCtx, CPacket* pPacket)
 {
 	float fDelta = 0.0f;
 	float fVal;
@@ -1205,9 +1214,10 @@ LTRESULT sub_47a3e0(CPacketCtxView* pCtx, CPacket* pPacket)
 //  * the two report tails differ only in the `add $0x10,%esp` the printing
 //    path owes, so they are the same statement seen twice, not two.
 
-LTRESULT sub_47ac80(CMsgCtxView* pDest, CPacket* pPacket)
+// 0x0047ac80
+LTRESULT OnClientObjectIDPacket(CMsgCtxView* pDest, CPacket* pPacket)
 {
-	pDest->m_n6c = pPacket->ReadType((uint16*)0);
+	pDest->m_ClientObjectID = pPacket->ReadType((uint16*)0);
 
 	return LT_OK;
 }
@@ -1260,7 +1270,8 @@ public:
 	uint32 m_Flags3c0;                       // 0x3c0
 };
 
-LTRESULT sub_4694b0(void* pUnused, CPacketRead* pPacket, CBlobDestView* pDest)
+// 0x004694b0
+LTRESULT sm_OnClientDataPacket(void* pUnused, CPacketRead* pPacket, CBlobDestView* pDest)
 {
 	pDest->m_nDataLen = pPacket->ReadType((uint16*)0);
 
@@ -1278,7 +1289,7 @@ LTRESULT sub_4694b0(void* pUnused, CPacketRead* pPacket, CBlobDestView* pDest)
 
 
 // ======================================================================= //
-//  F.  0x00402c90, 528 bytes -- counter.cpp's sub_10001b54 at /O2: written
+//  F.  0x00402c90, 528 bytes -- counter.cpp's cb_CreateStaticObjects at /O2: written
 //  there, on the SDK's ObjectCreateStruct and servermodel.h's inline
 //  allocate, which matches both images (the /O2 twin that stood here is
 //  gone).
@@ -1290,11 +1301,11 @@ LTRESULT sub_4694b0(void* pUnused, CPacketRead* pPacket, CBlobDestView* pDest)
 //
 //  addr        size  verdict
 //  ---------- -----  ------------------------------------------------------
-//  0x0047a3e0   160  DONE   sub_47a3e0. Inlines CPacket::ReadType<float>;
+//  0x0047a3e0   160  DONE   ReadServerTime. Inlines CPacket::ReadType<float>;
 //                           the row's "CPacket::ReadType" tag is the
 //                           template's own check literal, not a callee.
 //  0x00406ab0   172  DONE   CLTClient::GetSConValueFloat (vtable slot 74).
-//  0x004694b0   189  DONE   sub_4694b0. Inlines ReadType<uint16>; installed
+//  0x004694b0   189  DONE   sm_OnClientDataPacket. Inlines ReadType<uint16>; installed
 //                           as a function pointer by 0x00468f6x.
 //  0x00404f30   193  DONE   CPhysicsLT::UpdateMovement. MOVE ME to
 //                           src/engine/lithtech/clientphysics.cpp (client
@@ -1306,7 +1317,7 @@ LTRESULT sub_4694b0(void* pUnused, CPacketRead* pPacket, CBlobDestView* pDest)
 //                           another ReadType<uint16> caller). The stated
 //                           size is the distance to the next enumerated
 //                           address, not one body.
-//  0x00490710    29  DONE   sub_490710, slot 11 of the vtable 0x004a3bc0.
+//  0x00490710    29  DONE   CloseAllFiles, slot 11 of the vtable 0x004a3bc0.
 //  0x00402ea0    30  DONE   LTRotation::Init(float,float,float,float).
 //                           MOVE ME: it belongs in whatever TU held the
 //                           engine's out-of-line LTRotation members. Forced
@@ -1315,7 +1326,7 @@ LTRESULT sub_4694b0(void* pUnused, CPacketRead* pPacket, CBlobDestView* pDest)
 //                           /Ob1 would expand it; the engine's own copy of
 //                           that header plainly carried the declaration
 //                           only, which is why the image has eight calls.
-//  0x0040c5d0    30  DONE   sub_40c5d0 (dfree a buffer at +0x08, clear it).
+//  0x0040c5d0    30  DONE   cis_FreeWorkBuffer (dfree a buffer at +0x08, clear it).
 //  0x00447110    30  DONE   CThingArrayOwnerView::GetTotalSize.
 //  0x0044c7ef    30  NOT A FUNCTION - the construction loop INSIDE
 //                           BaseNew<T> at 0x0044c7d0 (stride 0x14, ctor
@@ -1333,7 +1344,7 @@ LTRESULT sub_4694b0(void* pUnused, CPacketRead* pPacket, CBlobDestView* pDest)
 //                           ctor 0x004453f0). Written.
 //  0x0044cc8e    30  NOT A FUNCTION - same, inside 0x0044cc70 (stride 0x20,
 //                           ctor 0x00445c50). Written.
-//  0x0047c180    30  DONE   sub_47c180, vtable entry 0x004a33f0: sends
+//  0x0047c180    30  DONE   Crush, vtable entry 0x004a33f0: sends
 //                           MID_CRUSH to the object's BaseClass.
 //  0x0041c0bd    31  NOT A FUNCTION - the second basic block of the
 //                           function at 0x0041c0b0 (slot 2 of the vtable
@@ -1357,7 +1368,7 @@ LTRESULT sub_4694b0(void* pUnused, CPacketRead* pPacket, CBlobDestView* pDest)
 //                           0x0045a450 (plus eleven alignment nops) onto
 //                           the sixteen-byte LTLink::TieOff on the global
 //                           at 0x004b40c8, which is 0x0045a460.
-//  0x0048a620    32  DONE   CListMemberView::sub_48a620.
+//  0x0048a620    32  DONE   CListMemberView::Term.
 //  0x00405160    33  DONE   CPhysicsLT::GetGlobalForce. MOVE ME with
 //                           UpdateMovement.
 //  0x004074a0    33  DONE   CLTClient::StopVideo (vtable slot 85).

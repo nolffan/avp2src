@@ -9,7 +9,7 @@ class CSpriteTrackerQ474
 {
 public:
 	uint8             m_pad_00[0x08];
-	CSpriteFrameQ474* m_pFrame08;                              // 0x08
+	CSpriteFrameQ474* m_pCurFrame;                         // 0x08
 	uint8             m_pad_0c[0x14 - 0x0c];
 };
 

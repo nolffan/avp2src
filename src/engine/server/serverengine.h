@@ -38,7 +38,7 @@ class CModelStringSetMapQ561;
 // 0x10022f37, and expanded in lithtech.exe's Model::LoadChildModels at
 // 0x0045b49f..0x0045b4db); LoadChildModels reads the name at +0x10
 // (0x10022b83), the call flag at +0x14 (0x10022608) and clears +0x20
-// (0x10022bda); sub_1001c36c clears +0x1c (0x100223ae). AvP2 1.0.9.6 reads
+// (0x10022bda); LoadAnimBindings clears +0x1c (0x100223ae). AvP2 1.0.9.6 reads
 // the same offsets (server.dll 0x10021412, 0x100211db).
 class CModelLoadRequest
 {
@@ -61,11 +61,11 @@ public:
 	// 0x14 — "call the callback": with it set the callback is mandatory,
 	// with it clear the callback is never reached (LoadChildModels answers
 	// LT_NOCHANGE for every child itself).
-	LTBOOL m_bUnknown14;                     // 0x14
+	LTBOOL m_bLoadChildren;                  // 0x14
 	LTBOOL m_bTreesValid;                    // 0x18
 	// 0x1c — cleared by the "AnimBindings" reader when a child's binding
 	// count or record disagrees with the child model it names.
-	LTBOOL m_bUnknown1C;                     // 0x1c
+	LTBOOL m_bAnimsMatch;                    // 0x1c
 	LTBOOL m_bChildrenFound;                 // 0x20
 };
 
@@ -99,9 +99,9 @@ inline CModelLoadRequest::CModelLoadRequest()
 	m_pStream        = LTNULL;
 	m_pfnLoadChild   = se_NoChildModel;
 	m_pContext       = LTNULL;
-	m_bUnknown14     = LTTRUE;
+	m_bLoadChildren     = LTTRUE;
 	m_bTreesValid    = LTTRUE;
-	m_bUnknown1C     = LTTRUE;
+	m_bAnimsMatch     = LTTRUE;
 	m_bChildrenFound = LTTRUE;
 	m_pStringSets    = LTNULL;
 }

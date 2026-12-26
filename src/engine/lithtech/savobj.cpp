@@ -233,7 +233,7 @@ class SavServerMgr
 {
 public:
 	uint8            m_pad_000[0x394];
-	uint8            m_Unknown390[4];        // 0x394  the object manager (AVP2: NOLF's 0x390)
+	uint8            m_ObjectMgr[4];         // 0x394  the object manager (AVP2: NOLF's 0x390)
 	uint8            m_pad_398[0xc14 - 0x398];
 	void*            m_pClassMgr;            // 0xc14
 	uint8            m_pad_808[4];
@@ -263,7 +263,7 @@ extern char g_szNoName[];
 
 // 0x00433d50 (server 0x10034688) — saveio.cpp's name for the manager sweep
 // the restore runs between passes.
-void sm_Sub34688(SavServerMgr* pMgr);
+void sm_CheckObjectIntegrity(SavServerMgr* pMgr);
 
 // STATIC, and the image is what says so. sav_SaveObject calls it twice; the
 // /O1 server build emits both as `call 0x100110dc` and the body once, at the
@@ -611,7 +611,7 @@ LTBOOL at_SetAnim(class LTAnimTracker* pTracker, uint32 iAnim, LTBOOL bInterpola
 void   at_SetTime(class LTAnimTracker* pTracker, uint32 nTime, LTBOOL bInterpolate);
 
 // 0x10001741 / lithtech 0x00402780 — counter.cpp's linear class lookup.
-struct ClassDef* sub_10001741(void* pModule, char* pName);
+struct ClassDef* cb_FindModuleClass(void* pModule, char* pName);
 
 // SObjData as this function needs it: the same 0x54-byte record
 // ltobject_internal.h describes, plus the constructor the shipped image
@@ -621,7 +621,7 @@ struct ClassDef* sub_10001741(void* pModule, char* pName);
 // body, in that order, with +0x30 deliberately left alone.
 //
 // The save half (0x00431cdc) reads m_SaveData.m_pMsg's +0x34 as the byte
-// count and +0x54 as the bytes, which are ServerMessage's m_Unknown34 and
+// count and +0x54 as the bytes, which are ServerMessage's m_DataLen and
 // m_pData -- so the field ltobject_internal.h carries as `uint32
 // m_Unknown2c` is this reference, and "nonzero keeps the object out of the
 // inactive sweep" is an object that still holds save data.
@@ -679,7 +679,7 @@ public:
 	uint16 m_n1d8;                           // 0x1d8  (name ours)
 };
 
-// The record the restore hangs on CServerMgr::m_List8ec for an object that
+// The record the restore hangs on CServerMgr::m_PendingObjects for an object that
 // belonged to a client: an LTLink whose data is the record itself, the
 // client's flag word, the object's runtime id, and the client's name inline
 // from +0x12. The allocation is strlen(name) + 0x14, which is 0x12 for the
@@ -742,10 +742,10 @@ static inline void sav_InitMoveState(WMMoveState* pState, void* pContainer,
                                      void* pUnknown04, LTObject* pObj,
                                      uint32 nPriority)
 {
-	pState->m_pContainer = (CUnknown210*)pContainer;
-	pState->m_pUnknown04 = (CUnknown6A8Obj*)pUnknown04;
+	pState->m_pContainer = (CObjectTree*)pContainer;
+	pState->m_pMover = (CObjectMoverSlot*)pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList  = 0;
 	pState->m_nPushCount = 0;
 }
@@ -820,7 +820,7 @@ LTRESULT sav_RestoreObject(CServerMgr* pMgr, ILTStream* pStream,
 
 	pStream->ReadString(szClassName, sizeof(szClassName));
 
-	pClassDef = sub_10001741(pMgr->m_ClassMgr.m_pUnknown00, szClassName);
+	pClassDef = cb_FindModuleClass(pMgr->m_ClassMgr.m_pClassModule, szClassName);
 
 	if (!pClassDef)
 	{
@@ -944,7 +944,7 @@ LTRESULT sav_RestoreObject(CServerMgr* pMgr, ILTStream* pStream,
 		// 0x0043e1b2, 0x0043e1cd).
 		SAV_SAVEDATA(pNewObject).m_pMsg->Init(nDataLen, 0x44c);
 
-		SAV_SAVEDATA(pNewObject).m_pMsg->m_Unknown34 = nDataLen;
+		SAV_SAVEDATA(pNewObject).m_pMsg->m_DataLen = nDataLen;
 
 		if (SAV_SAVEDATA(pNewObject).m_pMsg->m_DataSize < nDataLen)
 			RETURN_ERROR_INFO(1, "sm_CreateNextObject", LT_INVALIDFILE,
@@ -990,7 +990,7 @@ LTRESULT sav_RestoreObject(CServerMgr* pMgr, ILTStream* pStream,
 	// instead -- Primal Hunt 0x0043e7b3 -- and read nothing here.)
 
 	// savrest.cpp's sav_InitMoveState: an inline helper, not six stores.
-	sav_InitMoveState(&moveState, &pMgr->m_Unknown210, pMgr->m_pUnknown6a8,
+	sav_InitMoveState(&moveState, &pMgr->m_WorldTree, pMgr->m_pObjectMover,
 	                  pNewObject, pNewObject->m_BlockingPriority);
 
 	wm_SetObjectDims(&moveState, &pNewObject->m_Dims, 0, 0);
@@ -1033,7 +1033,7 @@ LTRESULT sav_RestoreObject(CServerMgr* pMgr, ILTStream* pStream,
 
 		pNewObject->m_ChangeFlags |= SAVCHANGE_HADCLIENT;
 
-		dl_AddHead(&pMgr->m_List8ec, &pRec->m_Link, pRec);
+		dl_AddHead(&pMgr->m_PendingObjects, &pRec->m_Link, pRec);
 	}
 
 	*ppObject = pNewObject;

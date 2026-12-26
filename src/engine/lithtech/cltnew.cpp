@@ -331,7 +331,7 @@ public:
 
 // 0x0041b880 -- the client console's print entry, __cdecl (colour, a word
 // that is 0 at every site in this run, the line).  clientdsi.cpp names it.
-void sub_41b880(uint32 nColor, int nUnknown, char* pMsg);
+void con_OutputText(uint32 nColor, int nUnknown, char* pMsg);
 
 // 0x00484780 -- one formatted string out of a resource module.
 // clientstreams.cpp reconstructed it and gives the signature: the module
@@ -345,14 +345,14 @@ HSTRING sb_CreateStringRaw(char* pRaw);
 void    str_FreeMessage(void* pRaw);
 
 // 0x004207a0 / 0x00420670 / 0x00411bf0 -- clientmgr.h already declares the
-// first two at these addresses (sub_4207a0 sets an object's position, with
-// the fourth argument the "force it however small" flag; sub_420670 is
+// first two at these addresses (cm_SetObjectPos sets an object's position, with
+// the fourth argument the "force it however small" flag; cm_ResetObjectPos is
 // reached with an object whose bounding radius has just changed).  The
 // third has no name in the tree yet: it is __cdecl (pClientMgr, hObj), it
 // answers an LTRESULT, and RemoveObject returns whatever it says.
-void     sub_4207a0(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pPos, int bForce);
-void     sub_420670(CClientMgr* pClientMgr, HLOCALOBJ hObj);
-LTRESULT sub_411bf0(CClientMgr* pClientMgr, HOBJECT hObj);
+void     cm_SetObjectPos(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pPos, int bForce);
+void     cm_ResetObjectPos(CClientMgr* pClientMgr, HLOCALOBJ hObj);
+LTRESULT cm_RemoveObject(CClientMgr* pClientMgr, HOBJECT hObj);
 
 // Three dword loads and then three dword stores of g_RenderStruct.m_GlobalLightDir
 // are the memberwise copy of an LTVector.
@@ -488,7 +488,7 @@ LTRESULT CLTClient::SetObjectPos(HLOCALOBJ hObj, LTVector* pPos, LTBOOL bForce)
 	if (!hObj || !pPos)
 		RETURN_ERROR_NAMED(2, "CLTClient::SetObjectPos", LT_INVALIDPARAMS);
 
-	sub_4207a0(m_pClientMgr, hObj, pPos, bForce);
+	cm_SetObjectPos(m_pClientMgr, hObj, pPos, bForce);
 
 	return LT_OK;
 }
@@ -810,7 +810,7 @@ LTRESULT CLTClient::SetCanvasRadius(HOBJECT hCanvas, float radius)
 	{
 		pObj->m_fRadius = radius;
 
-		sub_420670(m_pClientMgr, hCanvas);
+		cm_ResetObjectPos(m_pClientMgr, hCanvas);
 
 		return LT_OK;
 	}
@@ -1018,7 +1018,7 @@ void CLTClient::CPrint(char* pMsg, ...)
 	va_start(marker, pMsg);
 	_vsnprintf(msg, sizeof(msg) - 1, pMsg, marker);
 
-	sub_41b880(0xffffff, 0, msg);
+	con_OutputText(0xffffff, 0, msg);
 }
 
 
@@ -1199,7 +1199,7 @@ LTRESULT CLTClient::RemoveObject(HOBJECT hObj)
 	if (((CClientObjectView*)hObj)->m_nServerID != 0xffff)
 		RETURN_ERROR(1, "CLTClient::RemoveObject", LT_CANTREMOVESERVEROBJECT);
 
-	return sub_411bf0(g_pClientMgr, hObj);
+	return cm_RemoveObject(g_pClientMgr, hObj);
 }
 
 

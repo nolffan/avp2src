@@ -66,7 +66,7 @@ int   g_NetLogPackets;                  // 0x100584f0  "ParseNet_Incoming"
 // the shipped .data word, the C names the ones smgr.cpp and servermgr.h
 // already use (ours).
 int    g_bCachingEnabled   = 1;         // 0x10051c60  "CacheFiles"
-uint32 g_bTraceMarker51c64 = 1;         // 0x10051c64  "DelimitPackets"
+uint32 g_bTraceMarker = 1;              // 0x10051c64  "DelimitPackets"
 uint32 g_MaxQueueSize      = 50;        // 0x10051c74  "ConnTroubleCount"
 // 0x10051d20 is the one dword of the run 0x10051d14..0x10051d4c no table
 // entry points at; it sits between LODScale (0x10051d1c) and TimeScale, so
@@ -74,8 +74,8 @@ uint32 g_MaxQueueSize      = 50;        // 0x10051c74  "ConnTroubleCount"
 float  g_UpdatesPerSec     = 30.0f;     // 0x10051d20
 float  g_TimeScale         = 1.0f;      // 0x10051d24  "TimeScale"
 
-int    g_Unknown5845c;                  // 0x1005845c  "FlashClients"
-uint32 g_bPacketTrace58474;             // 0x10058474  "STracePackets"
+int    g_CV_FlashClients;                  // 0x1005845c  "FlashClients"
+uint32 g_bPacketTrace;                  // 0x10058474  "STracePackets"
 int    g_NetBandwidth;                  // 0x10058484  "SendBandwidth"
 int    g_bAutoDeactivate;               // 0x1005852c  "AutoDeactivate"
 int    g_ShowGameTime;                  // 0x10058534  "ShowGameTime"
@@ -120,7 +120,7 @@ float g_DebugMaxDims = 3000.0f;
 // 0x004a9efc -- the one dword of the initialised run no binding points at
 // (server.dll's 0x10051c94 is likewise unbound and not defined here);
 // shipped 1, the run-server flag clientshell.cpp reads.
-int   g_nUnknown4a9efc         = 1;     // 0x004a9efc
+int   g_bRunServer         = 1;         // 0x004a9efc
 #endif
 
 // The rest of what the table binds. The initialised ones are the .data run
@@ -221,7 +221,7 @@ ConsoleBinding g_EngineConsoleBindings[96] =
 {
 	{ "BindIP",                  LTNULL, LTNULL, LTNULL, &g_pBindAddress },
 	{ "IP",                      LTNULL, LTNULL, LTNULL, &g_pLocalAddress },
-	{ "FlashClients",            LTNULL, &g_Unknown5845c, LTNULL, LTNULL },
+	{ "FlashClients",            LTNULL, &g_CV_FlashClients, LTNULL, LTNULL },
 	{ "RenderEnable",            LTNULL, &g_CV_RenderEnable, LTNULL, LTNULL },
 	{ "PlayDemoReps",            LTNULL, &g_CV_PlayDemoReps, LTNULL, LTNULL },
 	{ "PlayDemoProfile",         LTNULL, &g_CV_PlayDemoProfile, LTNULL, LTNULL },
@@ -233,8 +233,8 @@ ConsoleBinding g_EngineConsoleBindings[96] =
 	{ "VideoDebug",              LTNULL, &g_CV_VideoDebug, LTNULL, LTNULL },
 	{ "DebugLoaders",            LTNULL, &g_CV_DebugLoaders, LTNULL, LTNULL },
 	{ "MeasurePackets",          LTNULL, &g_CV_MeasurePackets, LTNULL, LTNULL },
-	{ "STracePackets",           LTNULL, (int*)&g_bPacketTrace58474, LTNULL, LTNULL },
-	{ "DelimitPackets",          LTNULL, (int*)&g_bTraceMarker51c64, LTNULL, LTNULL },
+	{ "STracePackets",           LTNULL, (int*)&g_bPacketTrace, LTNULL, LTNULL },
+	{ "DelimitPackets",          LTNULL, (int*)&g_bTraceMarker, LTNULL, LTNULL },
 	{ "SendBandwidth",           LTNULL, &g_NetBandwidth, LTNULL, LTNULL },
 	{ "ForceConsole",            LTNULL, &g_CV_ForceConsole, LTNULL, LTNULL },
 	{ "IPDevice",                LTNULL, &g_CV_IPDevice, LTNULL, LTNULL },

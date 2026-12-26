@@ -141,7 +141,7 @@ class CFileMgrView;
 // 0x004048c0 -- clientworldinfo.cpp already names it: open one
 // CClientFileRef against the file manager and hand back a stream, or
 // LTNULL.  cdecl, the manager first.
-ILTStream* sub_4048c0(CFileMgrView* pFileMgr, CClientFileRef* pRef);
+ILTStream* clu_fm_OpenFile(CFileMgrView* pFileMgr, CClientFileRef* pRef);
 
 // servermgr.h's CBaseDriver, cut down to the four query slots the client
 // interface reaches.  The offsets are the shipped call displacements
@@ -1069,7 +1069,7 @@ LTRESULT CLTClient::EndMessage2(HMESSAGEWRITE_I hMessage, uint32 flags)
 //   * `mov 0x1534(%ecx),%edx` on the loaded manager is CClientMgr::
 //     m_pFileMgr (lt2new2.cpp/ltnew2.cpp), and the cdecl push order puts
 //     the manager first and the record second, matching
-//     clientworldinfo.cpp's sub_4048c0(pFileMgr, pRef).
+//     clientworldinfo.cpp's clu_fm_OpenFile(pFileMgr, pRef).
 //   * `cmp %edi,%eax; mov %eax,(%esi); je` -- the store of the stream into
 //     the out-parameter is scheduled between the compare and the branch, so
 //     it happens unconditionally: the result is written through BEFORE the
@@ -1087,7 +1087,7 @@ LTRESULT CLTClient::EndMessage2(HMESSAGEWRITE_I hMessage, uint32 flags)
 // has just stored through the out-parameter, which is what the shipped
 // `cmp %edi,%eax` (a register, not a reload of `(%esi)`) says happened.  If
 // this comes out with a reload, the alternative spelling is
-// `ILTStream* p = sub_4048c0(...); *pStream = p; if (!p) ...`.
+// `ILTStream* p = clu_fm_OpenFile(...); *pStream = p; if (!p) ...`.
 LTRESULT CLTClient::OpenFile(char* pFilename, ILTStream** pStream)
 {
 	CClientFileRef ref;
@@ -1098,7 +1098,7 @@ LTRESULT CLTClient::OpenFile(char* pFilename, ILTStream** pStream)
 	ref.m_nFileType = 0;
 	ref.m_pFilename = pFilename;
 
-	*pStream = sub_4048c0((CFileMgrView*)m_pClientMgr->m_pFileMgr, &ref);
+	*pStream = clu_fm_OpenFile((CFileMgrView*)m_pClientMgr->m_pFileMgr, &ref);
 
 	// Positive guard, error block last. The shipped code tests for the case
 	// that CONTINUES (`je <error>` falling through to the success return),

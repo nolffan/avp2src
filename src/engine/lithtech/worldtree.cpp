@@ -182,10 +182,10 @@ public:
 	LTVector              m_vCenter;         // 0x04
 	float                 m_fRadius;         // 0x10
 	WTBoxCallbackN48D     m_pfnCallback;     // 0x14  `call *0x14(%edi)`
-	uint32                m_n018;            // 0x18
+	uint32                m_pfnGather;       // 0x18
 	void*                 m_pUserData;       // 0x1c
-	uint32                m_n020;            // 0x20
-	uint32                m_n024;            // 0x24
+	uint32                m_pfnLeaf;         // 0x20
+	uint32                m_pfnFilter;       // 0x24
 	void*                 m_pfnTest;         // 0x28  defaulted to 0x00463d20
 	LTVector              m_vBoxMin;         // 0x2c
 	LTVector              m_vBoxMax;         // 0x38

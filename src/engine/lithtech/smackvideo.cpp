@@ -170,7 +170,7 @@ void            dsi_ServerErrorS(char* pFormat, ...);   // 0x0042e6f0
 // videotypes.h's CBankLinkQ46C: constructor 0x0045a350, Init 0x0045a370,
 // both out of class (the shipped code CALLS both).  Spelled with the name
 // the definitions carry (src/engine/server/netmgr.cpp's
-// ::CModelSub14, placed at both addresses) so the calls link to them.
+// ::CNotifierList, placed at both addresses) so the calls link to them.
 #include "modellink.h"
 
 // clienttexmgr.cpp's SharedTexture, 0x34 bytes -- binkvideo.cpp's
@@ -181,20 +181,20 @@ public:
 	SharedTextureS();
 
 public:
-	CModelSub14 m_Bank;                      // 0x00
+	CNotifierList m_Bank;                    // 0x00
 	void*      m_pEngineData;                // 0x08
 	void*      m_pRenderData;                // 0x0c
 	LTLinkQ46C    m_Link;                       // 0x10
 	uint32     m_Unknown1c[2];               // 0x1c, 0x20
 	void*      m_pFileRef;                   // 0x24
 	uint32     m_Unknown28;                  // 0x28
-	uint32     m_Unknown2c;                  // 0x2c
+	uint32     m_nLinkType;                  // 0x2c
 	uint16     m_nFrameCode;                 // 0x30
 	uint16     m_nRefCount : 15;             // 0x32
 	uint16     m_bMarked   : 1;              // 0x32 bit 15
 	// AVP2: as Primal Hunt (PH addresses) -- 0x40 bytes, not 0x34 (cmgrinit.cpp's bank Term, sb_Init size at
 	// 0x00415fee); its out-of-line constructor 0x004304f0 zeroes +0x34/+0x38.
-	uint32     m_Unknown34[3];             // 0x34
+	uint32     m_pStateChange[3];          // 0x34
 };
 
 // Expanded at 0x0048abc4..0x0048abed exactly as 0x00401b90 expands it:
@@ -420,7 +420,7 @@ public:
 	virtual long __stdcall GetDisplayMode(DDSURFACEDESC2S*);       // 0x30
 };
 
-// clienttexmgr.cpp's sub_4209b0: DDPIXELFORMAT -> PFormat, cdecl.
+// clienttexmgr.cpp's vid_SetPixelFormat: DDPIXELFORMAT -> PFormat, cdecl.
 void sub_4209b0S(DDPIXELFORMATS* pPF, PFormatS* pFormat);  // 0x004209b0
 
 #define S_RETURN_ERROR_INFO(level, fnName, code, info) \

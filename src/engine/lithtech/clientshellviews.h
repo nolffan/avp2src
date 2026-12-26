@@ -62,19 +62,19 @@ public:
 	uint32           m_nConnID;                   // 0x034
 	uint8            m_pad_38[0x6c - 0x38];
 	// Forced to 0xffff immediately before the teardown at 0x00414900.
-	uint16           m_Unknown6c;                 // 0x06c
+	uint16           m_ClientObjectID;            // 0x06c
 	uint8            m_pad_6e[0x78 - 0x6e];
 	CClientMgr*  m_pClientMgr;                // 0x078
 	// DoLoadWorld's last act is to set this to 1, and UnloadWorld's first
 	// is to test it and clear it, so it is the "a world is up" flag.
 	LTBOOL           m_bWorldLoaded;              // 0x07c
 	uint8            m_pad_80[0x8c - 0x80];
-	void*            m_pUnknown8c;                // 0x08c
+	void*            m_hObjectRecHash;            // 0x08c
 
 	// 0x00413310
 	LTBOOL Init(CClientMgr* pClientMgr);
 	// 0x00413430
-	LTRESULT SetUnknown30(uint32 nValue);
+	LTRESULT SetConnection(uint32 nValue);
 	// 0x00413cd0
 	LTRESULT SendToServer(void* pMsg);
 	// 0x00413cf0
@@ -87,7 +87,7 @@ public:
 	// 0x00414b10
 	CClientMgr* GetClientMgr();
 	// 0x004143f0
-	void   sub_4143f0();
+	void   FreeWorldObjects();
 	// 0x00477fb0 -- slot 4 of 0x004a1d18
 	void   SetDisconnectCode(uint32 nCode, const char* pMsg);
 };
@@ -117,8 +117,8 @@ public:
 	virtual void        _p24()=0;                                     // 9 -> 0x0048fab0
 	virtual void        _p28()=0;                                     // 10 -> 0x0048fa90
 	virtual const char* GetSideName(void* pUnused);                   // 11
-	virtual uint32      GetUnknown4c0_0c();                           // 12
-	virtual LTRESULT    GetUnknown4dc(void* p1, LTVector* pVec);      // 13
+	virtual uint32      GetPhysicsLT();                               // 12
+	virtual LTRESULT    GetGlobalForce(void* p1, LTVector* pVec);     // 13
 
 	CClientMgr*     m_pClientMgr;                                 // 0x04
 };
@@ -178,10 +178,10 @@ public:
 	uint16  m_nServerID;                          // 0x0b8
 	uint8   m_pad_ba[0xbc - 0xba];
 	// ltbasedefs.h's OT_ type; movsbl at 0x0045bdea, so signed.  Read only
-	// by sub_411bf0 below (OT_MODEL == 1).
+	// by cm_RemoveObject below (OT_MODEL == 1).
 	char    m_ObjectType;                         // 0x0bc
 	uint8   m_pad_bd[0x188 - 0xbd];
-	// Bit 0 gates IClientShell::OnObjectRemove in sub_411bf0 (0x00411c15).
+	// Bit 0 gates IClientShell::OnObjectRemove in cm_RemoveObject (0x00411c15).
 	// clientmgr.h's m_ClientFlags.
 	uint32  m_ClientFlags180;                     // 0x188
 };

@@ -19,5 +19,5 @@ LTBOOL si_IntersectSegment(IntersectQuery* pQuery, IntersectInfo* pInfo)
 	if (!g_pServerMgr)
 		return LTFALSE;
 
-	return w_IntersectSegment(pQuery, pInfo, &g_pServerMgr->m_Unknown210, 1);
+	return w_IntersectSegment(pQuery, pInfo, &g_pServerMgr->m_WorldTree, 1);
 }

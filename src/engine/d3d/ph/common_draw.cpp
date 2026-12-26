@@ -128,9 +128,9 @@ struct ViewParams
 	LTVector    m_vForward;                                 // +0x4a8
 	LTVector    m_Pos;                                      // +0x4b4
 	LTVector    m_SkyViewPos;                               // +0x4c0
-	uint32      m_4cc;                                      // +0x4cc
-	float       m_4d0;                                      // +0x4d0
-	uint32      m_4d4;                                      // +0x4d4
+	uint32      m_bMirrorView;                              // +0x4cc
+	float       m_fMirrorSign;                              // +0x4d0
+	uint32      m_bDrawHidden;                              // +0x4d4
 	LTVector    m_vPortalPos;                               // +0x4d8
 	LTVector    m_vViewPos;                                 // +0x4e4 (the camera, for the fog)
 	float       m_fVFog;                                    // +0x4f0 (the camera's vertical fog)
@@ -345,7 +345,7 @@ int32 d3d_InitSceneContext(ViewParams* pParams, ViewBox* pViewBox,
 	LTVector forwardVec, zPlanePos;
 	uint32 i;
 
-	pParams->m_4d4 = 0;
+	pParams->m_bDrawHidden = 0;
 	pParams->m_mIdentity.Identity();
 	pParams->m_mInvView = *pMat;
 
@@ -539,8 +539,8 @@ int32 d3d_InitSceneContext(ViewParams* pParams, ViewBox* pViewBox,
 	memcpy(pParams->m_ReallyClosePlanes, pParams->m_CSClipPlanes, sizeof(pParams->m_ReallyClosePlanes));
 	pParams->m_ReallyClosePlanes[CPLANE_NEAR_INDEX].m_Dist = g_CV_ReallyCloseNearZ.m_fValue;
 
-	pParams->m_4cc = 0;
-	pParams->m_4d0 = 1.0f;
+	pParams->m_bMirrorView = 0;
+	pParams->m_fMirrorSign = 1.0f;
 
 	d3d_SetupSkyStuff();
 	return LTTRUE;
@@ -602,7 +602,7 @@ RenderContext*  g_pRenderContext;                           // 0x1005b778
 RenderWorld*    g_pRenderWorld;                             // 0x1005bd1c
 uint32          g_nFrameTime;                               // 0x1005bc88
 uint16          g_CurTextureFrameCode;                      // 0x1005d250
-extern LTVector g_1005d240;                                 // 0x1005d240 (the scene's m_v38; link/phviews.txt)
+extern LTVector g_1005d240;                                 // 0x1005d240 (the scene's m_GlobalLightDir; link/phviews.txt)
 uint32          g_LightAddColor;                            // 0x1005c130
 uint8           g_VertexAlpha;                              // 0x1005d20c
 extern LTVector g_vGlobalLightColor;                        // 0x1005b780 (link/phviews.txt)
@@ -679,7 +679,7 @@ int32 d3d_InitFrame(SceneDesc* pDesc, void* pClipScratch, uint32 param3)
 	g_CurTextureFrameCode = (uint16)g_pStruct->m_GetTextureFrameCode();
 	g_ClipFlags = 0x3F;
 
-	g_1005d240 = pDesc->m_v38;
+	g_1005d240 = pDesc->m_GlobalLightDir;
 	g_1005c138 = pDesc->m_v44;
 
 	g_vLightAdd = pDesc->m_GlobalLightScale;

@@ -50,9 +50,9 @@ public:
 	// constructor stores 0x004a1ab4 exactly once.
 	PFormat     m_Format;                    // +0x000
 	CDibColorQ41C m_Palette[256];            // +0x038
-	uint32 m_Unknown438;                     // +0x438
-	uint32 m_Unknown43c;                     // +0x43c
-	uint32 m_Unknown440;                     // +0x440
+	uint32 m_nWidth;                         // +0x438
+	uint32 m_nHeight;                        // +0x43c
+	uint32 m_nPitch;                         // +0x440
 	CMoArray<uint8> m_Data;                  // +0x444
 };
 

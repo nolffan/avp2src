@@ -572,12 +572,12 @@ LTRESULT se_InitWorldModel(CServerMgr* pMgr, LTObject* pObj,
 
 		vHalfDims = (pBsp->m_vBoxMax - pBsp->m_vBoxMin) * 0.5f;
 
-		pObj->SetPos(pBsp->m_ve8);
+		pObj->SetPos(pBsp->m_vTranslation);
 
-		state.m_pContainer = &pMgr->m_Unknown210;
-		state.m_pUnknown04 = pMgr->m_pUnknown6a8;
+		state.m_pContainer = &pMgr->m_WorldTree;
+		state.m_pMover = pMgr->m_pObjectMover;
 		state.m_pObj       = pObj;
-		state.m_nUnknown0C = pObj->m_BlockingPriority;
+		state.m_nPriority = pObj->m_BlockingPriority;
 		state.m_pPushList  = LTNULL;
 		state.m_nPushCount = 0;
 
@@ -882,26 +882,26 @@ public:
 		m_pStream        = LTNULL;
 		m_pfnLoadChild   = se_NoChildModel;
 		m_pContext       = LTNULL;
-		m_bUnknown14     = LTTRUE;
+		m_bLoadChildren     = LTTRUE;
 		m_bTreesValid    = LTTRUE;
-		m_bUnknown1C     = LTTRUE;
+		m_bAnimsMatch     = LTTRUE;
 		m_bChildrenFound = LTTRUE;
-		m_Unknown0C      = 0;
+		m_pStringSets      = 0;
 	}
 
 	ILTStream* m_pStream;                    // 0x00
 	LTRESULT (*m_pfnLoadChild)(CModelLoadRequest* pReq,
 	                          Model** ppModel); // 0x04
 	CModelLoadContext* m_pContext;           // 0x08
-	uint32 m_Unknown0C;                      // 0x0c  from the server interface
+	uint32 m_pStringSets;                    // 0x0c  from the server interface
 	char*  m_pChildName;                     // 0x10
-	LTBOOL m_bUnknown14;                     // 0x14
+	LTBOOL m_bLoadChildren;                  // 0x14
 	LTBOOL m_bTreesValid;                    // 0x18
-	LTBOOL m_bUnknown1C;                     // 0x1c
+	LTBOOL m_bAnimsMatch;                    // 0x1c
 	LTBOOL m_bChildrenFound;                 // 0x20
 };
 
-// What the manager keeps at +0xd38 (servermgr.h's CUnknown928Obj), reached
+// What the manager keeps at +0xd38 (servermgr.h's CServerInterfaceView), reached
 // at the one slot se_LoadModelData calls with nothing pushed: +0x194 in
 // Primal Hunt (0x0047f101), +0x18c in AvP2 1.0.9.6 (0x00478618) -- the PH
 // server interface's two extra slots, as everywhere past slot 44 (names
@@ -999,8 +999,8 @@ LTRESULT se_LoadModelData(CServerMgr* pMgr, char* pFilename, void* pFile,
 		request.m_pContext     = &context;
 
 		// AVP2: 0x0047f0e1..0x0047f107, and the report at 0x0047f10b.
-		request.m_Unknown0C =
-			((CServerInterfaceViewQ507*)pMgr->m_pUnknown928)->GetLoadWordQ507();
+		request.m_pStringSets =
+			((CServerInterfaceViewQ507*)pMgr->m_pServerInterface)->GetLoadWordQ507();
 
 		if (g_DebugLevel >= 3)
 			dsi_ServerError("Calling Model::Load():  %s\n", pFilename);
@@ -1653,7 +1653,7 @@ int se_LoadFile(CFileMgr* pFileMgr, char* pFilename, uint16 nFlags, void** ppFil
 
 	pRef->m_Flags     = (uint16)nFlags;
 	pRef->m_pTreeRec  = pTreeRec;
-	pRef->m_Unknown04 = nUnknown;
+	pRef->m_nFileSize = nUnknown;
 	pRef->m_nFileID   = pFileMgr->m_nFiles;
 
 	pFileMgr->m_nFiles++;
@@ -1676,8 +1676,8 @@ int se_LoadFile(CFileMgr* pFileMgr, char* pFilename, uint16 nFlags, void** ppFil
 
 		pName = dhash_GetKey(pRef->m_hElement, LTNULL);
 
-		xfer_AddFile((CClientFiles*)pClient->m_pUnknown18C, pName,
-		             pRef->m_Unknown04, pRef->m_nFileID, pRef->m_Flags);
+		xfer_AddFile((CClientFiles*)pClient->m_pFileTransfer, pName,
+		             pRef->m_nFileSize, pRef->m_nFileID, pRef->m_Flags);
 
 		pCur = pCur->m_pNext;
 	}

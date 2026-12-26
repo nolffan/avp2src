@@ -86,8 +86,8 @@ public:
 	uint32			m_iSkinStage;                       // +0x034
 	uint32			m_iDetailStage;                     // +0x038
 	uint8			m_pad_03c[0x2c4 - 0x3c];
-	uint8			m_2c4[256];                         // +0x2c4
-	uint8			m_3c4[256];                         // +0x3c4
+	uint8			m_bPieceHidden[256];                // +0x2c4
+	uint8			m_bPieceClipped[256];               // +0x3c4
 	uint32			m_bSetupSkins;                      // +0x4c4
 	uint32			m_bTextured;                        // +0x4c8
 	uint32			m_iCurSkin;                         // +0x4cc
@@ -95,9 +95,9 @@ public:
 	LTMatrix		m_mEnvMap;                          // +0x590
 	uint8			m_pad_5d0[0x5e8 - 0x5d0];
 	uint32			m_nEnvMapPasses;                    // +0x5e8
-	uint32			m_5ec;                              // +0x5ec
+	uint32			m_pfnGenSpecular;                   // +0x5ec
 	uint8			m_pad_5f0[0x5f4 - 0x5f0];
-	uint32			m_5f4;                              // +0x5f4
+	uint32			m_pfnGenUV;                         // +0x5f4
 	uint8			m_pad_5f8[0x618 - 0x5f8];
 	uint32			m_bEnvMapAll;                       // +0x618
 	float			m_fEnvOffsetU;                      // +0x61c
@@ -395,7 +395,7 @@ void CD3DModelDraw::DrawPasses()
 	double fAngle;
 
 	for (i=0; i < 256; i++)
-		m_2c4[i] = m_3c4[i] = 0;
+		m_bPieceHidden[i] = m_bPieceClipped[i] = 0;
 
 	m_iDetailStage = (uint32)-1;
 	m_nEnvMapPasses = 1;
@@ -429,18 +429,18 @@ void CD3DModelDraw::DrawPasses()
 	{
 		if (m_pInstance->m_Flags2 & 0x1000)
 		{
-			m_5f4 = (uint32)d3d_GenUVVert;
-			m_5ec = (uint32)d3d_GenUVEnvMapOffset;
+			m_pfnGenUV = (uint32)d3d_GenUVVert;
+			m_pfnGenSpecular = (uint32)d3d_GenUVEnvMapOffset;
 		}
 		else if (m_pInstance->m_Flags2 & 0x800)
 		{
-			m_5f4 = (uint32)d3d_GenUVQuarter;
-			m_5ec = (uint32)d3d_GenUVNone;
+			m_pfnGenUV = (uint32)d3d_GenUVQuarter;
+			m_pfnGenSpecular = (uint32)d3d_GenUVNone;
 		}
 		else
 		{
-			m_5f4 = (uint32)d3d_GenUVVert;
-			m_5ec = (uint32)d3d_GenUVEnvMap;
+			m_pfnGenUV = (uint32)d3d_GenUVVert;
+			m_pfnGenSpecular = (uint32)d3d_GenUVEnvMap;
 		}
 
 		DrawLOD();
@@ -474,8 +474,8 @@ void CD3DModelDraw::DrawPasses()
 	// and no special texture coordinates for it.
 	if ((g_CV_EnvMapAll || m_bEnvMapAll) && g_pStruct->m_pEnvMap)
 	{
-		m_5f4 = (uint32)d3d_GenUVVert;
-		m_5ec = (uint32)d3d_GenUVEnvMap;
+		m_pfnGenUV = (uint32)d3d_GenUVVert;
+		m_pfnGenSpecular = (uint32)d3d_GenUVEnvMap;
 
 		DrawLOD();
 		d3d_SetTexture(g_pStruct->m_pEnvMap, g_iCurTextureStage, 0);
@@ -594,8 +594,8 @@ void CD3DModelDraw::DrawPieces(uint32 a, uint32 b, LTBOOL bLOD)
 {
 	LTBOOL bTranslucent;
 
-	m_5f4 = a;
-	m_5ec = b;
+	m_pfnGenUV = a;
+	m_pfnGenSpecular = b;
 	m_bSetupSkins = LTTRUE;
 	SetupModelStates(&bTranslucent);
 

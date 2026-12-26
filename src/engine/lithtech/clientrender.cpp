@@ -237,7 +237,7 @@ public:
 	uint8  m_pad_00[0x18];
 	uint32 m_Flags;                                             // 0x18
 	uint8  m_pad_1c[0x24 - 0x1c];
-	// AVP2: a byte of the DTX header sub_461e30 copies to the texture's
+	// AVP2: a byte of the DTX header r_LoadTextureData copies to the texture's
 	// +0x3c (`movb 0x24(%eax),%cl`, 0x00474e34).  (name ours)
 	uint8  m_Unknown24;                                         // 0x24
 	uint8  m_pad_25[0x2c - 0x25];
@@ -276,7 +276,7 @@ public:
 	// byte above.  (names ours)
 	uint8             m_pad_30[0x38 - 0x30];
 	char*             m_pCommandString;                         // 0x38
-	uint32            m_Unknown3c;                              // 0x3c
+	uint32            m_MipShift;                               // 0x3c
 
 	void SetCommandString(char* pString);                       // 0x00430580
 };
@@ -332,7 +332,7 @@ TextureDataList g_TextureDataList;                              // 0x004b4128
 // clientmgr2.cpp's m_pClientShell and +0x1610 is what it calls
 // m_Unknown1610 -- it is a pointer to a polymorphic object, because
 // 0x004627ff loads its vptr and calls slot 4.
-class CSub1610
+class CVideoMgrView
 {
 public:
 	virtual void v0() = 0;
@@ -350,7 +350,7 @@ HWND dsi_GetMainWindow();
 // 0x0042d760 -- clientworld.cpp reconstructed it: break into the debugger if
 // 0x004b0b1c is set.  Every RETURN_ERROR site in the engine calls it with
 // the code it is about to return.
-void sub_0042d760(int nError);
+void dsi_OnReturnError(int nError);
 
 // 0x0042e6f0 -- the client's console printf (clientconsole.cpp names it
 // con_ConsolePrint).
@@ -362,7 +362,7 @@ void con_ConsolePrint(char* pFormat, ...);
 void con_PrintString(char* pStr);
 
 // 0x0041b840 -- thiscall 0x0041cd50 on the console object at 0x004b2af8.
-void con_Sub41b840();
+void con_LoadBackground();
 
 // 0x0040eeb0 -- publish the struct: stores it in g_pRender (0x004b17a4),
 // copies its +0x3c/+0x40 into 0x004b1630/0x004b1634, calls the table's
@@ -381,7 +381,7 @@ LTBOOL r_UnpublishRenderStruct();                               // 0x0040f060
 void r_InitRenderStruct(int bFullClear);
 
 // 0x00461dc0 -- release one TextureData (lttexmod.cpp already declares it).
-void sub_461dc0(TextureData* pData);
+void r_FreeTextureData(TextureData* pData);
 
 // The engine's shared RETURN_ERROR format, "LT ERROR: %s returned %s (%s)".
 // It is a char* VARIABLE at 0x004a7110 pointing at the literal at 0x004a7114,
@@ -460,11 +460,11 @@ public:
 };
 
 // 0x0041ff90 -- resolve a file ref to a SharedTexture (lttexmod.cpp).
-SharedTexture* sub_41ff90(CRenderCallbackMgr* pMgr, CRenderFileRef* pRef);
+SharedTexture* cm_AddSharedTexture(CRenderCallbackMgr* pMgr, CRenderFileRef* pRef);
 
 // 0x00461e30 -- r_LoadSystemTexture (the name its RETURN_ERROR prints):
 // load a SharedTexture's system-memory data.  Defined below.
-LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind);
+LTRESULT r_LoadTextureData(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind);
 
 // The console variable as the two value getters read it.
 struct RenderConsoleVar
@@ -482,10 +482,10 @@ extern ConsoleState g_ClientConsoleState;                       // 0x004b2f00
 void              con_RunString(ConsoleState* pState, char* pStr);         // 0x0041abe0
 HCONSOLEVAR       con_FindVar(ConsoleState* pState, char* pName);          // 0x0041b3e0
 void              con_Print(char* pFormat, ...);                                 // 0x0041b8c0
-void              con_Sub41b820(int nStage);                                     // 0x0041b820
+void              con_TermConsole(int nStage);                                     // 0x0041b820
 // clientconsole.cpp defines it with three ints (the rect, the printer and
 // the RenderStruct, passed straight through to CConsole::Init).
-void              con_Sub41b850(int pRect, int pPrint, int pStruct);                    // 0x0041b850
+void              con_InitConsole(int pRect, int pPrint, int pStruct);                    // 0x0041b850
 
 void* dalloc(uint32 size);                                      // 0x00428fd0
 void  dfree(void* ptr);                                         // 0x00429080
@@ -495,7 +495,7 @@ void  dfree(void* ptr);                                         // 0x00429080
 // bytes off g_TextureDataList's running total, detach it from its
 // SharedTexture, unlink it (CheapLTLink::Remove, TieOff included), drop the
 // list's count and free the pixel buffer and then the record.
-void sub_461dc0(TextureData* pData)
+void r_FreeTextureData(TextureData* pData)
 {
 	g_TextureDataList.m_nCurBytes -= pData->m_AllocSize;
 	pData->m_pSharedTexture->m_pEngineData = LTNULL;
@@ -554,7 +554,7 @@ inline void rif_AddHead(LTList* pList, LTLink* pLink, void* pObj)
 // to +0x104 at 0x00461e5e).  After the load the data goes on the head of
 // g_TextureDataList (dl_AddHead, inline), and each of the three command-
 // string keys links a second texture; DetailTex returns on its own.
-LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind)
+LTRESULT r_LoadTextureData(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind)
 {
 	LThreadMessage  scratch;
 	ConParse            parse;
@@ -587,7 +587,7 @@ LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind)
 		// the header byte (0x00474e23..0x00474e3e; AvP2 1.0.9.6's
 		// 0x0046ecc3).
 		pTexture->SetCommandString((*ppData)->m_CommandString);
-		pTexture->m_Unknown3c = (*ppData)->m_Unknown24;
+		pTexture->m_MipShift = (*ppData)->m_Unknown24;
 		(*ppData)->m_pSharedTexture = pTexture;
 
 		if (bBind)
@@ -598,7 +598,7 @@ LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind)
 		{
 			ref.m_nFileType = 1;
 			ref.m_pFilename = parse.m_Args[1];
-			pTexture->m_pLinkedTexture = sub_41ff90(pMgr, &ref);
+			pTexture->m_pLinkedTexture = cm_AddSharedTexture(pMgr, &ref);
 			pTexture->m_nLinkType = 0;
 			return LT_OK;
 		}
@@ -608,7 +608,7 @@ LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind)
 		{
 			ref.m_nFileType = 1;
 			ref.m_pFilename = parse.m_Args[1];
-			pTexture->m_pLinkedTexture = sub_41ff90(pMgr, &ref);
+			pTexture->m_pLinkedTexture = cm_AddSharedTexture(pMgr, &ref);
 			pTexture->m_nLinkType = 1;
 		}
 
@@ -617,14 +617,14 @@ LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind)
 		{
 			ref.m_nFileType = 1;
 			ref.m_pFilename = parse.m_Args[1];
-			pTexture->m_pLinkedTexture = sub_41ff90(pMgr, &ref);
+			pTexture->m_pLinkedTexture = cm_AddSharedTexture(pMgr, &ref);
 			pTexture->m_nLinkType = 2;
 		}
 
 		return LT_OK;
 	}
 
-	sub_0042d760(LT_MISSINGFILE);
+	dsi_OnReturnError(LT_MISSINGFILE);
 	if (g_DebugLevel >= 1)
 		con_ConsolePrint(g_pReturnErrorFormat, "r_LoadSystemTexture",
 		                 "LT_MISSINGFILE", pIdent->m_pName);
@@ -636,7 +636,7 @@ LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, LTBOOL bBind)
 // file's 0x00410590 and 0x00410610); written here because this file owns
 // CClientMgr's declaration of it.  Restart the console on the top half
 // of the screen, printing through 0x0041e930.
-void CClientMgr::Sub4105c0()
+void CClientMgr::RestartConsole()
 {
 	LTRect rect;
 
@@ -645,8 +645,8 @@ void CClientMgr::Sub4105c0()
 	rect.right  = g_RenderStruct.m_Width;
 	rect.bottom = (uint32)g_RenderStruct.m_Height / 2;
 
-	con_Sub41b820(0);
-	con_Sub41b850((int)&rect, (int)con_PrintString, (int)&g_RenderStruct);
+	con_TermConsole(0);
+	con_InitConsole((int)&rect, (int)con_PrintString, (int)&g_RenderStruct);
 }
 
 
@@ -668,7 +668,7 @@ char*              rs_GetParameterValueString(RenderConsoleVar* pVar); // 0x0046
 void               rs_Empty();                                  // 0x00404470
 void               rs_ShellSlot0();                             // 0x00462380
 void               rs_ShellSlot1();                             // 0x00462360
-void               rs_Sub411450();                              // 0x004623a0
+void               rs_NextFrameCode();                              // 0x004623a0
 void*              rs_Alloc(uint32 size);                       // 0x004623b0
 void               rs_Free(void* ptr);                          // 0x004623c0
 
@@ -759,7 +759,7 @@ void r_InitRenderStruct(int bFullClear)
 	g_RenderStruct.m_pfnEmpty_24              = rs_Empty;
 	g_RenderStruct.m_pfnShellSlot0_28         = rs_ShellSlot0;
 	g_RenderStruct.m_pfnShellSlot1_2c         = rs_ShellSlot1;
-	g_RenderStruct.m_pfnSub411450_30          = rs_Sub411450;
+	g_RenderStruct.m_pfnNextFrameCode          = rs_NextFrameCode;
 	g_RenderStruct.m_pfnAlloc_34              = rs_Alloc;
 	g_RenderStruct.m_pfnFree_38               = rs_Free;
 
@@ -778,7 +778,7 @@ SharedTexture* rs_GetSharedTexture(const char* pFilename)
 
 	ref.m_nFileType = 0;
 	ref.m_pFilename = pFilename;
-	return sub_41ff90((CRenderCallbackMgr*)g_CluClientGlob.m_pClientMgr, &ref);
+	return cm_AddSharedTexture((CRenderCallbackMgr*)g_CluClientGlob.m_pClientMgr, &ref);
 }
 
 // +0x08, 0x00462270 -- 31 bytes.
@@ -789,7 +789,7 @@ TextureData* rs_GetTexture(SharedTexture* pTexture)
 	if (pTexture->m_pEngineData)
 		return pTexture->m_pEngineData;
 
-	sub_461e30(pTexture, &pData, 0);
+	r_LoadTextureData(pTexture, &pData, 0);
 	return pData;
 }
 
@@ -800,7 +800,7 @@ void rs_FreeTexture(SharedTexture* pTexture)
 
 	pData = pTexture->m_pEngineData;
 	if (pData && !(pData->m_Flags & TDFLAG_TEXMOD))
-		sub_461dc0(pData);
+		r_FreeTextureData(pData);
 }
 
 // +0x10, 0x004622b0 -- 19 bytes.
@@ -858,7 +858,8 @@ void rs_ShellSlot0()
 }
 
 // +0x30, 0x004623a0.
-void rs_Sub411450()
+// 0x00411450
+void rs_NextFrameCode()
 {
 	g_CluClientGlob.m_pClientMgr->NextFrameCode();
 }
@@ -1000,7 +1001,7 @@ LTRESULT r_InitRender(CClientMgr* pClientMgr, RMode* pMode)
 	if (!g_hRenderDLL)
 	{
 		pClientMgr->SetupError(LT_ERRORLOADINGRENDERDLL, pMode->m_RenderDLL);
-		sub_0042d760(LT_ERRORLOADINGRENDERDLL);
+		dsi_OnReturnError(LT_ERRORLOADINGRENDERDLL);
 		if (g_DebugLevel >= 1)
 			con_ConsolePrint(g_pReturnErrorFormat, "r_InitRender",
 			                 "LT_ERRORLOADINGRENDERDLL", pMode->m_RenderDLL);
@@ -1013,7 +1014,7 @@ LTRESULT r_InitRender(CClientMgr* pClientMgr, RMode* pMode)
 		::FreeLibrary(g_hRenderDLL);
 		g_hRenderDLL = LTNULL;
 		pClientMgr->SetupError(LT_ERRORLOADINGRENDERDLL, pMode->m_RenderDLL);
-		sub_0042d760(LT_ERRORLOADINGRENDERDLL);
+		dsi_OnReturnError(LT_ERRORLOADINGRENDERDLL);
 		if (g_DebugLevel >= 1)
 			con_ConsolePrint(g_pReturnErrorFormat, "r_InitRender",
 			                 "LT_ERRORLOADINGRENDERDLL", pMode->m_RenderDLL);
@@ -1030,14 +1031,14 @@ LTRESULT r_InitRender(CClientMgr* pClientMgr, RMode* pMode)
 		::FreeLibrary(g_hRenderDLL);
 		g_hRenderDLL = LTNULL;
 		pClientMgr->SetupError(LT_ERRORLOADINGRENDERDLL, pMode->m_RenderDLL);
-		sub_0042d760(LT_ERRORLOADINGRENDERDLL);
+		dsi_OnReturnError(LT_ERRORLOADINGRENDERDLL);
 		if (g_DebugLevel >= 1)
 			con_ConsolePrint(g_pReturnErrorFormat, "r_InitRender",
 			                 "LT_ERRORLOADINGRENDERDLL", pMode->m_RenderDLL);
 		return LT_ERRORLOADINGRENDERDLL;
 	}
 
-	pClientMgr->Sub4105c0();
+	pClientMgr->RestartConsole();
 
 	if (!r_PublishRenderStruct(&g_RenderStruct))
 	{
@@ -1045,7 +1046,7 @@ LTRESULT r_InitRender(CClientMgr* pClientMgr, RMode* pMode)
 		g_hRenderDLL = LTNULL;
 		// No filename on this one -- the shipped call pushes two arguments.
 		pClientMgr->SetupError(LT_UNABLETORESTOREVIDEO);
-		sub_0042d760(LT_UNABLETORESTOREVIDEO);
+		dsi_OnReturnError(LT_UNABLETORESTOREVIDEO);
 		if (g_DebugLevel >= 1)
 			con_ConsolePrint(g_pReturnErrorFormat, "r_InitRender", "48", " ");
 		return LT_UNABLETORESTOREVIDEO;
@@ -1062,7 +1063,7 @@ LTRESULT r_InitRender(CClientMgr* pClientMgr, RMode* pMode)
 		::FreeLibrary(g_hRenderDLL);
 		g_hRenderDLL = LTNULL;
 		// and no SetupError on this one either.
-		sub_0042d760(LT_ERRORBINDINGWORLD);
+		dsi_OnReturnError(LT_ERRORBINDINGWORLD);
 		if (g_DebugLevel >= 1)
 			con_ConsolePrint(g_pReturnErrorFormat, "r_InitRender", "43", " ");
 		return LT_ERRORBINDINGWORLD;
@@ -1087,7 +1088,7 @@ LTRESULT r_InitRender(CClientMgr* pClientMgr, RMode* pMode)
 	sprintf(buf, "BitDepth %d", init.m_Mode.m_BitDepth);
 	con_PrintString(buf);
 
-	con_Sub41b840();
+	con_LoadBackground();
 
 	if (pClientMgr->m_pClientShell)
 		pClientMgr->m_pClientShell->OnEvent(LTEVENT_RENDERINIT, 0);
@@ -1151,7 +1152,7 @@ void tex_FreeTextureData(SharedTexture* pTexture)
 	pData = pTexture->m_pEngineData;
 	if (pData && !(pData->m_Flags & TDFLAG_TEXMOD))
 	{
-		sub_461dc0(pData);
+		r_FreeTextureData(pData);
 		pTexture->m_pEngineData = LTNULL;
 	}
 }
@@ -1172,7 +1173,7 @@ void tex_FreeTextureData(SharedTexture* pTexture)
 // therefore "this is a real shutdown, complain if the screen cannot be put
 // back", not a flag on the renderer.
 //
-// clientmgr.h declares this address `void sub_4627d0(...)`.  It returns
+// clientmgr.h declares this address `void r_TermRender(...)`.  It returns
 // LTRESULT -- 0x0046284d is `mov $0x30,%eax` -- and every caller discards it.
 LTRESULT r_TermRender(CClientMgr* pClientMgr, LTBOOL bReportFailure)
 {
@@ -1186,19 +1187,19 @@ LTRESULT r_TermRender(CClientMgr* pClientMgr, LTBOOL bReportFailure)
 			pClientMgr->m_pClientShell->OnEvent(LTEVENT_RENDERTERM, 0);
 
 		if (pClientMgr->m_pVideoMgr)
-			((CSub1610*)pClientMgr->m_pVideoMgr)->Term();
+			((CVideoMgrView*)pClientMgr->m_pVideoMgr)->Term();
 
 		if (!r_UnpublishRenderStruct() && bReportFailure == 1)
 		{
 			pClientMgr->SetupError(LT_UNABLETORESTOREVIDEO);
-			sub_0042d760(LT_UNABLETORESTOREVIDEO);
+			dsi_OnReturnError(LT_UNABLETORESTOREVIDEO);
 			if (g_DebugLevel >= 1)
 				con_ConsolePrint(g_pReturnErrorFormat, "r_TermRender", "48", " ");
 			return LT_UNABLETORESTOREVIDEO;
 		}
 
-		pClientMgr->Sub410610();
-		pClientMgr->FreeList1110Contents();
+		pClientMgr->TermConsole();
+		pClientMgr->FreeAllTextureData();
 		pClientMgr->DestroyRenderWorld();
 
 		if (g_hRenderDLL)
@@ -1215,7 +1216,7 @@ LTRESULT r_TermRender(CClientMgr* pClientMgr, LTBOOL bReportFailure)
 		{
 			pData = (TextureData*)pCur->m_pData;
 			pNext = pCur->m_pNext;
-			sub_461dc0(pData);
+			r_FreeTextureData(pData);
 			pCur = pNext;
 		}
 
@@ -1269,7 +1270,7 @@ LTRESULT r_TermRender(CClientMgr* pClientMgr, LTBOOL bReportFailure)
 //     emitted code are right, so nothing needs rebuilding.
 //
 //  3. src/engine/lithtech/clientworld.cpp declares 0x0042d760 as
-//     `void sub_0042d760()`, cdecl with no arguments.  Its BODY takes no
+//     `void dsi_OnReturnError()`, cdecl with no arguments.  Its BODY takes no
 //     argument -- but its callers all push one and clean it up themselves
 //     (0x0046247a, 0x004624d6, 0x00462576, 0x004625f9, 0x0046275f, each
 //     inside a combined `add $N,%esp`).  It is a dead parameter: the error
@@ -1277,7 +1278,7 @@ LTRESULT r_TermRender(CClientMgr* pClientMgr, LTBOOL bReportFailure)
 //     CALLER written against the no-argument declaration will not.
 //
 //  4. src/engine/lithtech/clientmgr2.cpp declares 0x00410610 as the cdecl
-//     free function `cm_Sub410610()`.  The call at 0x00462854 loads %ecx
+//     free function `TermConsole()`.  The call at 0x00462854 loads %ecx
 //     with the client manager first, exactly like the two thiscalls that
 //     follow it, so the original is a member function that ignores `this`.
 //     Again the body is unaffected; only call sites are.

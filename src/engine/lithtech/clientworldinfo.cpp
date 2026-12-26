@@ -242,7 +242,7 @@
 // through 0x00420ec0, and type 0 additionally retries against pFileMgr+0x6c.
 // Returns whatever 0x00420ec0 gives, i.e. a stream, or zero on every miss.
 // Named after its address because the bytes do not give it one.
-ILTStream* sub_4048c0(CFileMgr* pFileMgr, CClientFileRef* pRef);
+ILTStream* clu_fm_OpenFile(CFileMgr* pFileMgr, CClientFileRef* pRef);
 
 // 0x00421be0 -- the 138-byte wrapper round w_ReadWorldHeader (0x00421b20)
 // that clienttexmgr.cpp already documents as living in commonmodel.obj's
@@ -250,7 +250,7 @@ ILTStream* sub_4048c0(CFileMgr* pFileMgr, CClientFileRef* pRef);
 // place, truncating to maxLen-1 and NUL-terminating, and reports the length
 // through pActualLen when that is non-null. Answers 0 on success and
 // LT_INVALIDWORLDFILE (0x2a) when the header will not read.
-LTRESULT sub_421be0(ILTStream* pStream, char* pInfoString, uint32 maxLen,
+LTRESULT w_ReadInfoString(ILTStream* pStream, char* pInfoString, uint32 maxLen,
                     uint32* pActualLen);
 
 
@@ -300,11 +300,11 @@ LTRESULT ci_GetWorldInfoString(char* pFilename, char* pInfoString, uint32 maxLen
 	ref.m_pFilename = pFilename;
 	ref.m_nFileType = 0;
 
-	pStream = sub_4048c0((CFileMgr*)g_pClientMgr->m_pFileMgr, &ref);
+	pStream = clu_fm_OpenFile((CFileMgr*)g_pClientMgr->m_pFileMgr, &ref);
 	if (!pStream)
 		RETURN_ERROR(1, "GetWorldInfoString", LT_NOTFOUND);
 
-	dResult = sub_421be0(pStream, pInfoString, maxLen, pActualLen);
+	dResult = w_ReadInfoString(pStream, pInfoString, maxLen, pActualLen);
 	pStream->Release();
 
 	// The success answer is hosted INLINE and the error arm sits at the end:
@@ -341,7 +341,7 @@ LTRESULT ci_GetWorldInfoString(char* pFilename, char* pInfoString, uint32 maxLen
 // RenderStruct +0xa8 (d3d.ren 0x10034c70; NOLF's +0xa0), the slot section (4) names.  It
 // is a field of g_RenderStruct (renderstruct.h).
 
-void* sub_41ff90(CClientMgr* pClientMgr, CClientFileRef* pRef);    // 0x0041ff90
+void* cm_AddSharedTexture(CClientMgr* pClientMgr, CClientFileRef* pRef);    // 0x0041ff90
 
 
 // 0x004091e0 (150). Relocation-masked twin of ci_SetOptimized2DColor.
@@ -397,7 +397,7 @@ LTRESULT ci_SetPolyGridEnvMap(HLOCALOBJ hObj, char* pFilename)
 		ref.m_nFileType = 1;
 		ref.m_pFilename = pFilename;
 
-		((CClientPolyGrid*)hObj)->m_pEnvMap = sub_41ff90(g_pClientMgr, &ref);
+		((CClientPolyGrid*)hObj)->m_pEnvMap = cm_AddSharedTexture(g_pClientMgr, &ref);
 		if (((CClientPolyGrid*)hObj)->m_pEnvMap)
 			return LT_OK;
 

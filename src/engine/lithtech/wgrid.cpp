@@ -176,7 +176,7 @@ CWorldGridQ43C::~CWorldGridQ43C()            // 0x0043c6e0
 // order: 0x00, 0x04, then 0x10 / 0x0c / 0x08 descending, then 0x1c / 0x18 /
 // 0x14 descending, then the three vectors.  `Init()` on each vector rather
 // than nine `= 0.0f` assignments is what keeps all of them as plain integer
-// stores of the register already holding zero (worldbsp.h's CWorldSub108
+// stores of the register already holding zero (worldbsp.h's CWorldCellGrid
 // records the same reading from the other side).
 void CWorldGridQ43C::Clear()
 {
@@ -517,12 +517,12 @@ public:
 };                                           //      = 0x18
 
 
-// worldbsp.h's CWorldSub108, verbatim in layout (0x30 bytes).  Inherit
+// worldbsp.h's CWorldCellGrid, verbatim in layout (0x30 bytes).  Inherit
 // copies it as one `rep movs` of twelve dwords (0x004268be, 0x00426af2),
 // which is VC6's block form for an implicit assignment of a POD this size;
 // the 0xc-byte LTVectors either side of it are copied three moves at a
 // time, which is the same rule under the threshold.
-class CWorldSub108Q43C
+class CWorldCellGridQ43C
 {
 public:
 	LTVector m_vCell;                        // +0x00
@@ -589,14 +589,14 @@ public:
 	uint32                 m_n64;            // +0x64
 	CWorldArray68Q43C      m_Array68;        // +0x68
 	void*                  m_p7c;            // +0x7c
-	CWorldSub108Q43C       m_Sub80;          // +0x80
+	CWorldCellGridQ43C       m_Sub80;        // +0x80
 	LTVector               m_vCenter;        // +0xb0
 	float                  m_fRadiusSqr;     // +0xbc
 };                                           //      = 0xc0
 
 
 typedef CMoArray<void*>            CWorldArray54Q43C;
-typedef CMoArray<CWorldSimpleQ43C> CWorldArray138Q43C;
+typedef CMoArray<CWorldSimpleQ43C> CSubWorldArrayQ43C;
 
 
 class CWorldBspQ43C : public CWorldBspBaseQ43C
@@ -626,54 +626,54 @@ public:
 	CWorldItem18Q43C* RemapItem(CWorldBspQ43C* pSrc, CWorldItem18Q43C* pItem);
 
 public:
-	uint32   m_nUnknown48;                   // +0x48
-	uint32   m_Flags4c;                      // +0x4c  bit 0 = do not release
+	uint32   m_nWorldFlags;                  // +0x48
+	uint32   m_InheritFlags;                 // +0x4c  bit 0 = do not release
 	uint32   m_nBytes;                       // +0x50
-	CWorldArray54Q43C m_Array54;             // +0x54
-	void*    m_p68;                          // +0x68
-	uint32   m_n6c;                          // +0x6c
+	CWorldArray54Q43C m_LightRefs;           // +0x54
+	void*    m_pPlanes;                      // +0x68
+	uint32   m_nPlanes;                      // +0x6c
 	// worldbsp.h types these two `uint32 m_n70` / `uint32 m_n74`, which is
 	// all the server half needs.  The client half names them: 0x0042668b
 	// allocates m_n74 records of 0x18 bytes into m_n70, and 0x00426c76
 	// indexes m_n70 by an element count.
-	CWorldItem18Q43C* m_pItems70;            // +0x70
-	uint32   m_nItems74;                     // +0x74
+	CWorldItem18Q43C* m_pNodes;              // +0x70
+	uint32   m_nNodes;                       // +0x74
 	void*    m_pTree;                        // +0x78
 	void*    m_pSurfaces;                    // +0x7c
-	void*    m_p80;                          // +0x80
-	uint32   m_n84;                          // +0x84
-	void*    m_p88;                          // +0x88
-	uint32   m_n8c;                          // +0x8c
-	void*    m_p90;                          // +0x90
-	uint32   m_n94;                          // +0x94
-	uint32   m_n98;                          // +0x98
+	void*    m_pLeafLists;                   // +0x80
+	uint32   m_nLeafLists;                   // +0x84
+	void*    m_pLeafs;                       // +0x88
+	uint32   m_nLeafs;                       // +0x8c
+	void*    m_pLeafPolies;                  // +0x90
+	uint32   m_nLeafPolies;                  // +0x94
+	uint32   m_nLeafDataBytes;               // +0x98
 	// Also retyped from worldbsp.h's `uint32 m_n9c`: 0x00426763 hands it
 	// to the node remap, so it is a node pointer.
-	CWorldItem18Q43C* m_p9c;                 // +0x9c
-	void*    m_ppParts;                      // +0xa0
-	uint32   m_nParts;                       // +0xa4
-	void*    m_pa8;                          // +0xa8
-	uint32   m_nac;                          // +0xac
-	void*    m_pChunks;                      // +0xb0
-	uint32   m_nChunks;                      // +0xb4
-	void*    m_pb8;                          // +0xb8
-	void*    m_pbc;                          // +0xbc
-	uint32   m_nc0;                          // +0xc0
+	CWorldItem18Q43C* m_pRootNode;           // +0x9c
+	void*    m_ppPolies;                     // +0xa0
+	uint32   m_nPolies;                      // +0xa4
+	void*    m_pPoints;                      // +0xa8
+	uint32   m_nPoints;                      // +0xac
+	void*    m_pPortals;                     // +0xb0
+	uint32   m_nPortals;                     // +0xb4
+	void*    m_pStringData;                  // +0xb8
+	void*    m_ppStrings;                    // +0xbc
+	uint32   m_nStrings;                     // +0xc0
 	LTVector m_vBoxMin;                      // +0xc4
 	LTVector m_vBoxMax;                      // +0xd0
 	uint32   m_ndc;                          // +0xdc
 	uint32   m_ne0;                          // +0xe0
 	uint32   m_ne4;                          // +0xe4
-	LTVector m_ve8;                          // +0xe8
+	LTVector m_vTranslation;                 // +0xe8
 	void*    m_pf4;                          // +0xf4
-	uint16   m_nf8;                          // +0xf8
+	uint16   m_iModel;                       // +0xf8
 	uint8    m_pad_fa[0xfc - 0xfa];
-	void*    m_pfc;                          // +0xfc
-	uint32   m_n100;                         // +0x100
-	void*    m_p104;                         // +0x104
-	CWorldSub108Q43C   m_Sub108;             // +0x108
-	CWorldArray138Q43C m_Array138;           // +0x138
-	float    m_fDiagonal;                    // +0x14c
+	void*    m_pPolyData;                    // +0xfc
+	uint32   m_nPolyDataBytes;               // +0x100
+	void*    m_pLeafData;                    // +0x104
+	CWorldCellGridQ43C   m_CellGrid;         // +0x108
+	CSubWorldArrayQ43C m_SubWorlds;          // +0x138
+	float    m_fRadiusSqr;                   // +0x14c
 };
 
 
@@ -749,23 +749,23 @@ LTBOOL CWorldBspQ43C::Inherit(CWorldBspQ43C* pSrc)
 	Term();
 
 	// 0x0042667e..0x004266d1.  The count comes from pSrc, the storage from
-	// the allocator, and the result is stored to this->m_pItems70 whether
+	// the allocator, and the result is stored to this->m_pNodes whether
 	// it succeeded or not (0x004266d1 is on the merged path).
-	m_pItems70 = wb_NewItemsQ43C(pSrc->m_nItems74);
+	m_pNodes = wb_NewItemsQ43C(pSrc->m_nNodes);
 
-	if (!m_pItems70)
+	if (!m_pNodes)
 		return LTFALSE;                      // 0x004266d4 jne / 0x004266d6
 
 	// 0x004266e2.  `jbe` — the count is unsigned — and the bound is
 	// RE-READ at the bottom of the loop (0x00426748), so it is not cached
 	// in a local.
-	for (i = 0; i < pSrc->m_nItems74; i++)
+	for (i = 0; i < pSrc->m_nNodes; i++)
 	{
 		// Both records are addressed once per trip (0x004266ff..
 		// 0x00426703) and never re-read across the RemapItem calls: two
 		// pointer locals, not subscripts.
-		CWorldItem18Q43C* pSrcItem = &pSrc->m_pItems70[i];
-		CWorldItem18Q43C* pDstItem = &m_pItems70[i];
+		CWorldItem18Q43C* pSrcItem = &pSrc->m_pNodes[i];
+		CWorldItem18Q43C* pDstItem = &m_pNodes[i];
 		CWorldItem18LinkQ43C* pHead;
 
 		// 0x00426712 — a 16-bit move, the only field copied whole.
@@ -791,8 +791,8 @@ LTBOOL CWorldBspQ43C::Inherit(CWorldBspQ43C* pSrc)
 	}
 
 	// 0x0042675d / 0x00426763.
-	m_nItems74 = pSrc->m_nItems74;
-	m_p9c = RemapItem(pSrc, pSrc->m_p9c);
+	m_nNodes = pSrc->m_nNodes;
+	m_pRootNode = RemapItem(pSrc, pSrc->m_pRootNode);
 
 	// 0x00426778..0x0042692d — CopyArray2 EXPANDED, with BaseDelete
 	// (0x00426797) and BaseNew (0x004267ec) left as calls and the
@@ -806,39 +806,39 @@ LTBOOL CWorldBspQ43C::Inherit(CWorldBspQ43C* pSrc)
 	// CWorldSimple's compiler-generated assignment EXPANDED
 	// (0x00426857..0x004268f2); the standalone body is 0x004281c0 and this
 	// site does not call it.
-	if (!m_Array138.CopyArray(pSrc->m_Array138))
+	if (!m_SubWorlds.CopyArray(pSrc->m_SubWorlds))
 		return LTFALSE;                      // 0x004267fc jne / 0x0042680a
 
 	// 0x0042692d onward: a straight run of field copies.  The ORDER below
-	// is the shipped store order and it is not the layout's — m_n100 comes
-	// between m_nParts and m_pa8, and the name copy sits between m_nc0 and
+	// is the shipped store order and it is not the layout's — m_nPolyDataBytes comes
+	// between m_nPolies and m_pPoints, and the name copy sits between m_nStrings and
 	// m_vBoxMin.  Each line carries the address of its store.
-	m_p68       = pSrc->m_p68;               // 0x00426933
-	m_n6c       = pSrc->m_n6c;               // 0x00426939
+	m_pPlanes       = pSrc->m_pPlanes;               // 0x00426933
+	m_nPlanes       = pSrc->m_nPlanes;               // 0x00426939
 	m_pTree     = pSrc->m_pTree;             // 0x0042693f
 	m_pSurfaces = pSrc->m_pSurfaces;         // 0x00426945
-	m_p80       = pSrc->m_p80;               // 0x0042694e
-	m_n84       = pSrc->m_n84;               // 0x0042695a
-	m_p88       = pSrc->m_p88;               // 0x00426966
-	m_n8c       = pSrc->m_n8c;               // 0x00426972
-	m_p90       = pSrc->m_p90;               // 0x0042697e
-	m_n94       = pSrc->m_n94;               // 0x0042698a
-	m_n98       = pSrc->m_n98;               // 0x00426996
+	m_pLeafLists       = pSrc->m_pLeafLists;               // 0x0042694e
+	m_nLeafLists       = pSrc->m_nLeafLists;               // 0x0042695a
+	m_pLeafs       = pSrc->m_pLeafs;               // 0x00426966
+	m_nLeafs       = pSrc->m_nLeafs;               // 0x00426972
+	m_pLeafPolies       = pSrc->m_pLeafPolies;               // 0x0042697e
+	m_nLeafPolies       = pSrc->m_nLeafPolies;               // 0x0042698a
+	m_nLeafDataBytes       = pSrc->m_nLeafDataBytes;               // 0x00426996
 	// AND THIS ONE OVERWRITES THE REMAP twelve hundred bytes earlier.
 	// 0x00426772 stored RemapItem's answer into the same +0x9c that
 	// 0x004269a2 now clobbers with the raw source pointer.  It is in the
 	// shipped bytes twice over and it is reproduced, not corrected.
-	m_p9c       = pSrc->m_p9c;               // 0x004269a2
-	m_ppParts   = pSrc->m_ppParts;           // 0x004269ae
-	m_nParts    = pSrc->m_nParts;            // 0x004269ba
-	m_n100      = pSrc->m_n100;              // 0x004269c6
-	m_pa8       = pSrc->m_pa8;               // 0x004269d2
-	m_nac       = pSrc->m_nac;               // 0x004269de
-	m_pChunks   = pSrc->m_pChunks;           // 0x004269ea
-	m_nChunks   = pSrc->m_nChunks;           // 0x004269f6
-	m_pb8       = pSrc->m_pb8;               // 0x00426a02
-	m_pbc       = pSrc->m_pbc;               // 0x00426a11
-	m_nc0       = pSrc->m_nc0;               // 0x00426a21
+	m_pRootNode       = pSrc->m_pRootNode;               // 0x004269a2
+	m_ppPolies   = pSrc->m_ppPolies;           // 0x004269ae
+	m_nPolies    = pSrc->m_nPolies;            // 0x004269ba
+	m_nPolyDataBytes      = pSrc->m_nPolyDataBytes;              // 0x004269c6
+	m_pPoints       = pSrc->m_pPoints;               // 0x004269d2
+	m_nPoints       = pSrc->m_nPoints;               // 0x004269de
+	m_pPortals   = pSrc->m_pPortals;           // 0x004269ea
+	m_nPortals   = pSrc->m_nPortals;           // 0x004269f6
+	m_pStringData       = pSrc->m_pStringData;               // 0x00426a02
+	m_ppStrings       = pSrc->m_ppStrings;               // 0x00426a11
+	m_nStrings       = pSrc->m_nStrings;               // 0x00426a21
 
 	// 0x00426a27 `call 0x00492b60` with (dst, src, 0x40) — the CRT
 	// strncpy, not a struct copy — and 0x00426a32 terminates by hand at
@@ -846,7 +846,7 @@ LTBOOL CWorldBspQ43C::Inherit(CWorldBspQ43C* pSrc)
 	// held in %esi from 0x00426930.  Spelt as two plain statements, the
 	// lost inline site let VC6 spend its expansions deeper and expand
 	// BaseDelete / BaseNew and the +0x68 array's CopyArray2 below the
-	// m_Array138 copy (1408 bytes against 1197).
+	// m_SubWorlds copy (1408 bytes against 1197).
 	SAFE_STRCPY(m_Name, pSrc->m_Name);
 
 	m_vBoxMin   = pSrc->m_vBoxMin;           // 0x00426a41..0x00426a52
@@ -854,23 +854,23 @@ LTBOOL CWorldBspQ43C::Inherit(CWorldBspQ43C* pSrc)
 	m_ndc       = pSrc->m_ndc;               // 0x00426a75
 	m_ne0       = pSrc->m_ne0;               // 0x00426a81
 	m_ne4       = pSrc->m_ne4;               // 0x00426a93
-	m_ve8       = pSrc->m_ve8;               // 0x00426aa1..0x00426aac
+	m_vTranslation       = pSrc->m_vTranslation;               // 0x00426aa1..0x00426aac
 	m_pf4       = pSrc->m_pf4;               // 0x00426ab5
-	m_nf8       = pSrc->m_nf8;               // 0x00426ac2 (16-bit)
-	m_pfc       = pSrc->m_pfc;               // 0x00426acf
-	m_p104      = pSrc->m_p104;              // 0x00426aec
+	m_iModel       = pSrc->m_iModel;               // 0x00426ac2 (16-bit)
+	m_pPolyData       = pSrc->m_pPolyData;               // 0x00426acf
+	m_pLeafData      = pSrc->m_pLeafData;              // 0x00426aec
 	// 0x00426af2 `rep movs` with %ecx = 0xc — 0x30 bytes in one block.
-	m_Sub108    = pSrc->m_Sub108;
+	m_CellGrid    = pSrc->m_CellGrid;
 
-	m_nUnknown48 = pSrc->m_nUnknown48;       // 0x00426afc
-	m_fDiagonal  = pSrc->m_fDiagonal;        // 0x00426b0b
+	m_nWorldFlags = pSrc->m_nWorldFlags;       // 0x00426afc
+	m_fRadiusSqr  = pSrc->m_fRadiusSqr;        // 0x00426b0b
 
 	// 0x00426b08 `or ecx,eax` with %eax holding the 1 that 0x00426af7
 	// materialised for the return, and 0x00426b11 stores it back.  The
 	// register form rather than `or mem,$1` is why the two share one
-	// constant.  worldbsp.h: bit 0 of m_Flags4c is "do not release" — the
+	// constant.  worldbsp.h: bit 0 of m_InheritFlags is "do not release" — the
 	// geometry now belongs to pSrc.
-	m_Flags4c |= 1;
+	m_InheritFlags |= 1;
 
 	return LTTRUE;
 }
@@ -911,7 +911,7 @@ CWorldItem18Q43C* CWorldBspQ43C::RemapItem(CWorldBspQ43C* pSrc,
 		return (CWorldItem18Q43C*)g_pWorldTreeBackTermQ43C;    // 0x00426c52
 
 	if (pItem)                                                 // 0x00426c58 je
-		return &m_pItems70[pItem - pSrc->m_pItems70];          // 0x00426c5a
+		return &m_pNodes[pItem - pSrc->m_pNodes];          // 0x00426c5a
 
 	return LTNULL;                                             // 0x00426c82
 }
@@ -928,7 +928,7 @@ CWorldItem18Q43C* CWorldBspQ43C::RemapItem(CWorldBspQ43C* pSrc,
 //  0x00428877). Names as clienttexmgr.cpp's view; the class name is ours.
 // ======================================================================= //
 
-// The eight-byte link at +0x00, the model's CModelSub14: constructor
+// The eight-byte link at +0x00, the model's CNotifierList: constructor
 // 0x0046b980, destructor 0x0046b990, Init 0x0046b9a0 -- all three called.
 class CBankLinkQ517
 {
@@ -952,15 +952,15 @@ public:
 	void*         m_pEngineData;             // 0x08
 	void*         m_pRenderData;             // 0x0c
 	LTLink        m_Link;                    // 0x10
-	uint32        m_Unknown1c[2];            // 0x1c, 0x20
+	uint32        m_Queues[2];               // 0x1c, 0x20
 	void*         m_pFileRef;                // 0x24
 	void*         m_pLinkedTexture;          // 0x28
 	uint32        m_nLinkType;               // 0x2c
 	uint16        m_nFrameCode;              // 0x30
 	uint16        m_nRefCount;               // 0x32
-	uint32        m_Unknown34;               // 0x34
+	uint32        m_pStateChange;            // 0x34
 	char*         m_pCommandString;          // 0x38
-	uint32        m_Unknown3c;               // 0x3c
+	uint32        m_MipShift;                // 0x3c
 };
 
 // 0x004304f0. Every field but +0x3c cleared, the link pointed back at the
@@ -974,10 +974,10 @@ SharedTextureQ517::SharedTextureQ517()
 	m_nLinkType      = 0;
 	m_nFrameCode     = 0;
 	m_nRefCount      = 0;
-	m_Unknown34      = 0;
+	m_pStateChange      = 0;
 	m_pCommandString = LTNULL;
 	m_Link.m_pData   = this;
-	memset(m_Unknown1c, 0, sizeof(m_Unknown1c));
+	memset(m_Queues, 0, sizeof(m_Queues));
 	m_BankLink.Init(this);
 }
 
@@ -1032,8 +1032,8 @@ void SharedTextureQ517::SetCommandString(char* pString)
 //   * Part B's class views are a local copy of src/engine/server/worldbsp.h
 //     and should be REPLACED by that header, with two typing changes it
 //     needs and does not yet have: `uint32 m_n70` becomes
-//     `CWorldItem18* m_pItems70`, `uint32 m_n9c` becomes
-//     `CWorldItem18* m_p9c`, and CWorldItem18's `m_b`/`m_c` become
+//     `CWorldItem18* m_pNodes`, `uint32 m_n9c` becomes
+//     `CWorldItem18* m_pRootNode`, and CWorldItem18's `m_b`/`m_c` become
 //     `m_Sides[2]` (the two-trip loop at 0x00426724 is the proof).  The
 //     m_Sides change also rewrites CWorldItem18::Init's two zero stores,
 //     which stay in the same order (+0x08 then +0x04).
@@ -1072,9 +1072,9 @@ void SharedTextureQ517::SetCommandString(char* pString)
 //  (3) 0x00426670 — the array copy.  Written `CopyArray(...)` and tested,
 //      on collection.h's own depth rule (BaseNew is CALLED at 0x004267ec,
 //      which puts it at depth 4).  The two neighbours are
-//      `CopyArray2(pSrc->m_Array138, &g_DefAlloc)`, which loses a level and
+//      `CopyArray2(pSrc->m_SubWorlds, &g_DefAlloc)`, which loses a level and
 //      should EXPAND BaseNew — measurably wrong if it does — and
-//      `m_Array138 = pSrc->m_Array138;`, which is ruled OUT rather than
+//      `m_SubWorlds = pSrc->m_SubWorlds;`, which is ruled OUT rather than
 //      merely disfavoured: `operator=` discards CopyArray2's result and
 //      0x004267fc returns LTFALSE on it.
 //

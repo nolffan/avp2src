@@ -340,7 +340,7 @@ LTRESULT CLTLightAnimClient::FindLightAnim(const char* pName, HLIGHTANIM& hLight
 //  fields of the caller's record.
 // ======================================================================= //
 
-class CUnknown491070Table
+class CStringHolderAdd
 {
 public:
 	void* Add(const char* pStr, LTBOOL bFlag);                     // 0x00491070
@@ -365,7 +365,7 @@ public:
 //     right-to-left argument evaluation with the cast written inline; a
 //     `uint16 nLen = (uint16)strlen(pStr);` statement before the call
 //     would load bFlag first.
-void* CUnknown491070Table::Add(const char* pStr, LTBOOL bFlag)
+void* CStringHolderAdd::Add(const char* pStr, LTBOOL bFlag)
 {
 	return Add(pStr, bFlag, (uint16)strlen(pStr));
 }
@@ -380,7 +380,7 @@ void* CUnknown491070Table::Add(const char* pStr, LTBOOL bFlag)
 //  the same +0x0c field.
 // ======================================================================= //
 
-class CUnknown41CD10
+class CConsoleModeView
 {
 public:
 	void SetMode(int nMode);                  // 0x0041cd10
@@ -418,7 +418,7 @@ public:
 //     as `rep movsl`, which is what kept this function 37 bytes to 45.)
 //   * the `mov %edi,0xc(%esi)` sits AFTER the call -> the assignment is
 //     the second statement inside the guard, not before the copy.
-void CUnknown41CD10::SetMode(int nMode)
+void CConsoleModeView::SetMode(int nMode)
 {
 	if (m_nMode != nMode)
 	{
@@ -431,7 +431,7 @@ void CUnknown41CD10::SetMode(int nMode)
 // by the key handler's default arm and the completion/history operations).
 // `mov 0xc(%ecx),%eax; test; je` then the zero store: the store is guarded,
 // so the source tests before clearing rather than storing unconditionally.
-void CUnknown41CD10::ClearMode()
+void CConsoleModeView::ClearMode()
 {
 	if (m_nMode)
 		m_nMode = 0;
@@ -443,39 +443,39 @@ void CUnknown41CD10::ClearMode()
 //
 //  HOME: the object/world file around 0x00445000.  One caller, 0x00446911.
 //
-//  RETIRED (#if 0): this is commonmodel.cpp's CMoDataRef::sub_10016366
+//  RETIRED (#if 0): this is commonmodel.cpp's CMoDataRef::Term
 //  (the owner is the model's allocator and the call LDelete), identical
 //  at Primal Hunt 0x004520a0 and at AvP2's 0x0044dc10, where our link
 //  folds the two copies.  Nothing calls this one.
 // ======================================================================= //
 #if 0
 
-class CUnknown445250Node;
+class CDataRefNode;
 
 // The owner the nodes go back to.  Slot 2 (0x8) takes one pointer.
-class CUnknown445250Owner
+class CDataRefAlloc
 {
 public:
 	virtual void Slot0() = 0;
 	virtual void Slot1() = 0;
-	virtual void Free(CUnknown445250Node* pNode) = 0;             // 0x08
+	virtual void Free(CDataRefNode* pNode) = 0;                   // 0x08
 };
 
-class CUnknown445250Node
+class CDataRefNode
 {
 public:
 	void*                m_pUnknown00;        // 0x00
-	CUnknown445250Node*  m_pNext;             // 0x04
+	CDataRefNode*  m_pNext;                   // 0x04
 };
 
-class CUnknown445250List
+class CDataRefList
 {
 public:
 	void FreeAll();                           // 0x00445250
 
 public:
-	CUnknown445250Node*  m_pHead;             // 0x00
-	CUnknown445250Owner* m_pOwner;            // 0x04
+	CDataRefNode*  m_pHead;                   // 0x00
+	CDataRefAlloc* m_pOwner;                  // 0x04
 };
 
 // WHAT PINS IT
@@ -500,13 +500,13 @@ public:
 // inline helper -- `void Free(T* p) { if (p) m_pOwner->Free(p); }` called
 // unconditionally -- which lowers to the identical bytes.  The spelling
 // below is the shorter of the two.
-void CUnknown445250List::FreeAll()
+void CDataRefList::FreeAll()
 {
-	CUnknown445250Node* pCur = m_pHead;
+	CDataRefNode* pCur = m_pHead;
 
 	while (pCur)
 	{
-		CUnknown445250Node* pNext = pCur->m_pNext;
+		CDataRefNode* pNext = pCur->m_pNext;
 
 		if (pCur)
 			m_pOwner->Free(pCur);
@@ -553,9 +553,9 @@ void CUnknown445250List::FreeAll()
 //  0x28-byte object in the caller's frame at `lea 0x24(%esp),%ecx`.
 // ======================================================================= //
 
-struct CUnknown4789A0Entry
+struct CObjectSetupFile
 {
-	CUnknown4789A0Entry()
+	CObjectSetupFile()
 	{
 		m_nA = 0;
 		m_nB = 0;
@@ -567,14 +567,14 @@ struct CUnknown4789A0Entry
 	uint16 m_nC;                              // 0x08  (pads the record to 12)
 };
 
-class CUnknown4789A0
+class CObjectSetup
 {
 public:
-	CUnknown4789A0();                         // 0x004789a0
+	CObjectSetup();                           // 0x004789a0
 
 public:
-	CUnknown4789A0Entry m_First;              // 0x00
-	CUnknown4789A0Entry m_Rest[2];            // 0x0c, 0x18
+	CObjectSetupFile m_First;                 // 0x00
+	CObjectSetupFile m_Rest[2];               // 0x0c, 0x18
 	uint32              m_nCount;             // 0x24
 };
 
@@ -607,7 +607,7 @@ public:
 // ReadObjectSubPacket in Primal Hunt (0x00494775..0x004947b6), which has no
 // copy.  Nothing of ours calls this one.
 #if 0
-CUnknown4789A0::CUnknown4789A0()
+CObjectSetup::CObjectSetup()
 {
 	m_nCount = 0;
 }
@@ -631,7 +631,7 @@ CUnknown4789A0::CUnknown4789A0()
 // identical at Primal Hunt 0x0049d090 and AvP2 0x004a7560 (the two sinks
 // are the binding's poly and texture hooks).  Nothing calls this copy.
 #if 0
-struct CUnknown48A5F0Dispatch
+struct CVideoBindingDispatch
 {
 	void* m_pFn;
 	void* m_pInfo;
@@ -643,14 +643,14 @@ struct CUnknown48A5F0Dispatch
 struct CVideoHookDescK;
 extern CVideoHookDescK k_PolyHookDescK;      // 0x004af4d8
 extern CVideoHookDescK k_TextureHookDescK;   // 0x004af4e0
-#define g_Dispatch_004af4d8 (*(CUnknown48A5F0Dispatch*)&k_PolyHookDescK)
-#define g_Dispatch_004af4e0 (*(CUnknown48A5F0Dispatch*)&k_TextureHookDescK)
+#define g_Dispatch_004af4d8 (*(CVideoBindingDispatch*)&k_PolyHookDescK)
+#define g_Dispatch_004af4e0 (*(CVideoBindingDispatch*)&k_TextureHookDescK)
 
-class CUnknown48A5F0Owner;
+class CVideoBindingOwner;
 
-struct CUnknown48A5F0Sink
+struct CVideoBindingSink
 {
-	CUnknown48A5F0Sink(CUnknown48A5F0Dispatch* pDispatch, CUnknown48A5F0Owner* pOwner)
+	CVideoBindingSink(CVideoBindingDispatch* pDispatch, CVideoBindingOwner* pOwner)
 	{
 		m_pNext     = LTNULL;                 // 0x00
 		m_pDispatch = pDispatch;              // 0x04
@@ -658,20 +658,20 @@ struct CUnknown48A5F0Sink
 		m_pUser     = LTNULL;                 // 0x0c
 	}
 
-	CUnknown48A5F0Sink*     m_pNext;
-	CUnknown48A5F0Dispatch* m_pDispatch;
-	CUnknown48A5F0Owner*    m_pOwner;
+	CVideoBindingSink*     m_pNext;
+	CVideoBindingDispatch* m_pDispatch;
+	CVideoBindingOwner*    m_pOwner;
 	void*                   m_pUser;
 };
 
-class CUnknown48A5F0
+class CVideoBindingView
 {
 public:
-	CUnknown48A5F0(CUnknown48A5F0Owner* pOwner);                  // 0x0048a5f0
+	CVideoBindingView(CVideoBindingOwner* pOwner);                // 0x0048a5f0
 
 public:
-	CUnknown48A5F0Sink m_SinkA;               // 0x00
-	CUnknown48A5F0Sink m_SinkB;               // 0x10
+	CVideoBindingSink m_SinkA;                // 0x00
+	CVideoBindingSink m_SinkB;                // 0x10
 	uint8              m_pad_0020[0x2c - 0x20];
 };
 
@@ -690,7 +690,7 @@ public:
 //     out of field order.  That is the zero-store grouping class
 //     -- size-neutral and unaffected by source order -- so the
 //     declaration order below is the honest one.
-CUnknown48A5F0::CUnknown48A5F0(CUnknown48A5F0Owner* pOwner)
+CVideoBindingView::CVideoBindingView(CVideoBindingOwner* pOwner)
 	: m_SinkA(&g_Dispatch_004af4d8, pOwner),
 	  m_SinkB(&g_Dispatch_004af4e0, pOwner)
 {
@@ -717,7 +717,7 @@ CUnknown48A5F0::CUnknown48A5F0(CUnknown48A5F0Owner* pOwner)
 
 // The first base: eight bytes, no constructor of its own (nothing is
 // called for it), one pointer the derived constructor clears.
-class CUnknown48CCE0BaseA
+class CWorldTreeCodeBase
 {
 public:
 	void* m_pUnknown04;                       // 0x04 in the derived object
@@ -727,19 +727,19 @@ public:
 // The second base: 0x5c bytes, a default constructor at 0x0048c780 (it
 // returns `this`, so it is a constructor and not an Init) and a Term at
 // 0x0048c930.
-class CUnknown48CCE0BaseB
+class CWorldTreeNodeBase
 {
 public:
-	CUnknown48CCE0BaseB();                    // 0x0048c780
+	CWorldTreeNodeBase();                     // 0x0048c780
 	void Term();                              // 0x0048c930
 
 	uint8 m_Storage[0x68 - 0x0c];
 };
 
-class CUnknown48CCE0 : public CUnknown48CCE0BaseA, public CUnknown48CCE0BaseB
+class CWorldTreeBase : public CWorldTreeCodeBase, public CWorldTreeNodeBase
 {
 public:
-	CUnknown48CCE0();                         // 0x0048cce0
+	CWorldTreeBase();                         // 0x0048cce0
 	void Term();                              // 0x0048cd50
 
 	virtual void Slot0() = 0;                 // 0x004a38f8 has seven slots
@@ -764,7 +764,7 @@ public:
 //     before m_pPrev (+0x00) because the header spells it
 //     `m_pPrev = m_pNext = this`, a chained assignment.  clientrender.cpp
 //     and clienttexmgr.cpp both record that exact order.
-CUnknown48CCE0::CUnknown48CCE0()
+CWorldTreeBase::CWorldTreeBase()
 {
 	m_pUnknown04 = LTNULL;
 	m_pUnknown68 = LTNULL;
@@ -787,9 +787,9 @@ CUnknown48CCE0::CUnknown48CCE0()
 //     then TieOff -- Remove() already ties off, so there is no second
 //     call.  m_pPrev is at +0x74 and m_pNext at +0x78, which is
 //     ltlink.h's declaration order (`LTLink *m_pPrev, *m_pNext;`).
-void CUnknown48CCE0::Term()
+void CWorldTreeBase::Term()
 {
-	CUnknown48CCE0BaseB::Term();
+	CWorldTreeNodeBase::Term();
 
 	m_pUnknown68 = LTNULL;
 	m_pUnknown6c = LTNULL;
@@ -821,7 +821,7 @@ void CUnknown48CCE0::Term()
 //     that much room.
 // ======================================================================= //
 
-struct CUnknown41D040Screen
+struct CConsoleScreenView
 {
 	uint8 m_pad_00[0x3c];
 	int   m_nWidth;                           // 0x3c
@@ -835,19 +835,19 @@ struct CUnknown41D040Screen
 	int GetHeight() { return m_nHeight; }
 };
 
-class CUnknown41D040
+class CConsoleTextRectView
 {
 public:
 	void GetTextRect(LTRect* pRect);          // 0x0041d040
 
 	uint8                 m_pad_000[0x268];
-	CUnknown41D040Screen* m_pScreen;          // 0x268
+	CConsoleScreenView* m_pScreen;            // 0x268
 	LTRect                m_rcConsole;        // 0x26c
 	uint8                 m_pad_27c[0x2a2 - 0x27c];
 	uint16                m_nLineHeight;      // 0x2a2
 };
 
-void CUnknown41D040::GetTextRect(LTRect* pRect)
+void CConsoleTextRectView::GetTextRect(LTRect* pRect)
 {
 	if (!m_pScreen)
 	{
@@ -1025,7 +1025,7 @@ void CUnknown41D040::GetTextRect(LTRect* pRect)
 //  * 0x0048cce0 / 0x0048cd50: the +0x0c sub-object is modelled as a BASE
 //    because the vptr store follows its constructor call.  If VC6 turns
 //    out to schedule that store across the call, the alternative is
-//    `CUnknown48CCE0BaseB m_Sub0c;` as a plain member with the two bases
+//    `CWorldTreeNodeBase m_Sub0c;` as a plain member with the two bases
 //    dropped and the padding moved into m_pad_0004[8].
 //  * 0x0048a5f0: the two sinks are given a two-argument constructor; the
 //    alternative is a default-constructed pair plus four body

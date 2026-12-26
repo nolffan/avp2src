@@ -28,7 +28,7 @@ class CObjInfo
 {
 public:
 	uint16 m_ChangeFlags;                    // +0x00
-	uint8  m_Unknown02;                      // +0x02  cleared at world entry
+	uint8  m_nSoundFlags;                    // +0x02  cleared at world entry
 	uint8  m_Unknown03;                      // +0x03
 };
 

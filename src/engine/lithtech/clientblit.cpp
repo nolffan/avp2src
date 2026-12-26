@@ -35,7 +35,7 @@
 //
 //    +0xb0  RenderScene(SceneDesc* pScene)                     0x004119f0
 //           ONE argument: a ~0x160-byte SceneDesc built entirely on
-//           sub_411700's stack (laid out in full below).  Answer IGNORED.
+//           cm_RenderCamera's stack (laid out in full below).  Answer IGNORED.
 //           Guarded by g_bRenderInited AND by a second global 0x004a9eb8
 //           being non-null; when that second global is 0 the whole scene is
 //           still assembled and only the render call is skipped.
@@ -101,7 +101,7 @@
 //
 //    +0xdc  LTBOOL OptimizeSurface(void* pRenderData,
 //                                  HLTCOLOR hTransColor)       3 call sites
-//           Two arguments — already in clientmgr.h, and sub_40d7d0 below is
+//           Two arguments — already in clientmgr.h, and cis_OptimizeIfDirty below is
 //           its guard.
 //
 //    +0xe0  void UnoptimizeSurface(void* pRenderData)          0x0040ce4b
@@ -134,10 +134,10 @@
 // ----------------------------------------------------------------------- //
 
 // clientmgr.h's CSurface, plus the two fields this run proves:
-//   +0x18 is the pitch (sub_40d290 reads it into the slot the renderer's
+//   +0x18 is the pitch (cis_DoDrawSurfaceToSurface reads it into the slot the renderer's
 //         own LockScreen would have filled), and
 //   +0x1c bit 2 (0x4) is the "the renderer has to optimize me again" bit —
-//         set after every accelerated blit, cleared by sub_40d7d0 once
+//         set after every accelerated blit, cleared by cis_OptimizeIfDirty once
 //         OptimizeSurface has run.
 class CSurfaceView
 {
@@ -157,7 +157,7 @@ public:
 // method on it and nothing else here reaches inside, so only the method
 // exists.  (0x00429e60 walks a list off +0x20 / +0x1c and returns a flag
 // nobody here reads.)
-class CSub11F0
+class CGraphDisplay
 {
 public:
 	void Update();                                // 0x00429e60
@@ -284,7 +284,7 @@ extern void  (*g_pRenderDestroyWorld)(void* pRenderWorld);           // 0x004b43
 // ----------------------------------------------------------------------- //
 void CClientMgr::FlipScreen(uint32 dwFlags)
 {
-	((CSub11F0*)m_Sub1300)->Update();
+	((CGraphDisplay*)m_GraphDisplay)->Update();
 
 	if (g_RenderStruct.m_bInited)
 		g_RenderStruct.FlipScreen(dwFlags);
@@ -309,7 +309,7 @@ void CClientMgr::FlipScreen(uint32 dwFlags)
 //  blit slots set it on whatever surface they wrote, and the next blit that
 //  wants to READ that surface has to hand it back to OptimizeSurface first.
 // ----------------------------------------------------------------------- //
-void sub_40d7d0(CSurfaceView* pSurface)
+void cis_OptimizeIfDirty(CSurfaceView* pSurface)
 {
 	if (pSurface && (pSurface->m_nFlags & 2) && (pSurface->m_nFlags & 4))
 	{
@@ -449,7 +449,7 @@ void sub_40d7d0(CSurfaceView* pSurface)
 //
 //  The draw list is built from THIRTY uint16 ids at pClientMgr+0x1160,
 //  walked with a `mov (%esi),%dx` / `add $2,%esi` / 30-count loop; each is
-//  passed as `sub_420520(pClientMgr, id)` and appended only when that
+//  passed as `tbl_GetObject(pClientMgr, id)` and appended only when that
 //  returns non-null.  clientmgr2.cpp models the same storage as fifteen
 //  int32s set to -1 with a `rep stos` of 15 — thirty 0xffff halves, which
 //  is consistent, but the reader here is 16-bit and its bound is 30.

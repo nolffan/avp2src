@@ -47,8 +47,8 @@
 //
 //  ALREADY RECONSTRUCTED?  No.  Every address in the run was grepped across
 //  src/engine/ and src/lithshared/: the only hits are DECLARATIONS of the
-//  neighbours (clientmgr2.cpp declares sub_404480, clientinterface.cpp
-//  declares sub_404610, ltnew2.cpp defines sub_00402f70 and sub_004041d0,
+//  neighbours (clientmgr2.cpp declares fm_ResetServerFiles, clientinterface.cpp
+//  declares fm_GetFileList, ltnew2.cpp defines dsi_FindCommandLineArg and fm_ProcessPacket,
 //  clientshell.cpp names 0x004040e0).  None of the fourteen bodies below has
 //  a definition anywhere in the tree, and the server cross-check is vacuous
 //  because none of these strings is in server.dll.
@@ -69,7 +69,7 @@
 //  NAMING.  Everything file-scope here carries a `Clu` / `clu_` prefix or an
 //  address-derived name so that nothing collides with the existing
 //  src/engine/lithtech translation units, several of which already declare
-//  g_hMainWnd, g_pWindowTitle, dalloc, dfree and sub_429080 at these same
+//  g_hMainWnd, g_pWindowTitle, dalloc and dfree at these same
 //  addresses.  Relocations are masked by the verifier, so two spellings of
 //  one global cost nothing.
 //
@@ -123,20 +123,19 @@
 // The outer pair IS the engine's global operator new / operator delete
 // (dalloc.cpp; 0x004290b0 / 0x004290c0 are one-line forwards to the inner
 // pair), so the clu_ spellings are those two called by name.
-#define clu_dalloc(nSize)  operator new(nSize)               // 0x004290b0
-#define clu_dfree(pData)   operator delete(pData)            // 0x004290c0
-void* clu_sub_428fd0(unsigned long nSize);                   // 0x00428fd0
-void  clu_sub_429080(void* pData);                           // 0x00429080
+#define clu_delete(pData)  operator delete(pData)            // 0x004290c0
+void* clu_dalloc(unsigned long nSize);                   // 0x00428fd0
+void  clu_dfree(void* pData);                           // 0x00429080
 
 // 0x00402ec0 -- the command-line lookup worker.  ltnew2.cpp pins the
 // prototype: __cdecl (pName, argc, argv), argc second, argv third, and it
 // answers the NEXT entry after a hit, g_LTEmptyString when the hit is last,
 // or NULL when there is no hit.
-char* clu_sub_402ec0(char* pName, int argc, char** argv);    // 0x00402ec0
+char* clu_dsi_FindArg(char* pName, int argc, char** argv);    // 0x00402ec0
 
 // 0x00402f70 -- the same lookup over the GLOBAL vector; ltnew2.cpp defines
-// it as sub_00402f70.
-char* clu_sub_402f70(char* pName);                           // 0x00402f70
+// it as dsi_FindCommandLineArg.
+char* clu_dsi_FindCommandLineArg(char* pName);                           // 0x00402f70
 
 // 0x0042e6f0 -- the CLIENT's dsi_ServerError, defined in
 // src/engine/lithtech/clientdsi.cpp.  Formats into a 500-byte buffer and
@@ -149,23 +148,23 @@ void clu_ConPrintf(char* pFormat, ...);                      // 0x0041b8c0
 // 0x0042e6a0 -- clientmgr.h declares it; the message reporter.  WM_DESTROY
 // passes a null.
 // clientdsi.cpp defines it under that name.
-void sub_42e6a0(char* pMsg);                                 // 0x0042e6a0
-#define clu_sub_42e6a0 sub_42e6a0
+void dsi_OnClientShutdown(char* pMsg);                                 // 0x0042e6a0
+#define clu_dsi_OnClientShutdown dsi_OnClientShutdown
 
 // 0x0042e790 -- clientdsi.cpp defines it: MessageBoxA(g_hMainWnd, pText,
 // pCaption, 0).
-int clu_sub_42e790(char* pText, char* pCaption);             // 0x0042e790
+int clu_dsi_MessageBox(char* pText, char* pCaption);             // 0x0042e790
 
 // 0x0042d770 -- lt2new3.cpp pins it: the resource-DLL message formatter,
 // __cdecl (pBuf, nBufSize, nMessageCode, va_list).
 // servermsg.cpp defines it as dsi_SetupMessage (its answer unread here).
 int dsi_SetupMessage(char* pBuf, int nBufSize, int nMessageCode, va_list args);
-#define clu_sub_42d770 dsi_SetupMessage
+#define clu_dsi_SetupMessage dsi_SetupMessage
 
 // 0x0042d870 / 0x0042d8e0 -- engine start-up and teardown.  Init answers 0
 // on success; the two error texts below say 1 means "ltmsg.dll".
-int  clu_sub_42d870();                                       // 0x0042d870
-void clu_sub_42d8e0();                                       // 0x0042d8e0
+int  clu_dsi_Init();                                       // 0x0042d870
+void clu_dsi_Term();                                       // 0x0042d8e0
 
 #include "filebanks.h"
 
@@ -173,9 +172,9 @@ void clu_sub_42d8e0();                                       // 0x0042d8e0
 
 
 // clientdsi.cpp's names for the two queue clears.
-void sub_42e5e0();                                           // 0x0042e5e0
-void sub_42e5f0();                                           // 0x0042e5f0
-void dsi_Sub42e600();                                        // 0x0042e600
+void dsi_ClearKeyDowns();                                           // 0x0042e5e0
+void dsi_ClearKeyUps();                                           // 0x0042e5f0
+void dsi_FlushKeyMessages();                                        // 0x0042e600
 
 // ======================================================================= //
 //  0x00410900 -- CClientMgr::ClearInput, 48 bytes.  REAL HOME: the
@@ -188,19 +187,19 @@ void dsi_Sub42e600();                                        // 0x0042e600
 // ======================================================================= //
 LTRESULT CClientMgr::ClearInput()
 {
-	if (!m_Unknown16b4)
+	if (!m_nDemoMode)
 	{
 		UpdateCounters(LTTRUE);             // 0x0041090f
-		sub_42e5e0();                       // 0x00410914
-		sub_42e5f0();                       // 0x00410919
-		dsi_Sub42e600();                    // 0x0041091e
+		dsi_ClearKeyDowns();                       // 0x00410914
+		dsi_ClearKeyUps();                       // 0x00410919
+		dsi_FlushKeyMessages();                    // 0x0041091e
 		((CluInputView*)m_pInput)->m_pfnClearInput();        // 0x00410929
 	}
 
 	return LT_OK;
 }
 
-CClientMgr* clu_sub_410a70();                          // 0x00410a70
+CClientMgr* clu_cmg_CreateClientMgr();                          // 0x00410a70
 void clu_r_TermRender(CClientMgr* pMgr, int nReason);  // 0x004627d0
 // clientrender.cpp's r_InitRender, clientinterface.cpp's two getters: their
 // own declarations, the real classes forward-declared (the views above are
@@ -216,7 +215,7 @@ CClientMusicMgr*   ci_GetMusicMgr();                         // 0x0040f800
 // 0x00403f90 -- the path normaliser this run's two lookups share: copy
 // nBytes, force the last byte to 0, upper-case in place, then turn every
 // '/' into '\\'.  Defined below, ahead of 0x00403fd0.
-void clu_sub_403f90(char* pSrc, char* pDest, int nBytes);    // 0x00403f90
+void clu_fm_NormalizePath(char* pSrc, char* pDest, int nBytes);    // 0x00403f90
 
 // 0x004a02ed -- strlen / malloc / strcpy: the CRT's _strdup (string.h).
 #define clu_strdup _strdup                                   // 0x004a02ed
@@ -230,7 +229,7 @@ void clu_sub_403f90(char* pSrc, char* pDest, int nBytes);    // 0x00403f90
 // 0x00404280's uint32 id unmasked.
 struct CluNetFileRec;
 class  CluFileMgr;
-CluNetFileRec* clu_sub_404410(CluFileMgr* pFileMgr, uint16 nID);
+CluNetFileRec* clu_fm_FindServerFile(CluFileMgr* pFileMgr, uint16 nID);
 
 // 0x00404460 / 0x00404470 -- the queue descriptor's empty slots: clientfilemgr.cpp.
 
@@ -398,7 +397,7 @@ int __cdecl RecordExceptionInfo(PEXCEPTION_POINTERS data, const char* Message);
 //      m_bBreakOnError is an int holding a 0/1 and not the pointer itself.
 //    * the PeekMessageA import slot is loaded ONCE, at 0x004031a1, before
 //      the pump -- a local function pointer, the same idiom clientdsi.cpp's
-//      sub_42e600 uses.  A loop-invariant hoist would have re-loaded it.
+//      dsi_FlushKeyMessages uses.  A loop-invariant hoist would have re-loaded it.
 //    * the desktop RECT is taken once at start-up and the CURSOR is centred
 //      from it, while the window's own rect (a second RECT) is filled every
 //      frame and never read.  That is in the shipped bytes -- 0x00403219
@@ -438,11 +437,11 @@ int clu_dsi_RunClientApp(HINSTANCE hInstance, CluCommandLineArgs* pArgs)
 	// 0x00402feb); Primal Hunt's stores it first and compares it against the
 	// zero it holds for nRet (`cmp %esi,%eax`, 0x00403356).
 #ifdef PRIMAL_HUNT
-	pStr = clu_sub_402ec0("DebugStructBanks", pArgs->m_nArgs, pArgs->m_pArgs);
+	pStr = clu_dsi_FindArg("DebugStructBanks", pArgs->m_nArgs, pArgs->m_pArgs);
 	if (pStr)
 		g_bCluDebugStructBanks = 1;
 #else
-	if (clu_sub_402ec0("DebugStructBanks", pArgs->m_nArgs, pArgs->m_pArgs))
+	if (clu_dsi_FindArg("DebugStructBanks", pArgs->m_nArgs, pArgs->m_pArgs))
 		g_bCluDebugStructBanks = 1;
 #endif
 
@@ -453,13 +452,13 @@ int clu_dsi_RunClientApp(HINSTANCE hInstance, CluCommandLineArgs* pArgs)
 		goto shutdown;
 	}
 
-	pStr = clu_sub_402ec0("workingdir", pArgs->m_nArgs, pArgs->m_pArgs);
+	pStr = clu_dsi_FindArg("workingdir", pArgs->m_nArgs, pArgs->m_pArgs);
 	if (pStr)
 		SetCurrentDirectoryA(pStr);
 
 	pGlob->m_bInputEnabled = 1;
 
-	nErr = clu_sub_42d870();
+	nErr = clu_dsi_Init();
 	if (nErr)
 	{
 		if (nErr == 1)
@@ -467,21 +466,21 @@ int clu_dsi_RunClientApp(HINSTANCE hInstance, CluCommandLineArgs* pArgs)
 		else
 			MessageBoxA(NULL, "Unknown error initializing engine.", "Error", 0);
 
-		clu_sub_42d8e0();
+		clu_dsi_Term();
 		return -1;
 	}
 
 	pGlob->m_hInstance = hInstance;
 	pGlob->m_pClassName = "LithTech";
-	pGlob->m_pClientMgr = clu_sub_410a70();
-	pGlob->m_nUnknown60 = 1;
+	pGlob->m_pClientMgr = clu_cmg_CreateClientMgr();
+	pGlob->m_bClientActive = 1;
 
-	pGlob->m_pWindowTitle = clu_sub_402ec0("windowtitle", pArgs->m_nArgs, pArgs->m_pArgs);
+	pGlob->m_pWindowTitle = clu_dsi_FindArg("windowtitle", pArgs->m_nArgs, pArgs->m_pArgs);
 	if (!pGlob->m_pWindowTitle)
 		pGlob->m_pWindowTitle = "LithTech";
 
 	pGlob->m_bBreakOnError =
-		(clu_sub_402ec0("breakonerror", pArgs->m_nArgs, pArgs->m_pArgs) != NULL);
+		(clu_dsi_FindArg("breakonerror", pArgs->m_nArgs, pArgs->m_pArgs) != NULL);
 
 	wndClass.style         = CS_VREDRAW | CS_HREDRAW | CS_DBLCLKS;   // 0xb
 	wndClass.lpfnWndProc   = clu_WndProc;
@@ -557,7 +556,7 @@ shutdown:
 	if (pGlob->m_ErrorString[0])
 	{
 		clu_r_TermRender(pGlob->m_pClientMgr, 2);
-		clu_sub_42e790(pGlob->m_ErrorString, pGlob->m_pWindowTitle);
+		clu_dsi_MessageBox(pGlob->m_ErrorString, pGlob->m_pWindowTitle);
 	}
 
 	pGlob->m_bWindowUp = 0;
@@ -566,12 +565,12 @@ shutdown:
 	if (pClientMgr)
 	{
 		pClientMgr->Term();
-		clu_dfree(pClientMgr);
+		clu_delete(pClientMgr);
 	}
 
 	pGlob->m_pClientMgr = NULL;
 	DestroyWindow(pGlob->m_hMainWnd);
-	clu_sub_42d8e0();
+	clu_dsi_Term();
 
 	if (bOutOfMemory)
 	{
@@ -630,10 +629,10 @@ LTBOOL clu_dsi_InitGame(CluClientGlob* pGlob, CluCommandLineArgs* pArgs)
 	}
 
 	pGlob->m_bHost =
-		(clu_sub_402ec0("host", pArgs->m_nArgs, pArgs->m_pArgs) != NULL);
+		(clu_dsi_FindArg("host", pArgs->m_nArgs, pArgs->m_pArgs) != NULL);
 
 	pGlob->m_pWorldName =
-		clu_sub_402ec0("world", pArgs->m_nArgs, pArgs->m_pArgs);
+		clu_dsi_FindArg("world", pArgs->m_nArgs, pArgs->m_pArgs);
 
 	nRezFiles = 0;
 
@@ -648,14 +647,14 @@ LTBOOL clu_dsi_InitGame(CluClientGlob* pGlob, CluCommandLineArgs* pArgs)
 		}
 	}
 
-	if (clu_sub_402ec0("noinput", pArgs->m_nArgs, pArgs->m_pArgs))
+	if (clu_dsi_FindArg("noinput", pArgs->m_nArgs, pArgs->m_pArgs))
 		pGlob->m_bInputEnabled = 0;
 
-	pStr = clu_sub_402ec0("workingdir", pArgs->m_nArgs, pArgs->m_pArgs);
+	pStr = clu_dsi_FindArg("workingdir", pArgs->m_nArgs, pArgs->m_pArgs);
 	if (pStr)
 		SetCurrentDirectoryA(pStr);
 
-	pConfigFile = clu_sub_402ec0("config", pArgs->m_nArgs, pArgs->m_pArgs);
+	pConfigFile = clu_dsi_FindArg("config", pArgs->m_nArgs, pArgs->m_pArgs);
 	if (!pConfigFile)
 		pConfigFile = "autoexec.cfg";
 
@@ -797,8 +796,8 @@ LRESULT CALLBACK clu_WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 								if (r_InitRender(g_CluClientGlob.m_pClientMgr,
 								                 &g_CurRenderMode))
 								{
-									clu_sub_42d770(szMsg, 255, 0x30, NULL);
-									clu_sub_42e6a0(szMsg);
+									clu_dsi_SetupMessage(szMsg, 255, 0x30, NULL);
+									clu_dsi_OnClientShutdown(szMsg);
 								}
 							}
 
@@ -809,14 +808,14 @@ LRESULT CALLBACK clu_WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 							if ((*(void**)&g_CluClientGlob.m_pClientMgr->m_SoundMgr[0x124]))
 							{
 								((CSoundMgrView*)
-								 ((uint8*)&g_CluClientGlob.m_pClientMgr->m_vGlobalVertexTint))->sub_481ef0();
+								 ((uint8*)&g_CluClientGlob.m_pClientMgr->m_vGlobalVertexTint))->ReacquireDigitalHandle();
 							}
 						}
 
 						g_CluClientGlob.m_pClientMgr->ClearInput();
 
 						g_CluClientGlob.m_bAppLostFocus = 0;
-						g_CluClientGlob.m_nUnknown60 = 1;
+						g_CluClientGlob.m_bClientActive = 1;
 
 						if (g_CluClientGlob.m_pClientMgr->m_pCursor)
 							((CluUnknown1614*)g_CluClientGlob.m_pClientMgr->m_pCursor)->OnFocusGained();
@@ -842,7 +841,7 @@ LRESULT CALLBACK clu_WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 						g_CluClientGlob.m_pClientMgr->ClearInput();
 
 						g_CluClientGlob.m_bAppLostFocus = 1;
-						g_CluClientGlob.m_nUnknown60 = 0;
+						g_CluClientGlob.m_bClientActive = 0;
 
 #ifdef AVP2SRC_MODERN
 						// M-21: nor are the sounds held in a window
@@ -853,7 +852,7 @@ LRESULT CALLBACK clu_WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 							if ((*(void**)&g_CluClientGlob.m_pClientMgr->m_SoundMgr[0x124]))
 							{
 								((CSoundMgrView*)
-								 ((uint8*)&g_CluClientGlob.m_pClientMgr->m_vGlobalVertexTint))->sub_481e70();
+								 ((uint8*)&g_CluClientGlob.m_pClientMgr->m_vGlobalVertexTint))->ReleaseDigitalHandle();
 							}
 						}
 					}
@@ -887,7 +886,7 @@ LRESULT CALLBACK clu_WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 		case WM_DESTROY:
 		{
-			clu_sub_42e6a0(NULL);
+			clu_dsi_OnClientShutdown(NULL);
 			return 0;
 		}
 
@@ -1056,7 +1055,7 @@ LTBOOL clu_dsi_BuildCommandLine(CluCommandLineArgs* pArgs)
 		szArgs[k][0] = 0;
 	}
 
-	if (clu_sub_402f70("launch"))
+	if (clu_dsi_FindCommandLineArg("launch"))
 	{
 		bGotArgs = 0;
 
@@ -1104,7 +1103,7 @@ LTBOOL clu_dsi_BuildCommandLine(CluCommandLineArgs* pArgs)
 						rewind(pFile);
 						nLen++;
 
-						pBuffer = (char*)clu_sub_428fd0(nLen);
+						pBuffer = (char*)clu_dalloc(nLen);
 
 						if (!fgets(pBuffer, nLen, pFile))
 						{
@@ -1112,7 +1111,7 @@ LTBOOL clu_dsi_BuildCommandLine(CluCommandLineArgs* pArgs)
 #ifdef AVP2SRC_MODERN
 							// M-B02.  RETAIL BUG (RETAIL_BUGS.md): the
 							// buffer is left allocated.
-							clu_sub_429080(pBuffer);
+							clu_dfree(pBuffer);
 #endif
 							return LTFALSE;
 						}
@@ -1235,7 +1234,7 @@ LTBOOL clu_dsi_BuildCommandLine(CluCommandLineArgs* pArgs)
 							pToken = strtok(NULL, " ");
 						}
 
-						clu_sub_429080(pBuffer);
+						clu_dfree(pBuffer);
 					}
 				}
 			}
@@ -1254,8 +1253,8 @@ LTBOOL clu_dsi_BuildCommandLine(CluCommandLineArgs* pArgs)
 	for (k = 0; k < nArgs; k++)
 		nTotal += strlen(pArgPtrs[k]) + 1;
 
-	pArgs->m_pArgBuffer = (char*)clu_sub_428fd0(nTotal);
-	pArgs->m_pArgs = (char**)clu_sub_428fd0(nArgs * sizeof(char*));
+	pArgs->m_pArgBuffer = (char*)clu_dalloc(nTotal);
+	pArgs->m_pArgs = (char**)clu_dalloc(nArgs * sizeof(char*));
 
 	if (pArgs->m_pArgBuffer && pArgs->m_pArgs)
 	{
@@ -1349,10 +1348,10 @@ int WINAPI clu_WinMainQ501(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	if (!clu_dsi_BuildCommandLine(&args))
 	{
 		if (args.m_pArgs)
-			clu_sub_429080(args.m_pArgs);
+			clu_dfree(args.m_pArgs);
 
 		if (args.m_pArgBuffer)
-			clu_sub_429080(args.m_pArgBuffer);
+			clu_dfree(args.m_pArgBuffer);
 
 		return -1;
 	}
@@ -1371,10 +1370,10 @@ int WINAPI clu_WinMainQ501(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	}
 
 	if (args.m_pArgs)
-		clu_sub_429080(args.m_pArgs);
+		clu_dfree(args.m_pArgs);
 
 	if (args.m_pArgBuffer)
-		clu_sub_429080(args.m_pArgBuffer);
+		clu_dfree(args.m_pArgBuffer);
 
 	return nRet;
 }

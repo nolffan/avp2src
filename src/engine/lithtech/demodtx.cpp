@@ -81,7 +81,7 @@
 // destructor below frees its mip data and its link records with the INNER
 // function (0x00429080) and its +0xc8 buffer with `delete` (0x004290c0).
 // See clientdsi.cpp's note, which establishes the two hops.
-void  sub_429080(void* ptr);                             // 0x00429080
+void  dfree(void* ptr);                             // 0x00429080
 
 // 0x0042e6f0 — the CLIENT's dsi_ServerError; already defined in
 // src/engine/lithtech/clientdsi.cpp, declared here only so 0x0042ca60 and
@@ -144,7 +144,7 @@ public:
 	void     Forward58(void* pA, void* pB);                       // 0x0042c020
 	void     SeedAndStart();                                      // 0x0042bff0
 	// 0x0042c6d0 -- the playback step.
-	LTRESULT Sub42c6d0(int nFlag);                                // 0x0042c6d0
+	LTRESULT ReadFrameSync(int nFlag);                                // 0x0042c6d0
 	LTRESULT GatherInput(int* pChanged, int* pnChanged, int* pOn,
 	                     int* pnOn, LTBOOL bClear);               // 0x0042c310
 
@@ -160,7 +160,7 @@ public:
 
 // 0x00483f50 — fopen(pFilename, pMode) then `new` a 12-byte CFileStream
 // around it; answers LTNULL if either step fails.  cdecl, two arguments.
-ILTStream* sub_483f50Q42C(char* pFilename, char* pMode);          // 0x00483f50
+ILTStream* streamsim_OpenQ42C(char* pFilename, char* pMode);          // 0x00483f50
 
 // 0x00484440 — src/engine/lithtech/clientstreams.cpp already reconstructs
 // this as growstream_OpenFile and already names 0x0042c141 (the call site
@@ -170,7 +170,7 @@ ILTStream* growstream_OpenFileQ42C(char* pFilename);              // 0x00484440
 // 0x00484170 — clientstreams.cpp's other memory stream: `operator new(0x20)`,
 // CBaseStream's vptr at +0x00 (0x004a374c) and a CMoArray at +0x04.  One
 // cdecl argument, the chunk size.
-ILTStream* sub_484170Q42C(uint32 nChunkSize);                     // 0x00484170
+ILTStream* growstream_OpenQ42C(uint32 nChunkSize);                     // 0x00484170
 
 
 // ----------------------------------------------------------------------- //
@@ -222,7 +222,7 @@ LTRESULT CDemoMgrQ42C::StartRecording(char* pShellName, char* pFilename)
 
 	Stop();
 
-	m_pStream = sub_483f50Q42C(pFilename, "wb");     // 0x004a9728 == "wb"
+	m_pStream = streamsim_OpenQ42C(pFilename, "wb");     // 0x004a9728 == "wb"
 
 	if (!m_pStream)
 		return LT_ERROR;
@@ -277,7 +277,7 @@ LTRESULT CDemoMgrQ42C::StartRecording(char* pShellName, char* pFilename)
 //     the float and the immediate is its bit pattern.
 //   * `mov $0x3f,%ecx; rep stos; stos %ax; stos %al` is a CONSTANT-size
 //     inline memset of 0x3f*4 + 2 + 1 = 0xff bytes at CClientMgr+0x12ac.
-//   * `push $0x100` at 0x0042c200 is sub_484170's argument, scheduled
+//   * `push $0x100` at 0x0042c200 is growstream_Open's argument, scheduled
 //     fifty bytes ahead of its call at 0x0042c252; esp is untouched in
 //     between, which is what lets VC6 move it.
 //   * CClientMgr is RELOADED from +0x0c before each of the five uses in
@@ -329,7 +329,7 @@ LTRESULT CDemoMgrQ42C::StartPlayback(char* pFilename, char* pShellName,
 	m_nFrames = 0;                                        // 0x0042c242
 	m_pClientMgr->m_Unknown1604 = 0;                            // 0x0042c248
 
-	m_pMemStream = sub_484170Q42C(0x100);                 // 0x0042c252
+	m_pMemStream = growstream_OpenQ42C(0x100);                 // 0x0042c252
 
 	if (!m_pMemStream)
 	{
@@ -432,7 +432,7 @@ LTRESULT CDemoMgrQ42C::GatherInput(int* pChanged, int* pnChanged, int* pOn,
 
 	if (m_nMode == 2)
 	{
-		dResult = Sub42c6d0(1);
+		dResult = ReadFrameSync(1);
 
 		if (dResult != LT_FINISHED)
 		{
@@ -591,7 +591,8 @@ void   sub_42e680(uint32 nValue);            // 0x0042e680  clientdsi.cpp
 void   dsi_OnClientShutdownQC5(char* pMsg);  // 0x0042e6a0
 void   dm_PrintQ42C(char* pMsg, ...);        // 0x0042ca60, below
 
-LTRESULT CDemoMgrQ42C::Sub42c6d0(int nFlag)
+// 0x0042c6d0
+LTRESULT CDemoMgrQ42C::ReadFrameSync(int nFlag)
 {
 	uint8  nSync;
 	float  fTime;
@@ -817,7 +818,7 @@ public:
 
 // 0x004048c0 — src/engine/lithtech/clientworldinfo.cpp already declares
 // this one, with this exact prototype, for the same purpose.
-ILTStream* sub_4048c0Q42C(void* pFileMgr, CClientFileRef* pRef);
+ILTStream* clu_fm_OpenFileQ42C(void* pFileMgr, CClientFileRef* pRef);
 
 // The client manager global.  ccclient.cpp / clientmgr2.cpp / cltnew.cpp
 // all already pin 0x004b17e0 as g_pClientMgr and 0x1534 as its file
@@ -873,7 +874,7 @@ LTBOOL CLockedItemQ42C::Load()
 	}
 
 	m_Ref.m_nFileType = 0;                               // 0x0042d42e
-	m_pStream = sub_4048c0Q42C(g_pClientMgr->m_pFileMgr, &m_Ref);
+	m_pStream = clu_fm_OpenFileQ42C(g_pClientMgr->m_pFileMgr, &m_Ref);
 
 	if (!m_pStream)                                  // 0x0042d44d
 	{
@@ -1025,7 +1026,7 @@ void CLockedOwnerQ42C::Touch()
 //     and never declares a local.
 //   * `add %ebx,%eax; push %eax; call *0x14(%edx)` is SeekTo(GetPos() + n).
 // ----------------------------------------------------------------------- //
-void sub_42edd0Q42C(int bSkip, ILTStream* pStream, void* pData, uint32 nSize)
+void dtx_ReadOrSkipQ42C(int bSkip, ILTStream* pStream, void* pData, uint32 nSize)
 {
 	if (bSkip)
 	{

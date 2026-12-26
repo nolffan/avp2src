@@ -44,10 +44,10 @@ static inline void cp_InitMoveState(WMMoveState* pState, void* pContainer,
                                     void* pUnknown04, LTObject* pObj,
                                     uint32 nPriority)
 {
-	pState->m_pContainer = (CUnknown210*)pContainer;
-	pState->m_pUnknown04 = (CUnknown6A8Obj*)pUnknown04;
+	pState->m_pContainer = (CObjectTree*)pContainer;
+	pState->m_pMover = (CObjectMoverSlot*)pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList = 0;
 	pState->m_nPushCount = 0;
 }
@@ -60,10 +60,10 @@ static inline void cp_InitPushState(WMMoveState* pState, void* pContainer,
                                     uint32 nPriority, HOBJECT* pList,
                                     uint32 nCount)
 {
-	pState->m_pContainer = (CUnknown210*)pContainer;
-	pState->m_pUnknown04 = (CUnknown6A8Obj*)pUnknown04;
+	pState->m_pContainer = (CObjectTree*)pContainer;
+	pState->m_pMover = (CObjectMoverSlot*)pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList  = (uint32)pList;
 	pState->m_nPushCount = nCount;
 }
@@ -71,20 +71,20 @@ static inline void cp_InitPushState(WMMoveState* pState, void* pContainer,
 LTRESULT CPhysicsLT::MoveObject(HOBJECT hObj, LTVector* pPos, uint32 flags)
 {
 	WMMoveState   state;
-	CUnknown210*  pWorld;
+	CObjectTree*  pWorld;
 	uint32        nMoveFlags;
 
 	g_nMoveObjectCount++;
 
 	// AVP2: a counted move, as sm_MoveObject is: the ticks go to
-	// commonphysics.cpp's g_Unknown5872c (Primal Hunt 0x004f5718 at
+	// commonphysics.cpp's g_nMoveObjectTicks (Primal Hunt 0x004f5718 at
 	// 0x0040551e, AvP2 1.0.9.6 0x004e4558 at 0x00404d79).
-	CountAdder cntAdder((uint32*)&g_Unknown5872c);
+	CountAdder cntAdder((uint32*)&g_nMoveObjectTicks);
 
 	if (!hObj)
 		RETURN_ERROR(2, "CPhysicsLT::MoveObject", LT_INVALIDPARAMS);
 
-	pWorld = (CUnknown210*)m_pClientMgr->m_WorldTree;
+	pWorld = (CObjectTree*)m_pClientMgr->m_WorldTree;
 
 	if (!pWorld)
 		RETURN_ERROR(3, "CPhysicsLT::MoveObject", LT_NOTINITIALIZED);
@@ -125,7 +125,7 @@ LTRESULT CPhysicsLT::SetObjectDims(HOBJECT hObj, LTVector* pNewDims, uint32 flag
 {
 	WMMoveState  state;
 	LTVector     vDims;
-	CUnknown210* pWorld;
+	CObjectTree* pWorld;
 
 	if (!hObj || !pNewDims)
 #ifdef AVP2SRC_MODERN
@@ -134,7 +134,7 @@ LTRESULT CPhysicsLT::SetObjectDims(HOBJECT hObj, LTVector* pNewDims, uint32 flag
 		RETURN_ERROR(2, "SPhysicsLT::SetObjectDims", LT_INVALIDPARAMS);
 #endif
 
-	pWorld = (CUnknown210*)m_pClientMgr->m_WorldTree;
+	pWorld = (CObjectTree*)m_pClientMgr->m_WorldTree;
 
 	if (!pWorld)
 		RETURN_ERROR(1, "CPhysicsLT::SetObjectDims", LT_INVALIDPARAMS);
@@ -225,14 +225,14 @@ LTRESULT CPhysicsLT::MovePushObjects(HOBJECT hToMove, LTVector& newPos,
                                      HOBJECT* hPushObjects, uint32 nPushObjects)
 {
 	WMMoveState  state;
-	CUnknown210* pWorld;
+	CObjectTree* pWorld;
 
 	static char* pErrFnName = "CPhysicsLT::MovePushObjects";
 
 	if (!hToMove || !hPushObjects)
 		RETURN_ERROR_SYM(2, pErrFnName, LT_INVALIDPARAMS);
 
-	pWorld = (CUnknown210*)m_pClientMgr->m_WorldTree;
+	pWorld = (CObjectTree*)m_pClientMgr->m_WorldTree;
 
 	if (!pWorld)
 		RETURN_ERROR(3, pErrFnName, LT_NOTINITIALIZED);
@@ -274,14 +274,14 @@ LTRESULT CPhysicsLT::RotatePushObjects(HOBJECT hToMove, LTRotation& newRot,
                                        HOBJECT* hPushObjects, uint32 nPushObjects)
 {
 	WMMoveState  state;
-	CUnknown210* pWorld;
+	CObjectTree* pWorld;
 
 	static char* pErrFnName = "CPhysicsLT::RotatePushObjects";
 
 	if (!hToMove || !hPushObjects)
 		RETURN_ERROR_SYM(2, pErrFnName, LT_INVALIDPARAMS);
 
-	pWorld = (CUnknown210*)m_pClientMgr->m_WorldTree;
+	pWorld = (CObjectTree*)m_pClientMgr->m_WorldTree;
 
 	if (!pWorld)
 		RETURN_ERROR(3, pErrFnName, LT_NOTINITIALIZED);

@@ -13,7 +13,7 @@
 //
 // WHAT WAS IN THE WINDOW, and the honest split:
 //
-//   0x004641a0  251   sub_100273e9        NEW      — written below
+//   0x004641a0  251   sm_FreeClient        NEW      — written below
 //   0x00464640  170   sm_ClientExitWorld  written  — smgr.cpp, /O2 shape work
 //   0x00464ed0  134   sm_VisCallbackA     smgr.cpp, matching both images (moved)
 //   0x00465610 2186   sm_WriteClientUpdate written — smgr.cpp, ditto
@@ -29,7 +29,7 @@
 //   0x00466bd0  597   cc_SpawnObject      console.cpp, matching both images (moved)
 //   0x00467540  174   EXTENT WRONG        — the real function is
 //                                           0x00467540..0x00467eec (2,476
-//                                           bytes) = sub_100291c7; written
+//                                           bytes) = sm_WriteObjectInfo; written
 //                                           below, with the caveat in its
 //                                           own banner
 //
@@ -57,7 +57,7 @@
 
 // ======================================================================= //
 //  MOVE-ME: src/engine/server/smgr.cpp, immediately under the declaration
-//  at smgr.cpp:6855 (`void sub_100273e9(CServerMgr*, Client*);`), which
+//  at smgr.cpp:6855 (`void sm_FreeClient(CServerMgr*, Client*);`), which
 //  sm_RemoveClient's last statement already calls.
 //
 //  0x100273e9 / 0x004641a0 — release the client record itself.
@@ -149,10 +149,11 @@ public:
 // The advance is its own statement, as in console.cpp's cc_ShowUsedFiles:
 // nested inside the GetData call, VC6's right-to-left ordering would hoist
 // it and the shipped batching is lost.
-// NOT COMPILED: a duplicate of smgr.cpp's sub_100273e9, which is the copy
+// NOT COMPILED: a duplicate of smgr.cpp's sm_FreeClient, which is the copy
 // lithtech.exe links (both place at 0x004641a0; the shipped image has one).
 #if 0
-void sub_100273e9Q464(CServerMgr* pMgr, ClientQ464* pClient)
+// 0x100273e9
+void sm_FreeClientQ464(CServerMgr* pMgr, ClientQ464* pClient)
 {
 	LTLink* pCur;
 	void*   hIter;
@@ -197,7 +198,7 @@ void sub_100273e9Q464(CServerMgr* pMgr, ClientQ464* pClient)
 
 // ======================================================================= //
 //  MOVE-ME: DONE, AND THIS COPY DELIBERATELY KEPT. The body below now also
-//  lives in src/engine/server/smgr.cpp as sub_100291c7, where it reaches
+//  lives in src/engine/server/smgr.cpp as sm_WriteObjectInfo, where it reaches
 //  server.dll for the first time -- smgr.obj had carried it as an undefined
 //  external while the declaration and sm_WriteObjectUpdate's call sat there
 //  waiting. On the /O1 side it lands at 1096 bytes against 1090, three
@@ -256,7 +257,7 @@ inline void* sb_AllocateClearedQ464(StructBank* pBank)
 
 	if (!pStruct)
 	{
-		sb_Grow(pBank, pBank->m_Unknown08);
+		sb_Grow(pBank, pBank->m_nCacheSize);
 
 		pStruct = pBank->m_pFreeList;
 		if (!pStruct)
@@ -288,7 +289,7 @@ inline void* sb_AllocateClearedQ464(StructBank* pBank)
 // THE FAILURE PATH FREES BANK MEMORY WITH dfree, and that is a shipped bug
 // rather than a misread: 0x004665ed / 0x1002891c is the plain allocator free
 // (0x00429080 / 0x1000d398), not sb_Free, on a record that came out of
-// m_Bank89C two statements earlier.  sub_100273e9 above shows how these
+// m_Bank89C two statements earlier.  sm_FreeClient above shows how these
 // records are SUPPOSED to go back.  Transcribed as shipped.
 //
 // The `push %esi` at 0x004665ea is hoisted out of both arms -- it is the
@@ -311,7 +312,7 @@ CSoundSentStateQ464* snd_FindSentStateQ464(ClientQ464* pClient, uint16 nSoundID)
 	}
 
 	pState = (CSoundSentStateQ464*)
-		sb_AllocateClearedQ464(&g_pServerMgr->m_Bank89C);
+		sb_AllocateClearedQ464(&g_pServerMgr->m_SoundSentBank);
 
 	if (!pState)
 		return LTNULL;
@@ -338,7 +339,7 @@ CSoundSentStateQ464* snd_FindSentStateQ464(ClientQ464* pClient, uint16 nSoundID)
 
 // ======================================================================= //
 //  MOVE-ME: src/engine/server/smgr.cpp, under the declaration at
-//  smgr.cpp:8282 (`void sub_100291c7(CServerMgr*, Client*, LTObject*,
+//  smgr.cpp:8282 (`void sm_WriteObjectInfo(CServerMgr*, Client*, LTObject*,
 //  CObjInfo*, ServerMessage*);`) that sm_WriteObjectUpdate already calls.
 //
 //  0x100291c7 (1,090 bytes, /O1) / 0x00467540..0x00467eec (2,476 bytes,
@@ -373,13 +374,13 @@ CSoundSentStateQ464* snd_FindSentStateQ464(ClientQ464* pClient, uint16 nSoundID)
 // Already declared in the server headers at these addresses; repeated here
 // because this holding-pen file does not include them all.
 //   servercommon.h:127   sm_WriteObjectFiles
-//   smgr.cpp:8297        sub_100290d7
+//   smgr.cpp:8297        sm_WriteAnimInfo
 //   servermsg.h / servermsg.cpp:353..385  the four compressed-codec halves
 void sm_WriteObjectFilesQ464(LTObject* pObj, ServerMessage* pMsg);      // 0x10029087
-void sub_100290d7Q464(LTObject* pObject, ServerMessage* pMsg);          // 0x100290d7
+void sm_WriteAnimInfoQ464(LTObject* pObject, ServerMessage* pMsg);          // 0x100290d7
 void lmsg_CompressPosQ464(uint8* pOut, LTVector* pVec, CPosRef* pRef);  // 0x10012ec5
 void lmsg_WriteCompPosWordsQ464(IMessageWrite* pMsg, uint8* pData);     // 0x10012f49
-void sub_1001307fQ464(LTRotation* pRot, uint8* pOut);                   // 0x1001307f
+void lmsg_PackRotationQ464(LTRotation* pRot, uint8* pOut);                   // 0x1001307f
 void lmsg_WriteCompRotationBytesQ464(IMessageWrite* pMsg, uint8* pData);// 0x10013287
 void lmsg_WriteCompRotationQ464(LMessageImpl* pMsg, LTRotation* pRot);  // 0x100132da
 
@@ -430,7 +431,7 @@ public:
 //
 // HOW THE FLAG WORD IS SPELLED.  It is a uint16 with a dword home -- both
 // images store it 32 bits wide and read it back with `cmpw` / `test %bx,%bx`
-// (0x1002925e, 0x004675e1), which smgr.cpp's sub_10027ad0 note
+// (0x1002925e, 0x004675e1), which smgr.cpp's sm_WriteUnguaranteedInfo note
 // records as what VC6 does with a uint16 local.  The masks are written
 // POSITIVE: the shipped immediates are 0x0000fbfb, 0x0000fffd, 0x0000fffb,
 // 0x0000ffdf, 0x0000ffbf and 0x0000fdff, and `nFlags &= ~0x0404` on a uint16
@@ -456,11 +457,12 @@ public:
 // THROUGH to `push $0` and the `>= 0` arm jumping to __ftol, and the two
 // WriteWord calls merged.  A plain `(uint16)fRadius` emits __ftol with no
 // compare at all.
-// NOT COMPILED: a duplicate of smgr.cpp's lithtech-shape sub_100291c7, the
+// NOT COMPILED: a duplicate of smgr.cpp's lithtech-shape sm_WriteObjectInfo, the
 // copy lithtech.exe links for 0x00467540 (the shipped image has one).  Kept
 // in the text as the /O2 reference the banner above describes.
 #if 0
-int sub_100291c7Q464(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
+// 0x100291c7
+int sm_WriteObjectInfoQ464(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
                      CObjInfo* pInfo, ServerMessage* pMsg)
 {
 	uint16 nFlags;
@@ -581,7 +583,7 @@ int sub_100291c7Q464(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 	{
 		if (pObject->m_ObjectType == OT_MODEL)
 		{
-			sub_100290d7Q464(pObject, pMsg);
+			sm_WriteAnimInfoQ464(pObject, pMsg);
 		}
 		else if (pObject->m_ObjectType == OT_SPRITE)
 		{
@@ -654,7 +656,7 @@ int sub_100291c7Q464(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 		}
 		else
 		{
-			sub_1001307fQ464(&pObject->m_Rotation, rotData);
+			lmsg_PackRotationQ464(&pObject->m_Rotation, rotData);
 
 			lmsg_WriteCompRotationBytesQ464((IMessageWrite*)&pMsg->m_Write,
 				rotData);
@@ -706,7 +708,7 @@ int sub_100291c7Q464(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 
 // ======================================================================= //
 //  MOVE-ME: src/engine/server/servermessage.cpp, between ph_CreateHolder
-//  (0x0042fbc0) and ph_GetUnknown74 (0x0042fcd0) -- the address order puts
+//  (0x0042fbc0) and ph_GetUserData (0x0042fcd0) -- the address order puts
 //  it there, and server.dll has it at 0x1000e5c5 between CClientFiles'
 //  constructor and destructor.  server.dll's /O1 body is svnew.cpp's
 //  xfer_Term, which CALLS ~CClientFiles (0x1000e5ec); lithtech.exe's /O2
@@ -733,8 +735,8 @@ public:
 };
 
 // Only the head of servermessage.cpp's CClientFiles.  The base is
-// servermgr.h's CUnknownA14, whose destructor (0x00490fe0) stays a call.
-class CClientFilesQ464 : public CUnknownA14
+// servermgr.h's CStringHolderView, whose destructor (0x00490fe0) stays a call.
+class CClientFilesQ464 : public CStringHolderView
 {
 public:
 	~CClientFilesQ464() {}
@@ -781,7 +783,7 @@ LTRESULT sm_DetachClient(CServerMgr* pMgr, Client* pClient)
 
 		pClient->m_pViewClient = LTNULL;
 
-		if (pClient->m_pUnknown3AC)
+		if (pClient->m_pObject)
 		{
 #ifdef AVP2SRC_MODERN
 			// M-B09.  RETAIL BUG (RETAIL_BUGS.md): the message is made,
@@ -791,11 +793,11 @@ LTRESULT sm_DetachClient(CServerMgr* pMgr, Client* pClient)
 			{
 				ServerMessage* pMsg = msg.m_pMsg;
 
-				pMsg->m_Unknown38 = 1;
-				pMsg->m_Unknown34 = 1;
+				pMsg->m_Pos = 1;
+				pMsg->m_DataLen = 1;
 			}
 
-			((CPacket*)msg.m_pMsg)->WriteType(pClient->m_pUnknown3AC->m_ObjectID);
+			((CPacket*)msg.m_pMsg)->WriteType(pClient->m_pObject->m_ObjectID);
 
 			sm_SendToClient(pMgr, pClient, 7, msg.m_pMsg, 1, 0x80);
 		}

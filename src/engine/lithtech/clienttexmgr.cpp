@@ -110,7 +110,7 @@
 // CBankLinkQ46C): constructor 0x0045a350, Init
 // 0x0045a370. Both out of class -- 0x0041fe60 CALLS both. Its first dword is
 // also the struct bank's free-list link while the texture is free. The class
-// is netmgr.cpp's CModelSub14 (the definitions of both at those addresses),
+// is netmgr.cpp's CNotifierList (the definitions of both at those addresses),
 // seen through this file's field names.
 #include "modellink.h"
 
@@ -129,14 +129,14 @@ public:
 	// (0x0045a360 is a bare `jmp 0x0045a390`).
 	~SharedTextureView();
 
-	CModelSub14        m_BankLink;           // 0x00  free-list link at +0
+	CNotifierList        m_BankLink;         // 0x00  free-list link at +0
 	void*              m_pEngineData;        // 0x08  TextureData* (lttexmod)
 	void*              m_pRenderData;        // 0x0c  name ours
 	LTLink             m_Link;               // 0x10  prev / next / data
 	uint32             m_Unknown1c[2];       // 0x1c, 0x20
 	class CFileIdentifierView* m_pFileRef;   // 0x24
-	uint32             m_Unknown28;          // 0x28
-	uint32             m_Unknown2c;          // 0x2c
+	uint32             m_pLinkedTexture;     // 0x28
+	uint32             m_nLinkType;          // 0x2c
 	uint16             m_nFrameCode;         // 0x30  (lttexmod.cpp)
 	uint16             m_nRefCount : 15;     // 0x32  (lttexmod.cpp)
 	// The sweep's mark. Set by tm_MarkTexture, cleared by
@@ -148,7 +148,7 @@ public:
 	// wgrid.cpp's SharedTextureQ517 names +0x38 the command string.
 	struct StateChange* m_pStateChange;      // 0x34
 	char*              m_pCommandString;     // 0x38
-	uint32             m_Unknown3c;          // 0x3c
+	uint32             m_MipShift;           // 0x3c
 };
 
 // The file identifier a texture was resolved from. Only its first dword is
@@ -306,7 +306,7 @@ void tex_FreeTextureData(SharedTextureView* pTexture);
 
 // 0x004628e0 -- tell the render DLL a texture's contents changed
 // (lttexmod.cpp already declares it, two cdecl arguments).
-void sub_4628e0(SharedTextureView* pTexture, int nUnknown);
+void rif_BindTexture(SharedTextureView* pTexture, int nUnknown);
 
 // 0x00490200 -- a bare `ret` in the shipped image, so its argument is all
 // that is left of it. /OPT:ICF has folded it with every other empty function
@@ -374,7 +374,7 @@ LTRESULT cm_AddSharedTextureIdent(CClientMgr* pClientMgr,
 
 	if (!pTexture->m_pRenderData)
 	{
-		sub_4628e0(pTexture, 0);
+		rif_BindTexture(pTexture, 0);
 		sub_490200(pClientMgr);
 	}
 
@@ -592,7 +592,7 @@ void tm_ReloadTextures(CClientMgr* pClientMgr)
 
 		if (!pTexture->m_pRenderData)
 		{
-			sub_4628e0(pTexture, 0);
+			rif_BindTexture(pTexture, 0);
 			sub_490200(pClientMgr);
 		}
 	}
@@ -680,7 +680,7 @@ public:
 	uint8              m_pad_1d4[0x264 - 0x1d4];
 	// PH: one flag per texture, read by 0x00428bc0 (`cmpl $0x0,(%ecx)` at
 	// 0x00428c25, the texture 0xa4 below it).
-	uint32             m_Unknown264[4];      // 0x264
+	uint32             m_pSprites[4];         // 0x264
 #endif
 };
 
@@ -729,7 +729,7 @@ void tm_MarkUsedTextures(CClientMgr* pClientMgr)
 
 	for (pCur = pTexHead->m_pNext; pCur != pTexHead; pCur = pCur->m_pNext)
 	{
-		tm_MarkTexture((SharedTextureView*)((SharedTextureView*)pCur->m_pData)->m_Unknown28);
+		tm_MarkTexture((SharedTextureView*)((SharedTextureView*)pCur->m_pData)->m_pLinkedTexture);
 	}
 
 	if (pClientMgr->m_pConnection && pClientMgr)
@@ -790,7 +790,7 @@ void tm_MarkUsedTextures(CClientMgr* pClientMgr)
 // references it; every OTHER object on the list at +0x41c marks its four; and
 // whatever of this object's four is still unmarked is freed and cleared
 // (name ours).
-void sub_00428bc0Q506(CClientMgr* pClientMgr, CTexOwner1b8View* pObj)
+void cm_FreeUnusedObjectTexturesQ506(CClientMgr* pClientMgr, CTexOwner1b8View* pObj)
 {
 	LTLink*            pCur;
 	LTLink*            pHead;
@@ -814,7 +814,7 @@ void sub_00428bc0Q506(CClientMgr* pClientMgr, CTexOwner1b8View* pObj)
 
 		if (pTexture)
 		{
-			if (pObj->m_Unknown264[i])
+			if (pObj->m_pSprites[i])
 			{
 				pTexture->m_bMarked = 1;
 			}
@@ -942,7 +942,7 @@ CClientSlot* tbl_GetSlot(CClientMgr* pClientMgr, uint16 nID)
 
 
 // ======================================================================= //
-//  0x00420580 lives in cchandler.cpp (sub_420580) -- its real home is here,
+//  0x00420580 lives in cchandler.cpp (cm_SetObjectScale) -- its real home is here,
 //  between tbl_GetSlot and the dims warning below. It is identical where it
 //  is and was left there.
 // ======================================================================= //
@@ -1045,9 +1045,9 @@ public:
 struct WMMoveStateT
 {
 	void*  m_pContainer;                     // 0x00
-	void*  m_pUnknown04;                     // 0x04
+	void*  m_pMover;                         // 0x04
 	void*  m_pObj;                           // 0x08
-	uint32 m_nUnknown0C;                     // 0x0c
+	uint32 m_nPriority;                     // 0x0c
 	uint32 m_pPushList;                      // 0x10
 	uint32 m_nPushCount;                     // 0x14
 	uint8  m_pad_18[0x64 - 0x18];
@@ -1108,7 +1108,7 @@ void cm_SetObjectPos(CClientMgr* pClientMgr, CObjSetView* pObj,
 // home is between the dims warning and 0x00420690; it sits after
 // cm_SetObjectPos here only so the views above are in scope (definition
 // order does not change its bytes -- nothing is inline). clientmgr.h,
-// cltnew.cpp and cchandler.cpp declare it as sub_420670. (name ours)
+// cltnew.cpp and cchandler.cpp declare it as cm_ResetObjectPos. (name ours)
 void cm_ResetObjectPos(CClientMgr* pClientMgr, CObjSetView* pObj)
 {
 	cm_SetObjectPos(pClientMgr, pObj, &pObj->m_Pos, 1);
@@ -1127,9 +1127,9 @@ static inline void cm_InitMoveStateQ506(WMMoveStateT* pState, void* pContainer,
                                         uint32 nPriority)
 {
 	pState->m_pContainer = pContainer;
-	pState->m_pUnknown04 = pUnknown04;
+	pState->m_pMover = pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList  = 0;
 	pState->m_nPushCount = 0;
 }
@@ -1144,7 +1144,7 @@ void cm_SetObjectRotation(CClientMgr* pClientMgr, CObjSetView* pObj,
 	WMMoveStateT state;
 
 	state.m_pContainer = LTNULL;
-	state.m_pUnknown04 = LTNULL;
+	state.m_pMover = LTNULL;
 	state.m_pObj = LTNULL;
 	state.m_nUnknown64 = 0;
 	state.m_nUnknown68 = 0;
@@ -1213,7 +1213,7 @@ public:
 // DirectDraw pixel format converted into the engine's own (16 bits -> 2,
 // else 3), alpha mask first. Kept as views: nothing here proves the target
 // class.
-void sub_4209b0(CModeRecord9b0View* pRec, CModeTarget9b0View* pTarget)
+void vid_SetPixelFormat(CModeRecord9b0View* pRec, CModeTarget9b0View* pTarget)
 {
 	uint32 nMode;
 

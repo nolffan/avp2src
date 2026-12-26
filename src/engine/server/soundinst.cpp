@@ -58,7 +58,7 @@ public:
 	// AVP2: a float Init zeroes and the SDK's user sound type before the
 	// user data (server.dll 0x1004553f `fstps 0x5c(%ebx)`, 0x100455b7
 	// pInfo+0x134 -> +0x60, 0x100455e6 pInfo+0x138 -> +0x64).
-	float    m_fUnknown5c;                   // 0x5c
+	float    m_fFadeOutTime;                 // 0x5c
 	uint8    m_nUserSoundType;               // 0x60
 	uint8    m_pad_61[0x64 - 0x61];
 	uint32   m_UserData;                     // 0x64
@@ -91,12 +91,12 @@ inline LTRESULT sm_SetSoundTrackChangeFlags(CServerMgr* pServerMgr,
                                             SoundInstance* pSound, uint32 dwFlag)
 {
 	CObjectMapEntry* pEntry =
-		&pServerMgr->m_Unknown8fc.m_pArray[((uint32*)pSound->m_pUnknown0c)[2]];
+		&pServerMgr->m_ObjectMap.m_pArray[((uint32*)pSound->m_pIDRec)[2]];
 
 	if (pEntry->m_nFlags != 2 || pEntry->m_pRecord == LTNULL)
 		RETURN_ERROR(1, "SetSoundTrackChangeFlags", LT_ERROR);
 
-	if (pSound->m_Unknown2c == 0)
+	if (pSound->m_ChangeFlags == 0)
 	{
 		SoundInstance** ppHead = &pServerMgr->m_pChangedSounds;
 
@@ -104,7 +104,7 @@ inline LTRESULT sm_SetSoundTrackChangeFlags(CServerMgr* pServerMgr,
 		*ppHead = pSound;
 	}
 
-	pSound->m_Unknown2c |= (uint16)dwFlag;
+	pSound->m_ChangeFlags |= (uint16)dwFlag;
 
 	return LT_OK;
 }
@@ -238,10 +238,10 @@ LTBOOL SoundInstance::Init(PlaySoundInfo* pInfo, float fTime, void* hFile, void*
 	if (!pInfo)
 		return LTFALSE;
 
-	m_Unknown2c = 0;
+	m_ChangeFlags = 0;
 	m_Unknown28 = LTNULL;
 	pFields->m_hFile = hFile;
-	pFields->m_fUnknown5c = 0.0f;
+	pFields->m_fFadeOutTime = 0.0f;
 
 	m_PlaySoundFlags = pInfo->m_dwFlags;
 
@@ -310,11 +310,11 @@ LTBOOL SoundInstance::Init(PlaySoundInfo* pInfo, float fTime, void* hFile, void*
 
 	pFields->m_fStartTime = fTime;
 
-	if (sm_ClaimObjectID(g_pServerMgr, (void**)&m_pUnknown0c, 0xffff))
+	if (sm_ClaimObjectID(g_pServerMgr, (void**)&m_pIDRec, 0xffff))
 		return LTFALSE;
 
-	g_pServerMgr->m_Unknown8fc.m_pArray[((CObjIDRec*)m_pUnknown0c)->m_nIndex].m_nFlags = 2;
-	g_pServerMgr->m_Unknown8fc.m_pArray[((CObjIDRec*)m_pUnknown0c)->m_nIndex].m_pRecord = this;
+	g_pServerMgr->m_ObjectMap.m_pArray[((CObjIDRec*)m_pIDRec)->m_nIndex].m_nFlags = 2;
+	g_pServerMgr->m_ObjectMap.m_pArray[((CObjIDRec*)m_pIDRec)->m_nIndex].m_pRecord = this;
 
 	sm_SetSoundTrackChangeFlags(g_pServerMgr, this, 3);
 

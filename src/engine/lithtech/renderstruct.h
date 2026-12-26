@@ -46,7 +46,7 @@ public:
 	void*    m_pfnEmpty_24;                                     // 0x024
 	void*    m_pfnShellSlot0_28;                                // 0x028
 	void*    m_pfnShellSlot1_2c;                                // 0x02c
-	void*    m_pfnSub411450_30;                                 // 0x030
+	void*    m_pfnNextFrameCode;                                 // 0x030
 	void*    m_pfnAlloc_34;                                     // 0x034
 	void*    m_pfnFree_38;                                      // 0x038
 
@@ -62,7 +62,7 @@ public:
 	uint32   m_nModels;                                         // 0x060
 	uint32   m_nWorldModels;                                    // 0x064
 	uint32   m_nTranslucent;                                    // 0x068
-	uint32   m_Unknown06c;                                      // 0x06c  neither engine uses it
+	uint32   m_SkyTicks;                                        // 0x06c  neither engine uses it
 
 	// The renderer's entry points.
 	int      (*Init)(RenderStructInit* pInit);                  // 0x070

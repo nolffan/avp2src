@@ -725,10 +725,10 @@ ILTStream* growstream_OpenFile(char* pFilename)
 //                +0x28 = (1000 / msPerFrame) * nFrames. On failure it calls
 //                0x00483c60 (name below) and returns 0.
 //    0x00483c60    81 bytes.  Frees one of those records. ALREADY DECLARED
-//                in src/engine/lithtech/clientmgr2.cpp as sub_483c60 and
-//                called from cm_ClearList1100, so that file is its home.
+//                in src/engine/lithtech/clientmgr2.cpp as spr_Destroy and
+//                called from cm_DestroySprites, so that file is its home.
 //    0x00483cc0    58 bytes.  ALREADY DECLARED in
-//                src/engine/lithtech/clientmgr.h as sub_483cc0.
+//                src/engine/lithtech/clientmgr.h as spr_InitTracker.
 //    0x00483d00   113 bytes.  Advances a sprite instance's frame from a
 //                frame time: the two `div`s against +0x2c and +0x24 of the
 //                animation record are the ms-per-frame and frame-count

@@ -26,7 +26,7 @@
 LTBOOL ci_IntersectSegment(ClientIntersectQuery* pQuery, ClientIntersectInfo* pInfo)
 {
 	if (g_pClientMgr && g_pClientMgr->m_pConnection)
-		return sub_4305f0(pQuery, pInfo, g_pClientMgr->m_WorldTree, 0);
+		return w_IntersectSegment(pQuery, pInfo, g_pClientMgr->m_WorldTree, 0);
 
 	return LTFALSE;
 }

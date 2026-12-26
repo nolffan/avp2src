@@ -18,10 +18,10 @@ struct CluQueueDesc
 	int    m_nUnknown18;
 };
 
-void* clu_sub_42f740(CluQueueDesc* pDesc);                   // 0x0042f740
-void  clu_sub_42f780(void* pQueue);                          // 0x0042f780
-void* clu_sub_42f7c0(void* pQueue);                          // 0x0042f7c0
-void  clu_sub_42f7d0(void* pQueue, void* pUser);             // 0x0042f7d0
+void* clu_fq_Create(CluQueueDesc* pDesc);                   // 0x0042f740
+void  clu_fq_Destroy(void* pQueue);                          // 0x0042f780
+void* clu_fq_GetUserData(void* pQueue);                          // 0x0042f7c0
+void  clu_fq_SetUserData(void* pQueue, void* pUser);             // 0x0042f7d0
 
 // The archive/tree layer this run reaches.  0x00420b70 opens a tree by name
 // and hands it back through its second argument (it clears *ppTree first);
@@ -205,8 +205,8 @@ public:
 class CSoundMgrView
 {
 public:
-	uint32 sub_481e70();                     // 0x00481e70  pause
-	uint32 sub_481ef0();                     // 0x00481ef0  resume
+	uint32 ReleaseDigitalHandle();                     // 0x00481e70  pause
+	uint32 ReacquireDigitalHandle();                     // 0x00481ef0  resume
 	uint32 StopAllSounds();                  // 0x00480ca0
 };
 

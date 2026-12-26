@@ -359,13 +359,13 @@ public:
 	CWorldLoadRequestQ2B()
 	{
 		m_pStream      = LTNULL;
-		m_nUnknown04   = 0;
+		m_pUserData   = 0;
 		m_pfnCallback  = LTNULL;
 		m_pCallbackUser = LTNULL;
 	}
 
 	ILTStreamQ2B* m_pStream;                                   // 0x00
-	uint32        m_nUnknown04;                                // 0x04
+	uint32        m_pUserData;                          // 0x04
 	void        (*m_pfnCallback)(CClientMgr* pClientMgr);   // 0x08
 	CClientMgr* m_pCallbackUser;                            // 0x0c
 };
@@ -405,7 +405,7 @@ public:
 	uint32           m_Unknown20;                              // 0x020
 	// 0x3d088889 stored as an immediate, which is 1.0f/30.0f correctly
 	// rounded -- a float assigned a constant, so no FPU.
-	float            m_fUnknown24;                             // 0x024
+	float            m_fPredictScale24;                        // 0x024
 	uint8            m_pad_0028[0x34 - 0x28];
 	// clientmgr2.cpp: the third argument of every send through the
 	// manager's CNetMgr.  StartGame reads it at 0x00410324.
@@ -437,10 +437,10 @@ public:
 	// clientmgr2.cpp types the argument uint32; StartGame hands it a
 	// CBaseDriver*, so it is spelled void* here to avoid a cast that would
 	// be free anyway.
-	LTRESULT SetUnknown30(void* pValue);                       // 0x00413430 (clientmgr2.cpp)
+	LTRESULT SetConnection(void* pValue);                      // 0x00413430 (clientmgr2.cpp)
 	LTRESULT StartupLocal(StartGameRequest* pRequest, LTBOOL bHost,
 	                      uint32 nGameType);                   // 0x00413440 (clientshell.cpp)
-	void     Sub4143f0Q2B();                                   // 0x004143f0 (clientmgr2.cpp)
+	void     FreeWorldObjectsQ2B();                                   // 0x004143f0 (clientmgr2.cpp)
 	LTBOOL   CreateRenderWorld();                              // 0x00414860 (clientmgr2.cpp)
 	LTBOOL   CreateVisContainerObjects();                      // 0x004144e0 (csvis.cpp)
 };

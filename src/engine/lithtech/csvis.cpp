@@ -151,7 +151,7 @@
 // refuses a world name longer than nMaxLen-8.  Returns non-zero on success.
 // What names it is its inverse at 0x00424f52, which takes a name apart with
 // the same "#$#" prefix and a "%d %s" tail.  (name ours)
-int sub_4221f0(const char* pszWorldName, uint32 nIndex,
+int fs_GetTableName(const char* pszWorldName, uint32 nIndex,
                char* pOut, uint32 nMaxLen);                    // 0x004221f0
 
 // src/engine/lithtech/clientmgr.h declares this one already, at this
@@ -159,7 +159,7 @@ int sub_4221f0(const char* pszWorldName, uint32 nIndex,
 // shared with work in flight.  The last two arguments are the two integers
 // the two branches below disagree about (0 and 0 from the per-blocker
 // branch, 1 and 0 from the whole-world branch).
-LTRESULT sub_411a70(CClientMgr* pClientMgr, uint32 nServerID,
+LTRESULT cm_CreateObject(CClientMgr* pClientMgr, uint32 nServerID,
                     CClientCreateRequest* pRequest, HLOCALOBJ* phObject,
                     int nUnknown1, int nUnknown2);             // 0x00411a70
 
@@ -237,13 +237,13 @@ LTBOOL CClientShellQ414::CreateVisContainerObjects()
 
 				// 0x0041462c pushes 0x80 -- the whole buffer, not
 				// MAX_CS_FILENAME_LEN.
-				if (!sub_4221f0(pRec->m_pWorld->m_Name, j,
+				if (!fs_GetTableName(pRec->m_pWorld->m_Name, j,
 				                ocs.m_Filename, MAX_CS_FILENAME_LEN + 1))
 				{
 					return LTFALSE;
 				}
 
-				if (sub_411a70(m_pClientMgr, 0xffff, &request, &hObject,
+				if (cm_CreateObject(m_pClientMgr, 0xffff, &request, &hObject,
 				               0, 0))
 				{
 					return LTFALSE;
@@ -263,7 +263,7 @@ LTBOOL CClientShellQ414::CreateVisContainerObjects()
 
 			ocs.m_Pos = pRec->m_pWorld->m_vPos;
 
-			if (sub_411a70(m_pClientMgr, 0xffff, &request, &hObject, 1, 0))
+			if (cm_CreateObject(m_pClientMgr, 0xffff, &request, &hObject, 1, 0))
 				return LTFALSE;
 		}
 	}
@@ -315,13 +315,13 @@ CClientMgr* CClientShellQ414::GetClientMgr()
 
 // ltnew1.cpp's spelling: one object, one name.
 class CDepRecord;                                          // ltnew1.cpp's
-extern CDepRecord         g_Unknown4a8380;                     // 0x004a8380
+extern CDepRecord         g_SoloModelDepRecord;                // 0x004a8380
 extern int                g_DebugLevelQ414;                    // 0x004b0ab0
 
 // The .bss flag the inherit check opens with.  Not in any initialised
 // section, read once
 // and tested against zero -- nothing here says what it holds.  (name ours)
-extern uint32             g_Unknown4b329cQ414;                 // 0x004b329c
+extern uint32             g_LocalNoFlagQ414;                   // 0x004b329c
 
 // cmodelload.cpp's cm_GetFileNameQ474 / cm_FindFileQ474, restated so this TU
 // stands alone.  m_nFileType == 2 is the lookup-by-local-id form: 0x004046a9
@@ -372,7 +372,7 @@ class CInheritOwnerQ414
 {
 public:
 	uint8          m_pad_00[0x14];
-	CKeyedListView m_List14;                                   // 0x14
+	CKeyedListView m_CleanupList;                              // 0x14
 	uint8          m_pad_18[0x1c - 0x18];
 	uint16         m_nLocalID;                                 // 0x1c
 };
@@ -387,7 +387,7 @@ void cs_InheritFileFromServerQ414(CInheritOwnerQ414* pOwner)
 	CClientFileRef ident;
 	CFileRecQ414*      pRec;
 
-	if (!g_Unknown4b329cQ414)
+	if (!g_LocalNoFlagQ414)
 	{
 		ident.m_nFileType = 2;
 		ident.m_nLocalID  = pOwner->m_nLocalID;
@@ -398,8 +398,8 @@ void cs_InheritFileFromServerQ414(CInheritOwnerQ414* pOwner)
 		{
 			pRec->m_pData = pOwner;
 
-			cb_AddNodeQ414(&pOwner->m_List14,
-			               cb_MakeNodeQ414(&g_Unknown4a8380, pRec));
+			cb_AddNodeQ414(&pOwner->m_CleanupList,
+			               cb_MakeNodeQ414(&g_SoloModelDepRecord, pRec));
 
 			if (g_DebugLevelQ414 >= 1)
 			{

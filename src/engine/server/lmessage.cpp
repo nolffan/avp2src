@@ -127,10 +127,10 @@ LTRESULT LMessageImpl::WriteMessage(IMessageWrite* hMsg)
 
 	// The length word, then the payload minus its leading id byte — the
 	// length re-read from the owner every iteration.
-	((IMessageWrite*)this)->WriteWord(pMsg->m_pOwner->m_Unknown34 - 1);
+	((IMessageWrite*)this)->WriteWord(pMsg->m_pOwner->m_DataLen - 1);
 
 	int i = 0;
-	while (i < (int)(uint32)(pMsg->m_pOwner->m_Unknown34 - 1))
+	while (i < (int)(uint32)(pMsg->m_pOwner->m_DataLen - 1))
 	{
 		((IMessageWrite*)this)->WriteByte(pMsg->m_pOwner->m_pData[i + 1]);
 		i++;
@@ -454,7 +454,7 @@ LTRESULT LMessageImpl::ReadMessageFL(LMessageImpl*& pMsg)
 		msg.m_pMsg->WriteByte(lm_ReadByteQ528((IMessageRead*)this));
 
 	msg.m_pMsg->AddRef();
-	msg.m_pMsg->m_Unknown38 = 1;
+	msg.m_pMsg->m_Pos = 1;
 
 	return LT_OK;
 }

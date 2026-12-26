@@ -297,10 +297,10 @@ struct WTFindInfo_D
 	LTVector        m_vCenter;               // +0x04
 	float           m_fRadius;               // +0x10
 	WTBoxCallback_D m_pfnCallback;           // +0x14
-	uint32          m_n018;                  // +0x18
+	uint32          m_pfnGather;             // +0x18
 	void*           m_pUserData;             // +0x1c
-	uint32          m_n020;                  // +0x20
-	uint32          m_n024;                  // +0x24
+	uint32          m_pfnLeaf;               // +0x20
+	uint32          m_pfnFilter;             // +0x24
 	WTNodeTest_D    m_pfnNodeTest;           // +0x28
 	LTVector        m_vBoxMin;               // +0x2c
 	LTVector        m_vBoxMax;               // +0x38
@@ -1036,10 +1036,10 @@ struct WTSphereInfo_F
 	LTVector        m_vCenter;               // +0x04
 	float           m_fRadius;               // +0x10
 	WTBoxCallback_F m_pfnCallback;           // +0x14
-	uint32          m_n018;                  // +0x18
+	uint32          m_pfnGather;             // +0x18
 	void*           m_pUserData;             // +0x1c
-	uint32          m_n020;                  // +0x20
-	uint32          m_n024;                  // +0x24
+	uint32          m_pfnLeaf;               // +0x20
+	uint32          m_pfnFilter;             // +0x24
 	WTNodeTest_F    m_pfnNodeTest;           // +0x28
 	LTVector        m_vBoxMin;               // +0x2c
 	LTVector        m_vBoxMax;               // +0x38
@@ -1396,7 +1396,7 @@ void wt_WalkRootList_F(CheapLTLink* pHead, WTSphereInfo_F* pInfo)
 
 
 // 0x1003a473, 150 bytes -- read the tree's layout (client 0x0048d9a0).
-// commonmodel.cpp calls this as CWorldSub6C::sub_1003a473: that TU-local
+// commonmodel.cpp calls this as CLightTree::LoadLayout: that TU-local
 // class is this tree; the definition here is spelled on CWorldTree_F.
 LTBOOL CWorldTree_F::LoadLayout(ILTStream* pStream)
 {

@@ -181,14 +181,14 @@ int             dsi_GetNumConsoleBindings();                    // 0x0042f670
 
 // The renderer bracket the two restart commands drive.
 // 0x004627d0 is clientrender.cpp's r_TermRender (clientmgr.h declares the
-// address as sub_4627d0); 0x004116d0 wraps r_InitRender at 0x004623d0 with
+// address as r_TermRender); 0x004116d0 wraps r_InitRender at 0x004623d0 with
 // the current mode fetched by 0x0040f810, and 0x0041fc90 is the engine's
 // error/shutdown funnel -- it dispatches on bits 0x02000000 and 0x04000000
 // of its second argument, which is why both callers OR 0x04000000 into the
 // LTRESULT before handing it over.  (names ours where marked)
-void     sub_4627d0(CClientMgr* pClientMgr, LTBOOL bReportFailure); // 0x004627d0
-LTRESULT sub_4116d0(CClientMgr* pClientMgr);                 // 0x004116d0
-void     sub_41fc90(CClientMgr* pClientMgr, uint32 nFlags);  // 0x0041fc90
+void     r_TermRender(CClientMgr* pClientMgr, LTBOOL bReportFailure); // 0x004627d0
+LTRESULT cm_RestartRender(CClientMgr* pClientMgr);                 // 0x004116d0
+void     cmg_ProcessError(CClientMgr* pClientMgr, uint32 nFlags);  // 0x0041fc90
 
 // clientmgr.h's CClientFileRef verbatim: 0xc bytes, zeroed by an inline
 // constructor -- which is exactly the dword/dword/word triple 0x0041e0bb
@@ -198,7 +198,7 @@ void     sub_41fc90(CClientMgr* pClientMgr, uint32 nFlags);  // 0x0041fc90
 
 // 0x0041ff90 -- lttexmod.cpp: resolve one CClientFileRef to a SharedTexture,
 // or null.  The SharedTexture type is not needed here, only the pointer.
-void* sub_41ff90(CClientMgr* pClientMgr, CClientFileRef* pRef);
+void* cm_AddSharedTexture(CClientMgr* pClientMgr, CClientFileRef* pRef);
 
 // The console's name-list hierarchy, all four classes already reconstructed
 // in clientconsole.cpp -- redeclared here under our own names, with the
@@ -559,12 +559,12 @@ void cc_RestartRender(int argc, char** argv)
 		cc_RunConsoleString(str);
 	}
 
-	sub_4627d0(g_pConsoleClientMgr, 1);
+	r_TermRender(g_pConsoleClientMgr, 1);
 
-	dResult = sub_4116d0(g_pConsoleClientMgr);
+	dResult = cm_RestartRender(g_pConsoleClientMgr);
 
 	if (dResult)
-		sub_41fc90(g_pConsoleClientMgr, dResult | 0x4000000);
+		cmg_ProcessError(g_pConsoleClientMgr, dResult | 0x4000000);
 }
 
 
@@ -595,19 +595,19 @@ void cc_ResizeScreen(int argc, char** argv)
 	con_PrintColored(0xff00, 1, "Setting screen to %dx%d",
 	                 g_CV_ScreenWidth, g_CV_ScreenHeight);
 
-	sub_4627d0(g_pConsoleClientMgr, 1);
+	r_TermRender(g_pConsoleClientMgr, 1);
 
-	if (sub_4116d0(g_pConsoleClientMgr))
+	if (cm_RestartRender(g_pConsoleClientMgr))
 	{
 		// It refused the new size: go back to the old one, and only if THAT
 		// fails is the renderer really gone.
 		g_CV_ScreenWidth = nOldWidth;
 		g_CV_ScreenHeight = nOldHeight;
 
-		dResult = sub_4116d0(g_pConsoleClientMgr);
+		dResult = cm_RestartRender(g_pConsoleClientMgr);
 
 		if (dResult)
-			sub_41fc90(g_pConsoleClientMgr, dResult | 0x4000000);
+			cmg_ProcessError(g_pConsoleClientMgr, dResult | 0x4000000);
 	}
 }
 
@@ -676,7 +676,7 @@ void cc_EnvMap(int argc, char** argv)
 	ref.m_nFileType = 1;
 	ref.m_pFilename = argv[0];
 
-	g_RenderStruct.m_pEnvMapTexture = (SharedTexture*)sub_41ff90(g_pConsoleClientMgr, &ref);
+	g_RenderStruct.m_pEnvMapTexture = (SharedTexture*)cm_AddSharedTexture(g_pConsoleClientMgr, &ref);
 
 	if (g_RenderStruct.m_pEnvMapTexture)
 		con_ConsolePrint("Environment map set to %s.", argv[0]);
@@ -1005,8 +1005,8 @@ void cc_MoveConsole(int argc, char** argv)
 void cc_World(int argc, char** argv);                       // 0x0041d840
 void cc_EnableDevice(int argc, char** argv);                // 0x0041db60
 void cc_Screenshot(int argc, char** argv);                  // 0x0041de20  "SSFile"
-void cc_Sub41de60(int argc, char** argv);                   // 0x0041de60  "UpdateServer"
-void cc_Sub41e130(int argc, char** argv);                   // 0x0041e130  "RebindTextures"
+void cc_UpdateServer(int argc, char** argv);                   // 0x0041de60  "UpdateServer"
+void cc_RebindTextures(int argc, char** argv);                   // 0x0041e130  "RebindTextures"
 void cc_ListHistory(int argc, char** argv);                 // 0x0041e340  "ConsoleHistory"
 void cc_ClearHistory(int argc, char** argv);                // 0x0041e3b0
 void cc_ListCommands(int argc, char** argv);                // 0x0041e810
@@ -1036,9 +1036,9 @@ void cc_ModelDirAdd(int argc, char** argv);                 // 0x0041d740
 void cc_AddAction(int argc, char** argv);                   // 0x0041dde0
 void cc_RenderCommand(int argc, char** argv);               // 0x0041de80
 
-// 0x0042e6a0 -- clientdsi.cpp's sub_42e6a0: post the quit, with an optional
+// 0x0042e6a0 -- clientdsi.cpp's dsi_OnClientShutdown: post the quit, with an optional
 // message (null here).
-void sub_42e6a0(char* pMsg);
+void dsi_OnClientShutdown(char* pMsg);
 
 // 0x00428ed0 -- server/dsi.cpp's client-only dsi_HeapCompact.
 void dsi_HeapCompact();
@@ -1052,14 +1052,14 @@ void cc_BlastServer(int argc, char** argv)
 // 0x0041e080 -- "quit".
 void cc_Quit(int argc, char** argv)
 {
-	sub_42e6a0(LTNULL);
+	dsi_OnClientShutdown(LTNULL);
 }
 
 // 0x0041dea0 -- "RestartConsole": a tail `jmp` to 0x004105c0 on the
-// console's CClientMgr (clientrender.cpp's CClientMgr::Sub4105c0).
+// console's CClientMgr (clientrender.cpp's CClientMgr::RestartConsole).
 void cc_RestartConsole(int argc, char** argv)
 {
-	g_pConsoleClientMgr->Sub4105c0();
+	g_pConsoleClientMgr->RestartConsole();
 }
 
 // 0x0041e150 -- "HeapCompact": a tail `jmp` to 0x00428ed0.
@@ -1160,7 +1160,7 @@ ConsoleCommandDef g_ClientConsoleCommands[CC_NUM_COMMANDS] =
 	{ "RangeScale",       (void*)cc_RangeScale,       LTNULL },
 	{ "AddAction",        (void*)cc_AddAction,        LTNULL },
 	{ "SSFile",           (void*)cc_Screenshot,       LTNULL },
-	{ "UpdateServer",     (void*)cc_Sub41de60,        LTNULL },
+	{ "UpdateServer",     (void*)cc_UpdateServer,        LTNULL },
 	{ "RenderCommand",    (void*)cc_RenderCommand,    LTNULL },
 	{ "RCom",             (void*)cc_RenderCommand,    LTNULL },
 	{ "Set",              (void*)cc_ShowGameVars,     LTNULL },
@@ -1169,7 +1169,7 @@ ConsoleCommandDef g_ClientConsoleCommands[CC_NUM_COMMANDS] =
 	{ "RestartRender",    (void*)cc_RestartRender,    LTNULL },
 	{ "ResizeScreen",     (void*)cc_ResizeScreen,     LTNULL },
 	{ "EnvMap",           (void*)cc_EnvMap,           LTNULL },
-	{ "RebindTextures",   (void*)cc_Sub41e130,        LTNULL },
+	{ "RebindTextures",   (void*)cc_RebindTextures,        LTNULL },
 	{ "RebindLightmaps",  (void*)cc_RebindLightmaps,  LTNULL },
 	{ "HeapCompact",      (void*)cc_HeapCompact,      LTNULL },
 	{ "ConsoleHistory",   (void*)cc_ListHistory,      LTNULL },

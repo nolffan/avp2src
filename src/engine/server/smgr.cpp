@@ -8,7 +8,7 @@
 #include <string>
 #endif
 // The world's end gathers the models still in use into an STL set
-// (sub_48d400Q502), in both images of both engines (AvP2 1.0.9.6's
+// (sm_UnloadMarkedModelsQ502), in both images of both engines (AvP2 1.0.9.6's
 // STLport set: server.dll 0x1003e071, its members 0x1003f80e..0x10040225).
 #include <set>
 // The child-model table is an STL map of maps keyed by strings
@@ -62,7 +62,7 @@ inline void* sm_sb_Allocate(StructBank* pBank)
 
 	if (!pStruct)
 	{
-		sb_Grow(pBank, pBank->m_Unknown08);
+		sb_Grow(pBank, pBank->m_nCacheSize);
 
 		pStruct = pBank->m_pFreeList;
 		if (!pStruct)
@@ -91,7 +91,7 @@ inline void* sm_sb_AllocateCleared(StructBank* pBank)
 
 	if (!pStruct)
 	{
-		sb_Grow(pBank, pBank->m_Unknown08);
+		sb_Grow(pBank, pBank->m_nCacheSize);
 
 		pStruct = pBank->m_pFreeList;
 		if (!pStruct)
@@ -144,7 +144,7 @@ public:
 // reference to these is from CServerMgr code in this file; g_ServerInterface
 // at 0x10058bb0 is servermgr.cpp's and the bank at 0x10058bc0 svnew.cpp's).
 // All zero in the shipped image. Names are servermgr.h's.
-uint32          g_Unknown587a0;          // 0x100587a0  gather-tick accumulator
+uint32          g_nGatherTicks;          // 0x100587a0  gather-tick accumulator
 ClientIDList*   g_pFillIDList;           // 0x100587a4  the list being refilled
 // 0x100587ac: 256 slots, not the 64 the dispatch can reach (it masks the id
 // with 0x3f) -- sm_ResetProfileCounters' memset clears 0x400 bytes, and the
@@ -152,7 +152,7 @@ ClientIDList*   g_pFillIDList;           // 0x100587a4  the list being refilled
 PacketHandlerFn g_PacketHandlers[256];
 int             g_FindSphereCount;       // 0x10058be4
 int             g_FindSphereTicks;       // 0x10058be8
-uint32          g_Unknown58bec;          // 0x10058bec
+uint32          g_nObjectMemory;         // 0x10058bec
 // What each world object adds to it: 0x210 in Primal Hunt (lithtech
 // 0x0048c626 `sub $0x210` in the removal), 0x20c in AvP2 1.0.9.6 (server.dll
 // 0x1003d6d6 / 0x1003d85b); NOLF's engine counted 0x1fc.
@@ -199,7 +199,7 @@ CClassMgr*      g_pClassMgr;             // 0x10058bf4
 
 // Defined at the end of the file, after their callers (see SetupGlobals).
 CObjectMapEntry* sm_FindObjectMapEntry(CServerMgr* pMgr, uint16 nID);
-void sub_100348cc(LTObject* pObject);
+void sm_ResetUpdateTimer(LTObject* pObject);
 
 
 LTBOOL CServerMgr::AddResources(char** pResources, uint32 nResources)
@@ -410,12 +410,12 @@ inline LTRESULT sm_SetSoundTrackChangeFlags(CServerMgr* pServerMgr,
                                             SoundInstance* pSound, uint32 dwFlag)
 {
 	CObjectMapEntry* pEntry =
-		&pServerMgr->m_Unknown8fc.m_pArray[((uint32*)pSound->m_pUnknown0c)[2]];
+		&pServerMgr->m_ObjectMap.m_pArray[((uint32*)pSound->m_pIDRec)[2]];
 
 	if (pEntry->m_nFlags != 2 || pEntry->m_pRecord == LTNULL)
 		RETURN_ERROR(1, "SetSoundTrackChangeFlags", LT_ERROR);
 
-	if (pSound->m_Unknown2c == 0)
+	if (pSound->m_ChangeFlags == 0)
 	{
 		SoundInstance** ppHead = &pServerMgr->m_pChangedSounds;
 
@@ -423,7 +423,7 @@ inline LTRESULT sm_SetSoundTrackChangeFlags(CServerMgr* pServerMgr,
 		*ppHead = pSound;
 	}
 
-	pSound->m_Unknown2c |= (uint16)dwFlag;
+	pSound->m_ChangeFlags |= (uint16)dwFlag;
 
 	return LT_OK;
 }
@@ -486,13 +486,13 @@ int CServerMgr::GetErrorCode()
 //   * 0x00414920 is three instructions — `mov 0x004b17e0,%eax ; mov
 //     0x11d8(%eax),%eax ; ret` — off the CLIENT manager global, and
 //     src/engine/lithtech/clientmgr2.cpp already reconstructs it as
-//     cm_GetUnknown11d8. Its ONLY caller in the whole image is this one site.
+//     cm_GetSurfaceEffects. Its ONLY caller in the whole image is this one site.
 //
 // Everything else about the two bodies lines up: the constructor's four
 // stores hoist above m_World.Term() in both, and the memset is a real call at
 // /O1 and four inline dword stores at /O2 (that is /Oi, not source).
 #ifndef LT_SERVER_BUILD
-uint32 cm_GetUnknown11d8();               // 0x00414920 (client only)
+uint32 cm_GetSurfaceEffects();            // 0x00414920 (client only)
 void   cs_Sub4149e0(int n);               // 0x004149e0 (client only)
 
 // lithtech.exe 0x00474650, 9 bytes, directly in front of LoadWorld -- the
@@ -520,7 +520,7 @@ LTRESULT CServerMgr::LoadWorld(ILTStream* pStream, char* pWorldName)
 #ifdef LT_SERVER_BUILD
 	request.m_pUserData = LTNULL;
 #else
-	request.m_pUserData = (void*)cm_GetUnknown11d8();
+	request.m_pUserData = (void*)cm_GetSurfaceEffects();
 #endif
 #ifdef LT_SERVER_BUILD
 	request.m_LoadHook = dsi_OnReturnError;
@@ -542,7 +542,7 @@ LTRESULT CServerMgr::LoadWorld(ILTStream* pStream, char* pWorldName)
 // CServerMgr members AvP2 added that servermgr.h does not declare yet, all
 // thiscalls on the manager (names ours, by address in Primal Hunt's
 // lithtech.exe). The class doubles as a view of the fields they use, which
-// servermgr.h has as m_Unknown66c's padding and m_pUnknown928: the CRC
+// servermgr.h has as m_szCRCString's padding and m_pServerInterface: the CRC
 // string SetCRCString fills (+0x66c), the two sums the CRC members leave
 // behind it (+0xa6c, +0xa70), and the manager's ILTServer at +0xd38 (whose
 // +0x08 is ILTCSBase's m_pCommonLT: `mov 0x8(%eax),%ecx; call *0x3c`, slot
@@ -552,7 +552,7 @@ class CServerMgrQ502
 public:
 	LTRESULT CreateStringCRC();                              // 0x0048bac0
 	LTRESULT CreateWorldCRC();                               // 0x0048bd70
-	void     Sub48f570(Client* pClient, ServerMessage* pMsg);   // 0x0048f570
+	void     OnPeerAuthPacket(Client* pClient, ServerMessage* pMsg);   // 0x0048f570
 
 	uint8       m_pad_000[0x664];
 	int         m_bWorldLoaded;              // 0x664
@@ -738,8 +738,8 @@ CServerMgr::CServerMgr()
 	// counters (server.dll 0x1003832d). AvP2 1.0.9.6's lifts the counters
 	// above the vtable stores (0x100355f2), where the order is not visible.
 	m_ClientServerType = ServerType;
-	m_Unknown7fc = 0;
-	m_Unknown800 = 0;
+	m_nMessagesSent = 0;
+	m_nMessagesDropped = 0;
 }
 #endif
 
@@ -749,7 +749,7 @@ ServerMessage* CServerMgr::StartMessage()
 
 	msg.Init(msg_AllocPacket(0x44c, 0x44c));
 
-	msg.m_pMsg->m_Write.m_pObjectIO = (CMsgObjectIO*)m_Unknown804;
+	msg.m_pMsg->m_Write.m_pObjectIO = (CMsgObjectIO*)m_pMessageObjectHelper;
 
 	// The reference the caller gets: the AddRef here is what the scoped
 	// reference's destructor balances on the way out.
@@ -777,7 +777,7 @@ void cs_DirtyAllModels();                 // 0x00414a00 (client only)
 // `pCur = ObjectListHead()->m_pNext; while (pCur != ObjectListHead())` instead, every
 // instruction is the same and `this` and the swept `Model*` trade esi for
 // edi — the register rotation this function was written off with for two
-// sessions. Same lever as sm_EndWorldA/B and sub_1002af00.
+// sessions. Same lever as sm_EndWorldA/B and sm_FindPendingNotice.
 LTRESULT CServerMgr::FreeUnusedModels()
 {
 	LTLink* pCur;
@@ -996,13 +996,13 @@ void CServerMgr::Term()
 	m_NetMgr.Term();
 
 	sm_RemoveObjects(this, LTTRUE);
-	sm_FreeList44(this);
+	sm_FreeCacheListS(this);
 
 	// Give the spare links back to the shared pool, threading them on
 	// through their prev pointers.
 	{
-		LTLink* pCur = m_Link8c4.m_pNext;
-		while (pCur != &m_Link8c4)
+		LTLink* pCur = m_FreeIDs.m_pNext;
+		while (pCur != &m_FreeIDs)
 		{
 			LTLink* pNext = pCur->m_pNext;
 #ifdef PRIMAL_HUNT
@@ -1017,10 +1017,10 @@ void CServerMgr::Term()
 			pCur = pNext;
 		}
 	}
-	m_Link8c4.TieOff();
-	m_Unknown8bc = 0;
+	m_FreeIDs.TieOff();
+	m_nObjectIDs = 0;
 
-	m_Unknown8fc.SetSize2(0, (LAlloc*)&g_PacketDataBank);
+	m_ObjectMap.SetSize2(0, (LAlloc*)&g_PacketDataBank);
 	m_World.Term();
 	sm_TermModels(this);
 
@@ -1037,51 +1037,51 @@ void CServerMgr::Term()
 
 	sb_Term(&m_ObjectListBank);
 	sb_Term(&m_ObjectLinkBank);
-	sb_Term(&m_Bank848);
-	sb_Term(&m_Bank9D4);
-	sb_Term(&m_Bank864);
-	sb_Term(&m_Bank0C);
-	sb_Term(&m_Bank28);
+	sb_Term(&m_InterLinkBank);
+	sb_Term(&m_QueuedMsgBank);
+	sb_Term(&m_QueuedNodeBank);
+	sb_Term(&m_CacheRecBank);
+	sb_Term(&m_SoundBank);
 	sb_Term(&m_PropBank);
-	sb_Term(&m_Bank89C);
+	sb_Term(&m_SoundSentBank);
 	m_MessageBank.Term();
 
 	dhash_Free(m_hHash8c0);
 	m_hHash8c0 = LTNULL;
 
-	if (m_Unknown91c)
+	if (m_pCacheList)
 	{
-		dfree(m_Unknown91c);
-		m_Unknown91c = LTNULL;
+		dfree(m_pCacheList);
+		m_pCacheList = LTNULL;
 	}
 
-	m_Unknown924 = 0;
-	m_Unknown920 = 0;
+	m_nCacheListAlloced = 0;
+	m_nCacheListSize = 0;
 
-	un390_Term(&m_Unknown390);
+	objmgr_Term(&m_ObjectMgr);
 
-	if (m_pUnknown6a8)
+	if (m_pObjectMover)
 	{
-		operator delete(m_pUnknown6a8);
-		m_pUnknown6a8 = LTNULL;
+		operator delete(m_pObjectMover);
+		m_pObjectMover = LTNULL;
 	}
 
-	if (m_pUnknown928)
+	if (m_pServerInterface)
 	{
-		delete m_pUnknown928;
-		m_pUnknown928 = LTNULL;
+		delete m_pServerInterface;
+		m_pServerInterface = LTNULL;
 	}
 
-	if (m_pUnknown808)
+	if (m_pPacketTrace)
 	{
-		m_pUnknown808->Release();
-		m_pUnknown808 = LTNULL;
+		m_pPacketTrace->Release();
+		m_pPacketTrace = LTNULL;
 	}
 
-	if (m_Unknown804)
+	if (m_pMessageObjectHelper)
 	{
-		operator delete(m_Unknown804);
-		m_Unknown804 = LTNULL;
+		operator delete(m_pMessageObjectHelper);
+		m_pMessageObjectHelper = LTNULL;
 	}
 
 	if (m_pPlaceholderModel)
@@ -1103,7 +1103,7 @@ void CServerMgr::Term()
 // with `lea 0x134(%ecx),%edx`, which is what shipped. (Loops want
 // the array indexed, not walked — and this was the last byte of a function
 // previously written off as the SpriteControl::SetCurPos SIB near class.)
-void sub_48d400Q502(CServerMgr* pMgr);    // 0x0048d400
+void sm_UnloadMarkedModelsQ502(CServerMgr* pMgr);    // 0x0048d400
 
 
 // CLTServer::BroadcastFileMessage again, as a free function of the manager
@@ -1139,7 +1139,7 @@ void sm_BroadcastFileMessageQ523(CServerMgr* pMgr, uint32 nFileType,
 // CLTServer::UnloadModel as a free function of the manager (Primal Hunt
 // server.dll 0x10041a4e, lithtech.exe 0x0048d5d0; AvP2 1.0.9.6 server.dll
 // 0x1003e104; name ours), which the world's end
-// calls for every model nothing uses any more (sub_48d400Q502). The missing
+// calls for every model nothing uses any more (sm_UnloadMarkedModelsQ502). The missing
 // file is reported under "ThreadLoadTexture", the literal the interface's
 // copy has too.
 LTRESULT sm_UnloadModelFileQ523(CServerMgr* pMgr, char* pFilename)
@@ -1168,7 +1168,7 @@ LTRESULT sm_UnloadModelFileQ523(CServerMgr* pMgr, char* pFilename)
 // STL's: its insert, iterator step and destructor are the template members
 // around this function (server.dll 0x10043541, 0x10044089, 0x10043251;
 // lithtech.exe 0x004904e0 ...).
-void sub_48d400Q502(CServerMgr* pMgr)
+void sm_UnloadMarkedModelsQ502(CServerMgr* pMgr)
 {
 	std::set<Model*> models;
 	void*            hIter;
@@ -1179,7 +1179,7 @@ void sub_48d400Q502(CServerMgr* pMgr)
 	{
 		pModel = (Model*)dhash_GetData(dhash_GetNext(&hIter));
 
-		if (pModel->m_Unknown190)
+		if (pModel->m_bAliasedChildren)
 			models.insert(pModel);
 	}
 
@@ -1200,11 +1200,11 @@ void sm_EndWorldC(CServerMgr* pMgr)
 	for (LTLink* pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
 		Client* pClient = (Client*)pCur->m_pData;
-		LTObject* pObj = pClient->m_pUnknown3AC;
+		LTObject* pObj = pClient->m_pObject;
 		if (pObj)
 		{
 			pObj->m_pSData->m_pOwningClient = LTNULL;
-			pClient->m_pUnknown3AC = LTNULL;
+			pClient->m_pObject = LTNULL;
 		}
 	}
 }
@@ -1265,7 +1265,7 @@ HCLASS CClassMgrFindView::FindClass(char* pszName)
 // The parts of a resource tree the precache reads. servermgr.h models the
 // tree as a pad and one list pointer and the list as three named fields, and
 // neither covers what is needed here, so both are reached through views
-// (names by offset). The flag word at the list's +0x48 decides which of the
+// (names ours). The flag word at the list's +0x48 decides which of the
 // two shapes the tree holds: bit 3 an indexed table of names, bits 4-5 a
 // single name hanging off the tree's own +0x0c.
 class CPrecacheListView
@@ -1349,7 +1349,7 @@ LTRESULT CServerMgr::DoStartWorld(char* pszWorldName, uint32 flags, float fTime)
 			bSameWorld = LTTRUE;
 	}
 
-	LTBOOL bWasRunning = (m_Unknown198 == 0);
+	LTBOOL bWasRunning = (m_bWorldStopped == 0);
 	m_ClassMgr.m_pServerShell->PreStartWorld(bWasRunning);
 	if (bWasRunning)
 		EndWorld(bSameWorld);
@@ -1361,7 +1361,7 @@ LTRESULT CServerMgr::DoStartWorld(char* pszWorldName, uint32 flags, float fTime)
 	m_Time = 0.0f;
 	m_pChangedObjects = LTNULL;
 	m_pChangedSounds = LTNULL;
-	m_Link83c.TieOff();
+	m_RemovedObjects.TieOff();
 
 	sprintf(str, "%s.dat", pszWorldName);
 
@@ -1386,7 +1386,7 @@ LTRESULT CServerMgr::DoStartWorld(char* pszWorldName, uint32 flags, float fTime)
 
 	// server.dll 0x10041588 (lithtech.exe 0x0048cd99, AvP2's 0x00484c49,
 	// after the client shell's notice), once the world file is known.
-	sm_ApplyChildModelsQ523((ILTServer*)m_pUnknown928, pszWorldName);
+	sm_ApplyChildModelsQ523((ILTServer*)m_pServerInterface, pszWorldName);
 
 	if (bSameWorld && m_hWorldFile)
 	{
@@ -1418,14 +1418,14 @@ LTRESULT CServerMgr::DoStartWorld(char* pszWorldName, uint32 flags, float fTime)
 	m_Unknown324 |= 1;
 	dsi_ServerError("Loaded world: %s", pszWorldName);
 
-	m_Unknown6c4 = 0;
-	m_Unknown6bc = fTime;
-	m_Unknown6c0 = 0.0f;
-	m_Unknown6d0 = 0;
-	m_Unknown6c8 = 0.0f;
+	m_nTicksRun = 0;
+	m_fTickBaseTime = fTime;
+	m_fTickTime = 0.0f;
+	m_nUpdates = 0;
+	m_fRateChangeTime = 0.0f;
 	m_Time = 0.0f;
-	m_Unknown6b8 = 0.0f;
-	m_Unknown6d8 = fTime;
+	m_fTimeOffset = 0.0f;
+	m_fLastUpdateTime = fTime;
 	m_FrameTime = 0.0f;
 
 	if (flags & 2)
@@ -1485,7 +1485,7 @@ void sm_LoadChildModelMapQ523()
 
 // The object Init hangs at +0x6a8: the object mover, whose vtable is the
 // thirteen-slot table at 0x1004e8c8 (Init's inline construction stores it at
-// 0x10031fbe, then the manager at +0x04). servermgr.h's CUnknown6A8Obj
+// 0x10031fbe, then the manager at +0x04). servermgr.h's CObjectMoverSlot
 // declares one slot of it, so constructing that emitted a one-entry vtable;
 // the class is objmover.cpp's CObjectMoverQ47C, restated here with the same
 // slots and signatures so this construction plants the full table and each
@@ -1546,7 +1546,7 @@ CRefPtrQ523::~CRefPtrQ523()
 CRefPtrQ523 g_RefQ523;
 
 // What both engines keep in the 0x408 bytes servermgr.h carries as
-// m_Unknown66c: Init empties a 0x400-byte string at the front and zeroes the
+// m_szCRCString: Init empties a 0x400-byte string at the front and zeroes the
 // two dwords after it (server.dll 0x1003f79e, 0x1003f7a4, 0x1003f7b2).
 // servermgr.h is shared with files this one does not own, so the fields are
 // reached through a view (names ours).
@@ -1555,73 +1555,73 @@ class CServerMgrPHViewQ523
 public:
 	uint8  m_pad_000[0x66c];
 	char   m_sz66c[0x400];                   // 0x66c
-	uint32 m_na6c;                           // 0xa6c
-	uint32 m_na70;                           // 0xa70
+	uint32 m_nStringCRC;                           // 0xa6c
+	uint32 m_nWorldCRC;                      // 0xa70
 };
 
-// 0x1002d355 (commonphysics.cpp) -- the worker sm_CreateUnknown928 forwards to.
-class CUnknown928Obj* sm_CreateServerLTQ928(CServerMgr* pMgr);
+// 0x1002d355 (commonphysics.cpp) -- the worker sm_CreateServerInterface forwards to.
+class CServerInterfaceView* sm_CreateServerLTQ928(CServerMgr* pMgr);
 
 LTBOOL CServerMgr::Init()
 {
 	SetupGlobals();
 
-	m_Unknown804 = new CMessageObjectHelper(this);
-	m_pPlaceholderModel = new CUnknownB28Obj(&g_PacketDataBank, &g_PacketDataBank);
-	m_pUnknown6a8 = (CUnknown6A8Obj*)new CObjectMoverQ47C(this);
+	m_pMessageObjectHelper = new CMessageObjectHelper(this);
+	m_pPlaceholderModel = new CPlaceholderModel(&g_PacketDataBank, &g_PacketDataBank);
+	m_pObjectMover = (CObjectMoverSlot*)new CObjectMoverQ47C(this);
 
-	if (un390_Init(&m_Unknown390, 0) == 0 &&
-	    m_Unknown804 && m_pPlaceholderModel && m_pUnknown6a8 &&
+	if (objmgr_Init(&m_ObjectMgr, 0) == 0 &&
+	    m_pMessageObjectHelper && m_pPlaceholderModel && m_pObjectMover &&
 	    m_Thread.Init(this) != 0 &&
 	    m_Thread.Start(3) == 0)
 	{
-		m_Unknown210.Init(&m_Unknown390);
+		m_WorldTree.Init(&m_ObjectMgr);
 		m_NetMgr.SetNetName("SERVER_PLAYER");
 
 		m_NetMgr.m_pHandler = this;
-		m_Link83c.TieOff();
+		m_RemovedObjects.TieOff();
 		m_pAppHandler = LTNULL;
 		m_pCurProps = LTNULL;
 		m_ErrorString[0] = 0;
-		m_Unknown8fc.SetCacheSize(100);
-		m_Unknown91c = LTNULL;
-		m_Unknown924 = 0;
-		m_Unknown920 = 0;
+		m_ObjectMap.SetCacheSize(100);
+		m_pCacheList = LTNULL;
+		m_nCacheListAlloced = 0;
+		m_nCacheListSize = 0;
 		memset(m_SkyObjects, 0xff, sizeof(m_SkyObjects));
 		m_hGlobalLightObject = 0;
-		m_Unknown8b8 = 200;
-		m_Unknown8bc = 0;
+		m_nMaxObjectInfos = 200;
+		m_nObjectIDs = 0;
 		m_pGameInfo = LTNULL;
 		m_GameInfoLen = 0;
-		m_Unknown198 = 1;
+		m_bWorldStopped = 1;
 		m_ServerFlags = 0;
-		m_Unknown1a0 = 0;
-		g_Unknown58bec = 0;
+		m_StateFlags = 0;
+		g_nObjectMemory = 0;
 		m_Unknown7f8 = 0;
 		m_Unknown7f4 = 0;
 
 		sb_Init2(&m_ObjectListBank, 8, 0x10, 4);
 		sb_Init2(&m_ObjectLinkBank, 8, 0x80, 0x40);
-		sb_Init2(&m_Bank848, 0x14, 0x20, 0x20);
-		sb_Init2(&m_Bank9D4, 0x164, 0x30, 0x20);
-		sb_Init2(&m_Bank864, 0x18, 0x20, 0x10);
-		sb_Init2(&m_Bank0C, 0x1c, 0x10, 0x10);
+		sb_Init2(&m_InterLinkBank, 0x14, 0x20, 0x20);
+		sb_Init2(&m_QueuedMsgBank, 0x164, 0x30, 0x20);
+		sb_Init2(&m_QueuedNodeBank, 0x18, 0x20, 0x10);
+		sb_Init2(&m_CacheRecBank, 0x1c, 0x10, 0x10);
 		// The sound instance is 0x68 bytes (PH server.dll 0x1003f6a2, AvP2
 		// lithtech.exe 0x004825b8), the sound type and user data at
-		// +0x60/+0x64 that sub_100298d9 sends.
-		sb_Init2(&m_Bank28, 0x68, 0x10, 0x10);
+		// +0x60/+0x64 that sm_WriteSoundInfo sends.
+		sb_Init2(&m_SoundBank, 0x68, 0x10, 0x10);
 		sb_Init2(&m_PropBank, 0xc0, 0x10, 0x10);
-		sb_Init2(&m_Bank89C, 10, 0x20, 0x20);
+		sb_Init2(&m_SoundSentBank, 10, 0x20, 0x20);
 
-		m_MessageBank.m_Bank.m_Unknown08 = 0x40;
+		m_MessageBank.m_Bank.m_nCacheSize = 0x40;
 
-		m_Link8c4.TieOff();
+		m_FreeIDs.TieOff();
 		m_Link8d0.TieOff();
-		dl_InitList(&m_List8dc);
+		dl_InitList(&m_ObjectList);
 		dl_InitList(&m_ClientList);
-		dl_InitList(&m_List8ec);
-		dl_InitList(&m_List44);
-		dl_InitList(&m_List54);
+		dl_InitList(&m_PendingObjects);
+		dl_InitList(&m_CacheList);
+		dl_InitList(&m_SoundList);
 
 		m_SkyDef.m_Min.Init(-10.0f, -10.0f, -10.0f);
 		m_SkyDef.m_Max.Init(10.0f, 10.0f, 10.0f);
@@ -1633,20 +1633,20 @@ LTBOOL CServerMgr::Init()
 		m_bWorldLoaded = 0;
 		m_hWorldFile = LTNULL;
 		((CServerMgrPHViewQ523*)this)->m_sz66c[0] = 0;
-		((CServerMgrPHViewQ523*)this)->m_na6c = 0;
-		((CServerMgrPHViewQ523*)this)->m_na70 = 0;
-		m_pUnknown808 = LTNULL;
+		((CServerMgrPHViewQ523*)this)->m_nStringCRC = 0;
+		((CServerMgrPHViewQ523*)this)->m_nWorldCRC = 0;
+		m_pPacketTrace = LTNULL;
 		m_FrameTime = 0.0f;
 		m_UpdatesPerSec = 0.0f;
-		m_Unknown6bc = 0.0f;
-		m_Unknown6c0 = 0.0f;
-		m_Unknown6c4 = 0;
-		m_Unknown6c8 = 0.0f;
+		m_fTickBaseTime = 0.0f;
+		m_fTickTime = 0.0f;
+		m_nTicksRun = 0;
+		m_fRateChangeTime = 0.0f;
 		m_Time = 0.0f;
-		m_Unknown6d0 = 0;
-		m_Unknown6d4 = 0.0f;
-		m_Unknown6d8 = 0.0f;
-		m_Unknown6b8 = 0.0f;
+		m_nUpdates = 0;
+		m_fTimeDelta = 0.0f;
+		m_fLastUpdateTime = 0.0f;
+		m_fTimeOffset = 0.0f;
 
 		m_hHash8c0 = dhash_Create(500, 1);
 		m_hModelHash = dhash_Create(100, 1);
@@ -1657,9 +1657,9 @@ LTBOOL CServerMgr::Init()
 #if !defined(LT_SERVER_BUILD) && !defined(PRIMAL_HUNT)
 		// AVP2 1.0.9.6's lithtech.exe calls the worker itself (0x00482748
 		// -> 0x004798b0); there is no forward in its image.
-		m_pUnknown928 = sm_CreateServerLTQ928(this);
+		m_pServerInterface = sm_CreateServerLTQ928(this);
 #else
-		m_pUnknown928 = sm_CreateUnknown928(this);
+		m_pServerInterface = sm_CreateServerInterface(this);
 #endif
 
 		fs_Init(&m_FileMgr, this);
@@ -1743,7 +1743,7 @@ LTRESULT CServerMgr::PlaySound(PlaySoundInfo* pPlaySoundInfo, HLTSOUND& hResult)
 			return LT_ERROR;
 		}
 
-		StructBank* pBank = &m_Bank28;
+		StructBank* pBank = &m_SoundBank;
 		pSound = (SoundInstance*)sm_sb_Allocate(pBank);
 		if (!pSound)
 			return LT_ERROR;
@@ -1762,11 +1762,11 @@ LTRESULT CServerMgr::PlaySound(PlaySoundInfo* pPlaySoundInfo, HLTSOUND& hResult)
 			// %ebp,%ebp`, Primal Hunt 0x0048e0c5, AvP2 1.0.9.6 0x00485c67).
 			// The bank named again rather than through pBank: cl 9044
 			// drops the test for the local it has already dereferenced.
-			sb_Free(&m_Bank28, pSound);
+			sb_Free(&m_SoundBank, pSound);
 			return LT_ERROR;
 		}
 
-		dl_AddHead(&m_List54, &pSound->m_Link, pSound);
+		dl_AddHead(&m_SoundList, &pSound->m_Link, pSound);
 	}
 	else
 	{
@@ -1791,8 +1791,8 @@ LTBOOL CServerMgr::Update(long flags, float fTime)
 	ProcessThreadMessages();
 
 	// Everything below runs on accumulated server time.
-	fTime += m_Unknown6b8;
-	m_Unknown6d4 = fTime - m_Unknown6d8;
+	fTime += m_fTimeOffset;
+	m_fTimeDelta = fTime - m_fLastUpdateTime;
 #ifdef AVP2SRC_MODERN
 	// M-10.  RETAIL BUG (RETAIL_BUGS.md): a game tick takes at least 10 ms
 	// (the clamp below), and the client calls this every frame: above 100
@@ -1800,23 +1800,23 @@ LTBOOL CServerMgr::Update(long flags, float fTime)
 	// at 237 with the retail AvP2 binaries, 2.97x at 297).  So a tick runs only once
 	// 10 ms have passed since the last one, measured from that tick; the
 	// packets and the network still go every call.  Time that runs
-	// backwards -- a new world re-bases it (m_Unknown6b8), leaving the last
+	// backwards -- a new world re-bases it (m_fTimeOffset), leaving the last
 	// tick's time ahead -- ticks at once and starts afresh, as the clamp
 	// made of it; waiting for it stalled the new world for as long as the
 	// old one had run.
-	bool bP1Tick = m_Unknown198 != 0 || (flags & 1) || (m_ServerFlags & 1) ||
-		m_Unknown6d4 >= 0.01f || m_Unknown6d4 < 0.0f;
+	bool bP1Tick = m_bWorldStopped != 0 || (flags & 1) || (m_ServerFlags & 1) ||
+		m_fTimeDelta >= 0.01f || m_fTimeDelta < 0.0f;
 	if (bP1Tick)
-		m_Unknown6d8 = fTime;
+		m_fLastUpdateTime = fTime;
 #else
-	m_Unknown6d8 = fTime;
+	m_fLastUpdateTime = fTime;
 #endif
 
 	m_NetMgr.Update("Server: ", fTime, 1);
 
-	g_Unknown585a0 = 0.0f;
-	g_Unknown5872c = 0;
-	g_Unknown58728 = 0;
+	g_fIsectTotalLength = 0.0f;
+	g_nMoveObjectTicks = 0;
+	g_nMoveObjectCount = 0;
 	g_nIsectQueries = 0;
 	g_nIsectTime = 0;
 	g_FindSphereTicks = 0;
@@ -1827,7 +1827,7 @@ LTBOOL CServerMgr::Update(long flags, float fTime)
 	if (sm_ProcessPackets(this))
 		return LTFALSE;
 
-	if (m_Unknown198 == 0)
+	if (m_bWorldStopped == 0)
 	{
 		if (!(flags & 1) && !(m_ServerFlags & 1))
 		{
@@ -1839,23 +1839,23 @@ LTBOOL CServerMgr::Update(long flags, float fTime)
 			// Fixed-step: run however many update ticks real time has banked.
 			if (g_UpdatesPerSec != m_UpdatesPerSec)
 			{
-				m_Unknown6c4 = 0;
-				m_Unknown6c8 = m_Time;
-				m_Unknown6bc = m_Unknown6c0;
-				m_Unknown6d0 = 0;
+				m_nTicksRun = 0;
+				m_fRateChangeTime = m_Time;
+				m_fTickBaseTime = m_fTickTime;
+				m_nUpdates = 0;
 			}
 
 			m_UpdatesPerSec = g_UpdatesPerSec;
 
 			float fInv = 1.0f / g_UpdatesPerSec;
 			m_FrameTime = g_TimeScale * fInv;
-			m_Unknown6c0 = m_Unknown6bc + (float)m_Unknown6c4 * fInv;
+			m_fTickTime = m_fTickBaseTime + (float)m_nTicksRun * fInv;
 
-			nUpdates = (int)((fTime - m_Unknown6c0) / fInv);
+			nUpdates = (int)((fTime - m_fTickTime) / fInv);
 			if (nUpdates < 0)
 				nUpdates = 0;
 
-			m_FrameTime = m_Unknown6d4;
+			m_FrameTime = m_fTimeDelta;
 			m_FrameTime = LTCLAMP(m_FrameTime, 0.01f, 0.2f);
 			m_Time += m_FrameTime;
 
@@ -1864,25 +1864,25 @@ LTBOOL CServerMgr::Update(long flags, float fTime)
 			// 0x004744a3 `inc %ebp ; cmp $0x1,%ebp ; jl`) where VC6 deletes
 			// every for/while/do spelling of a constant one-trip loop; the
 			// old spelling ran the counter through the volatile fTime slot
-			// and was 711 bytes against 698. Only the m_Unknown1a0 store
+			// and was 711 bytes against 698. Only the m_StateFlags store
 			// still goes through that slot (0x0047443e). server.dll
 			// (0x10032e69) is identical either way. Left in lithtech (Primal
 			// Hunt 0x0048b5d0: 761 of 761 bytes, 6 blocks): the busy-wait has a pre-test there
 			// (0x0047446a) and not in server.dll, the float zero to
-			// g_Unknown585a0 comes from %edi, and the slot store is
+			// g_fIsectTotalLength comes from %edi, and the slot store is
 			// scheduled ahead of the m_Time store. Every while/goto/pointer
 			// spelling of the wait tried costs server.dll 4 bytes.
 			pCount = (volatile long*)&fTime;
-			*pCount = m_Unknown1a0;
+			*pCount = m_StateFlags;
 			i = 0;
 		UpdateLoop:
 			UpdateSounds(m_FrameTime);
 
-			if ((m_Unknown1a0 & 4) && !(m_Unknown1a0 & 8))
+			if ((m_StateFlags & 4) && !(m_StateFlags & 8))
 			{
 				// The famous hoisted-read busy-wait.
-				do { } while (m_Unknown6dc == 0);
-				m_Unknown6dc = m_Unknown6dc - 1;
+				do { } while (m_nPendingSteps == 0);
+				m_nPendingSteps = m_nPendingSteps - 1;
 			}
 
 			if (m_ClassMgr.m_pServerShell)
@@ -1890,14 +1890,14 @@ LTBOOL CServerMgr::Update(long flags, float fTime)
 
 			UpdateObjects();
 
-			m_Unknown6d0++;
+			m_nUpdates++;
 			i++;
-			m_Unknown6d4 = 0.0f;
+			m_fTimeDelta = 0.0f;
 			if (i < 1)
 				goto UpdateLoop;
 
-			m_Unknown6c4 += nUpdates;
-			m_Unknown6c0 = m_Unknown6bc + (float)m_Unknown6c4 * fInv;
+			m_nTicksRun += nUpdates;
+			m_fTickTime = m_fTickBaseTime + (float)m_nTicksRun * fInv;
 #ifdef AVP2SRC_MODERN
 		  }
 #endif
@@ -1905,7 +1905,7 @@ LTBOOL CServerMgr::Update(long flags, float fTime)
 		else
 		{
 			// Variable-step: one update with the real elapsed time.
-			m_Unknown6d8 = fTime;
+			m_fLastUpdateTime = fTime;
 			sm_UpdateClients(this);
 		}
 
@@ -1955,20 +1955,20 @@ LTBOOL CServerMgr::Update(long flags, float fTime)
 // argument, so the table stores cast them to the table's signature (the
 // cast is free: each store is `movl $fn,slot`):
 //   7  0x10029fb6  sm_ReadClientCommands (below)
-//   8  0x10029f42  sm_Unknown29f42 (below)
-//   10 0x1002a0f2  sub_1002a0f2 (below)
+//   8  0x10029f42  sm_OnSoundsDonePacket (below)
+//   10 0x1002a0f2  sm_OnConsoleCommandPacket (below)
 //   11 0x1002a11e  sm_GiveMessageToShell (below; Client* passed as HCLIENT)
-int sub_1002a193(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient);
-int sub_1002a0d0(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient);
+int sm_OnClientDataPacket(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient);
+int sm_OnDisconnectPacket(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient);
 LTRESULT sm_ReadClientCommands(CServerMgr* pMgr, ServerMessage* pMsg,
                                Client* pClient);
-LTRESULT sm_Unknown29f42(CServerMgr* pMgr, ServerMessage* pMsg,
+LTRESULT sm_OnSoundsDonePacket(CServerMgr* pMgr, ServerMessage* pMsg,
                          Client* pClient);
-int sub_1002a167(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient);
-int sub_1002a0f2(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient);
+int sm_OnWorldLoadedPacket(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient);
+int sm_OnConsoleCommandPacket(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient);
 LTRESULT sm_GiveMessageToShell(CServerMgr* pMgr, ServerMessage* pMsg,
                                HCLIENT hClient);
-int sub_100358baQ502(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient);
+int sm_OnPeerAuthPacketQ502(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient);
 
 // 0x10029ee7 — clear the packet-handler table and install the seven handlers
 // the server has. Another declaration in servermgr.h whose name does not
@@ -1991,17 +1991,17 @@ void sm_ResetProfileCounters()
 {
 	memset(g_PacketHandlers, 0, 0x400);
 
-	g_PacketHandlers[6]  = sub_1002a0d0;
+	g_PacketHandlers[6]  = sm_OnDisconnectPacket;
 	g_PacketHandlers[7]  = (PacketHandlerFn)sm_ReadClientCommands;
-	g_PacketHandlers[8]  = (PacketHandlerFn)sm_Unknown29f42;
-	g_PacketHandlers[10] = sub_1002a0f2;
+	g_PacketHandlers[8]  = (PacketHandlerFn)sm_OnSoundsDonePacket;
+	g_PacketHandlers[10] = sm_OnConsoleCommandPacket;
 	g_PacketHandlers[11] = (PacketHandlerFn)sm_GiveMessageToShell;
-	g_PacketHandlers[9]  = sub_1002a167;
-	g_PacketHandlers[5]  = sub_1002a193;
+	g_PacketHandlers[9]  = sm_OnWorldLoadedPacket;
+	g_PacketHandlers[5]  = sm_OnClientDataPacket;
 	// AVP2: an eighth handler, 13, stored last (lithtech.exe 0x0047d215 ->
 	// 0x0047d630; AvP2 1.0.9.6 0x00476bd5 likewise; server.dll 0x100356f0
 	// -> 0x100358ba).
-	g_PacketHandlers[13] = sub_100358baQ502;
+	g_PacketHandlers[13] = sm_OnPeerAuthPacketQ502;
 }
 
 // The shipped UpdateObjects pads the class name with an inlined rep-stos
@@ -2074,7 +2074,7 @@ void CServerMgr::UpdateObjects()
 	}
 
 	// Run every active object's update, timing each one.
-	LTLink* pListHead = &m_List8dc.m_Head;
+	LTLink* pListHead = &m_ObjectList.m_Head;
 	pCur = pListHead->m_pNext;
 	while (pCur != pListHead)
 	{
@@ -2227,8 +2227,8 @@ void CServerMgr::UpdateObjects()
 
 void CServerMgr::UpdateSounds(float fFrameTime)
 {
-	LTLink* pCur = m_List54.m_Head.m_pNext;
-	while (pCur != &m_List54.m_Head)
+	LTLink* pCur = m_SoundList.m_Head.m_pNext;
+	while (pCur != &m_SoundList.m_Head)
 	{
 		SoundInstance* pSound = (SoundInstance*)pCur->m_pData;
 		if (!pSound)
@@ -2263,20 +2263,20 @@ void sm_UpdateClients(CServerMgr* pMgr)
 //
 // Defined above its first caller and `inline`: lithtech.exe has NO standalone
 // copy of this body and expands it at all three call sites -- here,
-// sm_FlushList44 (0x004765a8, the `mov 0xc(%esi),%eax` / `call 0x00473130`
+// sm_FreeSounds (0x004765a8, the `mov 0xc(%esi),%eax` / `call 0x00473130`
 // pair inline) and sm_EndWorldD -- while server.dll keeps 0x10032dab and
 // calls it at every one. A member defined out-of-class is never an /Ob1
 // candidate and VC6's inliner only looks forward, so both the keyword and
 // the position are needed; /Os declines the 34-byte body, /Ot takes it.
-// (`m_pUnknown0c` is uint16*, so the overload picked is servermgr.h's
+// (`m_pIDRec` is uint16*, so the overload picked is servermgr.h's
 // `sm_Free28(CServerMgr*, void*)` here exactly as it was further down.)
 inline void SoundInstance::Term()
 {
-	if (m_pUnknown0c)
-		sm_Free28(g_pServerMgr, m_pUnknown0c);
+	if (m_pIDRec)
+		sm_Free28(g_pServerMgr, m_pIDRec);
 
 	m_hSample = LTNULL;
-	m_pUnknown0c = LTNULL;
+	m_pIDRec = LTNULL;
 }
 
 // 0x10029b24 — the object a sound is following. An attached sound holds a
@@ -2305,8 +2305,8 @@ inline LTObject* SoundInstance::GetObject()
 
 void CServerMgr::RemoveDeadSounds()
 {
-	LTLink* pCur = m_List54.m_Head.m_pNext;
-	while (pCur != &m_List54.m_Head)
+	LTLink* pCur = m_SoundList.m_Head.m_pNext;
+	while (pCur != &m_SoundList.m_Head)
 	{
 		SoundInstance* pSound = (SoundInstance*)pCur->m_pData;
 		if (!pSound)
@@ -2314,7 +2314,7 @@ void CServerMgr::RemoveDeadSounds()
 
 		LTLink* pNext = pCur->m_pNext;
 
-		if (pSound->m_bKill && pSound->m_Unknown2c == 0 && !pSound->m_Unknown28)
+		if (pSound->m_bKill && pSound->m_ChangeFlags == 0 && !pSound->m_Unknown28)
 		{
 			// An attached sound tells its object it is going away.
 			if (pSound->m_PlaySoundFlags & PLAYSOUND_ATTACHED)
@@ -2329,14 +2329,14 @@ void CServerMgr::RemoveDeadSounds()
 				}
 			}
 
-			dl_RemoveAt(&m_List54, &pSound->m_Link);
+			dl_RemoveAt(&m_SoundList, &pSound->m_Link);
 
 			pSound->Term();
 
 			// Hand the instance straight back to its bank. AVP2: through
 			// the header's sb_Free, whose bank test survives (`lea
 			// 0x28(%edi),%eax; cmp %ebp,%eax`, Primal Hunt 0x0048b4e9).
-			sb_Free(&m_Bank28, pSound);
+			sb_Free(&m_SoundBank, pSound);
 		}
 
 		pCur = pNext;
@@ -2347,8 +2347,8 @@ void sm_DrainObjectQueue(CServerMgr* pMgr)
 {
 	LTLink* pCur;
 
-	pCur = pMgr->m_Link83c.m_pNext;
-	while (pCur != &pMgr->m_Link83c)
+	pCur = pMgr->m_RemovedObjects.m_pNext;
+	while (pCur != &pMgr->m_RemovedObjects)
 	{
 		LTObject* pObject = (LTObject*)pCur->m_pData;
 		sm_RemoveObjectFromWorld(pMgr, pObject->m_pSData->m_pBaseClass);
@@ -2391,7 +2391,7 @@ void sm_ClearChangedSounds(CServerMgr* pMgr)
 	SoundInstance* pSound = pMgr->m_pChangedSounds;
 	while (pSound)
 	{
-		pSound->m_Unknown2c = 0;
+		pSound->m_ChangeFlags = 0;
 		pSound = pSound->m_pNextChanged;
 	}
 
@@ -2444,15 +2444,15 @@ void sm_ApplyChangeFlags(CServerMgr* pMgr)
 			while (pSound)
 			{
 #ifdef PRIMAL_HUNT
-				uint32 nIndex = ((uint32*)pSound->m_pUnknown0c)[2];
-				pClient->m_pObjInfos[(uint16)nIndex].m_ChangeFlags |= pSound->m_Unknown2c;
+				uint32 nIndex = ((uint32*)pSound->m_pIDRec)[2];
+				pClient->m_pObjInfos[(uint16)nIndex].m_ChangeFlags |= pSound->m_ChangeFlags;
 #else
 				// AVP2 1.0.9.6: the narrowed index straight in the
 				// subscript, no local: cl 9044 narrows the load
 				// (`xor ; mov 8(%ecx),%bp`, 0x00483338) ahead of the
 				// table's; through a uint16 local it reads the table first
 				// and zero-extends with `and`.
-				pClient->m_pObjInfos[(uint16)((uint32*)pSound->m_pUnknown0c)[2]].m_ChangeFlags |= pSound->m_Unknown2c;
+				pClient->m_pObjInfos[(uint16)((uint32*)pSound->m_pIDRec)[2]].m_ChangeFlags |= pSound->m_ChangeFlags;
 #endif
 				pSound = pSound->m_pNextChanged;
 			}
@@ -2476,8 +2476,8 @@ void sm_SendClientUpdates(CServerMgr* pMgr)
 		pCur = pCur->m_pNext;
 	}
 
-	pMgr->m_Unknown7fc = 0;
-	pMgr->m_Unknown800 = 0;
+	pMgr->m_nMessagesSent = 0;
+	pMgr->m_nMessagesDropped = 0;
 }
 
 void sm_FlushObjectQueue(CServerMgr* pMgr)
@@ -2486,7 +2486,7 @@ void sm_FlushObjectQueue(CServerMgr* pMgr)
 	sm_ApplyChangeFlags(pMgr);
 
 	// Processing a queued object can queue more, so drain until dry.
-	while (pMgr->m_Link83c.m_pNext != &pMgr->m_Link83c)
+	while (pMgr->m_RemovedObjects.m_pNext != &pMgr->m_RemovedObjects)
 		sm_DrainObjectQueue(pMgr);
 
 	// AVP2: both changed lists are dropped before the sends (Primal Hunt
@@ -2571,7 +2571,7 @@ int sm_ProcessPackets(CServerMgr* pMgr)
 			// No handler: hand the raw packet to its client, if we know one.
 			Client* pClient = sm_FindClientByConnection(pMgr, msg.m_pMsg->m_pConnection);
 			if (pClient)
-				xfer_HandleMessage((CClientFiles*)pClient->m_pUnknown18C, msg.m_pMsg);
+				xfer_HandleMessage((CClientFiles*)pClient->m_pFileTransfer, msg.m_pMsg);
 		}
 	}
 
@@ -2696,29 +2696,29 @@ inline CVisQuery::CVisQuery()
 
 	m_Radius = 0.0f;
 
-	m_Fn1 = vq_Ignore;
-	m_Fn2 = LTNULL;
+	m_ObjectFn = vq_Ignore;
+	m_GatherFn = LTNULL;
 
 	m_pUser = LTNULL;
-	m_pFn20 = vq_IgnoreToo;
+	m_LeafFn = vq_IgnoreToo;
 
 	m_Unknown00 = 0;
 
-	m_pFn24 = vq_Accept;
+	m_FilterFn = vq_Accept;
 	m_Unknown28 = 0;
 }
 
 #ifndef LT_SERVER_BUILD
 // sm_WriteObjectUpdate's body, `inline` for lithtech.exe (see the note over
-// sub_10027918 further down). Defined HERE, above both of its callers,
+// sm_WriteObjectAndAttachments further down). Defined HERE, above both of its callers,
 // because VC6's inliner is forward-only: sm_WriteClientUpdate's forced-update
 // loop carries this body expanded too (0x00465b1d..0x00465c4c -- the id-list
 // grow through dalloc/dfree at 0x00465b5a/0x00465b8c, the size estimate,
 // then 0x00464840, 0x00467540, 0x00464da0 and the 0x1000 store), where
 // server.dll calls sm_WriteObjectUpdate (0x100279d9).
-int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
+int sm_WriteObjectInfo(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
                   CObjInfo* pInfo, class ServerMessage* pMsg, uint32* pSize);      // 0x100291c7
-void sub_10027ad0(CUpdateContext* pCtx, LTObject* pObject,
+void sm_WriteUnguaranteedInfo(CUpdateContext* pCtx, LTObject* pObject,
                   CObjInfo* pInfo);                                 // 0x10027ad0
 
 inline void sm_WriteObjectUpdateInline(CUpdateContext* pCtx, LTObject* pObject,
@@ -2753,15 +2753,15 @@ inline void sm_WriteObjectUpdateInline(CUpdateContext* pCtx, LTObject* pObject,
 	// (`and $0x4000; or $0x10,%ah`, 0x10032d5a).
 	nSize = 0;
 
-	sub_100291c7(pCtx->m_pMgr, pCtx->m_pClient, pObject, pInfo,
+	sm_WriteObjectInfo(pCtx->m_pMgr, pCtx->m_pClient, pObject, pInfo,
 		LTNULL, &nSize);
 
 	sm_FinishUpdatePacket(pCtx, pCtx->m_Msg1.m_pMsg, 8, nSize);
 
-	sub_100291c7(pCtx->m_pMgr, pCtx->m_pClient, pObject, pInfo,
+	sm_WriteObjectInfo(pCtx->m_pMgr, pCtx->m_pClient, pObject, pInfo,
 		pCtx->m_Msg1.m_pMsg, LTNULL);
 
-	sub_10027ad0(pCtx, pObject, pInfo);
+	sm_WriteUnguaranteedInfo(pCtx, pObject, pInfo);
 
 	pInfo->m_ChangeFlags = (uint16)((pInfo->m_ChangeFlags & 0x4000) | 0x1000);
 }
@@ -2787,7 +2787,7 @@ inline void sm_WriteObjectUpdateInline(CUpdateContext* pCtx, LTObject* pObject,
 // msg_AllocPacket temporary in pClient's dead slot as well as the first
 // (`lea 0xc(%ebp)` at 0x10033319 and 0x10033353); ours gives the second a
 // frame slot of its own (-0x48), which moves every frame offset below it.
-void sm_Unknown27c71(CServerMgr* pMgr, Client* pClient, ServerMessage* pMsg,
+void sm_WriteServerTime(CServerMgr* pMgr, Client* pClient, ServerMessage* pMsg,
                      uint32* pSize);                               // 0x10032f0f
 
 void sm_WriteClientUpdate(CServerMgr* pMgr, Client* pClient)
@@ -2815,8 +2815,8 @@ void sm_WriteClientUpdate(CServerMgr* pMgr, Client* pClient)
 
 		// How much of last frame's output made it out.
 		float fRate;
-		if (pMgr->m_Unknown7fc)
-			fRate = 1.0f - (float)pMgr->m_Unknown800 / (float)pMgr->m_Unknown7fc;
+		if (pMgr->m_nMessagesSent)
+			fRate = 1.0f - (float)pMgr->m_nMessagesDropped / (float)pMgr->m_nMessagesSent;
 		else
 			fRate = 1.0f;
 
@@ -2829,7 +2829,7 @@ void sm_WriteClientUpdate(CServerMgr* pMgr, Client* pClient)
 		// Scale down further when the whole server is over its bandwidth.
 		if (g_NetBandwidth > 0)
 		{
-			float* pBandwidth = &pMgr->m_NetMgr.m_RateE0.m_Value;
+			float* pBandwidth = &pMgr->m_NetMgr.m_SendBPS.m_Value;
 			float fRatio = pBandwidth[0] / pBandwidth[1];
 			float fBandwidth = (float)g_NetBandwidth;
 			float fUsage = fRatio / fBandwidth;
@@ -2848,7 +2848,7 @@ void sm_WriteClientUpdate(CServerMgr* pMgr, Client* pClient)
 		// The scaled rate is its own local: lithtech.exe gives it a frame
 		// slot of its own (0x14(%esp), 0x00478cc9) and puts fNew in the
 		// first rate's (0x10(%esp), 0x00478d08).
-		float fTarget = fRate * pClient->m_Unknown128;
+		float fTarget = fRate * pClient->m_fUpdateRate;
 		if (2.0f > fTarget)
 			fTarget = 2.0f;
 
@@ -2884,7 +2884,7 @@ void sm_WriteClientUpdate(CServerMgr* pMgr, Client* pClient)
 	// AVP2: NOLF's first counter (around the whole update) is gone, and the
 	// second is constructed where it starts (server.dll 0x100333fb, after
 	// the id-list swap; AvP2 1.0.9.6 0x10030b7d alike).
-	sm_Unknown26755(pMgr, pClient);
+	sm_SendLightAnimChanges(pMgr, pClient);
 
 	// Swap the sent-id lists: clear last frame's sent bits, refill the other.
 	ClientIDList* pOldList = &pClient->m_IDLists[pClient->m_CurIDList];
@@ -2902,28 +2902,28 @@ void sm_WriteClientUpdate(CServerMgr* pMgr, Client* pClient)
 	// Gather what this client can see.
 	query.m_Position = pClient->m_Position;
 	query.m_Radius = 10000.0f;
-	query.m_Fn1 = sm_VisCallbackA;
-	query.m_Fn2 = (int (*)(void*, void*))sm_VisGatherObjects;
+	query.m_ObjectFn = sm_VisCallbackA;
+	query.m_GatherFn = (int (*)(void*, void*))sm_VisGatherObjects;
 	query.m_pUser = &ctx;
-	((IObjectQuery*)&pMgr->m_Unknown210)->FindObjects(&query);
+	((IObjectQuery*)&pMgr->m_WorldTree)->FindObjects(&query);
 
-	sm_WriteChangedObjects(pMgr, &pMgr->m_Unknown390, &ctx);
+	sm_WriteChangedObjects(pMgr, &pMgr->m_ObjectMgr, &ctx);
 
 #ifdef LT_SERVER_BUILD
-	g_Unknown587a0 += cnt_EndCounter(&counter2);
+	g_nGatherTicks += cnt_EndCounter(&counter2);
 #endif
 
-	if (g_Unknown5845c)
-		g_Unknown5845c = 0;
+	if (g_CV_FlashClients)
+		g_CV_FlashClients = 0;
 
 	// The forced set: the viewed object, the sky, and the game's own picks.
 	forceUpdate.m_Objects = (HOBJECT*)pObjects;
 	forceUpdate.m_nObjects = 0;
 
 	if (pClient->m_pViewClient)
-		pViewed = pClient->m_pViewClient->m_pUnknown3AC;
+		pViewed = pClient->m_pViewClient->m_pObject;
 	else
-		pViewed = pClient->m_pUnknown3AC;
+		pViewed = pClient->m_pObject;
 
 	if (pViewed)
 	{
@@ -2961,8 +2961,8 @@ void sm_WriteClientUpdate(CServerMgr* pMgr, Client* pClient)
 
 	// Flush the client's queued messages into the guaranteed stream.
 	LTLink* pNext;
-	for (pCur = pClient->m_List3CC.m_Head.m_pNext;
-	     pCur != &pClient->m_List3CC.m_Head;
+	for (pCur = pClient->m_QueuedMsgs.m_Head.m_pNext;
+	     pCur != &pClient->m_QueuedMsgs.m_Head;
 	     pCur = pNext)
 	{
 		CQueuedMsg* pRec;
@@ -2972,26 +2972,26 @@ void sm_WriteClientUpdate(CServerMgr* pMgr, Client* pClient)
 		sm_FinishUpdatePacket(&ctx, ctx.m_Msg1.m_pMsg, 8, 0x23);
 		sm_WriteQueuedMessage(pMgr, pRec, pClient, ctx.m_Msg1.m_pMsg);
 
-		dl_RemoveAt(&pClient->m_List3CC, pCur);
+		dl_RemoveAt(&pClient->m_QueuedMsgs, pCur);
 		pRec->Release();
 	}
 
 	// AVP2: no 0x10-byte close-off between the removed objects and the id
 	// list (server.dll 0x100335c4 -> 0x100335d0).
-	sm_WriteRemovedObjects(&ctx, ctx.m_Msg1.m_pMsg);
+	sm_WriteSounds(&ctx, ctx.m_Msg1.m_pMsg);
 	sm_WriteIDList(&ctx, pOldList);
 
 	// AVP2: the trailer is measured, the packet closed to fit, then written
 	// (0x100335d5..0x100335fd), the size homed at -0x44(%ebp).
 	nTrailerSize = 0;
-	sm_Unknown27c71(pMgr, pClient, LTNULL, &nTrailerSize);
+	sm_WriteServerTime(pMgr, pClient, LTNULL, &nTrailerSize);
 	sm_FinishUpdatePacket(&ctx, ctx.m_Msg2.m_pMsg, 0xa, nTrailerSize);
-	sm_Unknown27c71(pMgr, pClient, ctx.m_Msg2.m_pMsg, LTNULL);
+	sm_WriteServerTime(pMgr, pClient, ctx.m_Msg2.m_pMsg, LTNULL);
 
 	ctx.m_Msg1.m_pMsg->m_MsgFlags |= 8;
 	ctx.m_Msg2.m_pMsg->m_MsgFlags |= 0x10;
 
-	if (ctx.m_Msg1.m_pMsg->m_Unknown34 - 1 > 1)
+	if (ctx.m_Msg1.m_pMsg->m_DataLen - 1 > 1)
 		sm_FinishUpdatePacket(&ctx, ctx.m_Msg1.m_pMsg, 8, -1);
 
 	sm_FinishUpdatePacket(&ctx, ctx.m_Msg2.m_pMsg, 0xa, -1);
@@ -3007,7 +3007,7 @@ void sm_WriteClientUpdate(CServerMgr* pMgr, Client* pClient)
 	if (pClient->m_ClientFlags & 0x400)
 	{
 		pClient->m_ClientFlags &= ~0x400;
-		sm_Unknown2873d(pMgr, pClient);
+		sm_SendGlobalLight(pMgr, pClient);
 	}
 }
 
@@ -3067,7 +3067,7 @@ LTRESULT sm_RemoveObjectFromWorld(CServerMgr* pMgr, BaseClass* pClass)
 		pObject->m_ChangeFlags |= 1;
 
 		// Unless the world is going down whole, attached children get told.
-		if (~pMgr->m_Unknown1a0 & 1)
+		if (~pMgr->m_StateFlags & 1)
 		{
 			Attachment* pAttachment = pObject->m_pAttachments;
 			while (pAttachment)
@@ -3096,13 +3096,13 @@ LTRESULT sm_RemoveObjectFromWorld(CServerMgr* pMgr, BaseClass* pClass)
 
 		sm_BreakAttachments(pMgr, pObject, 0, 1);
 
-		if (pObject->m_pSData->m_Unknown28)
+		if (pObject->m_pSData->m_pObjectID)
 		{
-			sm_Free28(pMgr, pObject->m_pSData->m_Unknown28);
+			sm_Free28(pMgr, pObject->m_pSData->m_pObjectID);
 
 			// Free the object's id.
-			pMgr->m_Unknown8fc.m_pArray[pObject->m_ObjectID].m_nFlags = 0;
-			pMgr->m_Unknown8fc.m_pArray[pObject->m_ObjectID].m_pRecord = LTNULL;
+			pMgr->m_ObjectMap.m_pArray[pObject->m_ObjectID].m_nFlags = 0;
+			pMgr->m_ObjectMap.m_pArray[pObject->m_ObjectID].m_pRecord = LTNULL;
 		}
 
 		obj_UnlinkTrackersA(pObject);
@@ -3114,9 +3114,9 @@ LTRESULT sm_RemoveObjectFromWorld(CServerMgr* pMgr, BaseClass* pClass)
 	}
 
 	sm_RemoveFromWorldTree(pMgr, pObject);
-	g_Unknown58bec -= SM_OBJECT_MEMORY;
+	g_nObjectMemory -= SM_OBJECT_MEMORY;
 
-	return un390_RemoveObject(&pMgr->m_Unknown390, pObject);
+	return objmgr_RemoveObject(&pMgr->m_ObjectMgr, pObject);
 }
 
 LTRESULT sm_UpdateClientState2(CServerMgr* pMgr, Client* pClient)
@@ -3127,7 +3127,7 @@ LTRESULT sm_UpdateClientState2(CServerMgr* pMgr, Client* pClient)
 	CObjInfo* pInfo;
 
 	// Stage one: tell the client which files it needs.
-	if (pClient->m_Unknown3BC == 1 || (pClient->m_ClientFlags & 2))
+	if (pClient->m_nWorldState == 1 || (pClient->m_ClientFlags & 2))
 	{
 		uint32 i, j;
 
@@ -3142,8 +3142,8 @@ LTRESULT sm_UpdateClientState2(CServerMgr* pMgr, Client* pClient)
 				{
 					{
 						ServerMessage* pMsg = msg.m_pMsg;
-						pMsg->m_Unknown38 = 1;
-						pMsg->m_Unknown34 = 1;
+						pMsg->m_Pos = 1;
+						pMsg->m_DataLen = 1;
 					}
 					msg.m_pMsg->WriteWord((uint16)i);
 					msg.m_pMsg->WriteWord((uint16)j);
@@ -3165,11 +3165,11 @@ LTRESULT sm_UpdateClientState2(CServerMgr* pMgr, Client* pClient)
 		sm_SendObjectInfo2(pMgr, pClient);
 		sm_SendSkyInfo(pMgr, pClient);
 
-		pClient->m_Unknown3BC = 2;
+		pClient->m_nWorldState = 2;
 	}
 
 	// Stage two: put the client's object into the world.
-	if (pClient->m_Unknown3BC == 3 || (pClient->m_ClientFlags & 2))
+	if (pClient->m_nWorldState == 3 || (pClient->m_ClientFlags & 2))
 	{
 		msg.Init(msg_AllocPacket(0x44c, 0x44c));
 
@@ -3181,19 +3181,19 @@ LTRESULT sm_UpdateClientState2(CServerMgr* pMgr, Client* pClient)
 			return LT_ERROR;
 		}
 
-		pClient->m_pUnknown3AC = (LTObject*)pClass->m_hObject;
-		pClient->m_pUnknown3AC->m_pSData->m_pOwningClient = pClient;
+		pClient->m_pObject = (LTObject*)pClass->m_hObject;
+		pClient->m_pObject->m_pSData->m_pOwningClient = pClient;
 
 		// The object is spoken for now: pull its pending-announce record.
-		pListHead = &pMgr->m_List8ec.m_Head;
+		pListHead = &pMgr->m_PendingObjects.m_Head;
 		pCur = pListHead->m_pNext;
 		while (pCur != pListHead)
 		{
-			CUnknown8ECRec* pRec = (CUnknown8ECRec*)pCur->m_pData;
-			if (pRec->m_nObjectID == pClient->m_pUnknown3AC->m_ObjectID)
+			CPendingObjectRec* pRec = (CPendingObjectRec*)pCur->m_pData;
+			if (pRec->m_nObjectID == pClient->m_pObject->m_ObjectID)
 			{
-				pClient->m_pUnknown3AC->m_ChangeFlags &= ~0x80;
-				dl_RemoveAt(&pMgr->m_List8ec, &pRec->m_Link);
+				pClient->m_pObject->m_ChangeFlags &= ~0x80;
+				dl_RemoveAt(&pMgr->m_PendingObjects, &pRec->m_Link);
 				dfree(pRec);
 				break;
 			}
@@ -3205,8 +3205,8 @@ LTRESULT sm_UpdateClientState2(CServerMgr* pMgr, Client* pClient)
 		{
 			{
 				ServerMessage* pMsg = msg.m_pMsg;
-				pMsg->m_Unknown38 = 1;
-				pMsg->m_Unknown34 = 1;
+				pMsg->m_Pos = 1;
+				pMsg->m_DataLen = 1;
 			}
 			// WriteType<uint16>, expanded here and ONLY here in this
 			// function: lithtech.exe calls the instantiation three times in
@@ -3214,7 +3214,7 @@ LTRESULT sm_UpdateClientState2(CServerMgr* pMgr, Client* pClient)
 			// byte) and expands this one (0x00463370..0x0046341e). The
 			// inliner's budget is per call site, so the three stay spelled
 			// as the wrapper.
-			((CPacket*)msg.m_pMsg)->WriteType(pClient->m_pUnknown3AC->m_ObjectID);
+			((CPacket*)msg.m_pMsg)->WriteType(pClient->m_pObject->m_ObjectID);
 			sm_SendToClient(pMgr, pClient, 7, msg.m_pMsg, 1, 0x80);
 		}
 
@@ -3222,7 +3222,7 @@ LTRESULT sm_UpdateClientState2(CServerMgr* pMgr, Client* pClient)
 		pClient->m_IDLists[0].m_nIDs = 0;
 
 		// Every updating object starts with its fresh change flags...
-		pListHead = &pMgr->m_List8dc.m_Head;
+		pListHead = &pMgr->m_ObjectList.m_Head;
 		pCur = pListHead->m_pNext;
 		while (pCur != pListHead)
 		{
@@ -3233,11 +3233,11 @@ LTRESULT sm_UpdateClientState2(CServerMgr* pMgr, Client* pClient)
 		}
 
 		// ...and every live sound plays from the top.
-		pCur = pMgr->m_List54.m_Head.m_pNext;
-		while (pCur != &pMgr->m_List54.m_Head)
+		pCur = pMgr->m_SoundList.m_Head.m_pNext;
+		while (pCur != &pMgr->m_SoundList.m_Head)
 		{
 			SoundInstance* pSound = (SoundInstance*)pCur->m_pData;
-			pInfo = &pClient->m_pObjInfos[*(uint32*)&pSound->m_pUnknown0c[4]];
+			pInfo = &pClient->m_pObjInfos[*(uint32*)&pSound->m_pIDRec[4]];
 			// Change flags first: /O1 normalises the pair to (byte, word)
 			// -- server.dll stores 0x2 with `andb $0` BEFORE the word --
 			// while /O2 keeps source order, and lithtech.exe has the word
@@ -3245,7 +3245,7 @@ LTRESULT sm_UpdateClientState2(CServerMgr* pMgr, Client* pClient)
 			// byte-identical in both images, so the order can only come
 			// from the source.
 			pInfo->m_ChangeFlags = 3;
-			pInfo->m_Unknown02 = 0;
+			pInfo->m_nSoundFlags = 0;
 			pCur = pCur->m_pNext;
 		}
 
@@ -3276,7 +3276,7 @@ void sm_Free28(CServerMgr* pMgr, LTLink* pLink)
 	pLink->m_pNext->m_pPrev = pLink->m_pPrev;
 	pLink->TieOff();
 
-	pHead = &pMgr->m_Link8c4;
+	pHead = &pMgr->m_FreeIDs;
 	pLink->m_pPrev = pHead;
 	pLink->m_pNext = pHead->m_pNext;
 	pLink->m_pNext->m_pPrev = pLink;
@@ -3337,7 +3337,7 @@ LTRESULT si_LoadWorld(char* pszWorldFileName, uint32 flags)
 {
 	CServerMgr* pMgr = g_pServerMgr;
 
-	return pMgr->DoStartWorld(pszWorldFileName, flags, pMgr->m_Unknown6d8);
+	return pMgr->DoStartWorld(pszWorldFileName, flags, pMgr->m_fLastUpdateTime);
 }
 
 LTRESULT si_RunWorld()
@@ -3533,7 +3533,7 @@ ObjectList* sm_FindObjectsTouchingSphere(LTVector* pPosition, float radius)
 	vMin = *pPosition - radius;
 	vMax = *pPosition + radius;
 
-	((IObjectQuery*)&g_pServerMgr->m_Unknown210)->FindObjectsInBox(
+	((IObjectQuery*)&g_pServerMgr->m_WorldTree)->FindObjectsInBox(
 		&vMin, &vMax, (int (*)(LTObject*, void*))sm_SphereGather, &query, 0);
 
 #ifdef LT_SERVER_BUILD
@@ -3673,14 +3673,14 @@ LTBOOL si_GetPointShade(LTVector* pPoint, LTVector* pColor)
 // server.dll images (Primal Hunt 0x10039155, AvP2 1.0.9.6 0x10036237),
 // inside this module's run; lithtech.exe holds it among the client's world
 // code (0x004062b0; AvP2 0x00405980). Once shade.cpp, standalone; the grid's
-// two types are commonmodel.cpp's CShadeSample and CWorldSubFC, as this
+// two types are commonmodel.cpp's CShadeSample and CShadeGrid, as this
 // function reads them (TU-local names).
 // commonmodel.cpp's CShadeSample (name theirs).  Four bytes per cell: the shipped code multiplies the
 // linear index by 4 (`lea eax,[eax+ecx*4]`, server 0x1002d04b, client
 // 0x004058e2) and reads +0, +1, +2 off it.
 #include "worldrec.h"
 
-// src/engine/server/commonmodel.cpp:3416's CWorldSubFC, with the four
+// src/engine/server/commonmodel.cpp:3416's CShadeGrid, with the four
 // fields this function reaches given the type the shipped bytes require.
 // The named offsets are the ones w_GetPointShade actually touches:
 //
@@ -3696,7 +3696,7 @@ LTBOOL si_GetPointShade(LTVector* pPoint, LTVector* pColor)
 // The three clamp bounds are SIGNED: `jge`/`jle` at 0x1002cfaf/0x1002cfba
 // (and 0x00405830/0x0040583b).  Typed uint32 they would compare `jae`/
 // `jbe`.  commonmodel.cpp currently spells them uint32 -- see the REPORT.
-class CWorldSubFCQ3S
+class CShadeGridQ3S
 {
 public:
 	CShadeSample* m_pData;                // 0x00
@@ -3708,7 +3708,7 @@ public:
 	int      m_nMaxY;                        // 0x18
 	int      m_nMaxZ;                        // 0x1c
 	int      m_nZStride;                     // 0x20
-	volatile float m_v24x, m_v24y, m_v24z;   // 0x24  the cell size
+	volatile float m_fCellSizeX, m_fCellSizeY, m_fCellSizeZ;   // 0x24  the cell size
 	LTVector m_vScale;                       // 0x30  its reciprocal
 	LTVector m_vBase;                        // 0x3c  the grid origin
 };
@@ -3819,7 +3819,7 @@ public:
 // stack packer is working from something other than declaration order.
 void w_GetPointShade(uint8* pShadeState, LTVector* pPoint, uint8* pColor)
 {
-	CWorldSubFCQ3S* pShade = (CWorldSubFCQ3S*)pShadeState;
+	CShadeGridQ3S* pShade = (CShadeGridQ3S*)pShadeState;
 
 	// THE EIGHT CORNERS ARE ONE ARRAY, and that is what sets the frame.
 	//
@@ -4086,12 +4086,12 @@ void w_GetPointShade(uint8* pShadeState, LTVector* pPoint, uint8* pColor)
 // 0x0046a14c). lithtech.exe has NO standalone copy of either and expands
 // them at every site in this file -- si_CreateObjectProps (0x00470c8d,
 // 0x00470efb), CServerMgr::CreateObject (0x004745a0, 0x00474631) and
-// sub_100334cc (0x00474a86) -- while server.dll calls 0x10001c54 /
+// sm_FreeGameObject (0x00474a86) -- while server.dll calls 0x10001c54 /
 // 0x1002abf8 at all of them.
 //
 // THE do/while(0) IS WHAT SEPARATES THE TWO IMAGES. Written straight, /Os
 // expands the free too and server.dll loses all three callers (measured:
-// CreateObject, si_CreateObjectProps and sub_100334cc all break). Any
+// CreateObject, si_CreateObjectProps and sm_FreeGameObject all break). Any
 // statement-level control flow in the body -- the `do { } while (0)`, or an
 // `if (1)` -- makes /Os decline the expansion while /Ot still takes it, and
 // the flow folds away so the emitted code is unchanged. The same rule
@@ -4540,9 +4540,9 @@ uint32 si_GetServerFlags()
 {
 	uint32      nFlags;
 
-	nFlags = ((g_pServerMgr->m_Unknown1a0 >> 1) & SS_DEMOPLAYBACK) | g_pServerMgr->m_ServerFlags;
+	nFlags = ((g_pServerMgr->m_StateFlags >> 1) & SS_DEMOPLAYBACK) | g_pServerMgr->m_ServerFlags;
 
-	if (g_pServerMgr->m_Unknown1a0 & 0x10)
+	if (g_pServerMgr->m_StateFlags & 0x10)
 		nFlags |= SS_CACHING;
 
 	return nFlags;
@@ -4773,7 +4773,7 @@ void si_FindPoliesTouchingBox(const LTVector& vBoxMin, const LTVector& vBoxMax,
 	g_BoxPlanes[4].m_Dist = vBoxMin.z;
 	g_BoxPlanes[5].m_Dist = -vBoxMax.z;
 
-	((IObjectQuery*)&g_pServerMgr->m_Unknown210)->FindObjectsInBox(
+	((IObjectQuery*)&g_pServerMgr->m_WorldTree)->FindObjectsInBox(
 		(LTVector*)&vBoxMin, (LTVector*)&vBoxMax,
 		(int (*)(LTObject*, void*))sm_PolyBoxGatherQ523,
 		&query, 0);
@@ -5038,10 +5038,10 @@ HCLIENTREF si_GetNextClientRef(HCLIENTREF hRef)
 	LTLink*     pCur = (LTLink*)hRef;
 
 	if (!pCur)
-		pCur = &pMgr->m_List8ec.m_Head;
+		pCur = &pMgr->m_PendingObjects.m_Head;
 
 	pCur = pCur->m_pNext;
-	if (pCur == &pMgr->m_List8ec.m_Head)
+	if (pCur == &pMgr->m_PendingObjects.m_Head)
 		return LTNULL;
 
 	return (HCLIENTREF)pCur->m_pData;
@@ -5057,7 +5057,7 @@ uint32 si_GetClientRefInfoFlags(HCLIENTREF hClient)
 	if (!hClient)
 		return 0;
 
-	if (((CUnknown8ECRec*)hClient)->m_Flags & 2)
+	if (((CPendingObjectRec*)hClient)->m_Flags & 2)
 		return CIF_LOCAL;
 	else
 		return 0;
@@ -5071,7 +5071,7 @@ LTBOOL si_GetClientRefName(HCLIENTREF hClient, char* pName, int maxLen)
 		return LTFALSE;
 	}
 
-	strncpy(pName, ((CUnknown8ECRec*)hClient)->m_Name, maxLen - 1);
+	strncpy(pName, ((CPendingObjectRec*)hClient)->m_Name, maxLen - 1);
 	return LTTRUE;
 }
 
@@ -5080,7 +5080,7 @@ HOBJECT si_GetClientRefObject(HCLIENTREF hClient)
 	if (!hClient)
 		return LTNULL;
 
-	return sm_FindObjectByID(g_pServerMgr, ((CUnknown8ECRec*)hClient)->m_nObjectID);
+	return sm_FindObjectByID(g_pServerMgr, ((CPendingObjectRec*)hClient)->m_nObjectID);
 }
 
 uint32 si_GetClientID(Client* pClient)
@@ -5370,7 +5370,7 @@ LTRESULT si_SetCRCString(char *szCRCFiles)
 {
 	if (szCRCFiles && strlen(szCRCFiles) < 0x400)
 	{
-		strncpy((char*)g_pServerMgr->m_Unknown66c, szCRCFiles, 0x400);
+		strncpy((char*)g_pServerMgr->m_szCRCString, szCRCFiles, 0x400);
 		return LT_OK;
 	}
 
@@ -5835,7 +5835,7 @@ LTRESULT si_CreateAttachment(LTObject* hParent, LTObject* hChild, char* pSocketN
 		}
 	}
 
-	LTRESULT dResult = am_CreateAttachment(&g_pServerMgr->m_Unknown390, hParent,
+	LTRESULT dResult = am_CreateAttachment(&g_pServerMgr->m_ObjectMgr, hParent,
 		hChild->m_ObjectID, iNode, pOffset, pRotationOffset, &pAttach);
 	if (dResult != LT_OK)
 		return dResult;
@@ -5874,7 +5874,7 @@ LTRESULT si_RemoveAttachment(Attachment* hAttachment)
 	uint16 nChildID = hAttachment->m_nChildID;
 #endif
 
-	if (am_RemoveAttachment(&g_pServerMgr->m_Unknown390, pParent, hAttachment) == LT_OK)
+	if (am_RemoveAttachment(&g_pServerMgr->m_ObjectMgr, pParent, hAttachment) == LT_OK)
 	{
 		sm_SetObjectChangeFlag(g_pServerMgr, pParent, 0x100);
 
@@ -6014,13 +6014,13 @@ LTObject* si_GetNextObject(LTObject* hObj)
 	if (hObj)
 	{
 		pLink = hObj->m_pSData->m_StateLink.m_pNext;
-		if (pLink == &g_pServerMgr->m_List8dc.m_Head)
+		if (pLink == &g_pServerMgr->m_ObjectList.m_Head)
 			return LTNULL;
 	}
 	else
 	{
-		pLink = g_pServerMgr->m_List8dc.m_Head.m_pNext;
-		if (pLink == &g_pServerMgr->m_List8dc.m_Head)
+		pLink = g_pServerMgr->m_ObjectList.m_Head.m_pNext;
+		if (pLink == &g_pServerMgr->m_ObjectList.m_Head)
 			return LTNULL;
 	}
 
@@ -6041,13 +6041,13 @@ LTObject* si_GetNextInactiveObject(LTObject* hObj)
 	if (hObj)
 	{
 		pLink = hObj->m_pSData->m_StateLink.m_pPrev;
-		if (pLink == &g_pServerMgr->m_List8dc.m_Head)
+		if (pLink == &g_pServerMgr->m_ObjectList.m_Head)
 			return LTNULL;
 	}
 	else
 	{
-		pLink = g_pServerMgr->m_List8dc.m_Head.m_pPrev;
-		if (pLink == &g_pServerMgr->m_List8dc.m_Head)
+		pLink = g_pServerMgr->m_ObjectList.m_Head.m_pPrev;
+		if (pLink == &g_pServerMgr->m_ObjectList.m_Head)
 			return LTNULL;
 	}
 
@@ -6080,8 +6080,8 @@ void si_SetDeactivationTime(LTObject* hObj, LTFLOAT fDeactivationTime)
 	if (hObj->m_ChangeFlags & 0x20)
 		sm_SetObjectState(g_pServerMgr, hObj, hObj->m_ChangeFlags & 0x18);
 
-	if ((g_bAutoDeactivate && hObj->m_Unknown58 == -1) || !g_pServerMgr->m_pWorldFile)
-		g_pServerMgr->m_Unknown210.BumpObject(hObj, 0);
+	if ((g_bAutoDeactivate && hObj->m_nFrameCode == -1) || !g_pServerMgr->m_pWorldFile)
+		g_pServerMgr->m_WorldTree.BumpObject(hObj, 0);
 }
 
 void si_PingObjects(LTObject* hObj)
@@ -6200,10 +6200,10 @@ static inline void sm_InitMoveState(WMMoveState* pState, void* pContainer,
                                     void* pUnknown04, LTObject* pObj,
                                     uint32 nPriority)
 {
-	pState->m_pContainer = (CUnknown210*)pContainer;
-	pState->m_pUnknown04 = (CUnknown6A8Obj*)pUnknown04;
+	pState->m_pContainer = (CObjectTree*)pContainer;
+	pState->m_pMover = (CObjectMoverSlot*)pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList = 0;
 	pState->m_nPushCount = 0;
 }
@@ -6223,8 +6223,8 @@ LTRESULT sm_SetObjectRotation(LTObject* hObj, LTRotation* pRotation, int bGuaran
 
 	if (sm_IsWorldModelType(hObj))
 	{
-		sm_InitMoveState(&state, &g_pServerMgr->m_Unknown210,
-		                 g_pServerMgr->m_pUnknown6a8, hObj, hObj->m_BlockingPriority);
+		sm_InitMoveState(&state, &g_pServerMgr->m_WorldTree,
+		                 g_pServerMgr->m_pObjectMover, hObj, hObj->m_BlockingPriority);
 		wm_RotateWorldModel(&state, pRotation, !bGuaranteed);
 	}
 	else
@@ -6405,10 +6405,10 @@ LTRESULT sm_SendSFXMessage(CServerMgr* pMgr, int nPacketID, ServerMessage* pMsg,
 	query.m_Position = *pPos;
 	query.m_pUser = (CUpdateContext*)&info;
 	query.m_Radius = 10000.0f;
-	query.m_Fn1 = (void (*)(void*, void*))sm_SFXSendToOwner;
-	query.m_Fn2 = (int (*)(void*, void*))sm_SFXGatherOwned;
+	query.m_ObjectFn = (void (*)(void*, void*))sm_SFXSendToOwner;
+	query.m_GatherFn = (int (*)(void*, void*))sm_SFXGatherOwned;
 
-	((IObjectQuery*)&pMgr->m_Unknown210)->FindObjects(&query);
+	((IObjectQuery*)&pMgr->m_WorldTree)->FindObjects(&query);
 	return LT_OK;
 }
 
@@ -6487,7 +6487,7 @@ LTRESULT sm_CacheFile(CServerMgr* pMgr, uint32 fileType, char* pFilename)
 
 			if (sm_LoadModel(pMgr, pFilename, &pModel, &pFile, 1, 1) == LT_OK)
 			{
-				if (pMgr->m_Unknown1a0 & 0x10)
+				if (pMgr->m_StateFlags & 0x10)
 				{
 					pModel->m_Flags |= 1;
 #ifndef LT_SERVER_BUILD
@@ -6524,7 +6524,7 @@ LTRESULT sm_CacheFile(CServerMgr* pMgr, uint32 fileType, char* pFilename)
 			if (!fs_GetFileIdentifier(&pMgr->m_FileMgr, pFilename, 0, (void**)&pFile))
 				RETURN_ERROR_INFO(1, "ILTServer::CacheFile", LT_NOTFOUND, pFilename);
 
-			if (pMgr->m_Unknown1a0 & 0x10)
+			if (pMgr->m_StateFlags & 0x10)
 			{
 				CCacheRec* pRec = pMgr->AddCachedFile(pFile);
 				if (pRec)
@@ -6555,14 +6555,14 @@ LTRESULT sm_CacheFile(CServerMgr* pMgr, uint32 fileType, char* pFilename)
 // are left for the caller (name ours).
 //
 // The head is named FIRST and the cursor initialised through it. Written the
-// other way round (`pCur = pMgr->m_List8dc.m_Head.m_pNext; pHead =
-// &pMgr->m_List8dc.m_Head;`) the instruction sequence is identical and all
+// other way round (`pCur = pMgr->m_ObjectList.m_Head.m_pNext; pHead =
+// &pMgr->m_ObjectList.m_Head;`) the instruction sequence is identical and all
 // three callee-saved registers rotate — ebx/esi/edi hold the head, the next
 // link and the manager instead of the manager, the head and the next link.
-// Same lever as sub_1002af00 and sm_EndWorldB.
+// Same lever as sm_FindPendingNotice and sm_EndWorldB.
 void sm_EndWorldA(CServerMgr* pMgr)
 {
-	LTLink* pHead = &pMgr->m_List8dc.m_Head;
+	LTLink* pHead = &pMgr->m_ObjectList.m_Head;
 	LTLink* pCur = pHead->m_pNext;
 
 	while (pCur != pHead)
@@ -6584,7 +6584,7 @@ void sm_EndWorldA(CServerMgr* pMgr)
 // Head-first, cursor through the head, for the same reason sm_EndWorldA is.
 void sm_EndWorldB(CServerMgr* pMgr)
 {
-	LTLink* pHead = &pMgr->m_List8ec.m_Head;
+	LTLink* pHead = &pMgr->m_PendingObjects.m_Head;
 	LTLink* pCur = pHead->m_pNext;
 
 	while (pCur != pHead)
@@ -6596,7 +6596,7 @@ void sm_EndWorldB(CServerMgr* pMgr)
 		pCur = pNext;
 	}
 
-	dl_InitList(&pMgr->m_List8ec);
+	dl_InitList(&pMgr->m_PendingObjects);
 }
 
 
@@ -6635,7 +6635,7 @@ void CServerMgr::GetClientName(Client* pClient, char* pName, int maxChars)
 // whatever the manager's current time is (name ours).
 void sm_FlushClientPackets(CServerMgr* pMgr, Client* pClient)
 {
-	xfer_Update((CClientFiles*)pClient->m_pUnknown18C, pMgr->m_Unknown6d4);
+	xfer_Update((CClientFiles*)pClient->m_pFileTransfer, pMgr->m_fTimeDelta);
 }
 
 
@@ -6688,10 +6688,10 @@ LTRESULT sm_CacheShellFiles(CServerMgr* pMgr)
 {
 	pMgr->m_ClassMgr.m_pServerShell->CacheFiles();
 
-	pMgr->m_Unknown1a0 &= ~0x10;
+	pMgr->m_StateFlags &= ~0x10;
 
 	pMgr->FreeUnusedModels();
-	sm_FreeUnusedSounds(pMgr);
+	sm_FreeUnusedCacheRecs(pMgr);
 
 	return LT_OK;
 }
@@ -6710,29 +6710,29 @@ uint32 sm_RemoveFromWorldTree(CServerMgr* pMgr, LTObject* pObject)
 	return 0;
 }
 
-// 0x1003471d — the queued-object list goes back to the manager's own bank,
-// one node at a time, and the list is left empty (name ours).
-void sm_ReturnList44(CServerMgr* pMgr)
+// 0x1003471d — the records of the cached files go back to the manager's own bank,
+// one at a time, and the list is left empty (name ours).
+void sm_FreeCacheList(CServerMgr* pMgr)
 {
 	LTLink* pCur;
 	LTLink* pHead;
 	LTLink* pNext;
 
-	sm_FlushList44(pMgr);
+	sm_FreeSounds(pMgr);
 
-	pCur = pMgr->m_List44.m_Head.m_pNext;
-	pHead = &pMgr->m_List44.m_Head;
+	pCur = pMgr->m_CacheList.m_Head.m_pNext;
+	pHead = &pMgr->m_CacheList.m_Head;
 
 	while (pCur != pHead)
 	{
 		pNext = pCur->m_pNext;
 
-		sb_Free(&pMgr->m_Bank0C, pCur->m_pData);
+		sb_Free(&pMgr->m_CacheRecBank, pCur->m_pData);
 
 		pCur = pNext;
 	}
 
-	dl_InitList(&pMgr->m_List44);
+	dl_InitList(&pMgr->m_CacheList);
 }
 
 
@@ -6761,7 +6761,7 @@ void CBaseMgr::_v10(int nEvent, char* pName, int n)
 // object; nothing names either it or what it builds, so both keep their
 // addresses. (AvP2 1.0.9.6's lithtech.exe has no forward: see Init.)
 #if defined(LT_SERVER_BUILD) || defined(PRIMAL_HUNT)
-CUnknown928Obj* sm_CreateUnknown928(CServerMgr* pMgr)
+CServerInterfaceView* sm_CreateServerInterface(CServerMgr* pMgr)
 {
 	return sm_CreateServerLTQ928(pMgr);
 }
@@ -6795,17 +6795,17 @@ public:
 	virtual int  IsSkipped() = 0;            // 0x34
 };
 
-// The filter sub_10027918 asks, defined below it (0x10027be0).
+// The filter sm_WriteObjectAndAttachments asks, defined below it (0x10027be0).
 #if defined(PRIMAL_HUNT) || !defined(LT_SERVER_BUILD)
 inline
 #endif
-int sub_10027be0(CServerMgr* pMgr, LTObject* pObject);
+int sm_ShouldSendObject(CServerMgr* pMgr, LTObject* pObject);
 
 #ifdef LT_SERVER_BUILD
 // (lithtech.exe's /O2 copy, 0x00464a00, is further down, after
 // sm_WriteObjectUpdate, so that both of its helpers can be expanded.)
 //
-// Above sub_10027be0, as AvP2 1.0.9.6's server.dll has the two (0x1003036d,
+// Above sm_ShouldSendObject, as AvP2 1.0.9.6's server.dll has the two (0x1003036d,
 // 0x10030624): cl 9044 has not seen the filter's body here, so the child
 // is kept in %ebx across both calls rather than %edx.
 // 0x10027918 — write one changed object into the update (two arguments, the
@@ -6813,7 +6813,7 @@ int sub_10027be0(CServerMgr* pMgr, LTObject* pObject);
 // client can be told about at all, and a world model whose BSP is busy is
 // left alone; everything attached to it goes out with it, resolved by child
 // id and gated the same way.
-void sub_10027918(LTObject* pObject, CUpdateContext* pCtx)
+void sm_WriteObjectAndAttachments(LTObject* pObject, CUpdateContext* pCtx)
 {
 	Attachment* pAttach;
 
@@ -6827,7 +6827,7 @@ void sub_10027918(LTObject* pObject, CUpdateContext* pCtx)
 		pObject->m_pWorldBsp->IsBusy() == 1)
 		return;
 
-	if (!sub_10027be0(pCtx->m_pMgr, pObject))
+	if (!sm_ShouldSendObject(pCtx->m_pMgr, pObject))
 		return;
 
 	sm_WriteObjectUpdate(pCtx, pObject,
@@ -6839,7 +6839,7 @@ void sub_10027918(LTObject* pObject, CUpdateContext* pCtx)
 	{
 		LTObject* pChild = sm_FindObjectByID(pCtx->m_pMgr, pAttach->m_nChildID);
 
-		if (pChild && sub_10027be0(pCtx->m_pMgr, pChild))
+		if (pChild && sm_ShouldSendObject(pCtx->m_pMgr, pChild))
 		{
 			sm_WriteObjectUpdate(pCtx, pChild,
 				&pCtx->m_pClient->m_pObjInfos[pChild->m_ObjectID]);
@@ -6849,7 +6849,7 @@ void sub_10027918(LTObject* pObject, CUpdateContext* pCtx)
 	}
 }
 #else
-void sub_10027918(LTObject* pObject, CUpdateContext* pCtx);  // defined below
+void sm_WriteObjectAndAttachments(LTObject* pObject, CUpdateContext* pCtx);  // defined below
 #endif // LT_SERVER_BUILD
 
 // 0x10027be0 and 0x100348cc — whether this client still owes the object an
@@ -6883,7 +6883,7 @@ public:
 // SObjData+0x2c. A model still holding the placeholder has nothing to send.
 //
 // `inline`, and defined above every caller: lithtech.exe (/O2) expands it at
-// all four sites -- sm_VisCallbackA (0x00464ed0), sub_10027918 (0x00464a00,
+// all four sites -- sm_VisCallbackA (0x00464ed0), sm_WriteObjectAndAttachments (0x00464a00,
 // twice) and sm_VisGatherObjects (0x00465e00) -- and has no copy of its own,
 // while server.dll's /Os declines every site and keeps 0x10027be0.
 //
@@ -6894,7 +6894,8 @@ public:
 #if defined(PRIMAL_HUNT) || !defined(LT_SERVER_BUILD)
 inline
 #endif
-int sub_10027be0(CServerMgr* pMgr, LTObject* pObject)
+// 0x10027be0
+int sm_ShouldSendObject(CServerMgr* pMgr, LTObject* pObject)
 {
 	uint32 nFlags = pObject->m_Flags;
 
@@ -6949,7 +6950,7 @@ void sm_VisCallbackA(void* pUser, void* pObject)
 	if (((uint32*)pUser)[0x54 / 4] != 0)
 		return;
 
-	if (!sub_10027be0(*(CServerMgr**)pObject, (LTObject*)pUser))
+	if (!sm_ShouldSendObject(*(CServerMgr**)pObject, (LTObject*)pUser))
 		return;
 
 	if (((uint32*)pObject)[0x1c / 4] == 0)
@@ -6961,7 +6962,7 @@ void sm_VisCallbackA(void* pUser, void* pObject)
 	// $0xfd,0x121` at 0x10027c60.
 	((LTObject*)pUser)->m_ChangeFlags &= ~0x200;
 
-	sub_100348cc((LTObject*)pUser);
+	sm_ResetUpdateTimer((LTObject*)pUser);
 }
 
 
@@ -6988,11 +6989,11 @@ void sm_VisCallbackA(void* pUser, void* pObject)
 #ifndef LT_SERVER_BUILD
 inline uint8 ReadByteFromEndInline(ServerMessage* pMsg)
 {
-	if ((uint32)(pMsg->m_Unknown34 - pMsg->m_Unknown38) >= 1)
+	if ((uint32)(pMsg->m_DataLen - pMsg->m_Pos) >= 1)
 	{
-		uint8 nRet = pMsg->m_pData[pMsg->m_Unknown34 - 1];
+		uint8 nRet = pMsg->m_pData[pMsg->m_DataLen - 1];
 
-		pMsg->m_Unknown34--;
+		pMsg->m_DataLen--;
 
 		return nRet;
 	}
@@ -7001,7 +7002,7 @@ inline uint8 ReadByteFromEndInline(ServerMessage* pMsg)
 }
 #endif
 
-// 0x1002a0d0 — packet handler 6 (name by address), lithtech.exe 0x00469330:
+// 0x1002a0d0 — packet handler 6, lithtech.exe 0x00469330:
 // the sender asks to go, so its connection is dropped with reason 5. Only a
 // remote sender has a connection (ServerMessage::m_pConnection is null for
 // local packets); the third argument is not read. Both images: `mov
@@ -7009,7 +7010,8 @@ inline uint8 ReadByteFromEndInline(ServerMessage* pMsg)
 // thiscall on pMgr+0x6e0 to CNetMgr::Disconnect (0x10021c18 / 0x00456320),
 // and `xor %eax,%eax` at the one exit.
 
-int sub_1002a0d0(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
+// 0x1002a0d0
+int sm_OnDisconnectPacket(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 {
 	if (pMsg->m_pConnection)
 		pMgr->m_NetMgr.Disconnect(pMsg->m_pConnection, 5);
@@ -7017,7 +7019,7 @@ int sub_1002a0d0(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 	return 0;
 }
 
-// 0x1002a0f2 — packet handler 10 (name by address): a console string from a
+// 0x1002a0f2 — packet handler 10: a console string from a
 // client, run on the server's own console, but only for a client whose
 // internal flags carry bit 1 (m_ClientFlags, +0x3c0); the answer is the
 // console's (cc_RunConsoleString, sharedcommon.cpp). The string is read in
@@ -7027,7 +7029,8 @@ int sub_1002a0d0(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 
 int cc_RunConsoleString(ConsoleState* pState, char* pString);   // 0x10028fc6
 
-int sub_1002a0f2(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
+// 0x1002a0f2
+int sm_OnConsoleCommandPacket(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 {
 	if (pClient->m_ClientFlags & 2)
 		return cc_RunConsoleString(&pMgr->m_ConsoleState,
@@ -7036,16 +7039,16 @@ int sub_1002a0f2(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 	return 0;
 }
 
-// AVP2: packet handler 13 (name by address), lithtech.exe 0x0047d630,
+// AVP2: packet handler 13, lithtech.exe 0x0047d630,
 // server.dll 0x100358ba: with a client and a server shell (+0xc30, the
 // same test sm_GiveMessageToShell makes) the packet goes to a CServerMgr
 // thiscall of two arguments, client first (lithtech.exe 0x0048f570,
-// server.dll 0x10042e1e; 969 bytes, Sub48f570 below). Its result is
+// server.dll 0x10042e1e; 969 bytes, OnPeerAuthPacket below). Its result is
 // dropped: `xor %eax,%eax` follows the call.
-int sub_100358baQ502(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
+int sm_OnPeerAuthPacketQ502(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 {
 	if (pClient && pMgr->m_ClassMgr.m_pServerShell)
-		((CServerMgrQ502*)pMgr)->Sub48f570(pClient, pMsg);
+		((CServerMgrQ502*)pMgr)->OnPeerAuthPacket(pClient, pMsg);
 
 	return 0;
 }
@@ -7079,17 +7082,17 @@ LTRESULT sm_GiveMessageToShell(CServerMgr* pMgr, ServerMessage* pMsg,
 
 // 0x1002a167 / lithtech.exe 0x00469410 — packet handler 9 (name by
 // address): one byte off the packet, and the client's handshake stage
-// (m_Unknown3BC) moves to 3 if it is set and to 1 if not. The read is
+// (m_nWorldState) moves to 3 if it is set and to 1 if not. The read is
 // CPacket::ReadType<uint8>: server.dll calls 0x100138d6, lithtech.exe
 // expands it with its "CPacket::ReadType" overrun report (0x00469416..
 // 0x0046947f). The lithtech row was the tail of the enumeration's 286-byte
 // 0x00469390 row.
-int sub_1002a167(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
+int sm_OnWorldLoadedPacket(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 {
 	if (!((CPacket*)pMsg)->ReadType((uint8*)0))
-		pClient->m_Unknown3BC = 1;
+		pClient->m_nWorldState = 1;
 	else
-		pClient->m_Unknown3BC = 3;
+		pClient->m_nWorldState = 3;
 
 	return 0;
 }
@@ -7103,7 +7106,7 @@ int sub_1002a167(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 // to 0x1000ebd0 (lithtech.exe expands it), the copy servermsg.cpp's
 // ReadData (0x100260d9).
 //
-// Server-only: lithtech.exe's is lt2new1.cpp's sub_4694b0. Until it was
+// Server-only: lithtech.exe's is lt2new1.cpp's sm_OnClientDataPacket. Until it was
 // written, server.dll's link/aliases.rsp stood LTMatrix::operator* in for
 // it, so the first client to join a dedicated server (the one program that
 // runs server.dll, NolfServ.exe) sent this packet into a matrix multiply,
@@ -7113,7 +7116,8 @@ int sub_1002a167(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 // does (link/aliases.rsp joins the two).
 #include "messageviews.h"
 
-int sub_1002a193(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
+// 0x1002a193
+int sm_OnClientDataPacket(CServerMgr* pMgr, ServerMessage* pMsg, Client* pClient)
 {
 	pClient->m_ClientDataLen = ((CPacket*)pMsg)->ReadType((uint16*)0);
 
@@ -7142,8 +7146,8 @@ LTRESULT sm_UpdateObjectBBox(CServerMgr* pMgr, LTObject* pObj)
 {
 	if (!sm_CanDeactivate(pObj))
 	{
-		if (pObj->m_Unknown58 == 0xffffffff)
-			pMgr->m_Unknown210.BumpObject(pObj, 0);
+		if (pObj->m_nFrameCode == 0xffffffff)
+			pMgr->m_WorldTree.BumpObject(pObj, 0);
 	}
 	else
 	{
@@ -7236,18 +7240,16 @@ LTRESULT w_ApplyObjectFilenames(CServerMgr* pMgr, LTObject* pObj,
 // 0x1003481c — every live sound instance is terminated and handed back to
 // the bank at 0x28, and the list left empty.
 //
-// The name in servermgr.h is a misnomer this reconstruction cannot fix
-// (the header is not ours to edit): the list walked here is m_List54, the
-// SoundInstance list, not m_List44. sm_ReturnList44 (0x1003471d) calls this
-// first and then does the same job for m_List44.
-void sm_FlushList44(CServerMgr* pMgr)
+// sm_FreeCacheList (0x1003471d) calls this first and then does the same job
+// for m_CacheList.
+void sm_FreeSounds(CServerMgr* pMgr)
 {
 	LTLink* pCur;
 	LTLink* pHead;
 	LTLink* pNext;
 
-	pCur = pMgr->m_List54.m_Head.m_pNext;
-	pHead = &pMgr->m_List54.m_Head;
+	pCur = pMgr->m_SoundList.m_Head.m_pNext;
+	pHead = &pMgr->m_SoundList.m_Head;
 
 	while (pCur != pHead)
 	{
@@ -7255,12 +7257,12 @@ void sm_FlushList44(CServerMgr* pMgr)
 		pNext = pCur->m_pNext;
 
 		pSound->Term();
-		sb_Free(&pMgr->m_Bank28, pSound);
+		sb_Free(&pMgr->m_SoundBank, pSound);
 
 		pCur = pNext;
 	}
 
-	dl_InitList(&pMgr->m_List54);
+	dl_InitList(&pMgr->m_SoundList);
 }
 
 
@@ -7269,21 +7271,19 @@ void sm_FlushList44(CServerMgr* pMgr)
 // 0x10034757 — the cache-pass sweep: every record nobody asked for this
 // pass is unlinked, reset and returned to the bank at 0x0c.
 //
-// Another misnamed declaration in servermgr.h: the list is m_List44 (the
-// records AddCachedFile at 0x1003448f builds, 0x1c bytes out of m_Bank0C
-// with the wanted flag at +0x18), and the sweep has nothing to do with
-// sounds. Kept under the declared name.
+// The list is m_CacheList (the records AddCachedFile at 0x1003448f builds, 0x1c bytes out of m_CacheRecBank
+// with the wanted flag at +0x18).
 //
 // The record's own LTLink is at offset 0 and its m_pData points back at the
 // record, which is why the unlink operates on the record address rather
 // than on the link the walk is holding.
-void sm_FreeUnusedSounds(CServerMgr* pMgr)
+void sm_FreeUnusedCacheRecs(CServerMgr* pMgr)
 {
 	LTLink* pCur;
 	LTLink* pHead;
 
-	pCur = pMgr->m_List44.m_Head.m_pNext;
-	pHead = &pMgr->m_List44.m_Head;
+	pCur = pMgr->m_CacheList.m_Head.m_pNext;
+	pHead = &pMgr->m_CacheList.m_Head;
 
 	while (pCur != pHead)
 	{
@@ -7292,11 +7292,11 @@ void sm_FreeUnusedSounds(CServerMgr* pMgr)
 
 		if (pRec->m_bWanted == 0)
 		{
-			dl_RemoveAt(&pMgr->m_List44, (LTLink*)pRec);
+			dl_RemoveAt(&pMgr->m_CacheList, (LTLink*)pRec);
 
 			pRec->Reset();
 
-			sb_Free(&pMgr->m_Bank0C, pRec);
+			sb_Free(&pMgr->m_CacheRecBank, pRec);
 		}
 	}
 }
@@ -7328,12 +7328,12 @@ public:
 	uint32  m_Unknown10;                     // 0x10
 	uint32  m_Unknown14;                     // 0x14
 	uint8   m_pad_18[0x6c - 0x18];
-	uint32  m_Unknown6c;                     // 0x6c
+	uint32  m_LightTree;                     // 0x6c
 	uint8   m_pad_70[0xe8 - 0x70];
 	LTLink  m_List0E8;                       // 0xe8  bare head; its payloads
 	                                         //       are deleted one by one
 	uint8   m_pad_f4[0xfc - 0xf4];
-	uint32  m_Unknown0fc;                    // 0xfc
+	uint32  m_ShadeGrid;                     // 0xfc
 	uint8   m_pad_100[0x184 - 0x100];
 	IWorldObjectStore* m_pObjects;           // 0x184
 	uint32  m_Collection188;                 // 0x188
@@ -7345,7 +7345,7 @@ public:
 	void*   m_pUnknown1b8;                   // 0x1b8  dfree'd
 	uint8   m_pad_1bc[0x1d0 - 0x1bc];
 	LTLink  m_Children;                      // 0x1d0  child worlds
-	LTLink  m_Link1dc;                       // 0x1dc  this world's own link
+	LTLink  m_CopyLink;                      // 0x1dc  this world's own link
 	uint32  m_bIsChild;                      // 0x1e8  nonzero takes the short
 	                                         //        teardown
 };
@@ -7380,7 +7380,8 @@ void CServerWorld::TermObjects()
 // with no message and a size, closes the packet off to that size, then
 // calls it again to write (0x100335d5..0x100335fd). servermgr.h's
 // three-argument declaration is NOLF's; this is a new overload.
-void sm_Unknown27c71(CServerMgr* pMgr, Client* pClient, ServerMessage* pMsg,
+// 0x10027c71
+void sm_WriteServerTime(CServerMgr* pMgr, Client* pClient, ServerMessage* pMsg,
                      uint32* pSize)
 {
 	if (pMsg)
@@ -7472,14 +7473,14 @@ void sm_BroadcastToClients(CServerMgr* pMgr, int nPacketID, ServerMessage* pMsg)
 // insert is dl_Insert and not dl_AddHead.
 void sm_RemoveObject(CServerMgr* pServerMgr, HOBJECT hObj)
 {
-	if (~pServerMgr->m_Unknown1a0 & 1)
+	if (~pServerMgr->m_StateFlags & 1)
 	{
 		if (~hObj->m_ChangeFlags & 1)
 		{
 			LTLink* pLink = g_ObjQueueBank.Allocate();
 
 			pLink->m_pData = hObj;
-			dl_Insert(&pServerMgr->m_Link83c, pLink);
+			dl_Insert(&pServerMgr->m_RemovedObjects, pLink);
 
 			hObj->m_ChangeFlags |= 1;
 
@@ -7501,7 +7502,7 @@ class CQueuedMsgView
 {
 public:
 	uint8  m_pad_00[0x144];
-	LTList m_List140;                        // +0x144
+	LTList m_Nodes;                          // +0x144
 	uint32 m_RefCount;                       // +0x154
 	uint8  m_pad_158[0x164 - 0x158];
 };
@@ -7515,21 +7516,21 @@ void CQueuedMsg::Release()
 
 	if (--pThis->m_RefCount == 0)
 	{
-		LTLink* pCur = pThis->m_List140.m_Head.m_pNext;
-		LTLink* pHead = &pThis->m_List140.m_Head;
+		LTLink* pCur = pThis->m_Nodes.m_Head.m_pNext;
+		LTLink* pHead = &pThis->m_Nodes.m_Head;
 
 		while (pCur != pHead)
 		{
 			LTLink* pNext = pCur->m_pNext;
 
-			sb_Free(&g_pServerMgr->m_Bank864, pCur->m_pData);
+			sb_Free(&g_pServerMgr->m_QueuedNodeBank, pCur->m_pData);
 
 			pCur = pNext;
 		}
 
-		dl_InitList(&pThis->m_List140);
+		dl_InitList(&pThis->m_Nodes);
 
-		sb_Free(&g_pServerMgr->m_Bank9D4, pThis);
+		sb_Free(&g_pServerMgr->m_QueuedMsgBank, pThis);
 	}
 }
 
@@ -7544,8 +7545,8 @@ void CServerMgr::ClearWantedFlags()
 	LTLink* pNext;
 	LTLink* pHead;
 
-	pCur = m_List44.m_Head.m_pNext;
-	pHead = &m_List44.m_Head;
+	pCur = m_CacheList.m_Head.m_pNext;
+	pHead = &m_CacheList.m_Head;
 
 	while (pCur != pHead)
 	{
@@ -7568,7 +7569,7 @@ LTRESULT sm_StartCachePass(CServerMgr* pMgr, int bCaching)
 {
 	void* hElement;
 
-	pMgr->m_Unknown920 = 0;
+	pMgr->m_nCacheListSize = 0;
 
 	((CServerMgr*)pMgr)->ClearWantedFlags();
 
@@ -7581,9 +7582,9 @@ LTRESULT sm_StartCachePass(CServerMgr* pMgr, int bCaching)
 	}
 
 	if (bCaching)
-		pMgr->m_Unknown1a0 |= 0x10;
+		pMgr->m_StateFlags |= 0x10;
 	else
-		pMgr->m_Unknown1a0 &= ~0x10;
+		pMgr->m_StateFlags &= ~0x10;
 
 	return LT_OK;
 }
@@ -7592,7 +7593,7 @@ LTRESULT sm_StartCachePass(CServerMgr* pMgr, int bCaching)
 // 0x1000e632 and 0x1000e641 — what a packet queue still owes: whether
 // anything is waiting, and whether anything is still unacknowledged.
 // servermessage.cpp's: they sit among its packet-holder functions in every
-// image (AvP2 1.0.9.6 lithtech.exe 0x00437350, after ph_SetUnknown74), and
+// image (AvP2 1.0.9.6 lithtech.exe 0x00437350, after ph_SetUserData), and
 // AvP2's cl 9044 reloads the queue pointer across them here, as it does
 // around a callee it has not seen defined.
 int msg_HasQueuedPackets(void* pQueue);
@@ -7608,7 +7609,7 @@ int msg_HasUnackedPackets(void* pQueue);
 // address.
 int sm_PrepClientEnterWorld(CServerMgr* pMgr, Client* pClient)
 {
-	if (pMgr->m_Unknown198)
+	if (pMgr->m_bWorldStopped)
 	{
 		return 0;
 	}
@@ -7624,12 +7625,12 @@ int sm_PrepClientEnterWorld(CServerMgr* pMgr, Client* pClient)
 
 		if (nFlags & 1)
 		{
-			void** ppQueue = &pClient->m_pUnknown18C;
+			void** ppQueue = &pClient->m_pFileTransfer;
 
 			return !(msg_HasQueuedPackets(*ppQueue) || msg_HasUnackedPackets(*ppQueue));
 		}
 
-		return !msg_HasQueuedPackets(pClient->m_pUnknown18C);
+		return !msg_HasQueuedPackets(pClient->m_pFileTransfer);
 	}
 }
 
@@ -7711,7 +7712,7 @@ inline int CPacket::GetSpaceLeftInline()
 // The packet trace stream. The object at CServerMgr+0x808 is what
 // streamsim_Open (0x10035a8d) hands back — an ILTStream — and only Write is
 // reached here, at slot 9 (0x24) counting the SDK's virtual destructor as
-// slot 0. servermgr.h models the member as a two-slot CUnknown808Obj, so the
+// slot 0. servermgr.h models the member as a two-slot CPacketTraceView, so the
 // call goes through this view.
 class ITraceStream
 {
@@ -7729,9 +7730,9 @@ public:
 };
 
 // 0x10058474 gates the trace entirely; 0x10051c64 gates only the marker at
-// the end of each packet (names by address).
-extern uint32 g_bPacketTrace58474;
-extern uint32 g_bTraceMarker51c64;
+// the end of each packet (names ours).
+extern uint32 g_bPacketTrace;
+extern uint32 g_bTraceMarker;
 
 // 0x100518a0 — the mode string streamsim_Open is given, the same one
 // fs_CopyStreamToFile uses (serverengine.h). In .data, not .rdata, so it is
@@ -7753,30 +7754,30 @@ extern char g_szStreamWriteMode[];
 // one gets are fixed by the order they are *used*, but the initialiser
 // stores come out in declaration order, so declaring them forwards gives
 // five right slots with the stores emitted backwards.
-void sub_100277e2(CServerMgr* pMgr, ServerMessage* pMsg)
+void sm_TracePacket(CServerMgr* pMgr, ServerMessage* pMsg)
 {
 	uint32 i;
 
-	if (!g_bPacketTrace58474)
+	if (!g_bPacketTrace)
 		return;
 
-	if (!pMgr->m_pUnknown808)
+	if (!pMgr->m_pPacketTrace)
 	{
-		pMgr->m_pUnknown808 =
-			(CUnknown808Obj*)streamsim_Open("packet.trc", g_szStreamWriteMode);
+		pMgr->m_pPacketTrace =
+			(CPacketTraceView*)streamsim_Open("packet.trc", g_szStreamWriteMode);
 
-		if (!pMgr->m_pUnknown808)
+		if (!pMgr->m_pPacketTrace)
 			return;
 	}
 
-	for (i = 0; i < pMsg->m_Unknown34; i++)
+	for (i = 0; i < pMsg->m_DataLen; i++)
 	{
-		((ITraceStream*)pMgr->m_pUnknown808)->Write(&pMsg->m_pData[i], 1);
+		((ITraceStream*)pMgr->m_pPacketTrace)->Write(&pMsg->m_pData[i], 1);
 	}
 
-	if (g_bTraceMarker51c64)
+	if (g_bTraceMarker)
 	{
-		ITraceStream* pStream = (ITraceStream*)pMgr->m_pUnknown808;
+		ITraceStream* pStream = (ITraceStream*)pMgr->m_pPacketTrace;
 		char c5 = '*', c4 = 'D', c3 = 'N', c2 = 'E', c1 = '*';
 
 		pStream->Write(&c1, 1);
@@ -7815,12 +7816,12 @@ LTBOOL sm_FinishUpdatePacket(CUpdateContext* pCtx, ServerMessage* pMsg,
 		if ((uint8)nA == 8)
 			nFlags = 0x80;
 
-		sub_100277e2(pCtx->m_pMgr, pMsg);
+		sm_TracePacket(pCtx->m_pMgr, pMsg);
 
 		sm_SendToClient(pCtx->m_pMgr, pCtx->m_pClient, nA, pMsg, 0, nFlags);
 
-		pMsg->m_Unknown38 = 1;
-		pMsg->m_Unknown34 = 1;
+		pMsg->m_Pos = 1;
+		pMsg->m_DataLen = 1;
 		// CPacket::WriteType<uint8>: server.dll's /O1 calls it (0x1001393e),
 		// lithtech.exe's /O2 expands it (0x004648a6..0x004649ff, the `cmp $2`
 		// folding the m_Pos just stored).
@@ -7850,7 +7851,7 @@ public:
 
 // 0x100347a4 — the world's sounds are taken down one by one, and anything
 // still holding a file at debug level 3 or above is complained about first.
-// Unlike sm_FlushList44 (0x1003481c) this one unlinks each instance as it
+// Unlike sm_FreeSounds (0x1003481c) this one unlinks each instance as it
 // goes and leaves no list re-init behind, because the list is empty by
 // construction once the walk ends.
 void sm_EndWorldD(CServerMgr* pMgr)
@@ -7858,8 +7859,8 @@ void sm_EndWorldD(CServerMgr* pMgr)
 	LTLink* pCur;
 	LTLink* pHead;
 
-	pCur = pMgr->m_List54.m_Head.m_pNext;
-	pHead = &pMgr->m_List54.m_Head;
+	pCur = pMgr->m_SoundList.m_Head.m_pNext;
+	pHead = &pMgr->m_SoundList.m_Head;
 
 	while (pCur != pHead)
 	{
@@ -7884,11 +7885,11 @@ void sm_EndWorldD(CServerMgr* pMgr)
 #endif
 		}
 
-		dl_RemoveAt(&pMgr->m_List54, &pSound->m_Link);
+		dl_RemoveAt(&pMgr->m_SoundList, &pSound->m_Link);
 
 		pSound->Term();
 
-		sb_Free(&pMgr->m_Bank28, pSound);
+		sb_Free(&pMgr->m_SoundBank, pSound);
 	}
 }
 
@@ -7957,7 +7958,7 @@ extern CVisQueryState* g_pVisQueryState;
 // servermgr.h declares this as `int sm_VisCallbackB(void* pUser, void* pObject)`,
 // which is wrong twice over. It takes THREE arguments and has exactly the
 // shape sm_SFXGatherOwned (0x10034b0c) has — the same slot's other occupant,
-// assigned to m_Fn2 by sm_SendSFXMessage — so m_Fn2 is a per-list gather and
+// assigned to m_GatherFn by sm_SendSFXMessage — so m_GatherFn is a per-list gather and
 // not a per-object callback. And it returns nothing: the shared exit puts
 // nothing in eax. Renamed and given the real signature.
 //
@@ -7978,7 +7979,7 @@ void sm_VisGatherObjects(LTLink* pListHead, LTObject*** pppList, uint32* pnCount
 		if (!pObj->m_pSData)
 			return;
 
-		if (sub_10027be0(pCtx->m_pMgr, pObj))
+		if (sm_ShouldSendObject(pCtx->m_pMgr, pObj))
 		{
 			(*pppList)[*pnCount] = pObj;
 			(*pnCount)++;
@@ -7991,7 +7992,7 @@ void sm_VisGatherObjects(LTLink* pListHead, LTObject*** pppList, uint32* pnCount
 
 // 0x10034973 — what the ping walk does to each object it can see (name
 // ours; it is only ever installed here).
-void sub_10034973(void* pUser, void* pObject);
+void sm_Ensure476770(void* pUser, void* pObject);
 
 // 0x1003491b — wake everything within ten thousand units of the object, so
 // deactivated objects it might touch come back. Nothing happens while
@@ -8015,9 +8016,9 @@ void sm_PingObjects(CServerMgr* pMgr, LTObject* pObj)
 	query.m_Position = pObj->m_Pos;
 	query.m_pUser = LTNULL;
 	query.m_Radius = 10000.0f;
-	query.m_Fn1 = sub_10034973;
+	query.m_ObjectFn = sm_Ensure476770;
 
-	((IObjectQuery*)&pMgr->m_Unknown210)->FindObjects(&query);
+	((IObjectQuery*)&pMgr->m_WorldTree)->FindObjects(&query);
 }
 
 
@@ -8031,12 +8032,12 @@ void sm_RemoveObjects(CServerMgr* pMgr, int bRemoveAll)
 	LTLink* pHead;
 	LTLink* pCur;
 
-	pMgr->m_Unknown1a0 |= 1;
+	pMgr->m_StateFlags |= 1;
 
 	sm_DrainObjectQueue(pMgr);
 
-	pCur = pMgr->m_List8dc.m_Head.m_pNext;
-	pHead = &pMgr->m_List8dc.m_Head;
+	pCur = pMgr->m_ObjectList.m_Head.m_pNext;
+	pHead = &pMgr->m_ObjectList.m_Head;
 
 	while (pCur != pHead)
 	{
@@ -8051,10 +8052,10 @@ void sm_RemoveObjects(CServerMgr* pMgr, int bRemoveAll)
 			sm_RemoveObjectFromWorld(pMgr, pSData->m_pBaseClass);
 		}
 
-		pCur = pMgr->m_List8dc.m_Head.m_pNext;
+		pCur = pMgr->m_ObjectList.m_Head.m_pNext;
 	}
 
-	pMgr->m_Unknown1a0 &= ~1;
+	pMgr->m_StateFlags &= ~1;
 }
 
 
@@ -8077,7 +8078,7 @@ public:
 //
 // The bucket counter lives in the dead p390 argument slot, because ebx, esi
 // and edi are all spoken for by the two walks.
-void sm_WriteChangedObjects(CServerMgr* pMgr, CUnknown390* p390,
+void sm_WriteChangedObjects(CServerMgr* pMgr, CObjectMgr* p390,
                             CUpdateContext* pCtx)
 {
 	LTList* pList = ((CChangedObjectLists*)p390)->m_Lists;
@@ -8101,7 +8102,7 @@ void sm_WriteChangedObjects(CServerMgr* pMgr, CUnknown390* p390,
 				sm_SetObjectState(pMgr, pObj, (nFlags & 0x18) | 0x20);
 			}
 
-			sub_10027918(pObj, pCtx);
+			sm_WriteObjectAndAttachments(pObj, pCtx);
 
 			pCur = pCur->m_pNext;
 		}
@@ -8133,7 +8134,7 @@ LTRESULT sm_SendCacheEntry(CServerMgr* pMgr, Client* pClient, uint32 iEntry);
 
 // The model reference the manager's hash at 0x918 holds: the cache pass
 // clears bit 0 of its flags at +0x20, and the object-info send writes its
-// file id out of +0x1c as a word (names by offset).
+// file id out of +0x1c as a word (names ours).
 class CModelRefView
 {
 public:
@@ -8175,8 +8176,8 @@ LTRESULT sm_SendObjectInfo2(CServerMgr* pMgr, Client* pClient)
 	{
 		ServerMessage* pMsg = msg.m_pMsg;
 
-		pMsg->m_Unknown38 = 1;
-		pMsg->m_Unknown34 = 1;
+		pMsg->m_Pos = 1;
+		pMsg->m_DataLen = 1;
 	}
 
 	sm_SendCacheEntry(pMgr, pClient, 0);
@@ -8198,8 +8199,8 @@ LTRESULT sm_SendObjectInfo2(CServerMgr* pMgr, Client* pClient)
 			{
 				ServerMessage* pMsg = msg.m_pMsg;
 
-				pMsg->m_Unknown38 = 1;
-				pMsg->m_Unknown34 = 1;
+				pMsg->m_Pos = 1;
+				pMsg->m_DataLen = 1;
 			}
 
 			msg.m_pMsg->WriteByte(2);
@@ -8211,14 +8212,14 @@ LTRESULT sm_SendObjectInfo2(CServerMgr* pMgr, Client* pClient)
 	{
 		ServerMessage* pMsg = msg.m_pMsg;
 
-		pMsg->m_Unknown38 = 1;
-		pMsg->m_Unknown34 = 1;
+		pMsg->m_Pos = 1;
+		pMsg->m_DataLen = 1;
 	}
 
 	msg.m_pMsg->WriteByte(5);
 
-	pCur = pMgr->m_List44.m_Head.m_pNext;
-	while (pCur != &pMgr->m_List44.m_Head)
+	pCur = pMgr->m_CacheList.m_Head.m_pNext;
+	while (pCur != &pMgr->m_CacheList.m_Head)
 	{
 		CCacheRecView* pRec = (CCacheRecView*)pCur->m_pData;
 
@@ -8248,8 +8249,8 @@ LTRESULT sm_SendObjectInfo2(CServerMgr* pMgr, Client* pClient)
 				{
 					ServerMessage* pMsg = msg.m_pMsg;
 
-					pMsg->m_Unknown38 = 1;
-					pMsg->m_Unknown34 = 1;
+					pMsg->m_Pos = 1;
+					pMsg->m_DataLen = 1;
 				}
 
 				msg.m_pMsg->WriteByte(5);
@@ -8262,8 +8263,8 @@ LTRESULT sm_SendObjectInfo2(CServerMgr* pMgr, Client* pClient)
 	{
 		ServerMessage* pMsg = msg.m_pMsg;
 
-		pMsg->m_Unknown38 = 1;
-		pMsg->m_Unknown34 = 1;
+		pMsg->m_Pos = 1;
+		pMsg->m_DataLen = 1;
 	}
 
 	// The last of this function's eight writes and the only one lithtech.exe
@@ -8288,7 +8289,7 @@ class CServerWorldQ2B;
 extern CServerWorldQ2B* g_pServerWorldQ2B;  // 0x004b17e8 (client only)
 #endif
 
-// The writer calls these sites reach (sm_ClientEnterWorld2, sub_100291c7, sub_100290d7).
+// The writer calls these sites reach (sm_ClientEnterWorld2, sm_WriteObjectInfo, sm_WriteAnimInfo).
 class CMsgWriteQ291
 {
 public:
@@ -8298,15 +8299,15 @@ public:
 	int  GetSpaceLeft();                     // 0x1000e845
 };
 
-// AVP2: what servermgr.h leaves as m_Unknown66c[0x408]: a 0x400-byte name
+// AVP2: what servermgr.h leaves as m_szCRCString[0x408]: a 0x400-byte name
 // sm_ClientEnterWorld2 sends as a string, then two dwords (names ours).
 class CServerMgrWorldInfoQ541
 {
 public:
 	uint8  m_pad_000[0x66c];
 	char   m_Name[0x400];                    // 0x66c
-	uint32 m_Unknowna6c;                     // 0xa6c
-	uint32 m_Unknowna70;                     // 0xa70
+	uint32 m_nStringCRC;                     // 0xa6c
+	uint32 m_nWorldCRC;                // 0xa70
 };
 
 // Byte-identical in server.dll (0x100327b4, 449 bytes). NEAR in lithtech.exe
@@ -8322,13 +8323,13 @@ LTRESULT sm_ClientEnterWorld2(CServerMgr* pMgr, Client* pClient)
 
 	msg.Init(msg_AllocPacket(0x44c, 0x44c));
 
-	if (pMgr->m_Unknown198 == 0)
+	if (pMgr->m_bWorldStopped == 0)
 	{
 		{
 			ServerMessage* pMsg = msg.m_pMsg;
 
-			pMsg->m_Unknown38 = 1;
-			pMsg->m_Unknown34 = 1;
+			pMsg->m_Pos = 1;
+			pMsg->m_DataLen = 1;
 		}
 
 		sm_SendToClient(pMgr, pClient, 5, msg.m_pMsg, 0, 0x80);
@@ -8354,8 +8355,8 @@ LTRESULT sm_ClientEnterWorld2(CServerMgr* pMgr, Client* pClient)
 				{
 					ServerMessage* pMsg = msg.m_pMsg;
 
-					pMsg->m_Unknown38 = 1;
-					pMsg->m_Unknown34 = 1;
+					pMsg->m_Pos = 1;
+					pMsg->m_DataLen = 1;
 				}
 
 				((CMsgStringWriter*)msg.m_pMsg)->WriteString(pVar->m_pName);
@@ -8378,8 +8379,8 @@ LTRESULT sm_ClientEnterWorld2(CServerMgr* pMgr, Client* pClient)
 		{
 			ServerMessage* pMsg = msg.m_pMsg;
 
-			pMsg->m_Unknown38 = 1;
-			pMsg->m_Unknown34 = 1;
+			pMsg->m_Pos = 1;
+			pMsg->m_DataLen = 1;
 		}
 
 		// NOLF's lithtech.exe expanded both of these (0x004644ed,
@@ -8392,13 +8393,13 @@ LTRESULT sm_ClientEnterWorld2(CServerMgr* pMgr, Client* pClient)
 		((CMsgStringWriter*)msg.m_pMsg)->WriteString(
 			((CServerMgrWorldInfoQ541*)pMgr)->m_Name);
 		((CPacket*)msg.m_pMsg)->WriteType(
-			((CServerMgrWorldInfoQ541*)pMgr)->m_Unknowna6c);
+			((CServerMgrWorldInfoQ541*)pMgr)->m_nStringCRC);
 		((CPacket*)msg.m_pMsg)->WriteType(
-			((CServerMgrWorldInfoQ541*)pMgr)->m_Unknowna70);
+			((CServerMgrWorldInfoQ541*)pMgr)->m_nWorldCRC);
 
 		sm_SendToClient(pMgr, pClient, 6, msg.m_pMsg, 0, 0x80);
 
-		pClient->m_Unknown3BC = 0;
+		pClient->m_nWorldState = 0;
 		pClient->m_State = 2;
 
 		if (pClient->m_ClientFlags & CLIENTFLAG_LOCAL)
@@ -8426,7 +8427,7 @@ void sm_ClientExitWorld(CServerMgr* pMgr, Client* pClient)
 	pMgr->m_ClassMgr.m_pServerShell->OnClientExitWorld((HCLIENT)pClient);
 
 	{
-		LTObject** ppObj = &pClient->m_pUnknown3AC;
+		LTObject** ppObj = &pClient->m_pObject;
 
 		if (*ppObj)
 			(*ppObj)->m_pSData->m_pOwningClient = LTNULL;
@@ -8437,8 +8438,8 @@ void sm_ClientExitWorld(CServerMgr* pMgr, Client* pClient)
 	{
 		ServerMessage* pMsg = msg.m_pMsg;
 
-		pMsg->m_Unknown38 = 1;
-		pMsg->m_Unknown34 = 1;
+		pMsg->m_Pos = 1;
+		pMsg->m_DataLen = 1;
 	}
 
 	sm_SendToClient(pMgr, pClient, 5, msg.m_pMsg, 0, 0x80);
@@ -8550,7 +8551,7 @@ void sm_BroadcastPrintf(char* pMsg, ...)
 // 0x1002ad4a — stow the object's SFX message so late-joining clients get it.
 //
 // SObjData+0x2c is a CMessageRef, not the plain word ltobject_internal.h
-// calls m_Unknown2c: the shipped code hands its address to CMessageRef::Init
+// calls m_ChangeFlags: the shipped code hands its address to CMessageRef::Init
 // and then writes through the ServerMessage behind it. That also explains
 // what sm_CanDeactivate reads there — an object holding an SFX message is an
 // object the inactive sweep has to leave alone.
@@ -8561,7 +8562,7 @@ void sm_BroadcastPrintf(char* pMsg, ...)
 // in a register.
 #ifndef LT_SERVER_BUILD
 // lithtech.exe only. The /O2 copy (0x0046a47c..0x0046a4f3) resets the stowed
-// message with the store order m_Unknown34, m_MaxDataLen, m_Unknown38,
+// message with the store order m_DataLen, m_MaxDataLen, m_Pos,
 // m_Unknown3a, m_MsgFlags, owner -- /O2 keeps integer stores in source order,
 // so that is the order the source has, while servermsg.h's Init writes
 // m_MsgFlags first (invisible at /O1, where the `andl $0` goes to the top
@@ -8584,9 +8585,9 @@ public:
 
 inline void sm_SFXMsgInit(ServerMessage* pMsg, uint16 nMaxDataLen, uint16 nGrowSize)
 {
-	pMsg->m_Unknown34  = 1;
+	pMsg->m_DataLen  = 1;
 	pMsg->m_MaxDataLen = nMaxDataLen;
-	pMsg->m_Unknown38  = 1;
+	pMsg->m_Pos  = 1;
 	pMsg->m_Unknown3a  = 1;
 	pMsg->m_MsgFlags   = 0;
 
@@ -8619,19 +8620,19 @@ void sm_SetObjectSFXMessage(CServerMgr* pMgr, LTObject* pObj, ServerMessage* pMs
 	}
 
 #ifdef LT_SERVER_BUILD
-	pObj->m_pSData->m_pSFXMessage->Init(pMsg->m_Unknown34, 0x1000);
+	pObj->m_pSData->m_pSFXMessage->Init(pMsg->m_DataLen, 0x1000);
 #else
 	// The packet data grows by 0x44c, the size it was allocated with: both
 	// retail engines push 0x44c for the InitArray here (PH 0x0047e92d, AvP2
 	// 0x00477f38), not 0x1000.
-	sm_SFXMsgInit(pObj->m_pSData->m_pSFXMessage, pMsg->m_Unknown34, 0x44c);
+	sm_SFXMsgInit(pObj->m_pSData->m_pSFXMessage, pMsg->m_DataLen, 0x44c);
 #endif
 
 	memcpy(pObj->m_pSData->m_pSFXMessage->m_pData,
-		pMsg->m_pData + 1, pMsg->m_Unknown34 - 1);
+		pMsg->m_pData + 1, pMsg->m_DataLen - 1);
 
-	pObj->m_pSData->m_pSFXMessage->m_Unknown34 =
-		pMsg->m_Unknown34 - 1;
+	pObj->m_pSData->m_pSFXMessage->m_DataLen =
+		pMsg->m_DataLen - 1;
 
 	sm_UpdateObjectBBox(pMgr, pObj);
 }
@@ -8669,7 +8670,7 @@ void sm_WriteUpdateHeader(CServerMgr* pMgr, CUpdateContext* pCtx, Client* pClien
 			// the whole test and its length read once, as a word (%bx): the
 			// append takes the word less one (`dec %bx`), the send the
 			// message.
-			uint16 nLen = pSetMsg->m_Unknown34;
+			uint16 nLen = pSetMsg->m_DataLen;
 
 			if (nLen - 1 > 0)
 			{
@@ -8681,38 +8682,38 @@ void sm_WriteUpdateHeader(CServerMgr* pMgr, CUpdateContext* pCtx, Client* pClien
 				else
 				{
 					sm_SendToClient(pMgr, pClient, 0xe, pSetMsg, 1,
-						pSet->m_Unknown08);
+						pSet->m_nSize);
 				}
 
 				{
 					ServerMessage* pReset = (ServerMessage*)pSet->m_pPacket;
 
-					pReset->m_Unknown38 = 1;
-					pReset->m_Unknown34 = 1;
+					pReset->m_Pos = 1;
+					pReset->m_DataLen = 1;
 				}
 			}
 #else
-			if (pSetMsg->m_Unknown34 - 1 > 0)
+			if (pSetMsg->m_DataLen - 1 > 0)
 			{
-				if (pSetMsg->m_Unknown34 - 1 <
+				if (pSetMsg->m_DataLen - 1 <
 					((CPacket*)pMsg)->GetSpaceLeft())
 				{
 					ServerMessage* pOut = (ServerMessage*)pSet->m_pPacket;
 
 					((CMsgDataView*)pMsg)->WriteData(pOut->m_pData + 1,
-						pOut->m_Unknown34 - 1);
+						pOut->m_DataLen - 1);
 				}
 				else
 				{
 					sm_SendToClient(pMgr, pClient, 0xe,
-						(ServerMessage*)pSet->m_pPacket, 1, pSet->m_Unknown08);
+						(ServerMessage*)pSet->m_pPacket, 1, pSet->m_nSize);
 				}
 
 				{
 					ServerMessage* pReset = (ServerMessage*)pSet->m_pPacket;
 
-					pReset->m_Unknown38 = 1;
-					pReset->m_Unknown34 = 1;
+					pReset->m_Pos = 1;
+					pReset->m_DataLen = 1;
 				}
 			}
 #endif
@@ -8755,15 +8756,15 @@ LTRESULT sm_AttachClient(CServerMgr* pMgr, Client* pParent, Client* pChild)
 		&((Client*)pChild)->m_AttachLink);
 
 	{
-		LTObject** ppObj = &pParent->m_pUnknown3AC;
+		LTObject** ppObj = &pParent->m_pObject;
 
 		if (*ppObj)
 		{
 			{
 				ServerMessage* pMsg = msg.m_pMsg;
 
-				pMsg->m_Unknown38 = 1;
-				pMsg->m_Unknown34 = 1;
+				pMsg->m_Pos = 1;
+				pMsg->m_DataLen = 1;
 			}
 
 			// WriteType<uint16>, expanded at 0x00463dea in lithtech.exe.
@@ -8786,8 +8787,8 @@ void dsi_PrintRemoveClient(char* pFormat, int nClientID, int nRemaining);
 // whatever 0x10027155 did to the clients attached to this one, 0x100273bc
 // takes one object out of a client's table, and 0x100273e9 releases the
 // client record itself.
-void sub_100272d6(CServerMgr* pMgr, Client* pClient);
-void sub_100273e9(CServerMgr* pMgr, Client* pClient);
+void sm_DetachAttachedClients(CServerMgr* pMgr, Client* pClient);
+void sm_FreeClient(CServerMgr* pMgr, Client* pClient);
 
 // 0x100273bc — one client stops hearing a sound: the client's own flag byte
 // is marked, the instance's listener count comes down, and the timer is
@@ -8863,26 +8864,26 @@ void sm_RemoveClient(CServerMgr* pMgr, Client* pClient)
 		pClient->m_ClientID, pMgr->m_ClientList.m_nElements - 1);
 
 	sm_DetachClient(pMgr, pClient);
-	sub_100272d6(pMgr, pClient);
+	sm_DetachAttachedClients(pMgr, pClient);
 
-	pCur = pMgr->m_List54.m_Head.m_pNext;
-	pHead = &pMgr->m_List54.m_Head;
+	pCur = pMgr->m_SoundList.m_Head.m_pNext;
+	pHead = &pMgr->m_SoundList.m_Head;
 
 	while (pCur != pHead)
 	{
 		SoundInstance* pSound = (SoundInstance*)pCur->m_pData;
 		CObjInfo* pInfo =
-			&pClient->m_pObjInfos[((uint32*)pSound->m_pUnknown0c)[2]];
+			&pClient->m_pObjInfos[((uint32*)pSound->m_pIDRec)[2]];
 
-		if (!(pInfo->m_Unknown02 & 1))
+		if (!(pInfo->m_nSoundFlags & 1))
 			((CSoundListenerView*)pSound)
-				->DropListener(&pInfo->m_Unknown02);
+				->DropListener(&pInfo->m_nSoundFlags);
 
 		pCur = pCur->m_pNext;
 	}
 
 	if (pClient->m_ClientFlags & CLIENTFLAG_LOCAL)
-		pMgr->m_Unknown1a0 &= ~2;
+		pMgr->m_StateFlags &= ~2;
 
 	sm_SetClientState(pMgr, pClient, 0);
 
@@ -8890,7 +8891,7 @@ void sm_RemoveClient(CServerMgr* pMgr, Client* pClient)
 
 	dl_RemoveAt(&pMgr->m_ClientList, &pClient->m_Link);
 
-	sub_100273e9(pMgr, pClient);
+	sm_FreeClient(pMgr, pClient);
 }
 
 
@@ -8927,13 +8928,13 @@ inline
 void sm_FlushPacketSet(Client* pClient, ClientPacketSet* pSet)
 {
 	sm_SendToClient(g_pServerMgr, pClient, 0xe,
-		(ServerMessage*)pSet->m_pPacket, 1, pSet->m_Unknown08);
+		(ServerMessage*)pSet->m_pPacket, 1, pSet->m_nSize);
 
 	{
 		ServerMessage* pReset = (ServerMessage*)pSet->m_pPacket;
 
-		pReset->m_Unknown38 = 1;
-		pReset->m_Unknown34 = 1;
+		pReset->m_Pos = 1;
+		pReset->m_DataLen = 1;
 	}
 }
 
@@ -8941,18 +8942,18 @@ LTRESULT sm_QueueMessageToClient2(CServerMgr* pMgr, Client* pClient, int nPacket
                                   ServerMessage* pMsg, uint32 flags)
 {
 	if (!(pClient->m_ClientFlags & CLIENTFLAG_LOCAL) && (flags & 3) &&
-		pMsg->m_Unknown34 <= 0xff)
+		pMsg->m_DataLen <= 0xff)
 	{
 		ClientPacketSet* pSet =
 			&pClient->m_PacketSets[(flags >> 7) & 1][(flags >> 1) & 1];
 
-		if (pMsg->m_Unknown34 + 1 >
+		if (pMsg->m_DataLen + 1 >
 			((CPacket*)pSet->m_pPacket)->GetSpaceLeft())
 		{
 			sm_FlushPacketSet(pClient, pSet);
 		}
 
-		if (pMsg->m_Unknown34 + 1 >
+		if (pMsg->m_DataLen + 1 >
 			((CPacket*)pSet->m_pPacket)->GetSpaceLeft())
 		{
 			sm_SendToClient(g_pServerMgr, pClient, 0xe, pMsg, 1, flags);
@@ -8965,13 +8966,13 @@ LTRESULT sm_QueueMessageToClient2(CServerMgr* pMgr, Client* pClient, int nPacket
 			// CPacket::WriteType<uint8> (the "CPacket::WriteType" overrun
 			// report is inline); server.dll calls ServerMessage::WriteByte.
 #ifdef LT_SERVER_BUILD
-			((ServerMessage*)pSet->m_pPacket)->WriteByte((uint8)pMsg->m_Unknown34);
+			((ServerMessage*)pSet->m_pPacket)->WriteByte((uint8)pMsg->m_DataLen);
 #else
-			((CPacket*)pSet->m_pPacket)->WriteType((uint8)pMsg->m_Unknown34);
+			((CPacket*)pSet->m_pPacket)->WriteType((uint8)pMsg->m_DataLen);
 #endif
 
 			((CMsgDataView*)pSet->m_pPacket)->WriteData(pMsg->m_pData,
-				pMsg->m_Unknown34);
+				pMsg->m_DataLen);
 		}
 	}
 	else
@@ -9053,10 +9054,10 @@ void sm_WriteIDList(CUpdateContext* pCtx, ClientIDList* pList)
 						// lithtech.exe tests memory and reloads for the OR
 						// (0x00465537, 0x0046554c). server.dll is identical
 						// either way.
-						if (!(pCtx->m_pClient->m_pObjInfos[*pID].m_Unknown02 & 1))
+						if (!(pCtx->m_pClient->m_pObjInfos[*pID].m_nSoundFlags & 1))
 						{
 							((CSoundListenerView*)pEntry->m_pRecord)
-								->DropListener(&pCtx->m_pClient->m_pObjInfos[*pID].m_Unknown02);
+								->DropListener(&pCtx->m_pClient->m_pObjInfos[*pID].m_nSoundFlags);
 						}
 
 						pCtx->m_pClient->m_pObjInfos[*pID].m_ChangeFlags = 3;
@@ -9073,7 +9074,7 @@ void sm_WriteIDList(CUpdateContext* pCtx, ClientIDList* pList)
 // 0x100264a5 — write every entry of one file type out of the cache list into
 // the client's message, the reference its caller holds. The fifth argument is the byte that introduces
 // the run and the sixth the entry type it matches (name ours).
-LTRESULT sub_100264a5(CServerMgr* pMgr, Client* pClient, uint32 iEntry,
+LTRESULT sm_SendCacheListOfType(CServerMgr* pMgr, Client* pClient, uint32 iEntry,
                       CMessageRef* pRef, int nLeadByte, uint16 nType);
 
 // 0x1002642c — tell one client about one entry of the cache list (name ours;
@@ -9087,10 +9088,10 @@ LTRESULT sm_SendCacheEntry(CServerMgr* pMgr, Client* pClient, uint32 iEntry)
 {
 	CMessageRef ref = msg_AllocPacket(0x44c, 0x44c);
 
-	sub_100264a5(pMgr, pClient, iEntry, &ref, 2, 0);
-	sub_100264a5(pMgr, pClient, iEntry, &ref, 4, 1);
-	sub_100264a5(pMgr, pClient, iEntry, &ref, 3, 2);
-	sub_100264a5(pMgr, pClient, iEntry, &ref, 5, 3);
+	sm_SendCacheListOfType(pMgr, pClient, iEntry, &ref, 2, 0);
+	sm_SendCacheListOfType(pMgr, pClient, iEntry, &ref, 4, 1);
+	sm_SendCacheListOfType(pMgr, pClient, iEntry, &ref, 3, 2);
+	sm_SendCacheListOfType(pMgr, pClient, iEntry, &ref, 5, 3);
 
 	return LT_OK;
 }
@@ -9150,12 +9151,13 @@ inline void sm_FlushCacheMsg(CServerMgr* pMgr, Client* pClient, CMessageRef* pRe
 		// images (0x00462a80 / 0x00462a84).
 		ServerMessage* pMsg = pRef->m_pMsg;
 
-		pMsg->m_Unknown38 = 1;
-		pMsg->m_Unknown34 = 1;
+		pMsg->m_Pos = 1;
+		pMsg->m_DataLen = 1;
 	}
 }
 
-LTRESULT sub_100264a5(CServerMgr* pMgr, Client* pClient, uint32 iEntry,
+// 0x100264a5
+LTRESULT sm_SendCacheListOfType(CServerMgr* pMgr, Client* pClient, uint32 iEntry,
                       CMessageRef* pRef, int nLeadByte, uint16 nType)
 {
 	// 0x100264b2 / 0x004629ee — a DWORD, set to 1 and cleared with `and $0x0`
@@ -9166,12 +9168,12 @@ LTRESULT sub_100264a5(CServerMgr* pMgr, Client* pClient, uint32 iEntry,
 	LTBOOL bFirst = LTTRUE;
 	uint32 i;
 
-	for (i = iEntry; i < pMgr->m_Unknown920; i++)
+	for (i = iEntry; i < pMgr->m_nCacheListSize; i++)
 	{
-		// 0x100264d0 / 0x00462a00 — m_Unknown91c is reloaded on every
+		// 0x100264d0 / 0x00462a00 — m_pCacheList is reloaded on every
 		// iteration and AGAIN for the id below; the source names the member
 		// at each use rather than caching the base.
-		if (((CCacheListEntry*)pMgr->m_Unknown91c)[i].m_Type == nType)
+		if (((CCacheListEntry*)pMgr->m_pCacheList)[i].m_Type == nType)
 		{
 			if (bFirst)
 			{
@@ -9181,7 +9183,7 @@ LTRESULT sub_100264a5(CServerMgr* pMgr, Client* pClient, uint32 iEntry,
 			}
 
 			pRef->m_pMsg->WriteWord(
-				((CCacheListEntry*)pMgr->m_Unknown91c)[i].m_FileID);
+				((CCacheListEntry*)pMgr->m_pCacheList)[i].m_FileID);
 
 			// 0x1002650f call / 0x00462a44 expanded. 0x32 is the same
 			// threshold smgr.cpp already uses for the model hash and the
@@ -9218,40 +9220,40 @@ void sm_BroadcastCacheFile(CServerMgr* pMgr, uint32 fileType, uint16 nFileID)
 	uint32           nEntries;
 	uint32           i;
 
-	nEntries = pMgr->m_Unknown920;
+	nEntries = pMgr->m_nCacheListSize;
 
 	for (i = 0; i < nEntries; i++)
 	{
-		if (((CCacheListEntry*)pMgr->m_Unknown91c)[i].m_FileID == nFileID)
+		if (((CCacheListEntry*)pMgr->m_pCacheList)[i].m_FileID == nFileID)
 			return;
 	}
 
-	if (nEntries == pMgr->m_Unknown924)
+	if (nEntries == pMgr->m_nCacheListAlloced)
 	{
-		uint32 nNew = pMgr->m_Unknown924 + 20;
+		uint32 nNew = pMgr->m_nCacheListAlloced + 20;
 		CCacheListEntry* pNew =
 			(CCacheListEntry*)dalloc(nNew * sizeof(CCacheListEntry));
 
-		memcpy(pNew, pMgr->m_Unknown91c,
-			pMgr->m_Unknown924 * sizeof(CCacheListEntry));
+		memcpy(pNew, pMgr->m_pCacheList,
+			pMgr->m_nCacheListAlloced * sizeof(CCacheListEntry));
 
-		dfree(pMgr->m_Unknown91c);
+		dfree(pMgr->m_pCacheList);
 
-		pMgr->m_Unknown91c = pNew;
-		pMgr->m_Unknown924 = nNew;
+		pMgr->m_pCacheList = pNew;
+		pMgr->m_nCacheListAlloced = nNew;
 	}
 
-	((CCacheListEntry*)pMgr->m_Unknown91c)[pMgr->m_Unknown920].m_FileID = nFileID;
+	((CCacheListEntry*)pMgr->m_pCacheList)[pMgr->m_nCacheListSize].m_FileID = nFileID;
 
 	{
-		CCacheListEntry** ppEntries = (CCacheListEntry**)&pMgr->m_Unknown91c;
+		CCacheListEntry** ppEntries = (CCacheListEntry**)&pMgr->m_pCacheList;
 
-		(*ppEntries)[pMgr->m_Unknown920].m_Type = (uint16)fileType;
+		(*ppEntries)[pMgr->m_nCacheListSize].m_Type = (uint16)fileType;
 	}
 
-	pMgr->m_Unknown920++;
+	pMgr->m_nCacheListSize++;
 
-	if (pMgr->m_Unknown1a0 & 0x10)
+	if (pMgr->m_StateFlags & 0x10)
 		return;
 
 	{
@@ -9261,7 +9263,7 @@ void sm_BroadcastCacheFile(CServerMgr* pMgr, uint32 fileType, uint16 nFileID)
 		while (pCur != pHead)
 		{
 			sm_SendCacheEntry(pMgr, (Client*)pCur->m_pData,
-				pMgr->m_Unknown920 - 1);
+				pMgr->m_nCacheListSize - 1);
 
 			pCur = pCur->m_pNext;
 		}
@@ -9290,7 +9292,7 @@ public:
 	// +0x204 — only ever read as "does this container-type object have one";
 	// nonzero makes the change-flag reader set the attachment bit even with
 	// no attachment list (name ours).
-	uint32       m_Unknown204;               // +0x260
+	uint32       m_HiddenPieces;             // +0x260
 };
 
 // A second object list at CServerMgr+0x5e4, inside the padding servermgr.h
@@ -9508,11 +9510,11 @@ void sm_SetObjectState(CServerMgr* pMgr, LTObject* pObj, uint32 nStateBits)
 	{
 		pObj->m_ChangeFlags = (nFlags & ~0x38) | nStateBits;
 
-		dl_RemoveAt(&g_pServerMgr->m_List8dc, &pObj->m_pSData->m_StateLink);
+		dl_RemoveAt(&g_pServerMgr->m_ObjectList, &pObj->m_pSData->m_StateLink);
 
 		if (nStateBits != 0)
 		{
-			dl_AddTail(&g_pServerMgr->m_List8dc, &pObj->m_pSData->m_StateLink,
+			dl_AddTail(&g_pServerMgr->m_ObjectList, &pObj->m_pSData->m_StateLink,
 				pObj);
 
 			pObj->m_pSData->m_pBaseClass->EngineMessageFn(MID_DEACTIVATING,
@@ -9520,7 +9522,7 @@ void sm_SetObjectState(CServerMgr* pMgr, LTObject* pObj, uint32 nStateBits)
 		}
 		else
 		{
-			dl_AddHead(&g_pServerMgr->m_List8dc, &pObj->m_pSData->m_StateLink,
+			dl_AddHead(&g_pServerMgr->m_ObjectList, &pObj->m_pSData->m_StateLink,
 				pObj);
 
 			pObj->m_pSData->m_pBaseClass->EngineMessageFn(MID_ACTIVATING,
@@ -9531,7 +9533,7 @@ void sm_SetObjectState(CServerMgr* pMgr, LTObject* pObj, uint32 nStateBits)
 
 
 // 0x100334cc and 0x1002af00 — the first half of the removal bookkeeping, and
-// the pending-notice record for an object if it has one (names by address).
+// the pending-notice record for an object if it has one (names ours).
 // 0x100334cc — hand the game-side object back to its class and forget it.
 // The engine data pointer is reloaded after the call (the free could have
 // moved anything), which is why the store is not through a named local.
@@ -9539,7 +9541,7 @@ void sm_SetObjectState(CServerMgr* pMgr, LTObject* pObj, uint32 nStateBits)
 // ltobject_internal.h has SObjData+0x24 as a `CClassInfo*`; the dword there
 // is pushed straight in as sm_FreeObject's `ClassDef*` with no second load,
 // so it is a ClassDef* and the cast below carries the correction.
-void sub_100334cc(CServerMgr* pMgr, LTObject* pObject)
+void sm_FreeGameObject(CServerMgr* pMgr, LTObject* pObject)
 {
 	if (pObject->m_pSData && pObject->m_pSData->m_pBaseClass)
 	{
@@ -9561,19 +9563,19 @@ void sub_100334cc(CServerMgr* pMgr, LTObject* pObject)
 // register roles: `for (pCur = pHead->m_pNext; ...)` loads the cursor first
 // and then leas the head into a scratch (edx), which leaves the callee-saved
 // esi for the object id the loop hoists into its preheader. Writing it the
-// other way — `pCur = pMgr->m_List8ec.m_Head.m_pNext; pHead =
-// &pMgr->m_List8ec.m_Head;` with a `while` — spends esi on the head and puts
+// other way — `pCur = pMgr->m_PendingObjects.m_Head.m_pNext; pHead =
+// &pMgr->m_PendingObjects.m_Head;` with a `while` — spends esi on the head and puts
 // the id in dx instead, which is instruction-identical and two registers
 // wrong. (Naming the list in an `LTList*` local and taking both off that
 // reaches the shipped form too.)
-LTLink* sub_1002af00(CServerMgr* pMgr, LTObject* pObject)
+LTLink* sm_FindPendingNotice(CServerMgr* pMgr, LTObject* pObject)
 {
-	LTLink* pHead = &pMgr->m_List8ec.m_Head;
+	LTLink* pHead = &pMgr->m_PendingObjects.m_Head;
 	LTLink* pCur;
 
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
-		CUnknown8ECRec* pRec = (CUnknown8ECRec*)pCur->m_pData;
+		CPendingObjectRec* pRec = (CPendingObjectRec*)pCur->m_pData;
 
 		if (pRec->m_nObjectID == pObject->m_ObjectID)
 			return &pRec->m_Link;
@@ -9630,12 +9632,12 @@ public:
 // the create struct and thread it into the world. 0x1001eae7 is what a
 // world model or a container needs doing to it once its box is known. Names
 // by address.
-LTRESULT sub_1002585f(class CUnknown390* p390, ObjectCreateStruct* pStruct,
+LTRESULT om_CreateObject(class CObjectMgr* p390, ObjectCreateStruct* pStruct,
                       LTObject** ppObject);
-LTRESULT sub_100332e8(CServerMgr* pMgr, ObjectCreateStruct* pStruct,
+LTRESULT sm_CreateServerData(CServerMgr* pMgr, ObjectCreateStruct* pStruct,
                       struct ClassDef* pClassDef, LTObject* pLTObject,
                       LPBASECLASS pObject, class SObjData** ppSData);
-void     sub_1001eae7(LTObject* pObject);
+void     obj_RetransformWorldModelDims(LTObject* pObject);
 
 // 0x10031dfa — spritecontrol.cpp's name for the id-map claim, and 0x100333fc
 // — sm_ObjectRemoved2 below, both declared here because this is the first
@@ -9672,7 +9674,7 @@ LTRESULT sm_CreateObjectInWorld(CServerMgr* pMgr, LPBASECLASS pObject,
                                 uint32 nObjectID, float fData,
                                 LTObject** ppObject)
 {
-	CUnknown390* p390;
+	CObjectMgr* p390;
 	LTObject*    pLTObject;
 	void*        pRec;
 	LTRESULT     dResult;
@@ -9682,20 +9684,20 @@ LTRESULT sm_CreateObjectInWorld(CServerMgr* pMgr, LPBASECLASS pObject,
 	if (!pMgr->m_bWorldLoaded)
 		RETURN_ERROR(1, "sm_AddObjectToWorld", LT_NOTINWORLD);
 
-	p390 = &pMgr->m_Unknown390;
+	p390 = &pMgr->m_ObjectMgr;
 
-	dResult = sub_1002585f(p390, pStruct, &pLTObject);
+	dResult = om_CreateObject(p390, pStruct, &pLTObject);
 	if (dResult != LT_OK)
 		return dResult;
 
 	pObject->m_hObject = (HOBJECT)pLTObject;
 
-	dResult = sub_100332e8(pMgr, pStruct, pClassDef, pLTObject, pObject,
+	dResult = sm_CreateServerData(pMgr, pStruct, pClassDef, pLTObject, pObject,
 		&pLTObject->m_pSData);
 
 	if (dResult != LT_OK)
 	{
-		un390_RemoveObject(p390, pLTObject);
+		objmgr_RemoveObject(p390, pLTObject);
 		return dResult;
 	}
 
@@ -9705,7 +9707,7 @@ LTRESULT sm_CreateObjectInWorld(CServerMgr* pMgr, LPBASECLASS pObject,
 	if (dResult != LT_OK)
 	{
 		sm_ObjectRemoved2(pMgr, pLTObject);
-		un390_RemoveObject(p390, pLTObject);
+		objmgr_RemoveObject(p390, pLTObject);
 		return dResult;
 	}
 
@@ -9713,26 +9715,26 @@ LTRESULT sm_CreateObjectInWorld(CServerMgr* pMgr, LPBASECLASS pObject,
 	if (dResult != LT_OK)
 	{
 		sm_ObjectRemoved2(pMgr, pLTObject);
-		un390_RemoveObject(p390, pLTObject);
+		objmgr_RemoveObject(p390, pLTObject);
 		return dResult;
 	}
 
 	pLTObject->m_ChangeFlags = 0x44;
-	pLTObject->m_pSData->m_Unknown28 = pRec;
+	pLTObject->m_pSData->m_pObjectID = pRec;
 	{
 		uint32 nID = ((CObjectIDRec*)pRec)->m_nID;
 
 		pLTObject->m_ObjectID = (uint16)nID;
 	}
 
-	pMgr->m_Unknown8fc.m_pArray[pLTObject->m_ObjectID].m_nFlags = 1;
-	pMgr->m_Unknown8fc.m_pArray[pLTObject->m_ObjectID].m_pRecord = pLTObject;
+	pMgr->m_ObjectMap.m_pArray[pLTObject->m_ObjectID].m_nFlags = 1;
+	pMgr->m_ObjectMap.m_pArray[pLTObject->m_ObjectID].m_pRecord = pLTObject;
 
 	pLTObject->m_pSData->m_pBaseClass = pObject;
 
 	if (pLTObject->m_ObjectType == OT_WORLDMODEL ||
 		pLTObject->m_ObjectType == OT_CONTAINER)
-		sub_1001eae7(pLTObject);
+		obj_RetransformWorldModelDims(pLTObject);
 
 	sm_UpdateObjectBBox(pMgr, pLTObject);
 
@@ -9741,7 +9743,7 @@ LTRESULT sm_CreateObjectInWorld(CServerMgr* pMgr, LPBASECLASS pObject,
 	sm_SetObjectChangeFlag(pMgr, pLTObject,
 		sm_GetObjectChangeFlags2(pMgr, pLTObject));
 
-	g_Unknown58bec += SM_OBJECT_MEMORY;
+	g_nObjectMemory += SM_OBJECT_MEMORY;
 
 	*ppObject = pLTObject;
 
@@ -9761,18 +9763,18 @@ LTRESULT sm_CreateObjectInWorld(CServerMgr* pMgr, LPBASECLASS pObject,
 // Renamed for that reason.
 LTRESULT sm_ObjectRemoved2(CServerMgr* pMgr, LTObject* pObject)
 {
-	sub_100334cc(pMgr, pObject);
+	sm_FreeGameObject(pMgr, pObject);
 
 	if (pObject->m_pSData->m_hIdentifier)
 		dhash_Remove(pMgr->m_hHash8c0, pObject->m_pSData->m_hIdentifier);
 
 	if (pObject->m_ChangeFlags & 0x80)
 	{
-		LTLink* pLink = sub_1002af00(pMgr, pObject);
+		LTLink* pLink = sm_FindPendingNotice(pMgr, pObject);
 
 		if (pLink)
 		{
-			dl_RemoveAt(&pMgr->m_List8ec, pLink);
+			dl_RemoveAt(&pMgr->m_PendingObjects, pLink);
 
 			dfree(pLink);
 		}
@@ -9785,7 +9787,7 @@ LTRESULT sm_ObjectRemoved2(CServerMgr* pMgr, LTObject* pObject)
 	// 0x0048c0b3, AvP2 1.0.9.6 0x00483fc4).
 	sm_BreakAttachments(pMgr, pObject, 3, 0);
 
-	dl_RemoveAt(&pMgr->m_List8dc, &pObject->m_pSData->m_StateLink);
+	dl_RemoveAt(&pMgr->m_ObjectList, &pObject->m_pSData->m_StateLink);
 
 	// PH: the release is a call, `mov %edi,%ecx; call 0x00418e40`, to the
 	// record's out-of-line 13-byte destructor (`mov 0x2c(%ecx),%ecx; test;
@@ -9864,8 +9866,8 @@ void sm_SendWorldInfo(CServerMgr* pMgr, Client* pClient)
 			{
 				ServerMessage* pMsg = msg.m_pMsg;
 
-				pMsg->m_Unknown38 = 1;
-				pMsg->m_Unknown34 = 1;
+				pMsg->m_Pos = 1;
+				pMsg->m_DataLen = 1;
 			}
 		}
 	}
@@ -9873,15 +9875,15 @@ void sm_SendWorldInfo(CServerMgr* pMgr, Client* pClient)
 	{
 		ServerMessage* pMsg = msg.m_pMsg;
 
-		if (pMsg->m_Unknown34 - 1 > 0)
+		if (pMsg->m_DataLen - 1 > 0)
 		{
 			sm_SendToClient(pMgr, pClient, 0x19, pMsg, 0, 0x80);
 
 			{
 				ServerMessage* pReset = msg.m_pMsg;
 
-				pReset->m_Unknown38 = 1;
-				pReset->m_Unknown34 = 1;
+				pReset->m_Pos = 1;
+				pReset->m_DataLen = 1;
 			}
 		}
 	}
@@ -9952,7 +9954,7 @@ uint32 sm_GetObjectChangeFlags2(CServerMgr* pMgr, LTObject* pObject)
 	// 1.0.9.6 likewise).
 	if (pObject->m_pAttachments != 0 ||
 		(pObject->m_ObjectType == 1 &&
-			((CObjectModelView*)pObject)->m_Unknown204 != 0) ||
+			((CObjectModelView*)pObject)->m_HiddenPieces != 0) ||
 		(pObject->m_ChangeFlags & 0x400))
 	{
 		nFlags |= 0x100;
@@ -9984,13 +9986,13 @@ public:
 // the record and the client all hold registers.
 void* sm_AddSoundRecord(CServerMgr* pMgr, int n)
 {
-	CQueuedMsgView* pRec = (CQueuedMsgView*)sm_sb_Allocate(&pMgr->m_Bank9D4);
+	CQueuedMsgView* pRec = (CQueuedMsgView*)sm_sb_Allocate(&pMgr->m_QueuedMsgBank);
 	LTLink*         pCur;
 	LTLink*         pHead;
 
 	memset(pRec, 0, sizeof(CQueuedMsgView));
 
-	dl_InitList(&pRec->m_List140);
+	dl_InitList(&pRec->m_Nodes);
 
 	pHead = &pMgr->m_ClientList.m_Head;
 
@@ -10003,10 +10005,10 @@ void* sm_AddSoundRecord(CServerMgr* pMgr, int n)
 		if (pClient->m_State == 3)
 		{
 			CQueuedMsgNode* pNode =
-				(CQueuedMsgNode*)sm_sb_Allocate(&pMgr->m_Bank864);
+				(CQueuedMsgNode*)sm_sb_Allocate(&pMgr->m_QueuedNodeBank);
 
-			dl_AddHead(&pRec->m_List140, &pNode->m_RecordLink, pNode);
-			dl_AddHead(&pClient->m_List3CC, &pNode->m_ClientLink, pRec);
+			dl_AddHead(&pRec->m_Nodes, &pNode->m_RecordLink, pNode);
+			dl_AddHead(&pClient->m_QueuedMsgs, &pNode->m_ClientLink, pRec);
 
 			pRec->m_RefCount++;
 		}
@@ -10153,7 +10155,7 @@ public:
 	CCacheRecView* FindCachedFile(void* hFile);   // 0x1003446d
 
 	uint8  m_pad_00[0x44];
-	LTList m_List44;                         // +0x44
+	LTList m_CacheList;                      // +0x44
 };
 
 CCacheRecView* CCacheLookupView::FindCachedFile(void* hFile)
@@ -10161,8 +10163,8 @@ CCacheRecView* CCacheLookupView::FindCachedFile(void* hFile)
 	LTLink* pCur;
 	LTLink* pHead;
 
-	pCur = m_List44.m_Head.m_pNext;
-	pHead = &m_List44.m_Head;
+	pCur = m_CacheList.m_Head.m_pNext;
+	pHead = &m_CacheList.m_Head;
 
 	while (pCur != pHead)
 	{
@@ -10194,11 +10196,11 @@ ICacheSource* fs_OpenCacheSource(CFileMgr* pFileMgr, char* pFilename);  // 0x100
 // cannot be opened leaves the list alone.
 //
 // servermgr.h declares this address twice, as GetSoundTrack and as
-// AddCachedFile; the record it builds and links onto m_List44 is what the
+// AddCachedFile; the record it builds and links onto m_CacheList is what the
 // pass sweeper (0x10034757) later walks, so AddCachedFile is the accurate
 // one and is what is defined here.
 //
-// The bank is written as &m_Bank0C at both uses, not through a named
+// The bank is written as &m_CacheRecBank at both uses, not through a named
 // pointer: with an `StructBank* pBank` local AvP2 1.0.9.6's cl 9044 drops
 // sb_Free's test of the bank and swaps the manager and bank registers
 // (shipped keeps `test %edi,%edi` at 0x0048615e); the other three images
@@ -10221,7 +10223,7 @@ CCacheRec* CServerMgr::AddCachedFile(void* hFile)
 			{
 				int         bOK;
 
-				pRec = (CCacheRecView*)sm_sb_Allocate(&m_Bank0C);
+				pRec = (CCacheRecView*)sm_sb_Allocate(&m_CacheRecBank);
 
 				bOK = pRec->Init(hFile, pSource, ((void**)hFile)[1]);
 
@@ -10229,12 +10231,12 @@ CCacheRec* CServerMgr::AddCachedFile(void* hFile)
 
 				if (!bOK)
 				{
-					sb_Free(&m_Bank0C, pRec);
+					sb_Free(&m_CacheRecBank, pRec);
 
 					return LTNULL;
 				}
 
-				dl_AddHead(&m_List44, &pRec->m_Link, pRec);
+				dl_AddHead(&m_CacheList, &pRec->m_Link, pRec);
 			}
 		}
 	}
@@ -10244,21 +10246,21 @@ CCacheRec* CServerMgr::AddCachedFile(void* hFile)
 
 
 // The sub-object teardowns CServerWorld::Term reaches, each a thiscall on
-// the address of a member (names by address; nothing in the image names
+// the address of a member (names ours; nothing in the image names
 // them).
-class CWorldSub6CView
+class CLightTreeView
 {
 public:
 	void Term();                             // 0x10039bbc
 };
 
 // 0x10014295 -- the point-shade grid's teardown: free the one pointer it
-// owns and clear the rest (20 bytes; commonmodel.cpp's CWorldSubFC, whose
+// owns and clear the rest (20 bytes; commonmodel.cpp's CShadeGrid, whose
 // Release at 0x10014185 is a tail jump here). Its home in the image is that
 // class's run in commonmodel.cpp; written here through the view because this
 // is the file that calls it.
 
-void CWorldSubFCView::Term()
+void CShadeGridView::Term()
 {
 	dfree(m_pData);
 	Clear();
@@ -10424,7 +10426,7 @@ void CServerWorld::Term()
 	LTLink*           pCur;
 	LTLink*           pHead;
 
-	((CWorldSub6CView*)&pThis->m_Unknown6c)->Term();
+	((CLightTreeView*)&pThis->m_LightTree)->Term();
 
 	pCur = pThis->m_Children.m_pNext;
 	pHead = &pThis->m_Children;
@@ -10439,7 +10441,7 @@ void CServerWorld::Term()
 		pCur = pNext;
 	}
 
-	dl_Remove(&pThis->m_Link1dc);
+	dl_Remove(&pThis->m_CopyLink);
 
 	if (pThis->m_bIsChild != 0)
 	{
@@ -10486,7 +10488,7 @@ void CServerWorld::Term()
 
 		w_TermWorldData(this);
 
-		((CWorldSubFCView*)&pThis->m_Unknown0fc)->Term();
+		((CShadeGridView*)&pThis->m_ShadeGrid)->Term();
 
 		if (pThis->m_pUnknown1b0)
 			::operator delete(pThis->m_pUnknown1b0);
@@ -10527,11 +10529,11 @@ void CServerWorld::Term()
 // capacity (ClientIDList::m_nMaxIDs, +0x02) come from.
 
 // 0x100291c7 — write the object's changed state into the update, and
-// 0x10027ad0 — whatever follows it (names by address).
+// 0x10027ad0 — the model's animation state after it (names ours).
 // RETURNS int, not void: the shipped exit at 0x10029601 is `push $1 ; pop
 // %eax`, so the answer is 1. The caller ignores it, which is why the
 // declaration could sit here as void for so long without anyone noticing.
-int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
+int sm_WriteObjectInfo(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
                   CObjInfo* pInfo, class ServerMessage* pMsg, uint32* pSize);
 // 0x100250a4 — how many animation trackers the object has: the list at
 // LTObject+0x1f8 walked through +0x04, counted. A thiscall with no
@@ -10553,9 +10555,9 @@ public:
 // 0x10013585 — the full rotation, written as whatever its four floats decode
 // to (it converts through 0x10015bcd and 0x1001210b first), and 0x100290d7 —
 // the object's animation state, which reports by name when an object carries
-// more than 0x100 trackers. Both cdecl; names by address.
-void sub_10013585(class ServerMessage* pMsg, LTRotation* pRot);
-void sub_100290d7(LTObject* pObject, class ServerMessage* pMsg, uint32* pSize);
+// more than 0x100 trackers. Both cdecl (names ours).
+void lmsg_WriteYRotation(class ServerMessage* pMsg, LTRotation* pRot);
+void sm_WriteAnimInfo(LTObject* pObject, class ServerMessage* pMsg, uint32* pSize);
 
 
 // The unguaranteed half of an object's update: position, rotation and
@@ -10632,7 +10634,8 @@ void sub_100290d7(LTObject* pObject, class ServerMessage* pMsg, uint32* pSize);
 // slot for nSize, 301 vs 299), so the lithtech-identical order is kept.
 // Also tried: `nAnimFlag = nSendFlags; nSize = 25; nAnimFlag &= 0x1000;`
 // (286), nAnimFlag declared before nSendFlags (286).
-void sub_10027ad0(CUpdateContext* pCtx, LTObject* pObject, CObjInfo* pInfo)
+// 0x10027ad0
+void sm_WriteUnguaranteedInfo(CUpdateContext* pCtx, LTObject* pObject, CObjInfo* pInfo)
 {
 	uint16 nNetFlags = pObject->m_pSData->m_NetFlags;
 	uint32 nSendFlags;
@@ -10670,7 +10673,7 @@ void sub_10027ad0(CUpdateContext* pCtx, LTObject* pObject, CObjInfo* pInfo)
 #else
 	if (nAnimFlag)
 #endif
-		sub_100290d7(pObject, LTNULL, &nSize);
+		sm_WriteAnimInfo(pObject, LTNULL, &nSize);
 
 	sm_FinishUpdatePacket(pCtx, pCtx->m_Msg2.m_pMsg, 10, nSize);
 
@@ -10687,7 +10690,7 @@ void sub_10027ad0(CUpdateContext* pCtx, LTObject* pObject, CObjInfo* pInfo)
 
 	if (nSendFlags & 0x8000)
 	{
-		sub_10013585(pCtx->m_Msg2.m_pMsg, &pObject->m_Rotation);
+		lmsg_WriteYRotation(pCtx->m_Msg2.m_pMsg, &pObject->m_Rotation);
 	}
 	else if (nSendFlags & 0x2000)
 	{
@@ -10696,7 +10699,7 @@ void sub_10027ad0(CUpdateContext* pCtx, LTObject* pObject, CObjInfo* pInfo)
 	}
 
 	if (nAnimFlag)
-		sub_100290d7(pObject, pCtx->m_Msg2.m_pMsg, LTNULL);
+		sm_WriteAnimInfo(pObject, pCtx->m_Msg2.m_pMsg, LTNULL);
 }
 
 // 0x100279d9 (NOLF) / Primal Hunt 0x10032c86 — write one object into this
@@ -10711,7 +10714,7 @@ void sub_10027ad0(CUpdateContext* pCtx, LTObject* pObject, CObjInfo* pInfo)
 // server.dll's only: both lithtech.exe images expand it into each caller
 // (sm_WriteObjectUpdateInline above) and keep no copy of it (Primal Hunt's
 // 0x00490c90, where it was paired, is a map's _Tree member; AvP2's 0x00473230
-// is sm_Unknown2873d).
+// is sm_SendGlobalLight).
 #ifdef LT_SERVER_BUILD
 void sm_WriteObjectUpdate(CUpdateContext* pCtx, LTObject* pObject,
                           CObjInfo* pInfo)
@@ -10745,31 +10748,32 @@ void sm_WriteObjectUpdate(CUpdateContext* pCtx, LTObject* pObject,
 	// (`and $0x4000; or $0x10,%ah`, 0x10032d5a).
 	nSize = 0;
 
-	sub_100291c7(pCtx->m_pMgr, pCtx->m_pClient, pObject, pInfo,
+	sm_WriteObjectInfo(pCtx->m_pMgr, pCtx->m_pClient, pObject, pInfo,
 		LTNULL, &nSize);
 
 	sm_FinishUpdatePacket(pCtx, pCtx->m_Msg1.m_pMsg, 8, nSize);
 
-	sub_100291c7(pCtx->m_pMgr, pCtx->m_pClient, pObject, pInfo,
+	sm_WriteObjectInfo(pCtx->m_pMgr, pCtx->m_pClient, pObject, pInfo,
 		pCtx->m_Msg1.m_pMsg, LTNULL);
 
-	sub_10027ad0(pCtx, pObject, pInfo);
+	sm_WriteUnguaranteedInfo(pCtx, pObject, pInfo);
 
 	pInfo->m_ChangeFlags = (uint16)((pInfo->m_ChangeFlags & 0x4000) | 0x1000);
 }
 #endif // LT_SERVER_BUILD
 
 #ifndef LT_SERVER_BUILD
-// lithtech.exe 0x00464a00 (926 bytes) — sub_10027918's /O2 copy. It EXPANDS
-// both helpers server.dll calls: sub_10027be0's filter (0x00464a3f..
+// lithtech.exe 0x00464a00 (926 bytes) — sm_WriteObjectAndAttachments's /O2 copy. It EXPANDS
+// both helpers server.dll calls: sm_ShouldSendObject's filter (0x00464a3f..
 // 0x00464a9e, again for each child at 0x00464bfe) and the whole of
 // sm_WriteObjectUpdate (0x00464aa4..0x00464bc6 and 0x00464c5e..0x00464d84).
 // Neither has an out-of-line lithtech.exe copy (0x00464a00 is followed
-// directly by sub_10027ad0 at 0x00464da0, and 0x00464ed0 sm_VisCallbackA
+// directly by sm_WriteUnguaranteedInfo at 0x00464da0, and 0x00464ed0 sm_VisCallbackA
 // expands the filter too), so both were `inline` in the original and /O1
-// declined them. sub_10027be0 is (see above); sm_WriteObjectUpdateInline is
+// declined them. sm_ShouldSendObject is (see above); sm_WriteObjectUpdateInline is
 // still a stand-in twin for the other.
-void sub_10027918(LTObject* pObject, CUpdateContext* pCtx)
+// 0x10027918
+void sm_WriteObjectAndAttachments(LTObject* pObject, CUpdateContext* pCtx)
 {
 	Attachment* pAttach;
 
@@ -10783,7 +10787,7 @@ void sub_10027918(LTObject* pObject, CUpdateContext* pCtx)
 		pObject->m_pWorldBsp->IsBusy() == 1)
 		return;
 
-	if (!sub_10027be0(pCtx->m_pMgr, pObject))
+	if (!sm_ShouldSendObject(pCtx->m_pMgr, pObject))
 		return;
 
 	sm_WriteObjectUpdateInline(pCtx, pObject,
@@ -10795,7 +10799,7 @@ void sub_10027918(LTObject* pObject, CUpdateContext* pCtx)
 	{
 		LTObject* pChild = sm_FindObjectByID(pCtx->m_pMgr, pAttach->m_nChildID);
 
-		if (pChild && sub_10027be0(pCtx->m_pMgr, pChild))
+		if (pChild && sm_ShouldSendObject(pCtx->m_pMgr, pChild))
 		{
 			sm_WriteObjectUpdateInline(pCtx, pChild,
 				&pCtx->m_pClient->m_pObjInfos[pChild->m_ObjectID]);
@@ -10828,38 +10832,38 @@ public:
 	// and the mask that follows is 16-bit, so the field is a WORD.
 	uint16   m_Flags;                        // +0x34
 	uint8    m_pad_36[0x3c - 0x36];
-	uint8    m_Unknown3c;                    // +0x3c
+	uint8    m_nPriority;                    // +0x3c
 	uint8    m_pad_3d[0x40 - 0x3d];
 	float    m_fRadius;                      // +0x40
 	float    m_fInnerRadius;                 // +0x44  see the ratio below
-	uint8    m_Unknown48;                    // +0x48
+	uint8    m_nVolume;                      // +0x48
 	uint8    m_pad_49[0x4c - 0x49];
-	float    m_f4c;                          // +0x4c
+	float    m_fPitchShift;                  // +0x4c
 	LTVector m_vPos;                         // +0x50
 	// A float (both engines), sent scaled by ten and clamped to a byte (server.dll
 	// 0x1003522a), and two more fields after it (names ours).
-	float    m_f5c;                          // +0x5c
-	uint8    m_Unknown60;                    // +0x60
+	float    m_fFadeOutTime;                 // +0x5c
+	uint8    m_nUserSoundType;               // +0x60
 	uint8    m_pad_61[0x64 - 0x61];
-	uint32   m_Unknown64;                    // +0x64
+	uint32   m_UserData;                     // +0x64
 
 	// Stand-in accessors (names ours): a float RETURNED from an inline
-	// reaches its use on the x87 stack, which is how sub_100298d9 reads both
+	// reaches its use on the x87 stack, which is how sm_WriteSoundInfo reads both
 	// fields in lithtech.exe (0x0046855c, 0x0046857c).
-	float    GetF4c() { return m_f4c; }
+	float    GetF4c() { return m_fPitchShift; }
 	float    GetStartTime() { return m_fStartTime; }
 };
 
 // The two little records the sound points at. The one at +0x0c has its dword
 // read whole and handed to WriteWord, so it is a uint32 there and not the
-// uint16 servermgr.h's `uint16* m_pUnknown0c` implies; the one at +0x14 has
+// uint16 servermgr.h's `uint16* m_pIDRec` implies; the one at +0x14 has
 // its +0x08 read as a word (names ours).
 #include "objectids.h"
 
 #include "fileids.h"
 
 // One client's memory of what it was last told about one sound. Ten bytes,
-// and the size is not inferred: sb_Init2(&m_Bank89C, 10, 0x20, 0x20) at
+// and the size is not inferred: sb_Init2(&m_SoundSentBank, 10, 0x20, 0x20) at
 // smgr.cpp's manager constructor is where these come from. The change byte's
 // three bits are the three fields below it, in order (names ours).
 #define SNDSENT_FLAGS  1
@@ -10870,7 +10874,7 @@ public:
 
 // 0x100288be — find this client's record for one sound, or make one. The hash
 // is the client's own at +0x3dc, the key is the two-byte sound id, and a new
-// record comes out of g_pServerMgr->m_Bank89C (names ours).
+// record comes out of g_pServerMgr->m_SoundSentBank (names ours).
 CSoundSentState* snd_FindSentState(Client* pClient, uint16 nSoundID);
 
 // 0x10029b53 — merge the freshly computed state into the stored one and leave
@@ -10922,7 +10926,7 @@ public:
 	// 0x1000ec3d again, the word writer, but declared with a DWORD
 	// parameter. The callee only reads the low word (`mov 0x8(%ebp),%dx`),
 	// so the two declarations compile the same body; what differs is the
-	// caller. sub_100298d9 pushes the client-record index whole,
+	// caller. sm_WriteSoundInfo pushes the client-record index whole,
 	// `push 0x8(%eax)` at 0x10029972, and lithtech.exe loads it whole too
 	// (`mov 0x8(%edx),%eax` at 0x0046840d). Through the uint16 prototype
 	// VC6 narrows it to `mov 0x8(%eax),%ax ; push %eax`, whatever the
@@ -10963,7 +10967,7 @@ public:
 //     copy that object's m_Pos (LTObject+0x18c) into the sound's m_vPos, and
 //     SET bit 1 of pInfo. Then nFlags = (nFlags & ~0x800) | 0x2.
 //   * WriteByte(0), WriteByte(1), WriteByte(pInfo->m_ChangeFlags),
-//     WriteWord(pSound->m_pUnknown0c[4])  -- the +0x08 of the 0x0c pointer,
+//     WriteWord(pSound->m_pIDRec[4])  -- the +0x08 of the 0x0c pointer,
 //     which servermgr.h already calls the client-table index.
 //   * if (pInfo->m_ChangeFlags & 1): snd_AddHold, then
 //     WriteWord(pSound->m_pUnknown14->+0x08), then the range pair:
@@ -11021,7 +11025,7 @@ public:
 // What is still unnamed is only SoundInstance's own padding: +0x14 (a pointer
 // whose +0x08 is a word), +0x1c (the start time), +0x3c, +0x44 (the inner
 // radius), +0x48, +0x4c, +0x5c.
-void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
+void sm_WriteSoundInfo(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
                   Client* pClient, class ServerMessage* pMsg)
 {
 	CSoundRangeView* pSnd = (CSoundRangeView*)pSound;
@@ -11040,7 +11044,7 @@ void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
 
 	if (nFlags & 0x808)
 	{
-		if (pSound->GetObject() == pClient->m_pUnknown3AC)
+		if (pSound->GetObject() == pClient->m_pObject)
 		{
 			nFlags |= 0x800;
 			pInfo->m_ChangeFlags &= ~2;
@@ -11063,11 +11067,11 @@ void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
 #ifdef PRIMAL_HUNT
 	// The dword-parameter WriteWord: see CMsgFloatWriteView (0x10029972).
 	((CMsgFloatWriteView*)pMsg)->WriteWord(
-		((CObjIDRec*)pSound->m_pUnknown0c)->m_nIndex);
+		((CObjIDRec*)pSound->m_pIDRec)->m_nIndex);
 #else
 	// AVP2: 1.0.9.6 narrows the index to the word it sends
 	// (`mov 0x8(%eax),%ax; push %eax`, server.dll 0x1003264c).
-	pMsg->WriteWord((uint16)((CObjIDRec*)pSound->m_pUnknown0c)->m_nIndex);
+	pMsg->WriteWord((uint16)((CObjIDRec*)pSound->m_pIDRec)->m_nIndex);
 #endif
 
 	if (pInfo->m_ChangeFlags & 1)
@@ -11100,7 +11104,7 @@ void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
 		else
 		{
 			state.m_Flags       = (uint16)nFlags;
-			state.m_Unknown04   = pSnd->m_Unknown3c;
+			state.m_nPriority   = pSnd->m_nPriority;
 			state.m_nRange      = (uint16)nRange;
 			state.m_nInnerRatio = (uint8)nInner;
 
@@ -11118,7 +11122,7 @@ void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
 		if (pState->m_ChangeFlags & SNDSENT_BYTE04)
 		{
 			pState->m_ChangeFlags &= ~SNDSENT_BYTE04;
-			pMsg->WriteByte(pSnd->m_Unknown3c);
+			pMsg->WriteByte(pSnd->m_nPriority);
 		}
 
 		if ((nFlags & 3) && (pState->m_ChangeFlags & SNDSENT_RANGE))
@@ -11129,7 +11133,7 @@ void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
 		}
 
 		if (nFlags & 0x40)
-			pMsg->WriteByte(pSnd->m_Unknown48);
+			pMsg->WriteByte(pSnd->m_nVolume);
 
 		// Read through an inline float accessor: lithtech.exe's call
 		// (0x00468562, to WriteType<float> 0x00466700) passes the float
@@ -11183,10 +11187,10 @@ void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
 		// own send a byte and a dword instead (server.dll 0x100351e2,
 		// 0x100351f3).
 		if (nFlags & 0x2000)
-			((CPacket*)pMsg)->WriteType(pSnd->m_Unknown60);
+			((CPacket*)pMsg)->WriteType(pSnd->m_nUserSoundType);
 
 		if (nFlags & 0x4000)
-			((CPacket*)pMsg)->WriteType(pSnd->m_Unknown64);
+			((CPacket*)pMsg)->WriteType(pSnd->m_UserData);
 	}
 
 	if (pInfo->m_ChangeFlags & 2)
@@ -11204,7 +11208,7 @@ void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
 	// byte-identical (server.dll 0x10034fc7, lithtech.exe 0x0047c310).
 	if (pInfo->m_ChangeFlags & 0x20)
 	{
-		uint8 nVal = (uint8)LTCLAMP(pSnd->m_f5c * 10.0f, 0.0f, 255.0f);
+		uint8 nVal = (uint8)LTCLAMP(pSnd->m_fFadeOutTime * 10.0f, 0.0f, 255.0f);
 
 		((CPacket*)pMsg)->WriteType(nVal);
 	}
@@ -11212,8 +11216,7 @@ void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
 
 // 0x10028454 — write the sounds this client still has to hear about.
 //
-// The declared name is servermgr.h's and it is a misnomer: the list walked
-// is m_List54, the sound instances, and what the loop skips is a sound the
+// The list walked is m_SoundList, the sound instances, and what the loop skips is a sound the
 // client cannot hear. A sound whose 0x20 bit the client's table still has
 // is always written; otherwise a killed sound is skipped, a playing one is
 // written only while its timer has time left, and a sound with either of
@@ -11230,12 +11233,12 @@ void sub_100298d9(CServerMgr* pMgr, SoundInstance* pSound, CObjInfo* pInfo,
 // loads the full dword (`mov 0x8(%ecx),%ecx`) and stores a word, where the
 // field read inline — or through a function-scope temp — narrows the load to
 // `mov 0x8(%ecx),%cx`.
-void sm_WriteRemovedObjects(CUpdateContext* pCtx, ServerMessage* pMsg)
+void sm_WriteSounds(CUpdateContext* pCtx, ServerMessage* pMsg)
 {
 	LTLink* pCur;
 
-	for (pCur = pCtx->m_pMgr->m_List54.m_Head.m_pNext;
-		pCur != &pCtx->m_pMgr->m_List54.m_Head;
+	for (pCur = pCtx->m_pMgr->m_SoundList.m_Head.m_pNext;
+		pCur != &pCtx->m_pMgr->m_SoundList.m_Head;
 		pCur = pCur->m_pNext)
 	{
 		SoundInstance* pSound = (SoundInstance*)pCur->m_pData;
@@ -11246,7 +11249,7 @@ void sm_WriteRemovedObjects(CUpdateContext* pCtx, ServerMessage* pMsg)
 		// sound being skipped outright (Primal Hunt 0x00479408..0x0047944b:
 		// `testb $0x20; jne <write>`, then m_bKill `jne <next>`).
 		if (!(pCtx->m_pClient->m_pObjInfos[
-				((uint32*)pSound->m_pUnknown0c)[2]].m_ChangeFlags & 0x20))
+				((uint32*)pSound->m_pIDRec)[2]].m_ChangeFlags & 0x20))
 		{
 			if (pSound->m_bKill)
 				continue;
@@ -11267,7 +11270,7 @@ void sm_WriteRemovedObjects(CUpdateContext* pCtx, ServerMessage* pMsg)
 				// (0x10030f29 `test $0x5; jnp`, 0x10030f44 `test $0x5; jp`)
 				// skips a sound whose distance is unordered.
 				if (!(((CSoundRangeView*)pSound)->m_vPos.DistSqr(
-						pCtx->m_pClient->m_pUnknown3AC->m_Pos) < fRangeSqr ||
+						pCtx->m_pClient->m_pObject->m_Pos) < fRangeSqr ||
 					((CSoundRangeView*)pSound)->m_vPos.DistSqr(
 						pCtx->m_pClient->m_Position) < fRangeSqr))
 				{
@@ -11280,7 +11283,7 @@ void sm_WriteRemovedObjects(CUpdateContext* pCtx, ServerMessage* pMsg)
 
 		{
 			CObjInfo* pInfo = &pCtx->m_pClient->m_pObjInfos[
-				((uint32*)pSound->m_pUnknown0c)[2]];
+				((uint32*)pSound->m_pIDRec)[2]];
 
 			if (g_pFillIDList->m_nIDs >= g_pFillIDList->m_nMaxIDs)
 			{
@@ -11306,16 +11309,16 @@ void sm_WriteRemovedObjects(CUpdateContext* pCtx, ServerMessage* pMsg)
 			// sm_FinishUpdatePacket and costs four bytes of frame. One
 			// byte, and the only difference this function had.
 			{
-				uint32 nID = ((uint32*)pSound->m_pUnknown0c)[2];
+				uint32 nID = ((uint32*)pSound->m_pIDRec)[2];
 
 				g_pFillIDList->m_pIDs[g_pFillIDList->m_nIDs] =
 					(uint16)nID;
 			}
 			g_pFillIDList->m_nIDs++;
 
-			if (pInfo->m_ChangeFlags != 0 && !(pInfo->m_Unknown02 & 1))
+			if (pInfo->m_ChangeFlags != 0 && !(pInfo->m_nSoundFlags & 1))
 			{
-				sub_100298d9(pCtx->m_pMgr, pSound, pInfo, pCtx->m_pClient,
+				sm_WriteSoundInfo(pCtx->m_pMgr, pSound, pInfo, pCtx->m_pClient,
 					pMsg);
 			}
 
@@ -11656,10 +11659,10 @@ void sm_SendToClient(CServerMgr* pMgr, Client* pClient, int nPacketID,
 		if (((CNetMgrSendView*)&pMgr->m_NetMgr)->SendToConnection(pMsg,
 				pClient->m_pConnection, nPriority) == 0)
 		{
-			pMgr->m_Unknown800++;
+			pMgr->m_nMessagesDropped++;
 		}
 
-		pMgr->m_Unknown7fc++;
+		pMgr->m_nMessagesSent++;
 	}
 
 	if (nFlag)
@@ -11696,7 +11699,7 @@ public:
 	uint8    m_pad_00[0x14];
 	LTVector m_vColor;                       // +0x14
 	uint8    m_pad_20[0x2c - 0x20];
-	float    m_fUnknown28;                   // +0x2c
+	float    m_fScale;                       // +0x2c
 };
 
 // 0x1002873d — tell one client where the global light is pointing and what
@@ -11704,7 +11707,7 @@ public:
 // rotation, which is why the rotation is turned into a matrix and the matrix
 // asked for its three basis vectors even though only the last is sent.
 //
-// The object at CServerMgr+0x928 that servermgr.h calls CUnknown928Obj is a
+// The object at CServerMgr+0x928 that servermgr.h calls CServerInterfaceView is a
 // CLTServer: the two calls here go through its function-pointer members at
 // +0x128 and +0x19c, which servermsg.h already names HandleToObject and
 // GetObjectRotation, and the caller cleans their arguments up (they are
@@ -11746,7 +11749,7 @@ public:
 //
 // Measured further: the CALLS-FIRST / EXPANDS-LAST order is what VC6 does
 // with one chained expression. Written as `p << vForward.x << ... <<
-// m_fUnknown28` through an inline `CPacket& operator<<(CPacket&, float)`
+// m_fScale` through an inline `CPacket& operator<<(CPacket&, float)`
 // (stand-in, not kept), /O2 expands the outermost (LAST) sites first: the
 // first three are calls and the last four expand, and the calls push through
 // x87 exactly as shipped (flds 0x4c(%esp) straight off the matrix, y/z via the
@@ -11758,7 +11761,8 @@ public:
 // `template void CPacket::WriteType(float);` emits nothing in VC6 (the
 // `<float>` spelling is an ICE), and a defined WriteFloat wrapper is 349 bytes
 // against 0x00466700's 356, so neither keeps the COMDAT another way.
-void sm_Unknown2873d(CServerMgr* pMgr, Client* pClient)
+// 0x1002873d
+void sm_SendGlobalLight(CServerMgr* pMgr, Client* pClient)
 {
 	CMessageRef msg;
 	LTVector    vForward;
@@ -11771,7 +11775,7 @@ void sm_Unknown2873d(CServerMgr* pMgr, Client* pClient)
 
 	{
 		HOBJECT           hLight = pMgr->m_hGlobalLightObject;
-		CLTServer**       ppServer = (CLTServer**)&pMgr->m_pUnknown928;
+		CLTServer**       ppServer = (CLTServer**)&pMgr->m_pServerInterface;
 		CGlobalLightView* pLight = (CGlobalLightView*)
 			(*ppServer)->HandleToObject(hLight);
 
@@ -11787,7 +11791,7 @@ void sm_Unknown2873d(CServerMgr* pMgr, Client* pClient)
 		((CPacket*)msg.m_pMsg)->WriteType(pLight->m_vColor.x);
 		((CPacket*)msg.m_pMsg)->WriteType(pLight->m_vColor.y);
 		((CPacket*)msg.m_pMsg)->WriteType(pLight->m_vColor.z);
-		((CPacket*)msg.m_pMsg)->WriteType(pLight->m_fUnknown28);
+		((CPacket*)msg.m_pMsg)->WriteType(pLight->m_fScale);
 	}
 
 	sm_SendToClient(pMgr, pClient, 0x1a, msg.m_pMsg, 0, 0x80);
@@ -11803,7 +11807,7 @@ void sm_Unknown2873d(CServerMgr* pMgr, Client* pClient)
 //  lithtech.exe's build. smgr.cpp used to only DECLARE it, at the top of the
 //  client-command reader that calls it:
 //
-//      LTRESULT sm_Unknown29f42(CServerMgr* pMgr, ServerMessage* pMsg,
+//      LTRESULT sm_OnSoundsDonePacket(CServerMgr* pMgr, ServerMessage* pMsg,
 //                               Client* pClient);
 //
 //  READ THIS FIRST: the enumerated row for this function is 0x10029f4f / 103
@@ -11872,7 +11876,8 @@ void sm_Unknown2873d(CServerMgr* pMgr, Client* pClient)
 //  to smgr.cpp the re-declaration goes away and the real one is used.
 // *********************************************************************** //
 
-LTRESULT sm_Unknown29f42(CServerMgr* pMgr, ServerMessage* pMsg,
+// 0x10029f42
+LTRESULT sm_OnSoundsDonePacket(CServerMgr* pMgr, ServerMessage* pMsg,
                          Client* pClient)
 {
 	uint16           nID;
@@ -11882,7 +11887,7 @@ LTRESULT sm_Unknown29f42(CServerMgr* pMgr, ServerMessage* pMsg,
 	if (!pClient)
 		return LT_OK;
 
-	while (pMsg->m_Unknown34 - pMsg->m_Unknown38)
+	while (pMsg->m_DataLen - pMsg->m_Pos)
 	{
 		nID = ((CPacket*)pMsg)->ReadType((uint16*)0);
 
@@ -11894,8 +11899,8 @@ LTRESULT sm_Unknown29f42(CServerMgr* pMgr, ServerMessage* pMsg,
 
 			if (pRecord)
 			{
-				if (!(pClient->m_pObjInfos[nID].m_Unknown02 & 1))
-					((CSoundListenerView*)pRecord)->DropListener(&pClient->m_pObjInfos[nID].m_Unknown02);
+				if (!(pClient->m_pObjInfos[nID].m_nSoundFlags & 1))
+					((CSoundListenerView*)pRecord)->DropListener(&pClient->m_pObjInfos[nID].m_nSoundFlags);
 			}
 		}
 	}
@@ -11911,7 +11916,7 @@ LTRESULT sm_Unknown29f42(CServerMgr* pMgr, ServerMessage* pMsg,
 // version of this banner talked itself out of the right answer. The `ret` at
 // 0x1002a0cf IS the end: 0x1002a0d0 and 0x1002a0f2 are two more packet
 // handlers, both `__cdecl` off %esp with no frame at all, and all four of
-// this handler, those two and sm_Unknown29f42 are reached only from the
+// this handler, those two and sm_OnSoundsDonePacket are reached only from the
 // ten-byte-stride dispatch table at file offset 0x29f01 (their addresses
 // sit at 0x29f01, 0x29f0b, 0x29f15 and 0x29f1f). A table reference is not
 // a call, which is why the enumeration calls 0x10029fb6 a `gap` row and
@@ -11951,7 +11956,7 @@ LTRESULT sm_Unknown29f42(CServerMgr* pMgr, ServerMessage* pMsg,
 // The tail was a semantic fault as well and is fixed: the shipped `jle`
 // sends the false arm to `xor %eax,%eax` while the true arm jumps PAST it
 // (0x1002a0ba / 0x1002a0c9), so the call's value is returned, not LT_OK;
-// and the subtraction is m_Unknown34 MINUS m_Unknown38 (0x1002a0b6
+// and the subtraction is m_DataLen MINUS m_Pos (0x1002a0b6
 // `sub %ecx,%edx` with %edx holding +0x34), i.e. bytes REMAINING, not the
 // other way round. lithtech.exe agrees at 0x00469304/0x00469309.
 LTRESULT sm_ReadClientCommands(CServerMgr* pMgr, ServerMessage* pMsg,
@@ -11983,9 +11988,9 @@ LTRESULT sm_ReadClientCommands(CServerMgr* pMgr, ServerMessage* pMsg,
 		fRate = (float)((CPacket*)pMsg)->ReadType((uint8*)0);
 #endif
 
-		if (fRate != pClient->m_Unknown128)
+		if (fRate != pClient->m_fUpdateRate)
 		{
-			pClient->m_Unknown128 = fRate;
+			pClient->m_fUpdateRate = fRate;
 
 			pClient->m_RateControl.SetRate(fRate);
 		}
@@ -12027,8 +12032,8 @@ LTRESULT sm_ReadClientCommands(CServerMgr* pMgr, ServerMessage* pMsg,
 
 		pMgr->NotifyCommandChanges(pClient, changed, nChanged);
 
-		if ((int)((uint16)pMsg->m_Unknown34 - (uint16)pMsg->m_Unknown38) > 0)
-			return sm_Unknown29f42(pMgr, pMsg, pClient);
+		if ((int)((uint16)pMsg->m_DataLen - (uint16)pMsg->m_Pos) > 0)
+			return sm_OnSoundsDonePacket(pMgr, pMsg, pClient);
 	}
 
 	return LT_OK;
@@ -12140,7 +12145,7 @@ void CRefHolder4666F0::ReleaseRef()
 // statement, to the bare `ret` — so the guard is positive and its body is a
 // trailing statement, i.e. the source tests the case that CONTINUES. The
 // reloaded member at +0x54 is tested, not compared, so it is a pointer. The
-// callee 0x00476660 is this file's sub_100348cc (AvP2 1.0.9.6 0x004867f0).
+// callee 0x00476660 is this file's sm_ResetUpdateTimer (AvP2 1.0.9.6 0x004867f0).
 struct SObj476770
 {
 	uint8 m_pad_00[0x54];
@@ -12150,7 +12155,7 @@ struct SObj476770
 void sm_EnsureQ476770(SObj476770* p)
 {
 	if (!p->m_pUnknown54)
-		sub_100348cc((LTObject*)p);
+		sm_ResetUpdateTimer((LTObject*)p);
 }
 
 
@@ -12189,7 +12194,7 @@ void sm_EnsureQ476770(SObj476770* p)
 // *********************************************************************** //
 
 // 0x0042fbc0 / 0x1000e507 — allocate the 0x88-byte packet holder
-// m_pUnknown18C points at, from a five-dword descriptor. The descriptor's
+// m_pFileTransfer points at, from a five-dword descriptor. The descriptor's
 // shape is svtiny.cpp's, read off server 0x10026ea8..0x10026ebe and confirmed
 // byte for byte at lithtech 0x0046393f..0x00463966 (name ours).
 #include "messageoutput.h"
@@ -12197,39 +12202,41 @@ void sm_EnsureQ476770(SObj476770* p)
 void* ph_CreateHolder(CPacketHolderDesc* pDesc, uint32 nFlags);  // 0x0042fbc0
 // servermessage.cpp's spelling: the holder view it defines this against.
 class CPacketHolderView;
-void  ph_SetUnknown74(CPacketHolderView* pHolder, uint32 nValue);  // 0x1000e622
+void  ph_SetUserData(CPacketHolderView* pHolder, uint32 nValue);   // 0x1000e622
 
 // The three slots the descriptor carries. 0x00463d10 is byte-for-byte server
-// 0x1002712c, which svtiny.cpp reconstructs as cb_Sub2712C; 0x00463d20 is
+// 0x1002712c, which svtiny.cpp reconstructs as ph_FileDone; 0x00463d20 is
 // `mov eax,1 ; ret`; 0x00463cf0 is the client's forwarder. All three are
 // separate rows and none is this function's work — declared so the stores
 // compile.
-void*  ph_Forward74(void* pHolder, void* pArg);              // 0x00463cf0
+void*  ph_OpenFile(void* pHolder, void* pArg);               // 0x00463cf0
 
-// 0x1002712c / 0x00463d10 — the descriptor's dispatch slot (moved here from
+// 0x1002712c / 0x00463d10 — the descriptor's "file done" slot (moved here from
 // svtiny.cpp, whose banner "6." has the derivation): __cdecl, two dwords,
 // the second is `this` and slot 1 of its vtable is tail-jumped with no
-// arguments. The object the descriptor's second entry dispatches on. Only
-// slot 1 is reached; slot 0 exists to place it (names ours).
-class CSub2712CView
+// arguments. servermessage.cpp calls it with the stream it has drained
+// (CClientFiles::m_pfnDone). Only slot 1 is reached; slot 0 exists to place
+// it (names ours).
+class CFileStreamView
 {
 public:
 	virtual void   _v00();
 	virtual uint32 _v04();
 };
 
-uint32 cb_Sub2712C(void* pUnused, CSub2712CView* pObj)
+uint32 ph_FileDone(void* pUnused, CFileStreamView* pObj)
 {
 	return pObj->_v04();
 }
 
-// 0x00463d20 / server 0x1003a438 — the descriptor's accept hook: always yes.
-// lithtech.exe keeps it as a function of its own right after cb_Sub2712C's
+// 0x00463d20 / server 0x1003a438 — the descriptor's "cannot open" hook: always 1,
+// which drops the file's record (CClientFiles::m_pfnFail).
+// lithtech.exe keeps it as a function of its own right after ph_FileDone's
 // twin (`mov $1,%eax ; ret`); in server.dll /OPT:ICF folded it into the one
 // `push 1 ; pop eax ; ret` body worldtree.cpp's wt_DefaultNodeTest_F also
 // has, which is why the server's descriptor store (0x10026eb7) points into
 // the world tree's run (name ours).
-int ph_AcceptAlways(void)
+int ph_FileFailed(void)
 {
 	return 1;
 }
@@ -12253,7 +12260,7 @@ extern int g_LocalNoFlag;                                    // 0x004b329c
 class CClientPacketSetView
 {
 public:
-	CMessageRef m_Ref;                       // +0x00
+	CMessageRef m_pPacket;                   // +0x00
 	float       m_fRate;                     // +0x04
 	uint32      m_nSize;                     // +0x08
 };
@@ -12330,7 +12337,7 @@ inline Client::Client()
 	m_Unknown10C = 0;
 	m_pClientData = LTNULL;
 	m_ClientDataLen = 0;
-	m_Unknown128 = 0.0f;
+	m_fUpdateRate = 0.0f;
 	m_Unknown12C = 0.0f;
 	m_Unknown130 = 0.0f;
 
@@ -12344,7 +12351,7 @@ inline Client::Client()
 	m_pViewClient = LTNULL;
 	m_Position.Init();
 	m_AttachHead.TieOff();
-	m_pUnknown18C = LTNULL;
+	m_pFileTransfer = LTNULL;
 	m_pObjInfos = LTNULL;
 
 	m_IDLists[0].Clear();
@@ -12359,17 +12366,17 @@ inline Client::Client()
 	}
 
 	m_nCurCommands = 0;
-	m_pUnknown3AC = LTNULL;
+	m_pObject = LTNULL;
 	m_pUserData = LTNULL;
 	m_ClientID = 0;
 	m_State = 0;
-	m_Unknown3BC = 0;
+	m_nWorldState = 0;
 	m_ClientFlags = 0;
 	m_pName = LTNULL;
 	m_pConnection = LTNULL;
 	m_hSoundHash = LTNULL;
-	m_Unknown3E0 = 0;
-	m_Unknown3E4 = 0;
+	m_nAuthStep = 0;
+	m_bAuthenticated = 0;
 }
 
 // serverengine.h's CMsgWriteView and CFileRef, cut to what this function
@@ -12428,12 +12435,12 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 	if (bLocal)
 	{
 		pClient->m_ClientFlags |= CLIENTFLAG_LOCAL;
-		pMgr->m_Unknown1a0 |= 2;
+		pMgr->m_StateFlags |= 2;
 	}
 
 	pClient->m_RateControl.SetRate(10.0f);               // 0x00463827
 	pClient->m_ClientFlags |= CLIENTFLAG_SENDCOBJROTATION;  // 0x00463834
-	pClient->m_Unknown128 = 10.0f;                       // 0x00463837
+	pClient->m_fUpdateRate = 10.0f;                      // 0x00463837
 	pClient->m_State = 1;                                // 0x00463847
 	pClient->m_pName = (char*)dalloc(1);                 // 0x00463851
 	pClient->m_pName[0] = 0;                             // 0x0046385c
@@ -12452,7 +12459,7 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 	// against the per-function budget described at dl_AddHead below.
 	((Client*)pClient)->m_AttachHead.TieOff();
 
-	dl_InitList(&pClient->m_List3CC);
+	dl_InitList(&pClient->m_QueuedMsgs);
 
 	// 0x00463888..0x00463921. Two nested counted loops over m_PacketSets[2][2];
 	// the address arithmetic at 0x004638ac is `(j + 2*i) * 12`, i.e. row-major
@@ -12464,7 +12471,7 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 			CClientPacketSetView* pSet =
 				(CClientPacketSetView*)&pClient->m_PacketSets[i][j];
 
-			pSet->m_Ref.Init(msg_AllocPacket(0x44c, 0x44c));   // 0x004638f0
+			pSet->m_pPacket.Init(msg_AllocPacket(0x44c, 0x44c)); // 0x004638f0
 
 			// 0x0046388e `dec ; neg ; sbb ; and 0x80 ; add 0x80` — VC6's
 			// branchless select, hoisted out of the inner loop by /Og in BOTH
@@ -12508,18 +12515,18 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 		if (bLocal)
 			nHolderFlags = 4;
 
-		desc.m_pfnGet74    = ph_Forward74;               // 0x0046393f
-		desc.m_pfnDispatch =
-			(uint32 (*)(void*, void*))cb_Sub2712C;       // 0x0046394d
-		desc.m_pfnAccept   = ph_AcceptAlways;            // 0x0046395e
+		desc.m_pfnOpen    = ph_OpenFile;                 // 0x0046393f
+		desc.m_pfnDone =
+			(uint32 (*)(void*, void*))ph_FileDone;       // 0x0046394d
+		desc.m_pfnFail   = ph_FileFailed;                // 0x0046395e
 		desc.m_pNetMgr     = &pMgr->m_NetMgr;            // 0x00463955
 		desc.m_pConn       = pConn;                      // 0x00463966
 
-		pClient->m_pUnknown18C =
+		pClient->m_pFileTransfer =
 			ph_CreateHolder(&desc, nHolderFlags);        // 0x0046396a
 	}
 
-	ph_SetUnknown74((CPacketHolderView*)pClient->m_pUnknown18C,
+	ph_SetUserData((CPacketHolderView*)pClient->m_pFileTransfer,
 	                (uint32)pMgr);                           // 0x00463977
 
 	// 0x00463985 `mov [esi+8],esi`, 0x00463989 `call 0x00463cc0`
@@ -12579,12 +12586,12 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 	// two separate source expressions, and server.dll reloads it too
 	// (S:0x10026f06). sizeof(CObjInfo) is 4.
 	pClient->m_pObjInfos =
-		(CObjInfo*)dalloc(pMgr->m_Unknown8b8 * sizeof(CObjInfo));
+		(CObjInfo*)dalloc(pMgr->m_nMaxObjectInfos * sizeof(CObjInfo));
 
-	memset(pClient->m_pObjInfos, 0, pMgr->m_Unknown8b8 * sizeof(CObjInfo));
+	memset(pClient->m_pObjInfos, 0, pMgr->m_nMaxObjectInfos * sizeof(CObjInfo));
 
 	pClient->m_pConnection = pConn;                      // 0x004639da
-	pClient->m_pUnknown3AC = LTNULL;                     // 0x004639e0
+	pClient->m_pObject = LTNULL;                         // 0x004639e0
 	((Client*)pClient)->m_Unknown12C = 35.0f;         // 0x004639e6
 	pClient->m_ClientID    = 0;                          // 0x004639f0
 
@@ -12638,8 +12645,8 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 	// write is a CALL in BOTH images, so it is spelled through the out-of-line
 	// CMsgWriteView rather than the template.
 	pMsg = msg.m_pMsg;
-	pMsg->m_Unknown38 = 1;
-	pMsg->m_Unknown34 = 1;
+	pMsg->m_Pos = 1;
+	pMsg->m_DataLen = 1;
 
 	((CMsgWriteView*)msg.m_pMsg)->WriteDWord(6);
 
@@ -12651,8 +12658,8 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 	// write overrun!" tail at 0x00463aff / 0x00463ba0 are WriteType's body
 	// verbatim) and server.dll calls 0x1000ec3d / 0x1001393e.
 	pMsg = msg.m_pMsg;
-	pMsg->m_Unknown38 = 1;
-	pMsg->m_Unknown34 = 1;
+	pMsg->m_Pos = 1;
+	pMsg->m_DataLen = 1;
 
 	((CPacket*)msg.m_pMsg)->WriteType(pClient->m_ClientID);
 	((CPacket*)msg.m_pMsg)->WriteType((uint8)bLocal);
@@ -12679,11 +12686,11 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 		// tail of the function into agreement.
 		char*     pKey = dhash_GetKey(pRef->m_hElement, LTNULL);
 
-		xfer_AddFile((CClientFiles*)pClient->m_pUnknown18C, pKey,
-			pRef->m_Unknown04, pRef->m_nFileID, (uint16)(pRef->m_Flags | 2));
+		xfer_AddFile((CClientFiles*)pClient->m_pFileTransfer, pKey,
+			pRef->m_nFileSize, pRef->m_nFileID, (uint16)(pRef->m_Flags | 2));
 	}
 
-	xfer_SendPendingFiles((CClientFiles*)pClient->m_pUnknown18C);   // 0x00463c4f
+	xfer_SendPendingFiles((CClientFiles*)pClient->m_pFileTransfer); // 0x00463c4f
 
 	// 0x00463c54 `test al,2` on m_ClientFlags, then 0x00463c61..0x00463c97,
 	// the model hash one element at a time.
@@ -12736,12 +12743,12 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 //  `vDelta.MagSqr()`, which made our build copy twelve bytes into a temporary
 //  -- three `movsl` with no counterpart in the shipped code. The shipped build
 //  takes the ADDRESS instead and calls _CVector::DistSqr (0x1000f8f8), which
-//  is how commonphysics.cpp, objbank.cpp and sub_100298d9 in this same file
+//  is how commonphysics.cpp, objbank.cpp and sm_WriteSoundInfo in this same file
 //  all already spell the same test. Worth 54 bytes.
 //
 //  NOW 545 of 545, size-exact. The clamp is closed: LTMIN gives the shipped
 //  `flds C ; flds r ; fcomp %st(1)` at 0x10029c9f, the same fix as in
-//  sub_100298d9. What is left is one frame-slot swap. Shipped homes nSpatial
+//  sm_WriteSoundInfo. What is left is one frame-slot swap. Shipped homes nSpatial
 //  in pRec's dead argument slot +8, and because the variable lives in
 //  memory the `& 3` and the test are done there: `mov %ebx,8(%ebp) ; andl
 //  $3,8(%ebp) ; cmp %di,8(%ebp)` at 0x10029c36. That is one instruction
@@ -12757,7 +12764,7 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 //  uint32 nSpatial (538/543, the 16-bit compare disappears). The earlier
 //  negatives for the clamp all predate LTMIN.
 //
-//  A NOTE THAT PAYS ELSEWHERE. The unsolved shape recorded at sub_100298d9
+//  A NOTE THAT PAYS ELSEWHERE. The unsolved shape recorded at sm_WriteSoundInfo
 //  below — "the shipped load is `mov 0x34(%ebx),%ax`, sixteen bits into a
 //  register whose top half is then STALE ... a uint16 field read into a
 //  uint32 local gives movzwl; reading the uint32 field whole gives a dword
@@ -12767,7 +12774,7 @@ Client* sm_AddClientForConnection(CServerMgr* pMgr, NetConnection* pConn,
 //  zero-extension, upper half dead, and every later use here is sixteen bits
 //  or narrower. server.dll agrees: 0x10029c3d is `cmp di,[ebp+8]`, a
 //  sixteen-bit compare on the slot. Spelled that way below; it is the first
-//  thing to try on sub_100298d9's remaining bytes.
+//  thing to try on sm_WriteSoundInfo's remaining bytes.
 // *********************************************************************** //
 
 void sm_WriteQueuedMessageBody(SoundRecord* pRec, Client* pClient,
@@ -12806,7 +12813,7 @@ void sm_WriteQueuedMessageBody(SoundRecord* pRec, Client* pClient,
 	{
 		// 0x00468942 -- the object the sound is glued to against the
 		// client's own object.
-		if (pRec->m_Info.m_hObject == (HOBJECT)pClient->m_pUnknown3AC)
+		if (pRec->m_Info.m_hObject == (HOBJECT)pClient->m_pObject)
 		{
 			bOwnObject = 1;                          // 0x00468952
 		}
@@ -12835,18 +12842,18 @@ void sm_WriteQueuedMessageBody(SoundRecord* pRec, Client* pClient,
 		// `vDelta = a - b; ... vDelta.MagSqr()`, which made our build copy
 		// twelve bytes into a temporary -- three `movsl` that have no
 		// counterpart in the shipped code. The shipped build takes the
-		// ADDRESS instead: 0x10029c52..0x10029c61 loads m_pUnknown3AC, adds
+		// ADDRESS instead: 0x10029c52..0x10029c61 loads m_pObject, adds
 		// 0x18c to reach m_Pos, pushes that pointer and calls
 		// _CVector::DistSqr (0x1000f8f8, __thiscall, the other vector by
 		// reference). commonphysics.cpp and objbank.cpp already spell it
-		// this way, and sub_100298d9 in this very file does the same test
+		// this way, and sm_WriteSoundInfo in this very file does the same test
 		// against the same 4.0f.
 		//
 		// The radius is squared AFTER the call -- `fld [ebp-4]`,
 		// `fmul [ebp-4]`, `fmul 4.0` at 0x10029c66..0x10029c6c -- so the
 		// distance is the left operand of the compare.
 		if (pRec->m_Info.m_vPosition.DistSqr(
-				((LTObject*)pClient->m_pUnknown3AC)->m_Pos) >
+				((LTObject*)pClient->m_pObject)->m_Pos) >
 			fRadius * fRadius * 4.0f)
 		{
 			return;
@@ -12864,7 +12871,7 @@ void sm_WriteQueuedMessageBody(SoundRecord* pRec, Client* pClient,
 	// 0x004a1a5c; the divide is `fidivl` against the range NARROWED to
 	// sixteen bits (0x00468a64 `and ecx,0xffff`), which is what says the
 	// range is stored uint16 before it is used as the divisor.
-	// LTMIN, as in sub_100298d9. The parenthesised left operand in the
+	// LTMIN, as in sm_WriteSoundInfo. The parenthesised left operand in the
 	// macro is what gives `flds C ; flds r ; fcomp %st(1)` at 0x10029c9f
 	// rather than `fcoms r`.
 	nRange = (uint32)LTMIN(pRec->m_Info.m_fOuterRadius, 65535.0f);
@@ -12881,7 +12888,7 @@ void sm_WriteQueuedMessageBody(SoundRecord* pRec, Client* pClient,
 
 	// 0x00468a9c.  A null answer is "first time": a local record whose change
 	// byte says all three fields moved, used in place of the stored one.
-	// Same spelling sub_100298d9 already uses.
+	// Same spelling sm_WriteSoundInfo already uses.
 	if (!pState)
 	{
 		state.m_ChangeFlags = 7;                     // 0x00468aa0
@@ -12890,7 +12897,7 @@ void sm_WriteQueuedMessageBody(SoundRecord* pRec, Client* pClient,
 	else
 	{
 		state.m_Flags       = nFlags;                // 0x00468aba
-		state.m_Unknown04   = pRec->m_Info.m_nPriority;   // 0x00468ac3
+		state.m_nPriority   = pRec->m_Info.m_nPriority;   // 0x00468ac3
 		state.m_nRange      = (uint16)nRange;        // 0x00468ac9
 		state.m_nInnerRatio = (uint8)nInner;         // 0x00468ace
 
@@ -12964,7 +12971,7 @@ void sm_WriteQueuedMessageBody(SoundRecord* pRec, Client* pClient,
 //  The views come with it. They are the .cpp-local classes ccobj.cpp
 //  gathered because a lithtech TU cannot reach three different server
 //  .cpp-local ones; re-suffixed Q291 here so nothing collides with this
-//  file's own. The one exception is sub_100290d7, which this file now
+//  file's own. The one exception is sm_WriteAnimInfo, which this file now
 //  defines for real, so the local declaration of it is dropped.
 //
 //  THE ENUMERATED /O2 ROW IS WRONG IN LENGTH, per the note this block
@@ -12983,7 +12990,7 @@ void sm_WriteQueuedMessageBody(SoundRecord* pRec, Client* pClient,
 void sm_WriteObjectFiles(LTObject* pObj, ServerMessage* pMsg, uint32* pnSize);  // 0x1003448c (servercommon.cpp)
 void lmsg_CompressPos(uint8* pOut, LTVector* pVec, CPosRef* pRef);  // 0x10012ec5
 void lmsg_WriteCompPosWords(IMessageWrite* pMsg, uint8* pData);     // 0x10012f49
-void sub_1001307f(LTRotation* pRot, uint8* pOut);                   // 0x1001307f
+void lmsg_PackRotation(LTRotation* pRot, uint8* pOut);                   // 0x1001307f
 void lmsg_WriteCompRotationBytes(IMessageWrite* pMsg, uint8* pData);// 0x10013287
 void lmsg_WriteCompRotation(LMessageImpl* pMsg, LTRotation* pRot);  // 0x100132da
 
@@ -12997,7 +13004,7 @@ void lmsg_WriteCompRotation(LMessageImpl* pMsg, LTRotation* pRot);  // 0x100132d
 // The file record the file id comes out of: smgr.cpp's CSoundIDRec is the
 // same eight-bytes-then-a-word shape, and this is the file manager's.
 
-// STAND-INS for sub_100291c7's lithtech.exe (/O2) shape, measured against
+// STAND-INS for sm_WriteObjectInfo's lithtech.exe (/O2) shape, measured against
 // 0x00467540..0x00467eec (2,476 bytes).  Neither changes server.dll.
 //
 // sm_FloatArgQ291: the SIX float writes that ship CALLS (0x00467800 ..
@@ -13048,7 +13055,7 @@ inline void sm_WritePacketDWordQ291(CPacket* p, uint32 val)
 //
 // HOW THE FLAG WORD IS SPELLED.  It is a uint16 with a dword home -- both
 // images store it 32 bits wide and read it back with `cmpw` / `test %bx,%bx`
-// (0x1002925e, 0x004675e1), which smgr.cpp's sub_10027ad0 note
+// (0x1002925e, 0x004675e1), which smgr.cpp's sm_WriteUnguaranteedInfo note
 // records as what VC6 does with a uint16 local.  The masks are written
 // POSITIVE: the shipped immediates are 0x0000fbfb, 0x0000fffd, 0x0000fffb,
 // 0x0000ffdf, 0x0000ffbf and 0x0000fdff, and `nFlags &= ~0x0404` on a uint16
@@ -13118,7 +13125,7 @@ inline void sm_WritePacketDWordQ291(CPacket* p, uint32 val)
 // (0x0047b97f). The attachment floats are therefore spelled as server.dll
 // wants them (WriteFloat through sm_FloatArgQ291: CPacket::WriteType swaps
 // the `fstps`/`mov %edi,%ecx` pair at the first, 0x10034c41).
-int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
+int sm_WriteObjectInfo(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
                      CObjInfo* pInfo, ServerMessage* pMsg, uint32* pSize)
 {
 	uint16   nFlags;
@@ -13131,7 +13138,7 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 	nFlags = pInfo->m_ChangeFlags;
 
 	if (!(pClient->m_ClientFlags & CLIENTFLAG_SENDCOBJROTATION) &&
-		pClient->m_pUnknown3AC == pObject)
+		pClient->m_pObject == pObject)
 	{
 		nFlags &= 0xfbfb;                    // ~(CF_ROTATION | 0x400)
 	}
@@ -13206,7 +13213,7 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 		{
 			nInfo |= 0x40;
 
-			if (pObject->m_pSData->m_pSFXMessage->m_Unknown34 >= 0x100)
+			if (pObject->m_pSData->m_pSFXMessage->m_DataLen >= 0x100)
 				nInfo |= 0x80;
 		}
 
@@ -13224,21 +13231,21 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 			if (pMsg)
 			{
 				if (nInfo & 0x80)
-					pMsg->WriteWord(pObject->m_pSData->m_pSFXMessage->m_Unknown34);
+					pMsg->WriteWord(pObject->m_pSData->m_pSFXMessage->m_DataLen);
 				else
-					pMsg->WriteByte((uint8)pObject->m_pSData->m_pSFXMessage->m_Unknown34);
+					pMsg->WriteByte((uint8)pObject->m_pSData->m_pSFXMessage->m_DataLen);
 
 				// THROUGH CMsgDataView, whose length parameter is uint16
 				// (`mov 0x34(%eax),%cx`, 0x10034813).
 				((CMsgDataView*)pMsg)->WriteData(
 					pObject->m_pSData->m_pSFXMessage->m_pData,
-					pObject->m_pSData->m_pSFXMessage->m_Unknown34);
+					pObject->m_pSData->m_pSFXMessage->m_DataLen);
 			}
 
 			if (pSize)
 			{
 				*pSize += (nInfo & 0x80) ? 2 : 1;
-				*pSize += pObject->m_pSData->m_pSFXMessage->m_Unknown34;
+				*pSize += pObject->m_pSData->m_pSFXMessage->m_DataLen;
 			}
 		}
 
@@ -13291,7 +13298,7 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 	{
 		if (pObject->m_ObjectType == OT_MODEL)
 		{
-			sub_100290d7(pObject, pMsg, pSize);
+			sm_WriteAnimInfo(pObject, pMsg, pSize);
 		}
 		else if (pObject->m_ObjectType == OT_SPRITE)
 		{
@@ -13433,7 +13440,7 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 		{
 			if (pMsg)
 			{
-				sub_1001307f(&pObject->m_Rotation, rotData);
+				lmsg_PackRotation(&pObject->m_Rotation, rotData);
 
 				lmsg_WriteCompRotationBytes((IMessageWrite*)&pMsg->m_Write,
 					rotData);
@@ -13508,10 +13515,10 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 			{
 #ifndef LT_SERVER_BUILD
 				sm_WritePacketDWordQ291((CPacket*)pMsg,
-					((CObjectModelView*)pObject)->m_Unknown204);
+					((CObjectModelView*)pObject)->m_HiddenPieces);
 #else
 				((CPacket*)pMsg)->WriteType((uint32)
-					((CObjectModelView*)pObject)->m_Unknown204);
+					((CObjectModelView*)pObject)->m_HiddenPieces);
 #endif
 			}
 
@@ -13527,7 +13534,7 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 // 0x100288be (117 bytes, /O1) / 0x00466550 (186 bytes, /O2) — this client's
 // record for one sound, or a new one. Ported from the /O2-tuned copy in
 // src/engine/lithtech/ccobj.cpp, which is byte-identical at 0x00466550; that
-// copy is kept in step rather than deleted, exactly as sub_100291c7's is.
+// copy is kept in step rather than deleted, exactly as sm_WriteObjectInfo's is.
 //
 // THE KEY IS THE PARAMETER'S OWN ADDRESS. Both images pass `lea 0x10(%esp)` /
 // `lea 0x14(%esp)` as the hash key (0x100288c4, 0x0046655d) and that slot IS
@@ -13541,7 +13548,7 @@ int sub_100291c7(CServerMgr* pMgr, Client* pClient, LTObject* pObject,
 // THE FAILURE PATH FREES BANK MEMORY WITH dfree, and that is a shipped bug
 // rather than a misread: 0x1002891c / 0x004665ed is the plain allocator free
 // (0x1000d398 / 0x00429080), not sb_Free, on a record that came out of
-// m_Bank89C two statements earlier. Transcribed as shipped.
+// m_SoundSentBank two statements earlier. Transcribed as shipped.
 CSoundSentState* snd_FindSentState(Client* pClient, uint16 nSoundID)
 {
 	void*            hElement;
@@ -13559,7 +13566,7 @@ CSoundSentState* snd_FindSentState(Client* pClient, uint16 nSoundID)
 	}
 
 	pState = (CSoundSentState*)
-		sm_sb_AllocateCleared(&g_pServerMgr->m_Bank89C);
+		sm_sb_AllocateCleared(&g_pServerMgr->m_SoundSentBank);
 
 	if (!pState)
 		return LTNULL;
@@ -13585,7 +13592,7 @@ CSoundSentState* snd_FindSentState(Client* pClient, uint16 nSoundID)
 // sm_RemoveClient does: everything the client record owns, then the record.
 // Ported from the /O2-tuned copy in src/engine/lithtech/ccobj.cpp, which is
 // byte-identical at 0x004641a0; that copy is kept in step rather than
-// deleted, exactly as sub_100291c7's is.
+// deleted, exactly as sm_WriteObjectInfo's is.
 //
 // The manager parameter is ACCEPTED AND NEVER READ. Both images load only
 // the second argument (`mov 0xc(%ebp),%esi` at 0x100273ee), so the pair in
@@ -13606,8 +13613,8 @@ CSoundSentState* snd_FindSentState(Client* pClient, uint16 nSoundID)
 // fixed-prototype cleanups -- it says nothing about the prototypes and
 // nothing about statement grouping.
 //
-// The hash walk frees each record back onto m_Bank89C BY HAND -- 0x10027476
-// leas the global's +0x8b4, which is m_Bank89C's m_pFreeList at +0x18 --
+// The hash walk frees each record back onto m_SoundSentBank BY HAND -- 0x10027476
+// leas the global's +0x8b4, which is m_SoundSentBank's m_pFreeList at +0x18 --
 // i.e. servermgr.h's inline sb_Free. snd_FindSentState above is where those
 // records come from.
 //
@@ -13636,17 +13643,18 @@ public:
 class CClientFilesView;
 void xfer_Term(CClientFilesView* pState);                // 0x1000e5c5
 
-void sub_100273e9(CServerMgr* pMgr, Client* pClient)
+// 0x100273e9
+void sm_FreeClient(CServerMgr* pMgr, Client* pClient)
 {
 	LTLink* pCur;
 	void*   hIter;
 	void*   hElement;
 
-	xfer_Term((CClientFilesView*)pClient->m_pUnknown18C);
+	xfer_Term((CClientFilesView*)pClient->m_pFileTransfer);
 
-	pCur = pClient->m_List3CC.m_Head.m_pNext;
+	pCur = pClient->m_QueuedMsgs.m_Head.m_pNext;
 
-	while (pCur != &pClient->m_List3CC.m_Head)
+	while (pCur != &pClient->m_QueuedMsgs.m_Head)
 	{
 		LTLink* pNext = pCur->m_pNext;
 
@@ -13667,7 +13675,7 @@ void sub_100273e9(CServerMgr* pMgr, Client* pClient)
 		hElement = dhash_GetNext(&hIter);
 
 		if (hElement)
-			sb_Free(&g_pServerMgr->m_Bank89C, dhash_GetData(hElement));
+			sb_Free(&g_pServerMgr->m_SoundSentBank, dhash_GetData(hElement));
 	}
 
 	dhash_Free(pClient->m_hSoundHash);
@@ -13678,12 +13686,12 @@ void sub_100273e9(CServerMgr* pMgr, Client* pClient)
 }
 
 
-// 0x10013585 (sub_10013585, the facing as one byte) is servermsg.cpp's.
+// 0x10013585 (lmsg_WriteYRotation, the facing as one byte) is servermsg.cpp's.
 
 
 // ---- light-animation changes to one client ------------------------------ //
 //
-// Here rather than in serverlightanim.cpp: both images put sm_Unknown26755
+// Here rather than in serverlightanim.cpp: both images put sm_SendLightAnimChanges
 // inside this file's run (lithtech.exe 0x00462fd0 between 0x00462ee0 and
 // 0x004630f0; server.dll 0x10026755 before 0x10026859).
 #include "serverlightanim.h"
@@ -13710,7 +13718,7 @@ public:
 		ServerMessage* pMsg = (ServerMessage*)this;
 		int            nLeft;
 
-		nLeft = pMsg->m_MaxDataLen - pMsg->m_Unknown38 - 7;
+		nLeft = pMsg->m_MaxDataLen - pMsg->m_Pos - 7;
 
 		if (nLeft < 0)
 			nLeft = 0;
@@ -13723,7 +13731,7 @@ public:
 // 0x10026755 — flush a client's queued light-animation changes. One packet is
 // filled with as many changes as fit and sent whenever it runs low on room,
 // then the remainder goes out at the end and the queue is emptied.
-// servermgr.h names it sm_Unknown26755, which is the name both call sites
+// servermgr.h names it sm_SendLightAnimChanges, which is the name both call sites
 // already use.
 //
 // Read off the bytes:
@@ -13734,7 +13742,7 @@ public:
 //   * a sent packet is reset by storing 1 into the payload length and the
 //     write cursor, in that order (0x38 before 0x34) — the same pair of
 //     statements every direct send in smgr.cpp opens with.
-//   * the tail flush tests `m_Unknown34 - 1 > 0` rather than `> 1`: the
+//   * the tail flush tests `m_DataLen - 1 > 0` rather than `> 1`: the
 //     shipped code decrements and tests, so the subtraction is in the source.
 //   * an animation index the world does not have is skipped without being
 //     dequeued separately — the whole queue is cleared at the end regardless.
@@ -13772,7 +13780,8 @@ public:
 // uint16 local; pLAClient dropped for casts at each use; the reset pairs
 // written through msg.m_pMsg directly (265 bytes); `pIO != LTNULL`
 // (likewise under the out-parameter spelling).
-void sm_Unknown26755(CServerMgr* pMgr, Client* pClient)
+// 0x10026755
+void sm_SendLightAnimChanges(CServerMgr* pMgr, Client* pClient)
 {
 	CMessageRef msg;
 	CLAClient*   pLAClient = (CLAClient*)pClient;
@@ -13796,22 +13805,22 @@ void sm_Unknown26755(CServerMgr* pMgr, Client* pClient)
 				{
 					ServerMessage* pMsg = msg.m_pMsg;
 
-					pMsg->m_Unknown38 = 1;
-					pMsg->m_Unknown34 = 1;
+					pMsg->m_Pos = 1;
+					pMsg->m_DataLen = 1;
 				}
 			}
 		}
 	}
 
-	if (msg.m_pMsg->m_Unknown34 - 1 > 0)
+	if (msg.m_pMsg->m_DataLen - 1 > 0)
 	{
 		sm_SendToClient(pMgr, pClient, 0x19, msg.m_pMsg, 0, 0x80);
 
 		{
 			ServerMessage* pMsg = msg.m_pMsg;
 
-			pMsg->m_Unknown38 = 1;
-			pMsg->m_Unknown34 = 1;
+			pMsg->m_Pos = 1;
+			pMsg->m_DataLen = 1;
 		}
 	}
 
@@ -13844,7 +13853,7 @@ LTRESULT CServerMgr::DoRunWorld()
 	sm_CacheObjectFiles(this);
 	sm_CacheFiles(this);
 
-	m_Unknown198 = 0;
+	m_bWorldStopped = 0;
 	m_UpdatesPerSec = g_UpdatesPerSec;
 
 	m_ClassMgr.m_pServerShell->PostStartWorld();
@@ -13894,11 +13903,11 @@ void CServerMgr::EndWorld(int bKeepWorldData)
 	if (!bKeepWorldData)
 		m_World.Term();
 
-	m_Unknown198 = 1;
+	m_bWorldStopped = 1;
 	// AVP2: one more teardown step after the flag (Primal Hunt 0x0048d396
 	// -> 0x0048d400, AvP2 1.0.9.6 0x00485175 likewise; cdecl, the manager
 	// its one argument; server.dll 0x1003e071).
-	sub_48d400Q502(this);
+	sm_UnloadMarkedModelsQ502(this);
 	dsi_ServerError("World ended");
 }
 
@@ -13907,7 +13916,7 @@ void CServerMgr::EndWorld(int bKeepWorldData)
 // the writer can reach it without going back through the manager.
 void CServerMgr::InitMessageOwner(ServerMessage* pMsg)
 {
-	pMsg->m_Write.m_pObjectIO = (CMsgObjectIO*)m_Unknown804;
+	pMsg->m_Write.m_pObjectIO = (CMsgObjectIO*)m_pMessageObjectHelper;
 }
 
 
@@ -13916,8 +13925,8 @@ void CServerMgr::InitMessageOwner(ServerMessage* pMsg)
 // object behind it).
 CObjectMapEntry* sm_FindObjectMapEntry(CServerMgr* pMgr, uint16 nID)
 {
-	if (nID < pMgr->m_Unknown8fc.m_nElements)
-		return &pMgr->m_Unknown8fc.m_pArray[nID];
+	if (nID < pMgr->m_ObjectMap.m_nElements)
+		return &pMgr->m_ObjectMap.m_pArray[nID];
 
 	return LTNULL;
 }
@@ -13927,7 +13936,7 @@ CObjectMapEntry* sm_FindObjectMapEntry(CServerMgr* pMgr, uint16 nID)
 // state its change flags now ask for. The deactivation time is the interval;
 // a zero or negative one is copied through unchanged, which is why one arm
 // stores through the FPU and the other with an integer `mov`.
-void sub_100348cc(LTObject* pObject)
+void sm_ResetUpdateTimer(LTObject* pObject)
 {
 	SObjData* pSData = pObject->m_pSData;
 
@@ -13948,9 +13957,9 @@ void sub_100348cc(LTObject* pObject)
 // AVP2: the walk both writes and MEASURES (Primal Hunt server.dll
 // 0x10034528, 326 bytes; AvP2 1.0.9.6 0x10031b19): either half is optional,
 // as in sm_WriteObjectFiles -- with no message nothing is written, with a
-// size every field adds its width. sub_10027ad0 calls it with no message
+// size every field adds its width. sm_WriteUnguaranteedInfo calls it with no message
 // and a size to estimate (0x10032dd3), and again with the message and no
-// size to write (0x10032e75); sub_100291c7 passes both of its own through
+// size to write (0x10032e75); sm_WriteObjectInfo passes both of its own through
 // (0x1003491a). New in AvP2: the object's dimensions go first, as a
 // compressed vector (slot 0x5c on the message's writer, LTObject+0x1a0, nine
 // bytes), and every tracker now sends seven fields, fourteen bytes:
@@ -13963,7 +13972,7 @@ void sub_100348cc(LTObject* pObject)
 //
 // so NOLF's "every tracker but the first sends its weight set" index is gone.
 // The trackers are walked through the link's own next pointer (+0x04).
-void sub_100290d7(LTObject* pObject, ServerMessage* pMsg, uint32* pSize)
+void sm_WriteAnimInfo(LTObject* pObject, ServerMessage* pMsg, uint32* pSize)
 {
 	LTAnimTracker* pTracker;
 	ModelAnim*     pAnim;
@@ -14076,7 +14085,7 @@ LTRESULT sm_DetachClient(CServerMgr* pMgr, Client* pClient)
 
 		pClient->m_pViewClient = LTNULL;
 
-		if (pClient->m_pUnknown3AC)
+		if (pClient->m_pObject)
 		{
 #ifdef AVP2SRC_MODERN
 			// M-B09.  RETAIL BUG (RETAIL_BUGS.md): the message is made,
@@ -14086,11 +14095,11 @@ LTRESULT sm_DetachClient(CServerMgr* pMgr, Client* pClient)
 			{
 				ServerMessage* pMsg = msg.m_pMsg;
 
-				pMsg->m_Unknown38 = 1;
-				pMsg->m_Unknown34 = 1;
+				pMsg->m_Pos = 1;
+				pMsg->m_DataLen = 1;
 			}
 
-			((CPacket*)msg.m_pMsg)->WriteType(pClient->m_pUnknown3AC->m_ObjectID);
+			((CPacket*)msg.m_pMsg)->WriteType(pClient->m_pObject->m_ObjectID);
 
 			sm_SendToClient(pMgr, pClient, 7, msg.m_pMsg, 1, 0x80);
 		}
@@ -14109,15 +14118,15 @@ LTRESULT sm_DetachClient(CServerMgr* pMgr, Client* pClient)
 
 		pClient->m_pViewClient = LTNULL;
 
-		if (pClient->m_pUnknown3AC)
+		if (pClient->m_pObject)
 		{
 #ifdef AVP2SRC_MODERN
 			// M-B09, as above.
 			msg.Init(msg_AllocPacket(0x44c, 0x44c));
 			pMsg = msg.m_pMsg;
 #endif
-			pMsg->m_Unknown38 = 1;
-			pMsg->m_Unknown34 = 1;
+			pMsg->m_Pos = 1;
+			pMsg->m_DataLen = 1;
 
 			// CPacket::WriteType<uint16>, not the ServerMessage::WriteWord
 			// wrapper servermsg.h names: 0x1000ec3d IS that instantiation
@@ -14125,7 +14134,7 @@ LTRESULT sm_DetachClient(CServerMgr* pMgr, Client* pClient)
 			// "CPacket::WriteType" error), so /O1 calls it either way and
 			// only /O2 can tell the spellings apart -- lithtech.exe carries
 			// the body expanded here (0x00463f54..0x0046403a).
-			((CPacket*)pMsg)->WriteType(pClient->m_pUnknown3AC->m_ObjectID);
+			((CPacket*)pMsg)->WriteType(pClient->m_pObject->m_ObjectID);
 
 			sm_SendToClient(pMgr, pClient, 7, pMsg, 1, 0x80);
 		}
@@ -14144,10 +14153,10 @@ LTObject* sm_FindObjectByID(CServerMgr* pMgr, uint16 nID)
 {
 	CObjectMapEntry* pEntry;
 
-	if (nID >= pMgr->m_Unknown8fc.m_nElements)
+	if (nID >= pMgr->m_ObjectMap.m_nElements)
 		return LTNULL;
 
-	pEntry = &pMgr->m_Unknown8fc.m_pArray[nID];
+	pEntry = &pMgr->m_ObjectMap.m_pArray[nID];
 	if (pEntry->m_nFlags == 1)
 		return (LTObject*)pEntry->m_pRecord;
 
@@ -14301,17 +14310,18 @@ public:
 };
 };
 
-// AVP2: 0x1003f41c -- packet 13 from a client (sub_100358baQ502): one step
+// AVP2: 0x1003f41c -- packet 13 from a client (sm_OnPeerAuthPacketQ502): one step
 // of WON's peer authentication, the server's side. The server shell's auth
 // context is fetched once and kept (g_RefQ523); without one the client is
 // answered with an empty message 0x1b. Otherwise a fresh PeerAuthServer
 // is started on the context's peer data, handed the packet's payload past
 // its four-byte length field, and whatever it answers goes back to the
 // client as message 0x1b. A completed step marks the client: the first
-// in m_Unknown3E0, the second in m_Unknown3E4. The server object's
+// in m_nAuthStep, the second in m_bAuthenticated. The server object's
 // destructor and its Blowfish keys' are the compiler's (0x1003f5dd,
 // 0x1003f61e).
-void CServerMgrQ502::Sub48f570(Client* pClient, ServerMessage* pMsg)
+// 0x0048f570
+void CServerMgrQ502::OnPeerAuthPacket(Client* pClient, ServerMessage* pMsg)
 {
 	CServerMgr*            pMgr = (CServerMgr*)this;
 	WONAPI::PeerAuthServer authServer;
@@ -14343,7 +14353,7 @@ void CServerMgrQ502::Sub48f570(Client* pClient, ServerMessage* pMsg)
 		authServer.Start(((WONAPI::AuthContext*)g_RefQ523.m_p)->GetPeerData(), 4);
 	}
 
-	int nLen = pMsg->m_Unknown34 - pMsg->m_Unknown38;
+	int nLen = pMsg->m_DataLen - pMsg->m_Pos;
 
 	pMsg->ReadData(aData, nLen);
 
@@ -14351,10 +14361,10 @@ void CServerMgrQ502::Sub48f570(Client* pClient, ServerMessage* pMsg)
 
 	if (authServer.HandleRecvMsg(aData + 4, nLen - 4, pOut) == WONAPI::WS_Success)
 	{
-		if (pClient->m_Unknown3E0 == 1)
-			pClient->m_Unknown3E4 = 1;
+		if (pClient->m_nAuthStep == 1)
+			pClient->m_bAuthenticated = 1;
 		else
-			pClient->m_Unknown3E0 = 1;
+			pClient->m_nAuthStep = 1;
 	}
 
 	if (pOut)

@@ -486,7 +486,7 @@ public:
 	LTBOOL SetName(const char* sName);
 };
 
-// clientmusic.h's CDMUnknown58 - the record the STYLE reader makes.  Its bank
+// clientmusic.h's CDMStyleNode - the record the STYLE reader makes.  Its bank
 // grows by 0x50 and initialises only 0x08, 0x0c and 0x4c (0x00442c17), so it
 // is CDMSegment without the stop-enact word, and SetName's single body serves
 // both (the linker folds the two instantiations).
@@ -502,7 +502,7 @@ public:
 
 // clientmusic.h's CDMBand (0x10 bytes - its bank strides by 0x10).
 
-// clientmusic.h's CDMUnknown60 - 12 bytes, and the one the DLSBANK reader
+// clientmusic.h's CDMDLSBankNode - 12 bytes, and the one the DLSBANK reader
 // makes (0x00441520): its grow is inlined there and strides by 0x0c.
 
 class CDMSegmentDefList
@@ -536,13 +536,13 @@ public:
 	void AddHead(CDMBand* pNode);                                   // 0x0048de30
 };
 
-class CDMUnknown60List
+class CDMDLSBankNodeList
 {
 public:
-	CDMUnknown60* m_pHead;
-	CDMUnknown60* m_pTail;
+	CDMDLSBankNode* m_pHead;
+	CDMDLSBankNode* m_pTail;
 
-	void AddHead(CDMUnknown60* pNode);                              // 0x0048de30
+	void AddHead(CDMDLSBankNode* pNode);                            // 0x0048de30
 };
 
 // The four banks the file reaches, with the record type each one grows.
@@ -592,7 +592,7 @@ public:
 
 // The style records' bank grows by 0x50 (0x00442bd0, dmgrow.cpp); the style
 // reader allocates from it with the out-of-line pop after the grow.
-class CDMRec50BankQ440 : public CDMBank
+class CDMStyleNodeBankQ440 : public CDMBank
 {
 public:
 	int Grow();                                                     // 0x00442bd0
@@ -615,7 +615,7 @@ public:
 
 extern CDMPendingBankQ440 g_PendingBank;     // 0x004b3fc8  free list 0x004b3fd8
 extern CDMBank g_SegmentBank;                // 0x004b3f50  free list 0x004b3f60
-extern CDMRec50BankQ440 g_Unknown58Bank;     // 0x004b3f68  free list 0x004b3f78
+extern CDMStyleNodeBankQ440 g_Unknown58Bank; // 0x004b3f68  free list 0x004b3f78
 extern CDMBank g_Unknown60Bank;              // 0x004b3f80  free list 0x004b3f90
 // The playing-node bank (grow 0x00442aa0); only Init reaches it here.
 extern CDMPlayingBankQ440 g_PlayingBank;     // 0x004b3f98  free list 0x004b3fa8
@@ -1008,8 +1008,8 @@ public:
 class CDMIntensity
 {
 public:
-	int m_nUnknown00;                        // 0x000
-	int m_nUnknown04;                        // 0x004
+	int m_nLoops;                            // 0x000
+	int m_nNextIntensity;                    // 0x004
 	CDMSegmentList m_Segments;               // 0x008
 };
 
@@ -1134,8 +1134,8 @@ public:
 	CDMSegmentDefList m_SecondaryDefs;       // 0x040
 	CDMSegmentDefList m_MotifDefs;           // 0x048
 	CDMBandList       m_BandList;            // 0x050
-	CDMStyleDefListQ440 m_StyleDefs;         // 0x058  (clientmusic.h: m_Unknown58List)
-	CDMUnknown60List  m_DLSBankList;         // 0x060  (clientmusic.h: m_Unknown60List)
+	CDMStyleDefListQ440 m_StyleDefs;         // 0x058
+	CDMDLSBankNodeList  m_DLSBankList;       // 0x060
 	// Sixteen bytes more of lists ahead of the lock than clientmusic.h
 	// has: TermLevel (0x0044c3a0) stops three playing lists, at 0x7c, 0x84
 	// and 0x8c, and takes the lock at 0x94, as AvP2 1.0.9.6's does.  Every
@@ -1157,8 +1157,8 @@ public:
 	CDMIntensity*  m_aIntensities;           // 0x0cc
 	int            m_nNumTransitions;        // 0x0d0
 	CDMTransition* m_aTransitions;           // 0x0d4
-	char*  m_pUnknownC4;                     // 0x0d8  (clientmusic.h: 0xc4)
-	char*  m_pUnknownC8;                     // 0x0dc  (clientmusic.h: 0xc8)
+	char*  m_sWorkingDir1;                   // 0x0d8  (clientmusic.h: 0xc4)
+	char*  m_sWorkingDir2;                   // 0x0dc  (clientmusic.h: 0xc8)
 	// Init copies GUID_NOTIFICATION_SEGMENT here and registers it, then
 	// hands the performance a fresh event (0x0043f9a7, 0x0043f9e9).
 	DMGUID m_guidNotifyTypeQ440;             // 0x0e0
@@ -1172,9 +1172,9 @@ public:
 	// 0x0044261f when the key says ON, tested at 0x00442693 (name ours).
 	LTBOOL m_bReverbOnQ440;                  // 0x0fc
 
-	// 0x004426c0: clientmusic.h's Unknown4426c0 (TermLevel calls it at
+	// 0x004426c0: clientmusic.h's TermReverb (TermLevel calls it at
 	// clientmusic.cpp's TermLevel); the name is kept so the two views agree.
-	int    Unknown4426c0();
+	int    TermReverb();
 };
 
 
@@ -1563,30 +1563,30 @@ void CLTDirectMusicMgr::SetWorkingDirectory(const char* sWorkingDirectory, int n
 {
 	if (nDirType == 1)
 	{
-		if (m_pUnknownC4)
+		if (m_sWorkingDir1)
 		{
-			delete m_pUnknownC4;
-			m_pUnknownC4 = LTNULL;
+			delete m_sWorkingDir1;
+			m_sWorkingDir1 = LTNULL;
 		}
 
 		if (sWorkingDirectory)
 		{
-			m_pUnknownC4 = new char[strlen(sWorkingDirectory) + 1];
-			strcpy(m_pUnknownC4, sWorkingDirectory);
+			m_sWorkingDir1 = new char[strlen(sWorkingDirectory) + 1];
+			strcpy(m_sWorkingDir1, sWorkingDirectory);
 		}
 	}
 	else if (nDirType == 2)
 	{
-		if (m_pUnknownC8)
+		if (m_sWorkingDir2)
 		{
-			delete m_pUnknownC8;
-			m_pUnknownC8 = LTNULL;
+			delete m_sWorkingDir2;
+			m_sWorkingDir2 = LTNULL;
 		}
 
 		if (sWorkingDirectory)
 		{
-			m_pUnknownC8 = new char[strlen(sWorkingDirectory) + 1];
-			strcpy(m_pUnknownC8, sWorkingDirectory);
+			m_sWorkingDir2 = new char[strlen(sWorkingDirectory) + 1];
+			strcpy(m_sWorkingDir2, sWorkingDirectory);
 		}
 	}
 
@@ -1756,7 +1756,7 @@ LTBOOL CLTDirectMusicMgr::DisableReverbQ440()
 // and answer 1 when there was nothing to do.  TermLevel's one call.  The
 // `jmp 0x00442490` at 0x004426ca is VC6's tail call -- the result of
 // DisableReverbQ440 is returned, not discarded.
-int CLTDirectMusicMgr::Unknown4426c0()
+int CLTDirectMusicMgr::TermReverb()
 {
 	if (m_bReverbOnQ440)                     // 0x004426c0
 		return DisableReverbQ440();          // 0x004426ca
@@ -1900,7 +1900,7 @@ LTBOOL CLTDirectMusicMgr::LoadSegmentQ440(const char* sSegmentName)
 // (0x0044156b..0x004415cb) while every other bank's is out of line, and
 // because its records carry no leading count word - the array allocation at
 // 0x0044157b is exactly nCount * 0x0c (names ours).
-class CDMUnknown60BankQ440
+class CDMDLSBankNodeBankQ440
 {
 public:
 	int    m_bInitialized;                   // 0x000
@@ -1915,8 +1915,8 @@ public:
 		if (!pChunk)
 			return 0;
 
-		CDMUnknown60* pRecords =
-			(CDMUnknown60*)::operator new(m_nGrowCount * sizeof(CDMUnknown60));
+		CDMDLSBankNode* pRecords =
+			(CDMDLSBankNode*)::operator new(m_nGrowCount * sizeof(CDMDLSBankNode));
 
 		pChunk->m_pRecords = pRecords;
 
@@ -1961,7 +1961,7 @@ public:
 	}
 };
 
-extern CDMUnknown60BankQ440 g_DLSBankBankQ440;   // 0x004b3f80
+extern CDMDLSBankNodeBankQ440 g_DLSBankBankQ440; // 0x004b3f80
 
 // 0x00441520 (name ours): the DLSBANK reader's per-line work.  It widens the
 // name, and does nothing at all when the widened name is empty; otherwise it
@@ -1980,7 +1980,7 @@ LTBOOL CLTDirectMusicMgr::LoadDLSBankQ440(const char* sDLSBankName)
 
 	if (wcscmp(wzName, s_wzEmptyQ440) != 0)
 	{
-		CDMUnknown60* pNode = (CDMUnknown60*)g_DLSBankBankQ440.Alloc();
+		CDMDLSBankNode* pNode = (CDMDLSBankNode*)g_DLSBankBankQ440.Alloc();
 
 		if (!pNode)
 			return LTFALSE;
@@ -2259,8 +2259,8 @@ LTBOOL CLTDirectMusicMgr::ReadIntensities(CControlFileMgr* pControlFile)
 								pWord = pWord->m_pNext;
 							}
 
-							m_aIntensities[nVals[0]].m_nUnknown00 = nVals[1];
-							m_aIntensities[nVals[0]].m_nUnknown04 = nVals[2];
+							m_aIntensities[nVals[0]].m_nLoops = nVals[1];
+							m_aIntensities[nVals[0]].m_nNextIntensity = nVals[2];
 
 							// Its own copy of the loop step: shipped reloads
 							// pKey into ecx here and jumps to the shared call

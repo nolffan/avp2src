@@ -83,10 +83,6 @@ public:
 	uint8 m_pad_00[0x8];
 	LTBOOL (*SetDirectory)(char* szDirectory);                             // 0x08
 	LTBOOL (*InitInstruments)(char* szDLSFile, char* szStyleFile);         // 0x0c
-	// Both of these take a song name and both get tried in turn by LoadSong,
-	// by PlayBreak and by the play-list entries; which one is the loader and
-	// which the lookup is not decidable from the call sites, so they keep
-	// their offsets for names.
 	// Both take a song name and both return the song, not a flag: PlayBreak
 	// keeps what comes back and hands it to the entry at 0x1c. Which of the
 	// two is the loader and which the lookup is not decidable from the call
@@ -141,15 +137,15 @@ extern int g_CV_ForceClear;                                     // 0x004b328c  "
 
 extern char g_ShutdownMessage[];             // 0x004b0ab4
 
-void sub_42e6a0(char* pMsg);                 // 0x0042e6a0
-HLOCALOBJ sub_47bcd0();                      // 0x0047bcd0
-void sub_40ad40(HLOCALOBJ hObj, float* r, float* g, float* b, int nUnused);  // 0x0040ad40
-LTBOOL sub_4305f0(ClientIntersectQuery* pQuery, ClientIntersectInfo* pInfo,
+void dsi_OnClientShutdown(char* pMsg);                 // 0x0042e6a0
+HLOCALOBJ GetClientObject();                      // 0x0047bcd0
+void ci_GetObjectColor(HLOCALOBJ hObj, float* r, float* g, float* b, int nUnused);  // 0x0040ad40
+LTBOOL w_IntersectSegment(ClientIntersectQuery* pQuery, ClientIntersectInfo* pInfo,
                   void* pWorld, int nUnused);                                // 0x004305f0
-void sub_420930(CClientMgr* pMgr, HLOCALOBJ hObj, LTVector* pPos,
+void cm_SetObjectPosAndRotation(CClientMgr* pMgr, HLOCALOBJ hObj, LTVector* pPos,
                 LTRotation* pRotation);                                      // 0x00420930
-void sub_420880(CClientMgr* pMgr, HLOCALOBJ hObj, LTRotation* pRotation);    // 0x00420880
-LTBOOL sub_460bf0(HLOCALOBJ hObj, uint32 width, uint32 height,
+void cm_SetObjectRotation(CClientMgr* pMgr, HLOCALOBJ hObj, LTRotation* pRotation);    // 0x00420880
+LTBOOL pg_SetupGrid(HLOCALOBJ hObj, uint32 width, uint32 height,
                   LTBOOL bHalfTriangles);                                    // 0x00460bf0
 
 // The current render mode, handed out whole by GetRenderMode.
@@ -398,38 +394,38 @@ extern uint32      g_FillColorQ40C;                                          // 
 // takes a mode - 0 keys on a transparent colour, 1 copies, 2 fills with a
 // solid one - and the two colours that go with it; the other two take the
 // per-pixel routine to use as an argument.
-LTRESULT sub_40d290(HSURFACE hDest, HSURFACE hSrc, LTRect* pSrcRect, int destX,
+LTRESULT cis_DoDrawSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTRect* pSrcRect, int destX,
                     int destY, void* pBlitFn);                               // 0x0040d290
-LTRESULT sub_40dcc0(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRect,
+LTRESULT InternalScaleSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRect,
                     LTRect* pSrcRect, int nMode, HLTCOLOR hTransColor,
                     HLTCOLOR hFillColor);                                    // 0x0040dcc0
-LTRESULT sub_40e120(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoords,
+LTRESULT InternalWarpSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoords,
                     int nCoords, void* pWarpFn);                             // 0x0040e120
-LTRESULT sub_40e4d0(HSURFACE hDest, HSURFACE hSrc, LTFloatPt* pOrigin, int destX,
+LTRESULT InternalTransformSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTFloatPt* pOrigin, int destX,
                     int destY, float angle, float scaleX, float scaleY,
                     int nMode, HLTCOLOR hTransColor);                        // 0x0040e4d0
-void     sub_40d660();                                                       // 0x0040d660
-void     sub_40d710();                                                       // 0x0040d710
-void     sub_43aa20();                                                       // 0x0043aa20
-void     sub_43aff0();                                                       // 0x0043aff0
-void     sub_43ad40();                                                       // 0x0043ad40
+void     cis_CopyDraw();                                                       // 0x0040d660
+void     cis_TransparentDraw();                                                       // 0x0040d710
+void     cis_WarpSurfaceToSurface();                                                       // 0x0043aa20
+void     cis_WarpSurfaceToSurfaceSolidColor();                                                       // 0x0043aff0
+void     cis_WarpSurfaceToSurfaceTransparent();                                                       // 0x0043ad40
 
-LTRESULT sub_411a70(CClientMgr* pClientMgr, uint32 nServerID,
+LTRESULT cm_CreateObject(CClientMgr* pClientMgr, uint32 nServerID,
                     CClientCreateRequest* pRequest, HLOCALOBJ* phObject,
                     int nUnknown1, int nUnknown2);                           // 0x00411a70
-LTBOOL   sub_411700(CClientMgr* pClientMgr, HLOCALOBJ hCamera, int nMode,
+LTBOOL   cm_RenderCamera(CClientMgr* pClientMgr, HLOCALOBJ hCamera, int nMode,
                     HLOCALOBJ* pObjects, int nObjects);                      // 0x00411700
-void     sub_42de60(char* pFilename, RMode** ppModeList);                    // 0x0042de60
-LTRESULT sub_476e80(CClientMgr* pClientMgr, CClientFileRef* pRef, void** ppTexture); // 0x00476e80
-void     sub_483cc0(void* pUnknown, void* pTexture);                         // 0x00483cc0
-LTRESULT sub_45c680(HLOCALOBJ hObj, CClientMgr* pClientMgr, char* pTextureName); // 0x0045c680
-void     sub_45cfb0(HLOCALOBJ hSystem);                                      // 0x0045cfb0
-void     sub_4207a0(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pPos,
+void     dsi_AddRenderModes(char* pFilename, RMode** ppModeList);                    // 0x0042de60
+LTRESULT cm_LoadSprite(CClientMgr* pClientMgr, CClientFileRef* pRef, void** ppTexture); // 0x00476e80
+void     spr_InitTracker(void* pUnknown, void* pTexture);                         // 0x00483cc0
+LTRESULT ps_SetTexture(HLOCALOBJ hObj, CClientMgr* pClientMgr, char* pTextureName); // 0x0045c680
+void     ps_RecalcBounds(HLOCALOBJ hSystem);                                      // 0x0045cfb0
+void     cm_SetObjectPos(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pPos,
                     int nUnknown);                                           // 0x004207a0
-void     sub_420580(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pScale); // 0x00420580
-void     sub_4627d0(CClientMgr* pClientMgr, int nUnknown);                   // 0x004627d0
-void     sub_420670(CClientMgr* pClientMgr, CClientLight* pLight);           // 0x00420670
-void     sub_45c780(HLOCALOBJ hObj, uint32 nParticles, LTVector* pMinOffset,
+void     cm_SetObjectScale(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pScale); // 0x00420580
+void     r_TermRender(CClientMgr* pClientMgr, int nUnknown);                   // 0x004627d0
+void     cm_ResetObjectPos(CClientMgr* pClientMgr, CClientLight* pLight);           // 0x00420670
+void     ps_AddParticles(HLOCALOBJ hObj, uint32 nParticles, LTVector* pMinOffset,
                     LTVector* pMaxOffset, LTVector* pMinVelocity,
                     LTVector* pMaxVelocity, LTVector* pMinColor,
                     LTVector* pMaxColor, float minLifetime, float maxLifetime); // 0x0045c780

@@ -18,7 +18,7 @@ public:
 	// 0x1000e845 — the payload bytes still free: the limit, less the write
 	// cursor, less the seven-byte wire header, floored at zero. Eighteen
 	// bytes, and `inline` because lithtech.exe has no out-of-line copy of it
-	// inside xfer_SendPendingFiles: 0x0042fead/0x0042feb3 read m_Unknown38
+	// inside xfer_SendPendingFiles: 0x0042fead/0x0042feb3 read m_Pos
 	// and m_MaxDataLen straight off %esi and 0x0042febe/0x0042fec1/0x0042fec3
 	// are the `sub $0x7 / jns / xor` floor, with the zero-extension of
 	// m_MaxDataLen riding on the %eax the inline strlen had just cleared.
@@ -33,7 +33,7 @@ public:
 	// lose either.
 	int GetSpaceLeft()
 	{
-		int nLeft = (int)m_MaxDataLen - (int)m_Unknown38 - 7;
+		int nLeft = (int)m_MaxDataLen - (int)m_Pos - 7;
 
 		// lithtech.exe: an if, not a ternary -- /O2 shows `sub $7; jns;
 		// xor %eax,%eax` at 0x0042febe where the ternary gives the
@@ -52,16 +52,16 @@ public:
 
 	uint8  m_pad_00[0x36];
 	uint16 m_MaxDataLen;                     // 0x36  the payload limit
-	uint16 m_Unknown38;                      // 0x38  the write cursor
+	uint16 m_Pos;                            // 0x38  the write cursor
 };
 
 // The server copies the five-word descriptor whose callbacks are bound in smgr.
 class CPacketHolderDesc
 {
 public:
-	void*  (*m_pfnGet74)(void* pHolder, void* pArg);          // +0x00
-	uint32 (*m_pfnDispatch)(void* pUnused, void* pObj);       // +0x04
-	int    (*m_pfnAccept)(void);                              // +0x08
+	void*  (*m_pfnOpen)(void* pHolder, void* pArg);           // +0x00
+	uint32 (*m_pfnDone)(void* pUnused, void* pObj);           // +0x04
+	int    (*m_pfnFail)(void);                                // +0x08
 	void*   m_pNetMgr;                                        // +0x0c
 	void*   m_pConn;                                          // +0x10
 };

@@ -112,14 +112,14 @@ public:
 	virtual void _v08()=0;                         // +0x08 0x0047c710
 	virtual void Free()=0;                         // +0x0c 0x0047c7d0 (name ours)
 	virtual void _v10()=0;                         // +0x10 0x0047cf60
-	virtual LTBOOL sub_47d020();                   // +0x14 0x0047d020
+	virtual LTBOOL Reload();                   // +0x14 0x0047d020
 	virtual LTBOOL Load()=0;                       // +0x18 0x0047c8c0 (name ours:
 	                                               //       "Loaded sound file %s")
 
 public:
-	// 0x04 — nonzero is "there is something to load"; sub_47d020 refuses to
+	// 0x04 — nonzero is "there is something to load"; Reload refuses to
 	// reload without it.
-	void*  m_pUnknown04;                     // 0x04
+	void*  m_pFile;                          // 0x04
 	// 0x08 — m_WaveInfo (lttexmod.cpp) starts here with the WAVEFORMATEX.
 	uint16 m_wFormatTag;                     // 0x08  m_WaveInfo.m_Format
 	uint8  m_pad_0a[0x20 - 0x0a];
@@ -142,20 +142,20 @@ public:
 	uint32 m_bHasLoop;                       // 0x30
 	uint8  m_pad_34[0x40 - 0x34];
 	// 0x40/0x48/0x4c/0x58..0x87 — zeroed by the constructor (0x0047c630);
-	// nothing in this file reads them (names by offset).
-	uint32 m_Unknown40;                      // 0x40
+	// nothing in this file reads them (names from sndinst2.cpp).
+	uint32 m_bUsed;                           // 0x40
 	void*  m_pSampleData;                    // 0x44  sndinst2.cpp
-	uint32 m_Unknown48;                      // 0x48
-	uint32 m_Unknown4c;                      // 0x4c
+	uint32 m_nSampleDataSize;                // 0x48
+	uint32 m_pDataStart;                     // 0x4c
 	// 0x50 — the decompressed shadow of a compressed sample (sndinst2.cpp,
 	// 0x0047cec0 allocates it out of the manager's bank).
 	CSoundDataView* m_pDecompressed;         // 0x50
 	uint32 m_nDurationMS;                    // 0x54  clientsound.h
-	uint32 m_Unknown58;                      // 0x58
-	uint32 m_Unknown5c;                      // 0x5c
-	uint32 m_Unknown60;                      // 0x60
+	uint32 m_nLoopStart;                     // 0x58
+	uint32 m_nLoopEnd;                       // 0x5c
+	uint32 m_nSampleType;                    // 0x60
 	// 0x64..0x87 — one `rep stos` of nine dwords (0x0047c672..0x0047c680).
-	uint8  m_Unknown64[0x88 - 0x64];
+	uint8  m_SoundInfo[0x88 - 0x64];
 	// 0x88/0x8c — an LTList, count first: AddInstance at 0x0047d050 is
 	// ltlink.h's dl_AddTail expanded (m_pData stored first, the head's
 	// m_pPrev taken as the insertion point, the count bumped last) and
@@ -171,12 +171,12 @@ public:
 
 	// 0x0047cec0 — build the decompressed shadow (sndinst2.cpp has the
 	// body). A direct thiscall from AddInstance.
-	LTRESULT sub_47cec0();
+	LTRESULT Decompress();
 
 	// The two written in this file. Neither is virtual: both are reached by
 	// a direct call.
-	CSoundInstanceView* sub_47d160();
-	LTRESULT sub_47d240(uint8* pDst, uint16* pSrc, uint32 nCount);
+	CSoundInstanceView* GetLowestPriorityInstance();
+	LTRESULT Convert16To8Bit(uint8* pDst, uint16* pSrc, uint32 nCount);
 
 	// The decompressed shadow's wave description / Miles AILSOUNDINFO if
 	// there is one, otherwise this sample's own. POINTER-level: 0x0047db20
@@ -189,7 +189,7 @@ public:
 	}
 	void* GetSoundInfo()
 	{
-		return m_pDecompressed ? m_pDecompressed->m_Unknown64 : m_Unknown64;
+		return m_pDecompressed ? m_pDecompressed->m_SoundInfo : m_SoundInfo;
 	}
 	// FIELD-level, like sndinst2.cpp's GetDataSizeQ47C: Play re-tests
 	// m_pDecompressed at every use (0x0047dfad, 0x0047dff9, 0x0047e00c ...).
@@ -315,17 +315,17 @@ CSoundMgrSI* ci_GetSoundMgrSI();             // 0x0040f7f0
 // (0x0047c667..0x0047c66c) — dl_InitList. 0x64..0x87 is one memset.
 CSoundDataView::CSoundDataView()
 {
-	m_pUnknown04 = LTNULL;
-	m_Unknown4c = 0;
+	m_pFile = LTNULL;
+	m_pDataStart = 0;
 	m_pDecompressed = LTNULL;
 	m_pSampleData = LTNULL;
-	m_Unknown48 = 0;
-	m_Unknown60 = 0;
+	m_nSampleDataSize = 0;
+	m_nSampleType = 0;
 	dl_InitList(&m_Instances);
-	m_Unknown40 = 0;
-	m_Unknown5c = 0;
-	m_Unknown58 = 0;
-	memset(m_Unknown64, 0, sizeof(m_Unknown64));
+	m_bUsed = 0;
+	m_nLoopEnd = 0;
+	m_nLoopStart = 0;
+	memset(m_SoundInfo, 0, sizeof(m_SoundInfo));
 }
 
 
@@ -362,18 +362,18 @@ CSoundDataView::~CSoundDataView()
 //   * the last line is `!!Load()` — `neg; sbb; neg`, VC6's normalisation of a
 //     pointer-or-int to 0/1, which is what an LTBOOL-returning function does
 //     with a value it did not produce itself.
-LTBOOL CSoundDataView::sub_47d020()
+LTBOOL CSoundDataView::Reload()
 {
 	_v10();
 
-	if (!m_pUnknown04)
+	if (!m_pFile)
 		return LTTRUE;
 
 	return Load() != 0;
 }
 
 
-// 0x0047d050 — put an instance on this sample. Called from sub_47e390 below
+// 0x0047d050 — put an instance on this sample. Called from ReattachData below
 // (0x0047e3ab), which normalises the answer to 0/1.
 //
 // Read off the bytes:
@@ -388,14 +388,14 @@ LTBOOL CSoundDataView::sub_47d020()
 //   * the tail is dl_AddTail, expanded in its own order.
 LTRESULT CSoundDataView::AddInstance(CSoundInstanceView* pInstance)
 {
-	if (!m_pSampleData && m_pUnknown04 && sub_47d020())
+	if (!m_pSampleData && m_pFile && Reload())
 		return LT_ERROR;
 
 	if ((m_wFormatTag == 0x11 || m_wFormatTag == 0x55)
 	    && !(m_nLithFlags & 0x01)
 	    && (m_nLithFlags & 0x04)
 	    && !m_pDecompressed
-	    && sub_47cec0())
+	    && Decompress())
 		return LT_ERROR;
 
 	dl_AddTail(&m_Instances, &pInstance->m_DataLink, pInstance);
@@ -404,7 +404,7 @@ LTRESULT CSoundDataView::AddInstance(CSoundInstanceView* pInstance)
 }
 
 
-// 0x0047d0e0 — and take it off again. Called from sub_47e360 (0x0047e372).
+// 0x0047d0e0 — and take it off again. Called from DetachData (0x0047e372).
 // Once the last instance of a decompress-on-demand sample goes, its shadow
 // goes back to the manager's bank.
 inline void sb_FreeSI(StructBankSI* pBank, void* pObj);
@@ -461,7 +461,7 @@ LTRESULT CSoundDataView::RemoveInstance(CSoundInstanceView* pInstance)
 //   * the list is walked to the sentinel's own address (`lea 0x8c(%ecx),%esi`
 //     held in a register for both the entry test and the loop test), which is
 //     ltlink.h's circular list.
-CSoundInstanceView* CSoundDataView::sub_47d160()
+CSoundInstanceView* CSoundDataView::GetLowestPriorityInstance()
 {
 	LTLink* pCur;
 	CSoundInstanceView* pBest;
@@ -479,7 +479,7 @@ CSoundInstanceView* CSoundDataView::sub_47d160()
 
 		pCur = pCur->m_pNext;
 
-		if (pCand->m_nPriority < pBest->m_nPriority)
+		if (pCand->m_nTimeLeftMS < pBest->m_nTimeLeftMS)
 			pBest = pCand;
 	}
 
@@ -506,7 +506,7 @@ CSoundInstanceView* CSoundDataView::sub_47d160()
 //     thirty-two bit. That is safe and not an accident: only bits 8..15 of
 //     the sum are stored, and 0x8000 cannot carry into them from below. It is
 //     the code you get from a uint16 load, which is why the cast is written.
-LTRESULT CSoundDataView::sub_47d240(uint8* pDst, uint16* pSrc, uint32 nCount)
+LTRESULT CSoundDataView::Convert16To8Bit(uint8* pDst, uint16* pSrc, uint32 nCount)
 {
 	uint8* pEnd = pDst + nCount;
 
@@ -560,34 +560,34 @@ CSoundInstanceView::CSoundInstanceView()
 {
 	m_Type = 0;
 	m_pData = LTNULL;
-	m_Flags10 = 0;
+	m_dwFlags = 0;
 	m_StateFlags = 0;
-	m_Unknown18 = 0;
-	m_nUnknown20 = 100;
-	m_f34 = 1.0f;
-	m_fUnknown3c = 1.0f;
-	m_Unknown28 = 0;
-	m_nPriority = 0;
-	m_Unknown38 = 0;
-	m_Unknown30 = 0;
+	m_nBasePriority = 0;
+	m_nVolume = 100;
+	m_fPitchShift = 1.0f;
+	m_fFadeVolume = 1.0f;
+	m_nStartMS = 0;
+	m_nTimeLeftMS = 0;
+	m_nFadeOutMS = 0;
+	m_nLastUpdateMS = 0;
 	m_nHoldCount = 0;
-	m_Saved3c = 0;
+	m_nSavedTimeLeftMS = 0;
 	m_nTableSlot = 0xffff;
 	m_hSample = LTNULL;
 	m_h3DSample = LTNULL;
 	m_hStream4c = LTNULL;
 	m_hFile50 = (void*)-1;
-	m_nUnknown54 = 0;
-	m_Unknown1c = 0;
-	m_Unknown58 = 0;
+	m_nSkipped = 0;
+	m_fPriority = 0;
+	m_nMgrIndex = 0;
 	m_DataLink.TieOff();
-	m_nUnknown7c = -1;
+	m_iFilter = -1;
 	m_nUserSoundType = 0;
 
 	for (uint32 i = 0; i < 7; i++)
 	{
-		m_Unknown80[i] = -1;
-		m_Unknown9c[i] = 0.0f;
+		m_FilterParams[i] = -1;
+		m_FilterValues[i] = 0.0f;
 	}
 }
 
@@ -633,14 +633,14 @@ LTRESULT CSoundInstanceView::SetPosition(LTVector* pPos, int nUnknown)
 
 
 // 0x0047d3b0 — FOUR SLOTS: +0x50 of all four vtables. Twelve bytes, and all
-// twelve are the test: `setne` on m_nUnknown7c against -1.
+// twelve are the test: `setne` on m_iFilter against -1.
 //
-// This is the only reader of m_nUnknown7c in the run, and -1 is what the
+// This is the only reader of m_iFilter in the run, and -1 is what the
 // constructor and Term both put there, so "assigned or not" is as far as the
 // bytes go. Named by address for that reason.
-LTBOOL CSoundInstanceView::sub_47d3b0()
+LTBOOL CSoundInstanceView::HasFilter()
 {
-	return m_nUnknown7c != -1;
+	return m_iFilter != -1;
 }
 
 
@@ -662,7 +662,7 @@ LTRESULT CSoundInstanceView::Stop(int nUnknown)
 {
 	m_StateFlags |= 0x04;
 
-	m_nPriority = 0;
+	m_nTimeLeftMS = 0;
 
 	_v1c(nUnknown);
 
@@ -687,7 +687,7 @@ LTRESULT CSoundInstanceView::Hold()
 	{
 		m_StateFlags |= 0x20;
 
-		m_Saved3c = m_nPriority;
+		m_nSavedTimeLeftMS = m_nTimeLeftMS;
 	}
 
 	++m_nHoldCount;
@@ -725,9 +725,9 @@ LTRESULT CSoundInstanceView::ReleaseHold()
 		{
 			m_StateFlags = nFlags & ~0x20;
 
-			m_nPriority = m_Saved3c;
+			m_nTimeLeftMS = m_nSavedTimeLeftMS;
 
-			m_Saved3c = 0;
+			m_nSavedTimeLeftMS = 0;
 		}
 
 		return LT_OK;
@@ -769,7 +769,7 @@ __declspec(dllimport) int   __stdcall CloseHandle(void* hObject);
 void CSoundInstanceView::Term()
 {
 	Stop(0);
-	sub_47d690();
+	ReleaseObjectID();
 
 	if (m_hStream4c)
 	{
@@ -791,33 +791,33 @@ void CSoundInstanceView::Term()
 	{
 		m_pData->RemoveInstance(this);
 
-		if ((m_Flags10 & 0x1000) && !m_pData->m_Instances.m_nElements)
+		if ((m_dwFlags & 0x1000) && !m_pData->m_Instances.m_nElements)
 			m_pData->_v10();
 
 		m_pData = LTNULL;
 	}
 
 	m_DataLink.TieOff();
-	m_pUnknown0c = LTNULL;
-	m_Flags10 = 0;
+	m_pFile = LTNULL;
+	m_dwFlags = 0;
 	m_nUserSoundType = 0;
-	m_Unknown18 = 0;
-	m_nUnknown20 = 100;
-	m_f34 = 1.0f;
-	m_Unknown28 = 0;
-	m_nUnknown54 = 0;
-	m_Saved3c = 0;
+	m_nBasePriority = 0;
+	m_nVolume = 100;
+	m_fPitchShift = 1.0f;
+	m_nStartMS = 0;
+	m_nSkipped = 0;
+	m_nSavedTimeLeftMS = 0;
 	m_hSample = LTNULL;
 	m_h3DSample = LTNULL;
 	m_hStream4c = LTNULL;
-	m_Unknown1c = 0;
-	m_Unknown58 = 0;
-	m_nUnknown7c = -1;
+	m_fPriority = 0;
+	m_nMgrIndex = 0;
+	m_iFilter = -1;
 
 	for (uint32 i = 0; i < 7; i++)
 	{
-		m_Unknown80[i] = -1;
-		m_Unknown9c[i] = 0.0f;
+		m_FilterParams[i] = -1;
+		m_FilterValues[i] = 0.0f;
 	}
 }
 
@@ -837,13 +837,13 @@ void CSoundInstanceView::Term()
 //     push the callee's `and $0xffff` prologue expects.
 //   * the two conditions are one `&&`: the word test and the bit test share a
 //     single jump target past the body.
-//   * bit 9 of m_Flags10 is read as `test $0x2,%ch`, VC6's byte form for
+//   * bit 9 of m_dwFlags is read as `test $0x2,%ch`, VC6's byte form for
 //     0x0200.
-LTRESULT CSoundInstanceView::sub_47d690()
+LTRESULT CSoundInstanceView::ReleaseObjectID()
 {
 	uint16 nSlot = (uint16)m_nTableSlot;
 
-	if (nSlot != 0xffff && !(m_Flags10 & 0x0200))
+	if (nSlot != 0xffff && !(m_dwFlags & 0x0200))
 	{
 		tbl_ReleaseSlot(g_pSlotTableOwner, nSlot);
 
@@ -941,40 +941,40 @@ LTRESULT CSoundInstanceView::Init(CSoundDataView* pData, PlaySoundInfo* pInfo,
 
 	m_pData = pData;
 	m_StateFlags = 0;
-	m_pUnknown0c = pData->m_pUnknown04;
-	m_Flags10 = pInfo->m_dwFlags;
-	m_Unknown18 = pInfo->m_nPriority;
+	m_pFile = pData->m_pFile;
+	m_dwFlags = pInfo->m_dwFlags;
+	m_nBasePriority = pInfo->m_nPriority;
 	m_nUserSoundType = pInfo->m_nUserSoundType;
 
-	if (m_Flags10 & PLAYSOUND_CTRL_VOL)
-		m_nUnknown20 = pInfo->m_nVolume;
+	if (m_dwFlags & PLAYSOUND_CTRL_VOL)
+		m_nVolume = pInfo->m_nVolume;
 
-	if (m_Flags10 & PLAYSOUND_CTRL_PITCH)
-		m_f34 = pInfo->m_fPitchShift;
+	if (m_dwFlags & PLAYSOUND_CTRL_PITCH)
+		m_fPitchShift = pInfo->m_fPitchShift;
 
 	// The type is copied a second time under its own flag (0x00499a2c);
 	// both copies read the same PlaySoundInfo field.
-	if (m_Flags10 & PLAYSOUND_CTRL_TYPE)
+	if (m_dwFlags & PLAYSOUND_CTRL_TYPE)
 		m_nUserSoundType = pInfo->m_nUserSoundType;
 
-	m_f34 *= snd_Random(-pData->m_fPitchRange, pData->m_fPitchRange) + 1.0f;
+	m_fPitchShift *= snd_Random(-pData->m_fPitchRange, pData->m_fPitchRange) + 1.0f;
 
-	if (m_f34 <= 0.0f)
-		m_f34 = 1.0f;
+	if (m_fPitchShift <= 0.0f)
+		m_fPitchShift = 1.0f;
 
-	m_Unknown28 = nStartMS;
-	*(float*)&m_Unknown1c = (float)m_Unknown18 + 1.0f;
-	m_nUnknown54 = 0;
+	m_nStartMS = nStartMS;
+	*(float*)&m_fPriority = (float)m_nBasePriority + 1.0f;
+	m_nSkipped = 0;
 	m_hSample = LTNULL;
 	m_h3DSample = LTNULL;
 	m_hStream4c = LTNULL;
-	m_Saved3c = 0;
+	m_nSavedTimeLeftMS = 0;
 
-	if (m_Flags10 & PLAYSOUND_CLIENT)
+	if (m_dwFlags & PLAYSOUND_CLIENT)
 	{
 		m_nTableSlot = 0xffff;
 
-		if (m_Flags10 & PLAYSOUND_GETHANDLE)
+		if (m_dwFlags & PLAYSOUND_GETHANDLE)
 			pInfo->m_hSound = (HLTSOUND)this;
 		else
 			pInfo->m_hSound = LTNULL;
@@ -990,18 +990,18 @@ LTRESULT CSoundInstanceView::Init(CSoundDataView* pData, PlaySoundInfo* pInfo,
 	if (m_pData->AddInstance(this))
 		return LT_ERROR;
 
-	m_Unknown58 = 0;
+	m_nMgrIndex = 0;
 
-	m_Unknown2c = (uint32)(m_pData->m_nDurationMS / m_f34);
-	m_nPriority = m_Unknown2c;
+	m_nDurationMS = (uint32)(m_pData->m_nDurationMS / m_fPitchShift);
+	m_nTimeLeftMS = m_nDurationMS;
 
-	if (m_Unknown28 > 0)
+	if (m_nStartMS > 0)
 	{
-		if (m_Unknown28 > m_Unknown2c)
+		if (m_nStartMS > m_nDurationMS)
 		{
-			if (m_Flags10 & PLAYSOUND_LOOP)
+			if (m_dwFlags & PLAYSOUND_LOOP)
 			{
-				m_nPriority -= (m_Unknown28 - m_Unknown2c) % m_Unknown2c;
+				m_nTimeLeftMS -= (m_nStartMS - m_nDurationMS) % m_nDurationMS;
 			}
 			else
 			{
@@ -1011,7 +1011,7 @@ LTRESULT CSoundInstanceView::Init(CSoundDataView* pData, PlaySoundInfo* pInfo,
 		}
 		else
 		{
-			m_nPriority -= m_Unknown28;
+			m_nTimeLeftMS -= m_nStartMS;
 		}
 	}
 
@@ -1033,7 +1033,7 @@ LTRESULT CSoundInstanceView::_v1c(int bForce)
 
 	if (m_hSample)
 	{
-		if (!g_CV_SoundEndCap && sub_47d3b0())
+		if (!g_CV_SoundEndCap && HasFilter())
 			AIL_set_sample_volume(m_hSample, 0);
 		else
 			AIL_stop_sample(m_hSample);
@@ -1106,7 +1106,7 @@ LTRESULT CSoundInstanceView::_v0c()
 	{
 		if ((pData->m_wFormatTag == 0x11 || pData->m_wFormatTag == 0x55)
 		    && !pData->m_pDecompressed
-		    && pData->sub_47cec0())
+		    && pData->Decompress())
 		{
 			AIL_unlock();
 			ci_GetSoundMgrSI()->Free3DVoice(m_h3DSample);
@@ -1122,16 +1122,16 @@ LTRESULT CSoundInstanceView::_v0c()
 			return LT_ERROR;
 		}
 
-		nRate = (int)(m_pData->GetWaveInfo()->nSamplesPerSec * m_f34 + 0.5f);
+		nRate = (int)(m_pData->GetWaveInfo()->nSamplesPerSec * m_fPitchShift + 0.5f);
 		if (nRate != m_pData->GetWaveInfo()->nSamplesPerSec)
 			AIL_set_3D_sample_playback_rate(m_h3DSample, nRate);
 
 		AIL_set_3D_user_data(m_h3DSample, 3, (int)m_pData);
 	}
 
-	AIL_set_3D_sample_distances(m_h3DSample, *(float*)&m_Unknown78,
-	                            *(float*)&m_Unknown74);
-	AIL_set_3D_sample_volume(m_h3DSample, (m_nUnknown20 * 127) / 100);
+	AIL_set_3D_sample_distances(m_h3DSample, *(float*)&m_fMaxDistance,
+	                            *(float*)&m_fMinDistance);
+	AIL_set_3D_sample_volume(m_h3DSample, (m_nVolume * 127) / 100);
 
 	AIL_3D_position(m_h3DSample, &vCur.x, &vCur.y, &vCur.z);
 	GetListenerOffset(&vOffset);
@@ -1141,7 +1141,7 @@ LTRESULT CSoundInstanceView::_v0c()
 
 	AIL_set_3D_velocity_vector(m_h3DSample, 0.0f, 0.0f, 0.0f);
 
-	if (ci_GetSoundMgrSI()->m_bReverbB && !(m_Flags10 & PLAYSOUND_REVERB))
+	if (ci_GetSoundMgrSI()->m_bReverbB && !(m_dwFlags & PLAYSOUND_REVERB))
 	{
 		fMix = 0.0f;
 		AIL_set_3D_sample_preference(m_h3DSample, "EAX sample reverb mix", &fMix);
@@ -1162,23 +1162,23 @@ LTRESULT CSoundInstanceView::_v0c()
 //   * three LT_ERROR (1) refusals: no Miles handle of any kind, no sample,
 //     no wave description (GetWaveInfo(), pointer-level `add $8`/`lea
 //     8(%edi)` at 0x0047df71, tested against null anyway).
-//   * m_Flags10 bit 2 (looping): with the sample's loop marks
-//     (m_bHasLoop, 0x58/0x5c) the block is each mark in ms / m_f34, as a
-//     fraction of m_Unknown2c, times the data size, clamped to
+//   * m_dwFlags bit 2 (looping): with the sample's loop marks
+//     (m_bHasLoop, 0x58/0x5c) the block is each mark in ms / m_fPitchShift, as a
+//     fraction of m_nDurationMS, times the data size, clamped to
 //     [0, size] and [start, size]; without them it is (0, -1).  Then the
 //     loop block and an infinite count (0) on whichever handle there is,
 //     all under one AIL_lock.
 //   * not looping, a 2D sample and no "SoundEndCap" (0x004a9ebc): when a
-//     filter is set (slot +0x50, sub_47d3b0), loop the last two bytes --
+//     filter is set (slot +0x50, HasFilter), loop the last two bytes --
 //     no lock taken on this path (0x0047e15f only CACHES AIL_unlock).
 //   * then position and go: a stream starts outright at the top of the
-//     sound or seeks to m_Unknown2c - m_nPriority ms and un-pauses; a 3D
-//     sample gets (1 - m_nPriority / m_Unknown2c) * size bytes, rounded
+//     sound or seeks to m_nDurationMS - m_nPriority ms and un-pauses; a 3D
+//     sample gets (1 - m_nPriority / m_nDurationMS) * size bytes, rounded
 //     down to nBlockAlign, and is offset/started/resumed by its status; a
 //     2D sample seeks by ms and resumes.
-//   * finally m_StateFlags |= 0xa and m_Unknown30 = AIL_ms_count().
+//   * finally m_StateFlags |= 0xa and m_nLastUpdateMS = AIL_ms_count().
 //  IDENTICAL.  Two source facts closed it: the loop END is its own float
-//  statement like the start (shipped reads 0x5c and divides by m_f34
+//  statement like the start (shipped reads 0x5c and divides by m_fPitchShift
 //  before the size ternary, 0x0047e01b), and the 3D arm tests `!=
 //  SMP_PLAYING` first with the plain re-offset as the `else` (the `je` at
 //  0x0047e234 jumps forward to it).
@@ -1214,21 +1214,21 @@ LTRESULT CSoundInstanceView::Play()
 	if (!pWave)
 		return LT_ERROR;
 
-	if (m_Flags10 & 0x04)
+	if (m_dwFlags & 0x04)
 	{
 		if (m_pData->m_bHasLoop)
 		{
-			fLoopStart = m_pData->m_Unknown58 / m_f34;
+			fLoopStart = m_pData->m_nLoopStart / m_fPitchShift;
 
-			nLoopStart = (int)(m_pData->GetDataSize() * (fLoopStart / m_Unknown2c));
+			nLoopStart = (int)(m_pData->GetDataSize() * (fLoopStart / m_nDurationMS));
 			if (nLoopStart < 0)
 				nLoopStart = 0;
 			else if (nLoopStart > (int)m_pData->GetDataSize())
 				nLoopStart = m_pData->GetDataSize();
 
-			fLoopEnd = m_pData->m_Unknown5c / m_f34;
+			fLoopEnd = m_pData->m_nLoopEnd / m_fPitchShift;
 
-			nLoopEnd = (int)(m_pData->GetDataSize() * (fLoopEnd / m_Unknown2c));
+			nLoopEnd = (int)(m_pData->GetDataSize() * (fLoopEnd / m_nDurationMS));
 			if (nLoopEnd < nLoopStart)
 				nLoopEnd = nLoopStart;
 			else if (nLoopEnd > (int)m_pData->GetDataSize())
@@ -1261,7 +1261,7 @@ LTRESULT CSoundInstanceView::Play()
 	}
 	else if (m_hSample && !g_CV_SoundEndCap)
 	{
-		if (sub_47d3b0())
+		if (HasFilter())
 		{
 			AIL_set_sample_loop_block(m_hSample, m_pData->GetDataSize() - 2,
 			                          m_pData->GetDataSize() - 1);
@@ -1269,18 +1269,18 @@ LTRESULT CSoundInstanceView::Play()
 		}
 	}
 
-	m_nUnknown54 = 0;
+	m_nSkipped = 0;
 
 	if (m_hStream4c)
 	{
-		if (m_nPriority == m_Unknown2c)
+		if (m_nTimeLeftMS == m_nDurationMS)
 		{
 			AIL_lock();
 			AIL_start_stream(m_hStream4c);
 		}
 		else
 		{
-			nOffset = m_Unknown2c - m_nPriority;
+			nOffset = m_nDurationMS - m_nTimeLeftMS;
 			AIL_lock();
 			AIL_set_stream_ms_position(m_hStream4c, nOffset);
 			AIL_pause_stream(m_hStream4c, 0);
@@ -1290,7 +1290,7 @@ LTRESULT CSoundInstanceView::Play()
 	}
 	else if (m_h3DSample)
 	{
-		nOffset = (uint32)((1.0f - (float)m_nPriority / m_Unknown2c) * m_pData->GetDataSize());
+		nOffset = (uint32)((1.0f - (float)m_nTimeLeftMS / m_nDurationMS) * m_pData->GetDataSize());
 		nOffset -= nOffset % pWave->nBlockAlign;
 
 		AIL_lock();
@@ -1316,7 +1316,7 @@ LTRESULT CSoundInstanceView::Play()
 	}
 	else if (m_hSample)
 	{
-		nOffset = m_Unknown2c - m_nPriority;
+		nOffset = m_nDurationMS - m_nTimeLeftMS;
 		AIL_lock();
 		AIL_set_sample_ms_position(m_hSample, nOffset);
 		AIL_resume_sample(m_hSample);
@@ -1326,7 +1326,7 @@ LTRESULT CSoundInstanceView::Play()
 	m_StateFlags |= 0x0a;
 
 	AIL_lock();
-	m_Unknown30 = AIL_ms_count();
+	m_nLastUpdateMS = AIL_ms_count();
 	AIL_unlock();
 
 	return LT_OK;
@@ -1335,12 +1335,12 @@ LTRESULT CSoundInstanceView::Play()
 
 // 0x0047e2c0 — take the loop off a playing sound so it plays out the rest of
 // its sample (cchandler.cpp's KillLoop, clientsoundmgr.cpp's caller). Refused
-// (LT_ERROR) unless m_Flags10 bit 2 says it loops; otherwise whichever Miles
+// (LT_ERROR) unless m_dwFlags bit 2 says it loops; otherwise whichever Miles
 // handle it has gets a whole-sample loop block and a count of one, and the
 // state takes 0x40.
 LTRESULT CSoundInstanceView::KillLoop()
 {
-	if (!(m_Flags10 & 0x04))
+	if (!(m_dwFlags & 0x04))
 		return LT_ERROR;
 
 	AIL_lock();
@@ -1375,8 +1375,8 @@ LTRESULT CSoundInstanceView::KillLoop()
 // the update does with them is not established here.
 LTRESULT CSoundInstanceView::KillFade(float fFadeOutTime)
 {
-	m_Unknown38 = (uint32)(fFadeOutTime * 1000.0f + 0.5f);
-	m_fUnknown3c = 1.0f;
+	m_nFadeOutMS = (uint32)(fFadeOutTime * 1000.0f + 0.5f);
+	m_fFadeVolume = 1.0f;
 	m_StateFlags |= 0x80;
 
 	return LT_OK;
@@ -1384,7 +1384,7 @@ LTRESULT CSoundInstanceView::KillFade(float fFadeOutTime)
 
 
 // 0x0047e360 — come off the sample: stop, unlink, and tie the link off so the
-// instance is safe to relink. Called from sub_47e390 just below and from
+// instance is safe to relink. Called from ReattachData just below and from
 // 0x0047fa4f.
 //
 // The unlink is the sample's, not this class's: the shipped `mov 0x8(%esi),%ecx`
@@ -1394,7 +1394,7 @@ LTRESULT CSoundInstanceView::KillFade(float fFadeOutTime)
 // The tie-off is inlined (`lea 0x5c(%esi),%eax; mov %eax,0x4(%eax); mov
 // %eax,(%eax)`) because ltlink.h's is an in-class one-liner, and it runs on
 // both paths — it is below the `if`, not in it.
-LTRESULT CSoundInstanceView::sub_47e360()
+LTRESULT CSoundInstanceView::DetachData()
 {
 	_v1c(1);
 
@@ -1411,7 +1411,7 @@ LTRESULT CSoundInstanceView::sub_47e360()
 }
 
 
-// 0x0047e390 — and back on: detach, then take the sample m_pUnknown0c's first
+// 0x0047e390 — and back on: detach, then take the sample m_pFile's first
 // dword points at and register with it.
 //
 // Read off the bytes:
@@ -1427,7 +1427,7 @@ LTRESULT CSoundInstanceView::sub_47e360()
 //     helper's name is ours, a stand-in for whatever the source called it.
 //   * the answer is `!!AddInstance(this)` — the `neg; sbb; neg` again.
 //
-// What m_pUnknown0c points at is not established beyond its first dword being
+// What m_pFile points at is not established beyond its first dword being
 // a CSoundData*, so it stays a void* and the deref is spelled out.
 inline LTBOOL CSoundInstanceView::AttachTo(CSoundDataView* p)
 {
@@ -1437,12 +1437,13 @@ inline LTBOOL CSoundInstanceView::AttachTo(CSoundDataView* p)
 	return p->AddInstance(this) != 0;
 }
 
-LTBOOL CSoundInstanceView::sub_47e390()
+// 0x0047e390
+LTBOOL CSoundInstanceView::ReattachData()
 {
-	sub_47e360();
+	DetachData();
 
-	if (m_pUnknown0c && *(CSoundDataView**)m_pUnknown0c)
-		return AttachTo(*(CSoundDataView**)m_pUnknown0c);
+	if (m_pFile && *(CSoundDataView**)m_pFile)
+		return AttachTo(*(CSoundDataView**)m_pFile);
 
 	return LTTRUE;
 }
@@ -1451,7 +1452,7 @@ LTBOOL CSoundInstanceView::sub_47e390()
 // ---- CSoundInstance: the Miles filter ------------------------------------ //
 //
 // The three filter slots, +0x44/+0x48/+0x4c in all four vtables. The filter
-// is remembered as its Miles enumeration index (m_nUnknown7c) and up to
+// is remembered as its Miles enumeration index (m_iFilter) and up to
 // seven parameters as index/value pairs, so a filter set before the sound
 // has a sample is applied when it gets one. CSoundMgr's SetSoundFilter,
 // SetSoundFilterParam and GetSoundFilterParam (clientsound.cpp) forward here.
@@ -1459,14 +1460,14 @@ LTBOOL CSoundInstanceView::sub_47e390()
 // 0x0047e3c0 — find the named filter among Miles' and select it. A null name
 // clears the filter; an unknown name clears it and answers LT_NOTFOUND
 // (`neg; sbb; and $0x3d`). Either way the parameters are forgotten
-// (`rep stos` of -1 over m_Unknown80) and the sample, if any, gets the new
+// (`rep stos` of -1 over m_FilterParams) and the sample, if any, gets the new
 // processor.
 LTRESULT CSoundInstanceView::SetFilter(const char* pFilter)
 {
 	void*  hFilter = LTNULL;
 	LTBOOL bNotFound = LTFALSE;
 
-	m_nUnknown7c = -1;
+	m_iFilter = -1;
 
 	if (pFilter)
 	{
@@ -1486,11 +1487,11 @@ LTRESULT CSoundInstanceView::SetFilter(const char* pFilter)
 		if (!hFilter)
 			bNotFound = LTTRUE;
 		else
-			m_nUnknown7c = i;
+			m_iFilter = i;
 	}
 
 	for (int j = 0; j < 7; j++)
-		m_Unknown80[j] = -1;
+		m_FilterParams[j] = -1;
 
 	if (m_hSample)
 		AIL_set_sample_processor(m_hSample, SND_DP_FILTER, hFilter);
@@ -1510,7 +1511,7 @@ LTRESULT CSoundInstanceView::SetFilterParam(const char* pParam, float fValue)
 	if (!pParam)
 		return LT_INVALIDPARAMS;
 
-	if (ci_GetSoundMgrSI()->GetFilterName(m_nUnknown7c, &pFilterName) != LT_OK)
+	if (ci_GetSoundMgrSI()->GetFilterName(m_iFilter, &pFilterName) != LT_OK)
 		return LT_NOTFOUND;
 
 	if (ci_GetSoundMgrSI()->GetFilterParamIndex(pFilterName, pParam, &nIndex) != LT_OK)
@@ -1518,10 +1519,10 @@ LTRESULT CSoundInstanceView::SetFilterParam(const char* pParam, float fValue)
 
 	for (uint32 i = 0; i < 7; i++)
 	{
-		if (m_Unknown80[i] == (int)nIndex || m_Unknown80[i] == -1)
+		if (m_FilterParams[i] == (int)nIndex || m_FilterParams[i] == -1)
 		{
-			m_Unknown80[i] = nIndex;
-			m_Unknown9c[i] = fValue;
+			m_FilterParams[i] = nIndex;
+			m_FilterValues[i] = fValue;
 			break;
 		}
 	}
@@ -1544,7 +1545,7 @@ LTRESULT CSoundInstanceView::GetFilterParam(const char* pParam, float* pValue)
 	if (!pParam)
 		return LT_INVALIDPARAMS;
 
-	if (ci_GetSoundMgrSI()->GetFilterName(m_nUnknown7c, &pFilterName) != LT_OK)
+	if (ci_GetSoundMgrSI()->GetFilterName(m_iFilter, &pFilterName) != LT_OK)
 		return LT_NOTFOUND;
 
 	if (ci_GetSoundMgrSI()->GetFilterParamIndex(pFilterName, pParam, &nIndex) != LT_OK)
@@ -1561,9 +1562,9 @@ LTRESULT CSoundInstanceView::GetFilterParam(const char* pParam, float* pValue)
 
 	for (uint32 i = 0; i < 7; i++)
 	{
-		if (m_Unknown80[i] == (int)nIndex)
+		if (m_FilterParams[i] == (int)nIndex)
 		{
-			*pValue = m_Unknown9c[i];
+			*pValue = m_FilterValues[i];
 			bFound = LTTRUE;
 			break;
 		}
@@ -1611,8 +1612,8 @@ CSoundInstance1::CSoundInstance1()
 
 	m_vPos.Init(0.0f, 0.0f, 0.0f);
 
-	m_Unknown74 = 0;
-	m_Unknown78 = 0;
+	m_fMinDistance = 0;
+	m_fMaxDistance = 0;
 }
 
 
@@ -1657,8 +1658,8 @@ CSoundInstance2::CSoundInstance2()
 	m_vLastPos.Init(0.0f, 0.0f, 0.0f);
 	m_vVelocity.Init(0.0f, 0.0f, 0.0f);
 
-	m_Unknown74 = 0;
-	m_Unknown78 = 0;
+	m_fMinDistance = 0;
+	m_fMaxDistance = 0;
 }
 
 // 0x0047edf0 — the base's SetPosition (0x0047d3c0) plus a reset: with the
@@ -1779,20 +1780,20 @@ void snd_SetMilesPreferences()
 //  cleans both, which is what says both are cdecl (twelve bytes for the
 //  first, twenty for the second):
 //
-//      T sub_479280(A a1, B a2, C a3, D a4, E a5, F a6)
+//      T ReadObjectTrackers(A a1, B a2, C a3, D a4, E a5, F a6)
 //      {
-//          sub_4792c0(a1, a3, a6);
-//          return sub_4789d0(a1, a2, a4, a5, a6);
+//          ReadTrackerList(a1, a3, a6);
+//          return ApplyTrackerList(a1, a2, a4, a5, a6);
 //      }
 //
 //  a3 is used by the first call only and the result of the second is
-//  returned untouched. sub_4792c0 is the 1504-byte body at the centre of the
+//  returned untouched. ReadTrackerList is the 1504-byte body at the centre of the
 //  run — the change-flag decoder itself.
 //
 //  0x0047a790 — 51 bytes, no caller anywhere in .text (it is reached through
 //  a handler table), two arguments:
 //
-//      LTRESULT sub_47a790(A* pA, B* pReader)
+//      LTRESULT OnConsoleVarPacket(A* pA, B* pReader)
 //      {
 //          uint32 nFirst  = pReader->sub_45c280();
 //          uint32 nSecond = pReader->sub_45c280();

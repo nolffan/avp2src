@@ -227,7 +227,7 @@ int CMessageHelperTinyView::_vb4()
 // ======================================================================= //
 //  6.  0x1002712c, 9 bytes.  VERIFIABLE.
 //      BELONGS IN: src/engine/server/servermessage.cpp, beside
-//      ph_GetUnknown74 / ph_SetUnknown74 — that file's comment at line 1841
+//      ph_GetUserData / ph_SetUserData — that file's comment at line 1841
 //      already identifies its sibling 0x10027110 as "one of the three
 //      function pointers the holder's descriptor carries".
 //
@@ -240,7 +240,7 @@ int CMessageHelperTinyView::_vb4()
 //  a five-dword descriptor the caller builds on its frame at -0x28(%ebp)
 //  and hands to 0x1000e507:
 //
-//      -0x28  0x10027110    (servermessage.cpp's forwarder to ph_GetUnknown74)
+//      -0x28  0x10027110    (servermessage.cpp's forwarder to ph_GetUserData)
 //      -0x24  0x1002712c    (this)
 //      -0x20  0x1003a438    (CRT)
 //      -0x1c  %edi + 0x6e0
@@ -260,7 +260,7 @@ int CMessageHelperTinyView::_vb4()
 //  either way.
 // ======================================================================= //
 
-// MOVED to smgr.cpp (beside ph_AcceptAlways, its lithtech.exe neighbour at
+// MOVED to smgr.cpp (beside ph_FileFailed, its lithtech.exe neighbour at
 // 0x00463d20): lithtech.exe has this body at 0x00463d10 and svtiny.cpp is
 // not in its build.
 

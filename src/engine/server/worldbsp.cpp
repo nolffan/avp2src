@@ -8,7 +8,7 @@
 // does (guard 0x1008ec84, atexit of 0x1002eaeb; 0x10010dab).
 #include <string>
 #endif
-#include "commonmodel.h"   // Model::CModelSub14, the member at CWorldSurface+0x28
+#include "commonmodel.h"   // Model::CNotifierList, the member at CWorldSurface+0x28
 #include "servermgr.h"   // WorldLoadRequest
 #include <stdio.h>      // sprintf, for fs_GetTableName
 
@@ -29,11 +29,11 @@ uint32 g_WorldBytes;
 // vtable 0x1004d344 at +0x00, call 0x10024409 on that member with `this`
 // as its argument, then m_n30/m_n34/m_n38 = 0, m_n3c/m_n3e/m_n40 = 0,
 // m_nLink42 = 0x7fff, m_n44 = 0.
-// 0x28 -- commonmodel.h's Model::CModelSub14, the two-dword chain the bigger
+// 0x28 -- commonmodel.h's Model::CNotifierList, the two-dword chain the bigger
 // engine records carry: a head and an owner.  Its constructor (0x100243f6),
 // destructor (0x10024404) and initialiser (0x10024409) are commonmodel.cpp's;
 // the constructor below calls Init on it with its own `this` as the owner.
-typedef Model::CModelSub14 CWorldSurfSub28QT1;
+typedef Model::CNotifierList CWorldSurfSub28QT1;
 
 // AVP2: AvP2's and Primal Hunt's surface is 0x40 bytes and has NO vptr.
 // Its constructor (Primal Hunt 0x0042ca70, server.dll 0x1000c130; reached
@@ -121,32 +121,32 @@ CWorldBsp::~CWorldBsp()
 // run of pointers and counts next, and the field at 0x48 last of all.
 void CWorldBsp::Init()
 {
-	m_Flags4c = 0;
+	m_InheritFlags = 0;
 	m_nBytes  = 0;
 
-	m_p68 = LTNULL;
-	m_n6c = 0;
-	m_n70 = 0;
-	m_n74 = 0;
-	m_pTree = LTNULL;
+	m_pPlanes = LTNULL;
+	m_nPlanes = 0;
+	m_pNodes = 0;
+	m_nNodes = 0;
+	m_pSurfaceArray = LTNULL;
 	m_pSurfaces = LTNULL;
-	m_p80 = LTNULL;
-	m_n84 = 0;
-	m_p88 = LTNULL;
-	m_n8c = 0;
-	m_p90 = LTNULL;
-	m_n94 = 0;
-	m_n98 = 0;
-	m_n9c = 0;
-	m_ppParts = LTNULL;
-	m_nParts = 0;
-	m_pa8 = LTNULL;
-	m_nac = 0;
-	m_pChunks = LTNULL;
-	m_nChunks = 0;
-	m_pb8 = LTNULL;
-	m_pbc = LTNULL;
-	m_nc0 = 0;
+	m_pLeafLists = LTNULL;
+	m_nLeafLists = 0;
+	m_pLeafs = LTNULL;
+	m_nLeafs = 0;
+	m_pLeafPolies = LTNULL;
+	m_nLeafPolies = 0;
+	m_nLeafDataBytes = 0;
+	m_pRootNode = 0;
+	m_ppPolies = LTNULL;
+	m_nPolies = 0;
+	m_pPoints = LTNULL;
+	m_nPoints = 0;
+	m_pPortals = LTNULL;
+	m_nPortals = 0;
+	m_pStringData = LTNULL;
+	m_ppStrings = LTNULL;
+	m_nStrings = 0;
 
 	m_vBoxMin.Init();
 	m_vBoxMax.Init();
@@ -155,15 +155,15 @@ void CWorldBsp::Init()
 	m_ne0 = 0;
 	m_ne4 = 0;
 
-	m_ve8.Init();
+	m_vTranslation.Init();
 
 	m_pf4 = LTNULL;
-	m_nf8 = 0;
-	m_pfc = LTNULL;
-	m_n100 = 0;
-	m_p104 = LTNULL;
+	m_iModel = 0;
+	m_pPolyData = LTNULL;
+	m_nPolyDataBytes = 0;
+	m_pLeafData = LTNULL;
 
-	m_nUnknown48 = 0;
+	m_nWorldFlags = 0;
 
 	// AVP2: reset to -1 (Primal Hunt server.dll 0x1000e19a `orl
 	// $-1,0x150(%ecx)`, which /O1 schedules between the vector and +0xf4;
@@ -183,43 +183,43 @@ void CWorldBsp::Term()
 {
 	uint32 i;
 
-	if (!(m_Flags4c & 1))
+	if (!(m_InheritFlags & 1))
 	{
-		m_Array138.Term(&g_DefAlloc);
-		m_Sub108.Term();
+		m_SubWorlds.Term(&g_DefAlloc);
+		m_CellGrid.Term();
 
-		for (i = 0; i < m_nChunks; i++)
+		for (i = 0; i < m_nPortals; i++)
 		{
-			if (m_pChunks[i].m_pData)
-				dfree(m_pChunks[i].m_pData);
+			if (m_pPortals[i].m_pData)
+				dfree(m_pPortals[i].m_pData);
 		}
 
-		if (m_pChunks)
-			dfree(m_pChunks);
+		if (m_pPortals)
+			dfree(m_pPortals);
 
-		if (m_p80)
-			dfree(m_p80);
+		if (m_pLeafLists)
+			dfree(m_pLeafLists);
 
-		if (m_pfc)
-			dfree(m_pfc);
+		if (m_pPolyData)
+			dfree(m_pPolyData);
 
-		if (m_p104)
-			dfree(m_p104);
+		if (m_pLeafData)
+			dfree(m_pLeafData);
 
-		if (m_p88)
-			dfree(m_p88);
+		if (m_pLeafs)
+			dfree(m_pLeafs);
 
-		if (m_p90)
-			dfree(m_p90);
+		if (m_pLeafPolies)
+			dfree(m_pLeafPolies);
 
-		if (m_ppParts)
-			dfree(m_ppParts);
+		if (m_ppPolies)
+			dfree(m_ppPolies);
 
-		if (m_pa8)
-			dfree(m_pa8);
+		if (m_pPoints)
+			dfree(m_pPoints);
 
-		if (m_p68)
-			dfree(m_p68);
+		if (m_pPlanes)
+			dfree(m_pPlanes);
 
 		// 0x1000796d is `??_ECWorldTree` — VC6's vector deleting destructor —
 		// and the three the shipped code pushes is its flag word: array plus
@@ -229,13 +229,13 @@ void CWorldBsp::Term()
 		// (Primal Hunt 0x0042fe0c pushes 0x40 and the surface's destructor
 		// 0x0042a8f0 to the eh vector destructor; AvP2 0x0042cd5d steps
 		// 0x40), so the release names that class.
-		delete [] (CWorldSurface*)m_pTree;
+		delete [] (CWorldSurface*)m_pSurfaceArray;
 
-		if (m_pbc)
-			dfree(m_pbc);
+		if (m_ppStrings)
+			dfree(m_ppStrings);
 
-		if (m_pb8)
-			dfree(m_pb8);
+		if (m_pStringData)
+			dfree(m_pStringData);
 
 		if (m_pf4)
 			dfree(m_pf4);
@@ -252,17 +252,17 @@ void CWorldBsp::Term()
 // this runs on the way to a reset rather than to destruction.
 void CWorldBsp::FreeTree()
 {
-	if (m_n70)
+	if (m_pNodes)
 	{
-		operator delete((void*)m_n70);
+		operator delete((void*)m_pNodes);
 
-		m_n70 = 0;
+		m_pNodes = 0;
 	}
 }
 
 void CWorldBsp::Recalc()
 {
-	m_fDiagonal = wb_MaxDistSqr(m_ppParts, m_nParts, &m_ve8);
+	m_fRadiusSqr = wb_MaxDistSqr(m_ppPolies, m_nPolies, &m_vTranslation);
 }
 
 // 0x10038e77 (lithtech 0x48b8e0) — fntdraw.cpp's visibility traversal, not
@@ -278,22 +278,22 @@ void CWorldBsp::DoVisQuery(CWorldVisQuery* pQuery)
 
 uint32 CWorldBsp::GetWorldFlags()
 {
-	return m_nUnknown48;
+	return m_nWorldFlags;
 }
 
 uint32 CWorldBsp::IsFlagSet()
 {
-	return (m_nUnknown48 >> 5) & 1;
+	return (m_nWorldFlags >> 5) & 1;
 }
 
 float CWorldBsp::GetRadiusSqr()
 {
-	return m_fDiagonal;
+	return m_fRadiusSqr;
 }
 
 uint32 CWorldBsp::GetRoot()
 {
-	return m_n9c;
+	return m_pRootNode;
 }
 
 // Slot 3. One of the parts by the low sixteen bits of its argument, and
@@ -304,8 +304,8 @@ void* CWorldBsp::FindPoly(HPOLY nHandle)
 {
 	uint32 iPart = nHandle & 0xffff;
 
-	if (iPart < m_nParts)
-		return m_ppParts[iPart];
+	if (iPart < m_nPolies)
+		return m_ppPolies[iPart];
 
 	return LTNULL;
 }
@@ -313,7 +313,7 @@ void* CWorldBsp::FindPoly(HPOLY nHandle)
 // Slot 5: four bytes, the same pointer FreeTree releases, handed out raw.
 void* CWorldBsp::GetPolyRefs()
 {
-	return (void*)m_n70;
+	return (void*)m_pNodes;
 }
 
 // Slot 0: the BSP world is never busy. 0x10014d2f is the linker-shared
@@ -329,10 +329,10 @@ HPOLY CWorldBsp::MakeHPoly(void* pRef)
 {
 	CWorldPoly* pPoly = ((CWorldPolyRef*)pRef)->m_pPoly;
 
-	if ((uint8*)pPoly >= (uint8*)m_pfc &&
-	    (uint8*)pPoly < (uint8*)m_pfc + m_n100)
+	if ((uint8*)pPoly >= (uint8*)m_pPolyData &&
+	    (uint8*)pPoly < (uint8*)m_pPolyData + m_nPolyDataBytes)
 	{
-		return (m_nf8 << 16) | pPoly->m_nIndex;
+		return (m_iModel << 16) | pPoly->m_nIndex;
 	}
 
 	return 0xffffffff;
@@ -350,7 +350,7 @@ CWorldBspBase::CWorldBspBase()
 }
 
 // Each record owns one allocation, and they go before the run does.
-void CWorldSub108::Term()
+void CWorldCellGrid::Term()
 {
 	uint32 i;
 
@@ -362,14 +362,14 @@ void CWorldSub108::Term()
 
 CWorldSimple::CWorldSimple()
 {
-	m_n64 = (uint32)g_pWorldTreeBackTerm;
-	m_p7c = LTNULL;
+	m_pRootNode = (uint32)g_pWorldTreeBackTerm;
+	m_pParentBsp = LTNULL;
 }
 
 #ifdef LT_SERVER_BUILD
 // PH server.dll 0x1000dc47 -- worldbsp.h's in-class body, out of line here
 // (see the note there).
-void CWorldSub108::Clear()
+void CWorldCellGrid::Clear()
 {
 	m_vCell.Init();
 	m_vOrigin.Init();
@@ -394,15 +394,15 @@ CWorldSimple::~CWorldSimple()
 // destructed, so the object can be filled again.
 void CWorldSimple::Reset()
 {
-	m_Array50.Term(&g_DefAlloc);
+	m_Polies.Term(&g_DefAlloc);
 
-	m_n64 = (uint32)g_pWorldTreeBackTerm;
+	m_pRootNode = (uint32)g_pWorldTreeBackTerm;
 
-	m_Array68.Term(&g_DefAlloc);
+	m_Nodes.Term(&g_DefAlloc);
 
-	m_p7c = LTNULL;
+	m_pParentBsp = LTNULL;
 
-	m_Sub80.Term();
+	m_CellGrid.Term();
 }
 
 // The simple world's slots 2 and 3 (0x1000ab53, 0x1000ab62): two of its
@@ -410,31 +410,31 @@ void CWorldSimple::Reset()
 // handed straight on.
 HPOLY CWorldSimple::MakeHPoly(void* pPoly)
 {
-	return m_p7c->MakeHPoly(pPoly);
+	return m_pParentBsp->MakeHPoly(pPoly);
 }
 
 void* CWorldSimple::FindPoly(HPOLY hPoly)
 {
-	return (void*)m_p7c->FindPoly((void*)hPoly);
+	return (void*)m_pParentBsp->FindPoly((void*)hPoly);
 }
 
 // The point test belongs to the sub-object, and the point goes to it by
 // value — the world does no more than name which of its parts answers.
 CSubRecord* CWorldBsp::GetPointStatus(LTVector vPoint)
 {
-	return m_Sub108.GetPointStatus(vPoint);
+	return m_CellGrid.GetPointStatus(vPoint);
 }
 
 // AVP2: slots 5 and 6, the point grid's cell size and origin (Primal Hunt
 // lithtech.exe 0x00430470/0x00430480, server.dll 0x1000e3ec/0x1000e3f3).
 LTVector* CWorldBsp::GetCellSize()
 {
-	return &m_Sub108.m_vCell;
+	return &m_CellGrid.m_vCell;
 }
 
 LTVector* CWorldBsp::GetCellOrigin()
 {
-	return &m_Sub108.m_vOrigin;
+	return &m_CellGrid.m_vOrigin;
 }
 
 // Which cell a point falls in (lithtech.exe 0x0042f290, server.dll
@@ -445,7 +445,7 @@ LTVector* CWorldBsp::GetCellOrigin()
 // says although the clamp has already settled them. The cell is
 // x + y*X + z*(X*Y), eight bytes each. (worldmodels.cpp's CSubGrid::GetCell
 // was this body under another name; NOLF's had no nudge.)
-CSubRecord* CWorldSub108::GetPointStatus(LTVector vPoint)
+CSubRecord* CWorldCellGrid::GetPointStatus(LTVector vPoint)
 {
 	int x = (int)((vPoint.x - m_vOrigin.x) / m_vCell.x + 0.0001f);
 	int y = (int)((vPoint.y - m_vOrigin.y) / m_vCell.y + 0.0001f);
@@ -484,31 +484,31 @@ CSubRecord* CWorldSub108::GetPointStatus(LTVector vPoint)
 // BSP world's slot 4, with 0x80 in the `add` instead of 0x108.
 CSubRecord* CWorldSimple::GetPointStatus(LTVector vPoint)
 {
-	return m_Sub80.GetPointStatus(vPoint);
+	return m_CellGrid.GetPointStatus(vPoint);
 }
 
 // AVP2: slots 5 and 6, as the BSP world's (Primal Hunt lithtech.exe
 // 0x0042f960/0x0042f970, server.dll 0x1000dfe3/0x1000dfea).
 LTVector* CWorldSimple::GetCellSize()
 {
-	return &m_Sub80.m_vCell;
+	return &m_CellGrid.m_vCell;
 }
 
 LTVector* CWorldSimple::GetCellOrigin()
 {
-	return &m_Sub80.m_vOrigin;
+	return &m_CellGrid.m_vOrigin;
 }
 
 // Four bytes: the storage the array at +0x68 is holding, handed out raw.
 void* CWorldSimple::GetPolyRefs()
 {
-	return m_Array68.m_pArray;
+	return m_Nodes.m_pArray;
 }
 
 // Two loads: through the surface table and out of its +0x48.
 uint32 CWorldSimple::GetWorldFlags()
 {
-	return m_p7c->m_n48;
+	return m_pParentBsp->m_nWorldFlags;
 }
 
 float CWorldSimple::GetRadiusSqr()
@@ -527,7 +527,7 @@ uint32 CWorldSimple::IsBusy()
 // points at the back terminator.
 uint32 CWorldSimple::GetRoot()
 {
-	return m_n64;
+	return m_pRootNode;
 }
 
 // Slot 7 (0x10014d2f, the linker-shared `xor %eax,%eax; ret`).
@@ -539,8 +539,8 @@ uint32 CWorldSimple::IsFlagSet()
 
 // ---- what used to live here ---------------------------------------------- //
 //
-// The four array constructors, `wa138_FreeItems`, `CWorldArray138::SetSize`
-// and `CWorldSub108::Clear` were all defined below this line. All four
+// The four array constructors, `swa_FreeItems`, `CSubWorldArray::SetSize`
+// and `CWorldCellGrid::Clear` were all defined below this line. All four
 // classes are `CMoArray<T, DefaultCache>` instantiations now (see the block
 // at the head of worldbsp.h) and Clear is in the class, so every one of those
 // bodies comes out of collection.h instead. What each of them was, and what
@@ -572,8 +572,8 @@ uint32 CWorldSimple::IsFlagSet()
 //     `CMoArray<T, DefaultCache>` constructors in server.dll. So the residual
 //     was never a scheduler lottery; it was the wrong construct.
 //
-//   * `wa138_FreeItems` (0x1000d181, 52 bytes) is `BaseDelete<CWorldSimple>`
-//     and `wa138_AllocItems` (0x1000d1b5, 61) is `BaseNew<CWorldSimple>` —
+//   * `swa_FreeItems` (0x1000d181, 52 bytes) is `BaseDelete<CWorldSimple>`
+//     and `swa_AllocItems` (0x1000d1b5, 61) is `BaseNew<CWorldSimple>` —
 //     LDelete_Array and LNew_Array, which are FREE FUNCTION templates, which
 //     is why neither took a `this` and why the resize had to null the fields
 //     itself afterwards. The release's whole body sits inside a null test on
@@ -583,7 +583,7 @@ uint32 CWorldSimple::IsFlagSet()
 //     element type, and the allocation agrees by placement-constructing each
 //     slot with 0x1000a7de.
 //
-//   * `CWorldArray138::SetSize` (0x1000c0e7, 112 bytes) is
+//   * `CSubWorldArray::SetSize` (0x1000c0e7, 112 bytes) is
 //     `CMoArray<CWorldSimple, DefaultCache>::SetSize2`, already matched from
 //     collection.cpp. By hand it was NEAR — 112 against 112, the same
 //     forty-eight instructions, every differing byte a register field: the
@@ -593,7 +593,7 @@ uint32 CWorldSimple::IsFlagSet()
 //     0x1000c470) are `_DeleteAndDestroyArray`'s, not a difference in source:
 //     an element with a destructor keeps BaseDelete out of line.
 //
-//   * `CWorldSub108::Clear` (0x1000a817, 50 bytes) is now IN THE CLASS. The
+//   * `CWorldCellGrid::Clear` (0x1000a817, 50 bytes) is now IN THE CLASS. The
 //     note that used to stand here said the definition was parked at the foot
 //     of the file so that VC6 could not expand it into the two constructors.
 //     That is wrong about the mechanism: a plain out-of-class definition is
@@ -833,7 +833,7 @@ class CWorldGroupEntryQT1
 public:
 	uint16 m_n00;                            // 0x00
 	uint16 m_nBytes;                         // 0x02
-	void*  m_pData;                          // 0x04  -> pWorld->m_p104
+	void*  m_pData;                          // 0x04  -> pWorld->m_pLeafData
 };
 
 // One 0x30-byte record of the run at CWorldBsp+0x88.  It owns a run of the
@@ -843,9 +843,9 @@ class CWorldGroupQT1
 {
 public:
 	uint8   m_pad_00[0x10];
-	CWorldGroupEntryQT1* m_pEntries;         // 0x10  -> pWorld->m_p80
+	CWorldGroupEntryQT1* m_pEntries;         // 0x10  -> pWorld->m_pLeafLists
 	LTLink  m_Link;                          // 0x14  tied off, never linked
-	class CWorldEdgeQT1* m_pRefs;            // 0x20  -> pWorld->m_p90
+	class CWorldEdgeQT1* m_pRefs;            // 0x20  -> pWorld->m_pLeafPolies
 	uint32  m_nRefs;                         // 0x24
 	uint32  m_n28;                           // 0x28
 	uint8   m_pad_2c[0x2e - 0x2c];
@@ -856,7 +856,7 @@ public:
 class CWorldVertQT1
 {
 public:
-	LTVector* m_pPos;                        // 0x00  -> pWorld->m_pa8
+	LTVector* m_pPos;                        // 0x00  -> pWorld->m_pPoints
 	// AVP2: the vertex's texture coordinates, worked out by the loader
 	// from the polygon's texture vectors (AvP2 server.dll 0x1000ba4b,
 	// 0x1000ba82).
@@ -879,8 +879,8 @@ class CWorldPartFullQT1
 {
 public:
 	uint8     m_pad_00[0x0c];
-	void*     m_pEdges;                      // 0x0c  -> m_Array54.m_pArray
-	uint32    m_nEdges;                      // 0x10
+	void*     m_pLightRefs;                  // 0x0c  -> m_LightRefs.m_pArray
+	uint32    m_nLightRefs;                  // 0x10
 	// AVP2: the axis the polygon's plane most nearly points along, a
 	// three-bit field merged in with `and $0x3800` (AvP2 server.dll
 	// 0x1000b97a).
@@ -898,11 +898,11 @@ public:
 	LTPlane*  m_pPlane;                      // 0x28
 	CWorldSurface* m_pSurface;               // 0x2c  WorldPolyOwner::m_pParent
 	uint8     m_pad_30[0x38 - 0x30];
-	LTVector  m_v38;                         // 0x38  read by w_ReadVector
+	LTVector  m_vLMOrigin;                   // 0x38  read by w_ReadVector
 	uint16    m_nNextOnSurface;              // 0x44  w_LinkSurfacePolies threads this
 	uint8     m_pad_46[0x4c - 0x46];
-	uint8     m_n4c;                         // 0x4c
-	uint8     m_n4d;                         // 0x4d
+	uint8     m_nLMWidth;                    // 0x4c
+	uint8     m_nLMHeight;                   // 0x4d
 	uint8     m_pad_4e[0x50 - 0x4e];
 	class CWorldVertQT1* m_pVerts2;          // 0x50
 	uint16    m_nVerts;                      // 0x54
@@ -1090,7 +1090,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	pStream->Read(&nJunk, 4);
 	pStream->Read(&nJunk, 4);                // 0x1000848c
 
-	pStream->Read(&pWorld->m_nUnknown48, 4);         // 0x10008498
+	pStream->Read(&pWorld->m_nWorldFlags, 4);        // 0x10008498
 	pStream->Read(&pWorld->m_ndc, 4);                // 0x100084a7
 
 	// 0x40, not 0x41: the name array is 0x41 bytes (worldbsp.h) and the
@@ -1100,24 +1100,24 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	pStream->Read(&nNumPoints, 4);           // 0x100084c0
 	pStream->Read(&nNumPlanes, 4);           // 0x100084cc
 	pStream->Read(&nNumSurfaces, 4);         // 0x100084d8
-	pStream->Read(&pWorld->m_nChunks, 4);    // 0x100084e7
+	pStream->Read(&pWorld->m_nPortals, 4);   // 0x100084e7
 	pStream->Read(&nNumPolies, 4);           // 0x100084f3
 	pStream->Read(&nNumGroups, 4);           // 0x100084ff
 	pStream->Read(&nJunk2, 4);               // 0x1000850e  read and dropped
 	pStream->Read(&nPoolBytes, 4);           // 0x1000851a
-	pStream->Read(&pWorld->m_n84, 4);        // 0x10008529
-	pStream->Read(&pWorld->m_n74, 4);        // 0x10008535
-	pStream->Read(&pWorld->m_n94, 4);        // 0x10008544
+	pStream->Read(&pWorld->m_nLeafLists, 4); // 0x10008529
+	pStream->Read(&pWorld->m_nNodes, 4);     // 0x10008535
+	pStream->Read(&pWorld->m_nLeafPolies, 4); // 0x10008544
 	pStream->Read(&nNumEdges, 4);            // 0x10008550
 
 	// Three twelve-byte reads, NOT w_ReadVector: `push $0xc` against one
 	// address, where w_ReadVector is three four-byte reads and a call.
 	pStream->Read(&pWorld->m_vBoxMin, 0xc);  // 0x10008560
 	pStream->Read(&pWorld->m_vBoxMax, 0xc);  // 0x10008570
-	pStream->Read(&pWorld->m_ve8, 0xc);      // 0x10008580
+	pStream->Read(&pWorld->m_vTranslation, 0xc); // 0x10008580
 
 	if (nFlags)                              // 0x10008583
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	// --- D. 0x10008593..0x10008638 -- the string table -----------------
 	// One flat char pool and an array of pointers into it.  The inner loop
@@ -1126,19 +1126,19 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	// terminator test is `pPool[nOffset - 1] != 0` AFTER the increment,
 	// which is what the `cmpb $0x0,-0x1(%eax)` at 0x10008619 is.
 	pStream->Read(&nStringBytes, 4);         // 0x1000859c
-	pStream->Read(&pWorld->m_nc0, 4);        // 0x100085ab
+	pStream->Read(&pWorld->m_nStrings, 4);   // 0x100085ab
 
-	pWorld->m_pb8 = dalloc_z(nStringBytes);                  // 0x100085b1
-	pWorld->m_pbc = dalloc_z(pWorld->m_nc0 * 4);             // 0x100085c6
+	pWorld->m_pStringData = dalloc_z(nStringBytes);          // 0x100085b1
+	pWorld->m_ppStrings = dalloc_z(pWorld->m_nStrings * 4);             // 0x100085c6
 
 	nOffset = 0;                             // -0x8
-	for (i = 0; i < pWorld->m_nc0; i++)      // -0x4, 0x100085d3 / 0x10008631
+	for (i = 0; i < pWorld->m_nStrings; i++)      // -0x4, 0x100085d3 / 0x10008631
 	{
 		// 0x100085e3 and 0x100085fa load nOffset and ADD the member
 		// (`mov -0x8(%ebp),reg ; add 0xb8(%esi),reg`); we load the member
 		// and add nOffset.  Spelling does not reach it: `nOffset +
-		// (char*)m_pb8`, `(char*)(nOffset + (uint32)m_pb8)`,
-		// `&((char*)m_pb8)[nOffset]` and a `char*` m_pb8 all compile
+		// (char*)m_pStringData`, `(char*)(nOffset + (uint32)m_pStringData)`,
+		// `&((char*)m_pStringData)[nOffset]` and a `char*` m_pStringData all compile
 		// to identical bytes.  The SAME order question covers every
 		// `base + offset` in this function (0x100088ce, 0x10008a5f,
 		// 0x10008ad0, 0x10008b20, 0x10008b7e, 0x10008eea, 0x10008fbe,
@@ -1157,18 +1157,18 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 		// their address the same way VC6 folds the back edge into the
 		// single call site at 0x22e, where the shipped loop keeps TWO
 		// (0x10008603 into %ecx and 0x1000861f reusing the test's %eax).
-		((char**)pWorld->m_pbc)[i] = (char*)pWorld->m_pb8 + nOffset;
+		((char**)pWorld->m_ppStrings)[i] = (char*)pWorld->m_pStringData + nOffset;
 
 		do
 		{
-			pStream->Read((char*)pWorld->m_pb8 + nOffset, 1);
+			pStream->Read((char*)pWorld->m_pStringData + nOffset, 1);
 			nOffset++;
 		}
-		while (((char*)pWorld->m_pb8)[nOffset - 1] != 0);
+		while (((char*)pWorld->m_pStringData)[nOffset - 1] != 0);
 	}
 
 	if (nFlags)                              // 0x10008639
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	// --- E. 0x10008649..0x100086de -- size the polygon block -----------
 	// A measuring pass: remember where the polygons start, read only the
@@ -1194,10 +1194,10 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 
 	pStream->SeekTo(nSavePos);               // 0x100086b1, slot 0x14
 
-	pWorld->m_pfc  = dalloc_z(nOffset);      // 0x100086b7
-	pWorld->m_n100 = nOffset;                // 0x100086c5
+	pWorld->m_pPolyData  = dalloc_z(nOffset); // 0x100086b7
+	pWorld->m_nPolyDataBytes = nOffset;      // 0x100086c5
 
-	pWorld->m_pa8 = dalloc_z(nNumPoints * sizeof(LTVector));  // 0x100086d5
+	pWorld->m_pPoints = dalloc_z(nNumPoints * sizeof(LTVector)); // 0x100086d5
 
 	// --- F. 0x100086e0..0x100087ae -- the two `new []` runs ------------
 	// Both are `new T[n]` and neither is a hand-rolled fill.  The first has
@@ -1205,7 +1205,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	// operator delete in FreeTree) because CWorldItem18 has no destructor;
 	// the second asks for n*0x48 + 4, stores the count at [p] and hands
 	// back p+4, because CWorldSurface's member at +0x28 has one — which is
-	// also why worldbsp.cpp can spell its release `delete [] m_pTree`.
+	// also why worldbsp.cpp can spell its release `delete [] m_pSurfaceArray`.
 	// The /O2 client EXPANDS both constructors (0x00422d05 is
 	// CWorldItem18::Init's body in the clear, 0x00422da2 is
 	// CWorldSurface's), which is what rules out a loop written by hand.
@@ -1221,23 +1221,23 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	// produces no loop at all.  0x10009250 is CWorldItem18::Init and the
 	// in-class `CWorldItem18(uint8 = 0)` around it expands, which is why
 	// the loop calls Init directly with the defaulted 0 pushed.
-	pWorld->m_n70 = (uint32)new CWorldItem18[pWorld->m_n74];   // 0x10008725
+	pWorld->m_pNodes = (uint32)new CWorldItem18[pWorld->m_nNodes];   // 0x10008725
 
-	pWorld->m_ppParts = (CWorldPart**)dalloc_z(nNumPolies * 4);        // 0x10008734
-	pWorld->m_p88     = dalloc_z(nNumGroups * 0x30);                   // 0x10008749
-	pWorld->m_p68     = dalloc_z(nNumPlanes * 0x10);                   // 0x1000875b
+	pWorld->m_ppPolies = (CWorldPart**)dalloc_z(nNumPolies * 4);       // 0x10008734
+	pWorld->m_pLeafs     = dalloc_z(nNumGroups * 0x30);                // 0x10008749
+	pWorld->m_pPlanes     = dalloc_z(nNumPlanes * 0x10);               // 0x1000875b
 
-	pWorld->m_pTree = (CWorldTree*)new CWorldSurface[nNumSurfaces];    // 0x100087ac
+	pWorld->m_pSurfaceArray = (CWorldTree*)new CWorldSurface[nNumSurfaces]; // 0x100087ac
 
-	pWorld->m_p104    = dalloc_z(nPoolBytes);                          // 0x100087b7
-	pWorld->m_p90     = dalloc_z(pWorld->m_n94 * 4);                   // 0x100087cc
-	pWorld->m_p80     = dalloc_z(pWorld->m_n84 * 8);                   // 0x100087e1
-	pWorld->m_pChunks = (CWorldChunk*)dalloc_z(pWorld->m_nChunks * 0x24); // 0x100087fc
+	pWorld->m_pLeafData    = dalloc_z(nPoolBytes);                     // 0x100087b7
+	pWorld->m_pLeafPolies     = dalloc_z(pWorld->m_nLeafPolies * 4);                   // 0x100087cc
+	pWorld->m_pLeafLists     = dalloc_z(pWorld->m_nLeafLists * 8);                   // 0x100087e1
+	pWorld->m_pPortals = (CWorldChunk*)dalloc_z(pWorld->m_nPortals * 0x24); // 0x100087fc
 
 	// SetSize, not SetSize2: one inline level deeper, so Primal Hunt's and
 	// AvP2's lithtech.exe CALL _DeleteAndDestroyArray and BaseNew here
 	// (AvP2 0x00428f89, 0x00428faa); the same bytes at /O1.
-	if (!pWorld->m_Array54.SetSize(nNumEdges))   // 0x1000880d
+	if (!pWorld->m_LightRefs.SetSize(nNumEdges))   // 0x1000880d
 		goto fail;
 
 	// --- G. 0x1000881a..0x10008892 -- the live-geometry byte count -----
@@ -1254,36 +1254,36 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	// not reachable from here.
 	pWorld->m_nBytes =
 	      sizeof(CWorldBsp)                                       // 0x150
-	    + nStringBytes                                            // m_pb8
-	    + pWorld->m_nc0 * 4                                       // m_pbc
-	    + pWorld->m_Array54.m_nElements * 4                       // +0x54
+	    + nStringBytes                                            // m_pStringData
+	    + pWorld->m_nStrings * 4                                       // m_ppStrings
+	    + pWorld->m_LightRefs.m_nElements * 4                       // +0x54
 	    + nNumPolies * 4                                          // m_ppParts
-	    + pWorld->m_n94 * 4                                       // m_p90
-	    + pWorld->m_n84 * 8                                       // m_p80
-	    + nNumPlanes * 0x10                                       // m_p68
-	    + nNumPoints * 0xc                                        // m_pa8
-	    + nNumSurfaces * 0x40                                     // m_pTree
-	    + nNumGroups * 0x30                                       // m_p88
-	    + pWorld->m_n74 * 0x18                                    // m_n70
-	    + nOffset                                                 // m_pfc
+	    + pWorld->m_nLeafPolies * 4                                       // m_pLeafPolies
+	    + pWorld->m_nLeafLists * 8                                       // m_pLeafLists
+	    + nNumPlanes * 0x10                                       // m_pPlanes
+	    + nNumPoints * 0xc                                        // m_pPoints
+	    + nNumSurfaces * 0x40                                     // m_pSurfaceArray
+	    + nNumGroups * 0x30                                       // m_pLeafs
+	    + pWorld->m_nNodes * 0x18                                    // m_pNodes
+	    + nOffset                                                 // m_pPolyData
 	                                                              // 0x10008842
 	                                                              // reads the
 	                                                              // LOCAL, not
 	                                                              // 0x100(%esi)
-	    + nPoolBytes;                                             // m_p104
+	    + nPoolBytes;                                             // m_pLeafData
 
-	pWorld->m_nac     = nNumPoints;          // 0x10008866
-	pWorld->m_nParts  = nNumPolies;          // 0x1000886f
-	pWorld->m_n8c     = nNumGroups;          // 0x10008878
-	pWorld->m_n6c     = nNumPlanes;          // 0x10008881
+	pWorld->m_nPoints     = nNumPoints;      // 0x10008866
+	pWorld->m_nPolies  = nNumPolies;         // 0x1000886f
+	pWorld->m_nLeafs     = nNumGroups;       // 0x10008878
+	pWorld->m_nPlanes     = nNumPlanes;      // 0x10008881
 	pWorld->m_nSurfaces = nNumSurfaces;
 	                                         // 0x10008887 -- +0x7c is
 	                                         // written as a COUNT here; see
 	                                         // the note above this function
-	pWorld->m_n98     = nPoolBytes;          // 0x1000888d
+	pWorld->m_nLeafDataBytes     = nPoolBytes; // 0x1000888d
 
 	if (nFlags)                              // 0x10008895
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	// --- H. 0x100088a6..0x1000892b -- carve the polygon records --------
 	// The same walk as E, this time keeping what it reads: each polygon
@@ -1299,10 +1299,10 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 		pStream->Read(&nVerts0, 1);          // 0x100088be
 		pStream->Read(&nVerts1, 1);          // 0x100088cb
 
-		pPoly = (CWorldPartFullQT1*)((char*)pWorld->m_pfc + nOffset);
+		pPoly = (CWorldPartFullQT1*)((char*)pWorld->m_pPolyData + nOffset);
 
 		pPoly->m_nIndex = (uint16)i;                     // 0x100088da, +0x16
-		pWorld->m_ppParts[i] = (CWorldPart*)pPoly;       // 0x100088e4
+		pWorld->m_ppPolies[i] = (CWorldPart*)pPoly;      // 0x100088e4
 
 		pPoly->m_nVerts  = nVerts0;          // 0x100088ec, +0x50
 		pPoly->m_nVerts2 = nVerts1;          // 0x100088f5, +0x52
@@ -1314,18 +1314,18 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	}
 
 	// --- I. 0x1000892c..0x10008ab1 -- the 0x30-byte group records ------
-	// Each group owns a run of 8-byte entries carved out of m_p80, whose
-	// payloads come out of the byte pool at m_p104, plus a run of 4-byte
-	// references carved out of m_p90.  A group whose first word is 0xffff
+	// Each group owns a run of 8-byte entries carved out of m_pLeafLists, whose
+	// payloads come out of the byte pool at m_pLeafData, plus a run of 4-byte
+	// references carved out of m_pLeafPolies.  A group whose first word is 0xffff
 	// is a DUPLICATE: it takes its entry count and entry pointer from an
 	// earlier group by index and reads nothing more (0x10008977).
-	pEntry = (CWorldGroupEntryQT1*)pWorld->m_p80;   // -0x10, 0x1000893b
-	nEdgeBase = 0;                                     // -0x40, the m_p104 cursor
-	nBase  = 0;                                     // -0x18, the m_p90 cursor
+	pEntry = (CWorldGroupEntryQT1*)pWorld->m_pLeafLists; // -0x10, 0x1000893b
+	nEdgeBase = 0;                                     // -0x40, the m_pLeafData cursor
+	nBase  = 0;                                     // -0x18, the m_pLeafPolies cursor
 
 	for (i = 0; i < nNumGroups; i++)         // 0x10008932 / 0x10008aa9
 	{
-		pGroup = &((CWorldGroupQT1*)pWorld->m_p88)[i];
+		pGroup = &((CWorldGroupQT1*)pWorld->m_pLeafs)[i];
 
 		pGroup->m_Link.TieOff();             // 0x1000895f, two stores
 		pGroup->m_pEntries = pEntry;         // 0x10008967
@@ -1337,9 +1337,9 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 			pStream->Read(&wGroup, 2);            // 0x10008983
 
 			pGroup->m_nEntries =
-			    ((CWorldGroupQT1*)pWorld->m_p88)[wGroup].m_nEntries;   // 0x1000899b
+			    ((CWorldGroupQT1*)pWorld->m_pLeafs)[wGroup].m_nEntries; // 0x1000899b
 			pGroup->m_pEntries =
-			    ((CWorldGroupQT1*)pWorld->m_p88)[wGroup].m_pEntries;   // 0x100089b3
+			    ((CWorldGroupQT1*)pWorld->m_pLeafs)[wGroup].m_pEntries; // 0x100089b3
 		}
 		else
 		{
@@ -1353,7 +1353,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 				pStream->Read(&wGroup, 2);        // 0x100089e8
 				pEntry->m_nBytes = wGroup;        // 0x100089f5
 
-				pEntry->m_pData = (char*)pWorld->m_p104 + nEdgeBase;   // 0x10008a01
+				pEntry->m_pData = (char*)pWorld->m_pLeafData + nEdgeBase; // 0x10008a01
 
 				pStream->Read(pEntry->m_pData, pEntry->m_nBytes); // 0x10008a0e
 
@@ -1364,7 +1364,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 
 		pStream->Read(&nRefs, 4);                // 0x10008a35, -0x3c
 		pGroup->m_nRefs = nRefs;                 // 0x10008a42
-		pGroup->m_pRefs = (CWorldEdgeQT1*)pWorld->m_p90 + nBase;   // 0x10008a4e
+		pGroup->m_pRefs = (CWorldEdgeQT1*)pWorld->m_pLeafPolies + nBase; // 0x10008a4e
 
 		// Two 2-byte reads per reference — the same shape 0x1000922c has,
 		// but written out here rather than called, which is what says the
@@ -1381,7 +1381,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	}
 
 	if (nFlags)                              // 0x10008ab2
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	// --- J. 0x10008ac2..0x10008afe -- the planes -----------------------
 	// A twelve-byte read and a four-byte read per record, not one sixteen:
@@ -1389,12 +1389,12 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	// them one at a time.
 	for (i = 0; i < nNumPlanes; i++)         // 0x10008ac6 / 0x10008af7
 	{
-		pStream->Read(&((LTPlane*)pWorld->m_p68)[i].m_Normal, 0xc); // 0x10008ada
-		pStream->Read(&((LTPlane*)pWorld->m_p68)[i].m_Dist, 4);     // 0x10008aeb
+		pStream->Read(&((LTPlane*)pWorld->m_pPlanes)[i].m_Normal, 0xc); // 0x10008ada
+		pStream->Read(&((LTPlane*)pWorld->m_pPlanes)[i].m_Dist, 4); // 0x10008aeb
 	}
 
 	if (nFlags)                              // 0x10008aff
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	// --- K. 0x10008b0c..0x10008d1e -- the surfaces ---------------------
 	// The longest region, and the one the object graph turns on.  Each
@@ -1412,7 +1412,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 
 	for (i = 0; i < nNumSurfaces; i++)       // 0x10008b0e / 0x10008d10
 	{
-		pSurf = &((CWorldSurface*)pWorld->m_pTree)[i];  // -0x10
+		pSurf = &((CWorldSurface*)pWorld->m_pSurfaceArray)[i]; // -0x10
 
 		pStream->Read(&pSurf->m_vO, 0xc);    // 0x10008b33
 		pStream->Read(&pSurf->m_vP, 0xc);    // 0x10008b40
@@ -1485,32 +1485,32 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	}
 
 	if (nFlags)                              // 0x10008d1f
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	// --- P. 0x10009047..0x100090a7 -- the shared vertex positions ------
 	// AVP2: read straight after the surfaces and ahead of the polygons,
 	// whose texture coordinates are worked out from these positions (AvP2
 	// server.dll 0x1000b83f..0x1000b893), and only the three coordinates
 	// (NOLF read a discarded normal after them).  Written out longhand
-	// rather than through w_ReadVector: each one re-loads m_pa8.
+	// rather than through w_ReadVector: each one re-loads m_pPoints.
 	for (i = 0; i < nNumPoints; i++)         // 0x10009049 / 0x100090a2
 	{
-		pStream->Read(&((LTVector*)pWorld->m_pa8)[i].x, 4);   // 0x10009060
-		pStream->Read(&((LTVector*)pWorld->m_pa8)[i].y, 4);   // 0x10009074
-		pStream->Read(&((LTVector*)pWorld->m_pa8)[i].z, 4);   // 0x10009088
+		pStream->Read(&((LTVector*)pWorld->m_pPoints)[i].x, 4); // 0x10009060
+		pStream->Read(&((LTVector*)pWorld->m_pPoints)[i].y, 4); // 0x10009074
+		pStream->Read(&((LTVector*)pWorld->m_pPoints)[i].z, 4); // 0x10009088
 	}
 
 	// --- L. 0x10008d2c..0x10008ecb -- the polygons ---------------------
 	// Fill in the records region H carved: the plane-space vector, the two
 	// bytes, the edge run, the surface, and every vertex's shared position
 	// and colour.
-	nEdgeBase = 0;                                // -0xc, the m_Array54 cursor
+	nEdgeBase = 0;                                // -0xc, the m_LightRefs cursor
 
 	for (i = 0; i < nNumPolies; i++)         // 0x10008d2e / 0x10008ec0
 	{
-		pPoly = (CWorldPartFullQT1*)pWorld->m_ppParts[i];   // %edi
+		pPoly = (CWorldPartFullQT1*)pWorld->m_ppPolies[i];  // %edi
 
-		w_ReadVector(pStream, &pPoly->m_v38);     // 0x10008d4e, +0x38
+		w_ReadVector(pStream, &pPoly->m_vLMOrigin); // 0x10008d4e, +0x38
 
 		// TWO distinct slots (-0x4c and -0x4a), both read as words and both
 		// stored as BYTES: `mov -0x4c(%ebp),%al ; mov %al,0x48(%edi)`.  A
@@ -1519,23 +1519,23 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 		pStream->Read(&w48, 2);               // 0x10008d5f, -0x4c
 		pStream->Read(&w49, 2);               // 0x10008d6c, -0x4a
 
-		pPoly->m_n4c = (uint8)w48;             // 0x10008d75
-		pPoly->m_n4d = (uint8)w49;            // 0x10008d7b
+		pPoly->m_nLMWidth = (uint8)w48;        // 0x10008d75
+		pPoly->m_nLMHeight = (uint8)w49;      // 0x10008d7b
 
 		pStream->Read(&wEdges, 2);           // 0x10008d85, -0x5e
-		pPoly->m_nEdges = wEdges;                 // 0x10008d8c, a uint16 widened
+		pPoly->m_nLightRefs = wEdges;             // 0x10008d8c, a uint16 widened
 		                                     //   into a uint32 field
 
-		pPoly->m_pEdges =
-		    (char*)pWorld->m_Array54.m_pArray + nEdgeBase * 4;   // 0x10008d98
+		pPoly->m_pLightRefs =
+		    (char*)pWorld->m_LightRefs.m_pArray + nEdgeBase * 4; // 0x10008d98
 
-		nEdgeBase += pPoly->m_nEdges;             // 0x10008d9e
+		nEdgeBase += pPoly->m_nLightRefs;         // 0x10008d9e
 
-		if (nEdgeBase > pWorld->m_Array54.m_nElements)           // 0x10008da0, JA
+		if (nEdgeBase > pWorld->m_LightRefs.m_nElements)           // 0x10008da0, JA
 			goto fail;
 
-		for (j = 0; j < pPoly->m_nEdges; j++)               // 0x10008db0
-			w_ReadEdgeQT1(pStream, (char*)pPoly->m_pEdges + j * 4);
+		for (j = 0; j < pPoly->m_nLightRefs; j++)               // 0x10008db0
+			w_ReadEdgeQT1(pStream, (char*)pPoly->m_pLightRefs + j * 4);
 
 		pStream->Read(&nSurface, 4);                // 0x10008ddb, -0x74
 
@@ -1543,18 +1543,18 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 		                                     // 0x10008de1
 			goto fail;
 
-		pPoly->m_pSurface = &((CWorldSurface*)pWorld->m_pTree)[nSurface];  // +0x2c
+		pPoly->m_pSurface = &((CWorldSurface*)pWorld->m_pSurfaceArray)[nSurface]; // +0x2c
 
 		// AVP2: the plane, and the axis it most nearly points along, are
 		// the polygon's (AvP2 server.dll 0x1000b95d..0x1000b98d); then the
 		// three texture vectors the vertices' coordinates come from.
 		pStream->Read(&nPlane, 4);
 
-		if (nPlane >= pWorld->m_n6c)
+		if (nPlane >= pWorld->m_nPlanes)
 			goto fail;
 
 		{
-			LTPlane* pPlane = &((LTPlane*)pWorld->m_p68)[nPlane];
+			LTPlane* pPlane = &((LTPlane*)pWorld->m_pPlanes)[nPlane];
 
 			pPoly->m_pPlane = pPlane;
 #ifdef LT_SERVER_BUILD
@@ -1575,10 +1575,10 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 		{                                // 0x10008e0c / 0x10008e7b
 			pStream->Read(&wVert, 2);        // 0x10008e16, -0x46
 
-			if (wVert >= pWorld->m_nac)      // 0x10008e1d
+			if (wVert >= pWorld->m_nPoints)      // 0x10008e1d
 				goto fail;
 
-			pPoly->m_Verts[j].m_pPos = &((LTVector*)pWorld->m_pa8)[wVert];  // 0x10008e3b
+			pPoly->m_Verts[j].m_pPos = &((LTVector*)pWorld->m_pPoints)[wVert]; // 0x10008e3b
 
 			pStream->Read(&pPoly->m_Verts[j].m_r, 1);   // 0x10008e42, +0x16
 			pStream->Read(&pPoly->m_Verts[j].m_g, 1);   // 0x10008e50, +0x15
@@ -1606,7 +1606,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	}
 
 	if (nFlags)                              // 0x10008ecc
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	// --- M. 0x10008ed9..0x10008f80 -- the tree nodes -------------------
 	// One WorldPolyRef per node: the polygon it names, a word, and its two
@@ -1615,9 +1615,9 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	// projection byte is pre-set to 8 here and overwritten with 0..6 by
 	// 0x10009361 two regions on.
 
-	for (i = 0; i < pWorld->m_n74; i++)      // 0x10008edb / 0x10008f75
+	for (i = 0; i < pWorld->m_nNodes; i++)      // 0x10008edb / 0x10008f75
 	{
-		pNode = &((WorldPolyRef*)pWorld->m_n70)[i];
+		pNode = &((WorldPolyRef*)pWorld->m_pNodes)[i];
 
 		// +0x16, NOT +0x17: 0x10008ef8 is `movb $0x8,0x16(%edi)`, and the
 		// projection byte 0x10009361 fills is at +0x17.  A different field,
@@ -1627,11 +1627,11 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 
 		pStream->Read(&nPoly, 4);                // 0x10008efe, -0x7c
 
-		if (nPoly >= pWorld->m_nParts)           // 0x10008f04
+		if (nPoly >= pWorld->m_nPolies)           // 0x10008f04
 			goto fail;
 
 		pNode->m_pOwner =
-		    (WorldPolyOwner*)pWorld->m_ppParts[nPoly];       // 0x10008f1e, +0x00
+		    (WorldPolyOwner*)pWorld->m_ppPolies[nPoly];      // 0x10008f1e, +0x00
 
 		pStream->Read(&wNode, 2);                // 0x10008f25, -0x4e
 		*(uint16*)((char*)pNode + 0x14) = wNode; // 0x10008f30, +0x14
@@ -1645,7 +1645,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 			pStream->Read(&nNode, 4);            // 0x10008f41, -0x54
 
 			*(void**)((char*)pNode + 4 + k * 4) =
-			    w_GetTreeNodeQT1((void*)pWorld->m_n70, pWorld->m_n74, nNode);
+			    w_GetTreeNodeQT1((void*)pWorld->m_pNodes, pWorld->m_nNodes, nNode);
 
 			if (!*(void**)((char*)pNode + 4 + k * 4))    // 0x10008f57
 				goto fail;
@@ -1654,19 +1654,19 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	}
 
 	// --- N. 0x10008f81..0x10008f91 -------------------------------------
-	w_SetNodeProjectionsQT1((void*)pWorld->m_n70, pWorld->m_n74, bCurrent);
+	w_SetNodeProjectionsQT1((void*)pWorld->m_pNodes, pWorld->m_nNodes, bCurrent);
 
 	if (nFlags)                              // 0x10008f92
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	// --- O. 0x10008f9f..0x10009046 -- the chunks -----------------------
 	// The one place the loader allocates a string of its own: strlen and
 	// strcpy (0x1003e2e0 / 0x1003e580) over the plain dalloc, not the
 	// cleared one.
 
-	for (i = 0; i < pWorld->m_nChunks; i++)  // 0x10008fa3 / 0x1000903b
+	for (i = 0; i < pWorld->m_nPortals; i++)  // 0x10008fa3 / 0x1000903b
 	{
-		pChunk = &((CWorldChunkFullQT1*)pWorld->m_pChunks)[i];
+		pChunk = &((CWorldChunkFullQT1*)pWorld->m_pPortals)[i];
 
 		pChunk->m_nIndex = (uint16)i;        // 0x10008fcc, +0x08, BEFORE the
 		                                     //   ReadString that follows
@@ -1685,36 +1685,36 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	}
 
 	if (nFlags)                              // 0x100090a8
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	// --- Q. 0x100090b8..0x100090d7 -- the cell grid --------------------
 	// worldmodels.cpp's CSubGrid::Load, which worldbsp.h models at the same
-	// offsets as CWorldSub108.  Its cell records are eight bytes apiece and
-	// that is what the byte count picks up (+0x130 is m_Sub108 + 0x28, the
+	// offsets as CWorldCellGrid.  Its cell records are eight bytes apiece and
+	// that is what the byte count picks up (+0x130 is m_CellGrid + 0x28, the
 	// cell count).
 	//
 	// RETAIL BUG: this failure arm jumps STRAIGHT to the bare `return 2`
 	// (AvP2 server.dll 0x1000bcb4 -> 0x1000bdd2), not to the delete; every
 	// other failure deletes the world first, so a bad cell grid leaks it.
-	if (!pWorld->m_Sub108.Load(pStream))     // 0x100090bf
+	if (!pWorld->m_CellGrid.Load(pStream))     // 0x100090bf
 #ifdef AVP2SRC_MODERN
 		goto fail;
 #else
 		return 2;
 #endif
 
-	pWorld->m_nBytes += pWorld->m_Sub108.m_nRecords * 8;      // 0x100090d5
+	pWorld->m_nBytes += pWorld->m_CellGrid.m_nRecords * 8;    // 0x100090d5
 
 	if (nFlags)                              // 0x100090d8
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	// --- R. 0x100090e5..0x10009110 -- the tree root --------------------
 	pStream->Read(&nNode, 4);                    // 0x100090ef, -0x54
 
-	pWorld->m_n9c = (uint32)w_GetTreeNodeQT1((void*)pWorld->m_n70,
-	                                         pWorld->m_n74, nNode);  // 0x10009103
+	pWorld->m_pRootNode = (uint32)w_GetTreeNodeQT1((void*)pWorld->m_pNodes,
+	                                         pWorld->m_nNodes, nNode); // 0x10009103
 
-	if (!pWorld->m_n9c)                      // 0x10009109
+	if (!pWorld->m_pRootNode)                      // 0x10009109
 		goto fail;
 
 	// --- S. 0x10009111..0x10009189 -- the sub-worlds -------------------
@@ -1726,21 +1726,21 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 	// that class.
 	pStream->Read(&nNumSubWorlds, 4);        // 0x1000911b, -0x5c
 
-	if (!pWorld->m_Array138.SetSize2(nNumSubWorlds, &g_DefAlloc))
+	if (!pWorld->m_SubWorlds.SetSize2(nNumSubWorlds, &g_DefAlloc))
 		goto fail;                           // 0x1000912c
 
 	for (i = 0; i < nNumSubWorlds; i++)      // 0x1000913b / 0x10009185
 	{
-		if (!pWorld->m_Array138[i].Load(pWorld, pStream, i))  // 0x1000914f
+		if (!pWorld->m_SubWorlds[i].Load(pWorld, pStream, i))  // 0x1000914f
 			goto fail;
 
 		// 4 per part pointer, 0x18 per CWorldItem18, 8 per cell record.
 		// The element is indexed afresh after the call (0x1000915c), not
 		// held across it in a local.
 		pWorld->m_nBytes +=
-		      pWorld->m_Array138[i].m_Array50.m_nElements * 4        // 0x58
-		    + pWorld->m_Array138[i].m_Array68.m_nElements * 0x18     // 0x70
-		    + pWorld->m_Array138[i].m_Sub80.m_nRecords * 8;          // 0xa8
+		      pWorld->m_SubWorlds[i].m_Polies.m_nElements * 4        // 0x58
+		    + pWorld->m_SubWorlds[i].m_Nodes.m_nElements * 0x18     // 0x70
+		    + pWorld->m_SubWorlds[i].m_CellGrid.m_nRecords * 8;          // 0xa8
 	}
 
 	// --- T. 0x1000918a..0x1000922b -- timing, precalculation, exit -----
@@ -1773,7 +1773,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 		goto fail;
 
 	if (nFlags)                              // 0x10009200
-		pRequest->m_LoadHook(pRequest->m_Unknown0c);
+		pRequest->m_LoadHook(pRequest->m_nCallbackUser);
 
 	pWorld->CWorldBsp::Recalc();             // 0x10009212, a DIRECT call
 
@@ -1785,7 +1785,7 @@ int w_LoadWorldModel(WorldLoadRequest* pRequest, CServerWorldFull* pServerWorld,
 
 	// Ten `goto fail`s reach this one block, which /O1 tail-merged into the
 	// single site at 0x100091e9.  The null test around the delete is VC6's
-	// own -- worldbsp.cpp records the same thing for `delete [] m_pTree` --
+	// own -- worldbsp.cpp records the same thing for `delete [] m_pSurfaceArray` --
 	// so the source is one unguarded statement.
 	//
 	// An ELEVENTH copy of the same two statements sits at 0x10008e97,
@@ -1829,11 +1829,11 @@ void w_LinkSurfacePoliesQT1(CWorldBsp* pWorld)
 	CWorldSurface* pSurf;
 
 	for (i = 0; i < pWorld->m_nSurfaces; i++)
-		((CWorldSurface*)pWorld->m_pTree)[i].m_nFirstPoly = 0xffff;
+		((CWorldSurface*)pWorld->m_pSurfaceArray)[i].m_nFirstPoly = 0xffff;
 
-	for (i = 0; i < pWorld->m_nParts; i++)
+	for (i = 0; i < pWorld->m_nPolies; i++)
 	{
-		pPoly = (CWorldPartFullQT1*)pWorld->m_ppParts[i];
+		pPoly = (CWorldPartFullQT1*)pWorld->m_ppPolies[i];
 		pSurf = pPoly->m_pSurface;
 		if (pSurf)
 		{
@@ -2037,7 +2037,7 @@ LTBOOL CWorldSimple::Load(CWorldBsp* pParent, ILTStream* pStream, uint32 nIndex)
 
 	Reset();                                 // 0x1000a8c6
 
-	m_p7c = (class CWorldSurfaces*)pParent;  // 0x1000a8d7
+	m_pParentBsp = (class CWorldSurfaces*)pParent; // 0x1000a8d7
 
 	if (!fs_GetTableName(pParent->m_Name, nIndex, m_Name, sizeof(m_Name)))
 	{
@@ -2048,32 +2048,32 @@ LTBOOL CWorldSimple::Load(CWorldBsp* pParent, ILTStream* pStream, uint32 nIndex)
 	*pStream >> nNodes;  // 0x1000a907, -0xc
 
 #ifdef LT_SERVER_BUILD
-	if (!m_Array68.SetSize2(nNodes, &g_DefAlloc))   // 0x1000a915
+	if (!m_Nodes.SetSize2(nNodes, &g_DefAlloc))   // 0x1000a915
 #else
-	if (!m_Array68.SetSize(nNodes))          // lithtech 0x00425e58, a call
+	if (!m_Nodes.SetSize(nNodes))          // lithtech 0x00425e58, a call
 #endif
 		return LTFALSE;                      // no Reset
 
 	for (i = 0; i < nNodes; i++)             // 0x1000a924 / 0x1000a9b1
 	{
-		pDest = (uint32*)&pWorld->m_Array68.GetArray()[i];      // 0x1000a933
+		pDest = (uint32*)&pWorld->m_Nodes.GetArray()[i];        // 0x1000a933
 
 		((CWorldItem18*)pDest)->m_flag = 8;  // 0x1000a941
 
 		*pStream >> n;        // 0x1000a947
 
-		if (n >= pParent->m_nParts)          // 0x1000a950
+		if (n >= pParent->m_nPolies)          // 0x1000a950
 			goto fail;
 
 #ifdef LT_SERVER_BUILD
 		j = 0;                               // 0x1000a962
 
-		*pDest = (uint32)pParent->m_ppParts[n];   // 0x1000a969
+		*pDest = (uint32)pParent->m_ppPolies[n];  // 0x1000a969
 		pDest++;
 #else
 		// lithtech 0x00425eae: the parts pointer is loaded off pParent's
 		// register before that register becomes j.
-		*pDest = (uint32)pParent->m_ppParts[n];
+		*pDest = (uint32)pParent->m_ppPolies[n];
 		pDest++;
 
 		j = 0;
@@ -2083,8 +2083,8 @@ LTBOOL CWorldSimple::Load(CWorldBsp* pParent, ILTStream* pStream, uint32 nIndex)
 		{
 			*pStream >> n;    // 0x1000a978
 
-			pNode = w_GetTreeNodeQT1(pWorld->m_Array68.GetArray(),
-			                         pWorld->m_Array68.GetSize(), n);  // 0x1000a986
+			pNode = w_GetTreeNodeQT1(pWorld->m_Nodes.GetArray(),
+			                         pWorld->m_Nodes.GetSize(), n);    // 0x1000a986
 
 			*pDest = (uint32)pNode;          // 0x1000a98e
 
@@ -2095,10 +2095,10 @@ LTBOOL CWorldSimple::Load(CWorldBsp* pParent, ILTStream* pStream, uint32 nIndex)
 
 	*pStream >> n;            // 0x1000a9bf
 
-	m_n64 = (uint32)w_GetTreeNodeQT1(m_Array68.GetArray(),
-	                                 m_Array68.GetSize(), n);  // 0x1000a9cd
+	m_pRootNode = (uint32)w_GetTreeNodeQT1(m_Nodes.GetArray(),
+	                                 m_Nodes.GetSize(), n);    // 0x1000a9cd
 
-	if (!m_n64)                              // 0x1000a9d5
+	if (!m_pRootNode)                              // 0x1000a9d5
 #ifdef LT_SERVER_BUILD
 		goto fail;
 #else
@@ -2111,24 +2111,24 @@ LTBOOL CWorldSimple::Load(CWorldBsp* pParent, ILTStream* pStream, uint32 nIndex)
 
 	*pStream >> nParts;  // 0x1000a9e6, -0x10
 
-	if (!m_Array50.SetSizeInit2(nParts, (class CWorldPart*)LTNULL))  // 0x1000a9f0
+	if (!m_Polies.SetSizeInit2(nParts, (class CWorldPart*)LTNULL))  // 0x1000a9f0
 		goto fail;
 
 	for (i = 0; i < nParts; i++)             // 0x1000a9f9 / 0x1000aa2c
 	{
 		*pStream >> n;        // 0x1000aa08
 
-		if (n >= pParent->m_nParts)          // 0x1000aa11
+		if (n >= pParent->m_nPolies)          // 0x1000aa11
 			goto fail;
 
-		m_Array50.m_pArray[i] = pParent->m_ppParts[n];   // 0x1000aa25
+		m_Polies.m_pArray[i] = pParent->m_ppPolies[n];   // 0x1000aa25
 	}
 
 	// The cleanup arm is the BODY of this test and every earlier failure
 	// jumps into it, which is what the shipped `jne 0x1000aa49` says: the
 	// test jumps OVER the block rather than into it, and the success tail
 	// falls out of the bottom.
-	if (!m_Sub80.Load(pStream))              // 0x1000aa35
+	if (!m_CellGrid.Load(pStream))              // 0x1000aa35
 	{
 fail:
 		Reset();                             // 0x1000aa40
@@ -2156,8 +2156,8 @@ fail:
 		*pStream >> pVec->z;
 	}
 #endif
-	w_SetNodeProjectionsQT1(m_Array68.m_pArray,
-	                        m_Array68.m_nElements, 1);   // 0x1000aa68
+	w_SetNodeProjectionsQT1(m_Nodes.m_pArray,
+	                        m_Nodes.m_nElements, 1);     // 0x1000aa68
 	ComputeRadius();                         // 0x1000aa72
 
 	return LTTRUE;                           // 0x1000aa77
@@ -2175,8 +2175,8 @@ fail:
 // callee first it took %ecx/%edx/%eax where shipped has %eax/%ecx/%edx.
 void CWorldSimple::ComputeRadius()
 {
-	uint32       nParts  = m_Array50.m_nElements;
-	CWorldPart** ppParts = m_Array50.m_pArray;
+	uint32       nParts  = m_Polies.m_nElements;
+	CWorldPart** ppParts = m_Polies.m_pArray;
 
 	m_fRadiusSqr = wb_MaxDistSqr(ppParts, nParts, &m_vCenter);
 }

@@ -74,7 +74,7 @@
 //  NOT WRITTEN HERE, AND WHY
 //  -------------------------
 //    0x00477810  already reconstructed -- src/engine/lithtech/ltnew1.cpp
-//                (?sub_477810@@YAIPAXPAVCKeyedListOwnerView@@@Z, a byte
+//                (?cm_IsModelFileUsed@@YAIPAXPAVCKeyedListOwnerView@@@Z, a byte
 //                MATCH at 0x477810).
 //    0x0047773b  NOT A FUNCTION.  The 75-byte row
 //                at 0x004776f0 has a branch LEAVING the row --
@@ -323,14 +323,14 @@ public:
 		// (0x00492cfc, after the four flags at 0x00492cec..0x00492cf8),
 		// pushes the child name to +0x10 (read at 0x00492a63) and the
 		// flags to +0x14..+0x20.
-		m_Unknown0C      = 0;
+		m_pStringSets      = 0;
 	}
 
 	ILTStreamQ474* m_pStream;                                  // 0x00
 	LTRESULT (*m_pfnLoadChild)(CModelLoadRequestQ474* pReq,
 	                           ModelQ474** ppModel);           // 0x04
 	CModelLoadContextQ474* m_pContext;                         // 0x08
-	uint32 m_Unknown0C;                                        // 0x0c
+	uint32 m_pStringSets;                                      // 0x0c
 	char*  m_pChildName;                                       // 0x10
 	LTBOOL m_bUnknown10;                                       // 0x14
 	LTBOOL m_bTreesValid;                                      // 0x18
@@ -467,7 +467,7 @@ public:
 // and writes the key and the datum (0x0043c56c/0x0043c56e); 0x0043c580 pushes
 // it on the list head (0x0043c599/0x0043c5a1).  Names ours.
 class CDepRecord;                                              // ltnew1.cpp's
-extern CDepRecord g_Unknown4a8380;                             // 0x004a8380 (ltnew1.cpp)
+extern CDepRecord g_SoloModelDepRecord;                        // 0x004a8380 (ltnew1.cpp)
 
 #include "keyednode.h"
 
@@ -495,7 +495,7 @@ LTRESULT cm_LoadSpriteQ474(CClientMgr* pMgr, CClientFileRef* pIdent,
 //  0x00476e80 .. 0x00477010, 401 bytes -- LOAD A SPRITE
 //
 //  src/engine/lithtech/clientmgr.h already DECLARES this one, as
-//  `sub_476e80(CClientMgr*, CClientFileRef*, void** ppTexture)`.  The arity
+//  `cm_LoadSprite(CClientMgr*, CClientFileRef*, void** ppTexture)`.  The arity
 //  and the first two types are right; the third is a sprite, not a texture --
 //  0x00476f42's result is threaded onto the list at +0x1104 and counted at
 //  +0x1100, and the console line it prints is "Loading sprite: %s\n".
@@ -942,7 +942,7 @@ LTRESULT cm_LoadModelDataQ474(CClientMgr* pMgr, char* pFilename,
 		// file record it came out of can be found again.  Where the server
 		// stores the file id into the model instead.
 		cb_AddNodeQ474((CKeyedListView*)&(*ppModel)->m_CleanupHead,
-		               cb_MakeNodeQ474(&g_Unknown4a8380, pFileRec));
+		               cb_MakeNodeQ474(&g_SoloModelDepRecord, pFileRec));
 
 		return LT_OK;
 	}
@@ -1023,7 +1023,7 @@ LTRESULT cm_RegisterModelQ474(CClientMgr* pMgr, ModelQ474* pModel,
 	pFileRec->m_pData = pModel;
 
 	cb_AddNodeQ474((CKeyedListView*)&pModel->m_CleanupHead,
-	               cb_MakeNodeQ474(&g_Unknown4a8380, pFileRec));
+	               cb_MakeNodeQ474(&g_SoloModelDepRecord, pFileRec));
 
 	// 0x004777c6..0x004777f8 -- only when the caller asked, and only when the
 	// record still carries its bit-0 flag: every object that was waiting on
@@ -1063,7 +1063,7 @@ LTRESULT cm_RegisterModelQ474(CClientMgr* pMgr, ModelQ474* pModel,
 //  record).  The return value is never set (eax is left over), so it is void.
 // ======================================================================= //
 class CKeyedListOwnerView;
-LTBOOL sub_477810(void* pUnused, CKeyedListOwnerView* pOwner); // 0x00477810
+LTBOOL cm_IsModelFileUsed(void* pUnused, CKeyedListOwnerView* pOwner); // 0x00477810
 
 void cm_UnloadModelQ474(CClientMgr* pMgr, ModelQ474* pModel,
                         CFileRecQ474* pFileRec)
@@ -1089,7 +1089,7 @@ void cm_UnloadModelQ474(CClientMgr* pMgr, ModelQ474* pModel,
 
 	pFileRec->m_pData = LTNULL;
 
-	if (!sub_477810(pMgr, (CKeyedListOwnerView*)pModel))
+	if (!cm_IsModelFileUsed(pMgr, (CKeyedListOwnerView*)pModel))
 		pModel->m_Link.Remove();
 }
 
@@ -1159,7 +1159,7 @@ public:
 #include "tracker.h"
 
 // 0x00483cc0 -- src/engine/lithtech/clientmgr.h already declares this one.
-void sub_483cc0Q474(CSpriteTrackerQ474* pRec, void* pSprite);
+void spr_InitTrackerQ474(CSpriteTrackerQ474* pRec, void* pSprite);
 
 class CClientModelInstQ474;
 LTRESULT cm_InitSkinQ474(CClientMgr* pMgr, CClientFileRef* pIdent,
@@ -1420,13 +1420,13 @@ LTRESULT cm_InitSkinQ474(CClientMgr* pMgr, CClientFileRef* pIdent,
 			// the records at +0x210 are 20 bytes each and +0x218 is the third
 			// word of one.  Only the two words this function touches are
 			// modelled.
-			sub_483cc0Q474(&(*ppObject)->m_SpriteRecs[iSkin],
+			spr_InitTrackerQ474(&(*ppObject)->m_SpriteRecs[iSkin],
 			               (*ppObject)->m_pSprites[iSkin]);
 
-			if ((*ppObject)->m_SpriteRecs[iSkin].m_pFrame08)
+			if ((*ppObject)->m_SpriteRecs[iSkin].m_pCurFrame)
 			{
 				pIdent->m_pFilename =
-					(*ppObject)->m_SpriteRecs[iSkin].m_pFrame08->m_pData->m_pTexRef->m_pName;
+					(*ppObject)->m_SpriteRecs[iSkin].m_pCurFrame->m_pData->m_pTexRef->m_pName;
 
 				return cm_LoadTextureQ474(pMgr, pIdent,
 				                          &(*ppObject)->m_pSkins[iSkin]);
@@ -1675,10 +1675,10 @@ LTRESULT cm_RunRemoveHookQ474(CClientMgr* pMgr, CClientHookObjQ474* pObject)
 //
 //  This one is NOT part of the `cm_` loader above.  Everything between it
 //  and the loader is already reconstructed elsewhere -- our code matches
-//  ?sub_477810@@YAIPAXPAVCKeyedListOwnerView@@@Z at 0x00477810,
-//  ?sub_10034ec6@@YAHPAD0PAPAXHPAH@Z at 0x00477dc0,
+//  ?cm_IsModelFileUsed@@YAIPAXPAVCKeyedListOwnerView@@@Z at 0x00477810,
+//  ?cb_LoadShellModule@@YAHPAD0PAPAXHPAH@Z at 0x00477dc0,
 //  ?cb_FreeSoundTable@@YAXPAX@Z at 0x00477ef0 and
-//  ?sub_10034f9b@@YAXPAVCModuleFuncs@@PAPAX1@Z at 0x00477f10, and
+//  ?cb_GetShellFunctions@@YAXPAVCModuleFuncs@@PAPAX1@Z at 0x00477f10, and
 //  the decoded symbol map puts localdriver.obj's
 //  CLocalDriverBase::GetSessionName at 0x00477f4c.  So the run this sits in
 //  is shared server/lithtech code, and this function is a TABLE FILL for the
@@ -1704,45 +1704,45 @@ LTRESULT cm_RunRemoveHookQ474(CClientMgr* pMgr, CClientHookObjQ474* pObject)
 // 0x004b48bc..0x004b48cc before it, streamsim.obj's 0x004b4cd0 after) put it
 // in the .bss of the module this fill heads.  clientshell.cpp's dispatch
 // reads it under the same name.
-void* g_Table4b48d0Q474[0x100];
+void* g_ClientPacketHandlersQ474[0x100];
 
 // The nineteen it installs, by address.  Declared, never defined.
-void sub_4780b0Q474(); void sub_4781d0Q474(); void sub_478300Q474();
-void sub_478510Q474(); void sub_47a1f0Q474(); void sub_47a480Q474();
-void sub_478320Q474(); void sub_47a4e0Q474(); void sub_47a790Q474();
-void sub_47a7d0Q474(); void sub_47a970Q474(); void sub_47ac40Q474();
-void sub_47ac80Q474(); void sub_47ad20Q474(); void sub_47af20Q474();
-void sub_47b2b0Q474(); void sub_47b380Q474(); void sub_47b520Q474();
-void sub_47b700Q474();
-void sub_493bd0Q474();                                         // Primal Hunt 0x00493bd0
+void OnIDPacketQ474(); void OnLoadWorldPacketQ474(); void OnUnloadWorldPacketQ474();
+void OnUpdatePacketQ474(); void OnUnguaranteedUpdatePacketQ474(); void OnMessagePacketQ474();
+void OnMessageGroupPacketQ474(); void OnObjectFilesPacketQ474(); void OnConsoleVarPacketQ474();
+void OnSkyDefQ474(); void OnGlobalLightPacketQ474(); void OnSpecialEffectPacketQ474();
+void OnClientObjectIDPacketQ474(); void OnPortalFlagsPacketQ474(); void OnPreloadPacketQ474();
+void OnNetProtocolVersionPacketQ474(); void OnThreadLoadPacketQ474(); void OnThreadUnloadPacketQ474();
+void OnLightAnimPacketQ474();
+void OnPeerAuthPacketQ474();                                         // Primal Hunt 0x00493bd0
 
 
-void cm_InitTable4b48d0Q474()
+void cm_InitPacketHandlersQ474()
 {
-	memset(g_Table4b48d0Q474, 0, sizeof(g_Table4b48d0Q474));
+	memset(g_ClientPacketHandlersQ474, 0, sizeof(g_ClientPacketHandlersQ474));
 
-	g_Table4b48d0Q474[0x30 / 4] = (void*)sub_4780b0Q474;   // 0x004b4900
-	g_Table4b48d0Q474[0x18 / 4] = (void*)sub_4781d0Q474;   // 0x004b48e8
-	g_Table4b48d0Q474[0x14 / 4] = (void*)sub_478300Q474;   // 0x004b48e4
+	g_ClientPacketHandlersQ474[0x30 / 4] = (void*)OnIDPacketQ474; // 0x004b4900
+	g_ClientPacketHandlersQ474[0x18 / 4] = (void*)OnLoadWorldPacketQ474; // 0x004b48e8
+	g_ClientPacketHandlersQ474[0x14 / 4] = (void*)OnUnloadWorldPacketQ474; // 0x004b48e4
 	// AVP2: a twentieth handler, at +0x6c, in AvP2 (0x0048a850) and Primal
 	// Hunt (0x004939fd) alike.
-	g_Table4b48d0Q474[0x6c / 4] = (void*)sub_493bd0Q474;   // 0x004f7020
-	g_Table4b48d0Q474[0x20 / 4] = (void*)sub_478510Q474;   // 0x004b48f0
-	g_Table4b48d0Q474[0x28 / 4] = (void*)sub_47a1f0Q474;   // 0x004b48f8
-	g_Table4b48d0Q474[0x34 / 4] = (void*)sub_47a480Q474;   // 0x004b4904
-	g_Table4b48d0Q474[0x38 / 4] = (void*)sub_478320Q474;   // 0x004b4908
-	g_Table4b48d0Q474[0x3c / 4] = (void*)sub_47a4e0Q474;   // 0x004b490c
-	g_Table4b48d0Q474[0x40 / 4] = (void*)sub_47a790Q474;   // 0x004b4910
-	g_Table4b48d0Q474[0x44 / 4] = (void*)sub_47a7d0Q474;   // 0x004b4914
-	g_Table4b48d0Q474[0x68 / 4] = (void*)sub_47a970Q474;   // 0x004b4938
-	g_Table4b48d0Q474[0x48 / 4] = (void*)sub_47ac40Q474;   // 0x004b4918
-	g_Table4b48d0Q474[0x1c / 4] = (void*)sub_47ac80Q474;   // 0x004b48ec
-	g_Table4b48d0Q474[0x4c / 4] = (void*)sub_47ad20Q474;   // 0x004b491c
-	g_Table4b48d0Q474[0x54 / 4] = (void*)sub_47af20Q474;   // 0x004b4924
-	g_Table4b48d0Q474[0x10 / 4] = (void*)sub_47b2b0Q474;   // 0x004b48e0
-	g_Table4b48d0Q474[0x5c / 4] = (void*)sub_47b380Q474;   // 0x004b492c
-	g_Table4b48d0Q474[0x60 / 4] = (void*)sub_47b520Q474;   // 0x004b4930
-	g_Table4b48d0Q474[0x64 / 4] = (void*)sub_47b700Q474;   // 0x004b4934
+	g_ClientPacketHandlersQ474[0x6c / 4] = (void*)OnPeerAuthPacketQ474; // 0x004f7020
+	g_ClientPacketHandlersQ474[0x20 / 4] = (void*)OnUpdatePacketQ474; // 0x004b48f0
+	g_ClientPacketHandlersQ474[0x28 / 4] = (void*)OnUnguaranteedUpdatePacketQ474; // 0x004b48f8
+	g_ClientPacketHandlersQ474[0x34 / 4] = (void*)OnMessagePacketQ474; // 0x004b4904
+	g_ClientPacketHandlersQ474[0x38 / 4] = (void*)OnMessageGroupPacketQ474; // 0x004b4908
+	g_ClientPacketHandlersQ474[0x3c / 4] = (void*)OnObjectFilesPacketQ474; // 0x004b490c
+	g_ClientPacketHandlersQ474[0x40 / 4] = (void*)OnConsoleVarPacketQ474; // 0x004b4910
+	g_ClientPacketHandlersQ474[0x44 / 4] = (void*)OnSkyDefQ474; // 0x004b4914
+	g_ClientPacketHandlersQ474[0x68 / 4] = (void*)OnGlobalLightPacketQ474; // 0x004b4938
+	g_ClientPacketHandlersQ474[0x48 / 4] = (void*)OnSpecialEffectPacketQ474; // 0x004b4918
+	g_ClientPacketHandlersQ474[0x1c / 4] = (void*)OnClientObjectIDPacketQ474; // 0x004b48ec
+	g_ClientPacketHandlersQ474[0x4c / 4] = (void*)OnPortalFlagsPacketQ474; // 0x004b491c
+	g_ClientPacketHandlersQ474[0x54 / 4] = (void*)OnPreloadPacketQ474; // 0x004b4924
+	g_ClientPacketHandlersQ474[0x10 / 4] = (void*)OnNetProtocolVersionPacketQ474; // 0x004b48e0
+	g_ClientPacketHandlersQ474[0x5c / 4] = (void*)OnThreadLoadPacketQ474; // 0x004b492c
+	g_ClientPacketHandlersQ474[0x60 / 4] = (void*)OnThreadUnloadPacketQ474; // 0x004b4930
+	g_ClientPacketHandlersQ474[0x64 / 4] = (void*)OnLightAnimPacketQ474; // 0x004b4934
 }
 
 

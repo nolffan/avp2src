@@ -204,7 +204,7 @@ public:
 	uint32        m_Unknown1c[2];            // 0x1c, 0x20
 	void*         m_pFileRef;                // 0x24
 	uint32        m_Unknown28;               // 0x28
-	uint32        m_Unknown2c;               // 0x2c
+	uint32        m_nLinkType;               // 0x2c
 	uint16        m_nFrameCode;              // 0x30
 	uint16        m_nRefCount : 15;          // 0x32
 	uint16        m_bMarked   : 1;           // 0x32 bit 15
@@ -212,7 +212,7 @@ public:
 	// constructor is out of line there (0x004304f0) and clears two more
 	// words at 0x34 and 0x38, and BinkVideoInstK's own fields all sit 0xc
 	// later to match.
-	uint32        m_Unknown34[3];            // 0x34 .. 0x3f
+	uint32        m_pStateChange[3];         // 0x34 .. 0x3f
 };
 
 // NOLF's 0x00401b90 / 0x0048aba0 expanded the constructor inline; AvP2's
@@ -520,9 +520,9 @@ class SUnknown48A590Arg;
 class CDepRecord;
 typedef unsigned long (*CVideoHookFnK)(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
                                        unsigned long nUnknown, unsigned long* pOut);
-unsigned long sub_0048a590(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
+unsigned long vid_PolyHookNotify(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
                            unsigned long nUnknown, unsigned long* pOut);   // 0x0048a590
-unsigned long sub_0048a5c0(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
+unsigned long vid_TextureHookNotify(SUnknown48A590Arg* pSrc, SUnknown48A590Arg* pDest,
                            unsigned long nUnknown, unsigned long* pOut);   // 0x0048a5c0
 extern CDepRecord g_DepUnlinkRecord;                 // 0x004ab398
 
@@ -532,8 +532,8 @@ struct CVideoHookDescK
 	CDepRecord*   m_pBase;                   // 0x04
 };
 
-CVideoHookDescK k_PolyHookDescK    = { sub_0048a590, &g_DepUnlinkRecord };  // 0x004af4d8
-CVideoHookDescK k_TextureHookDescK = { sub_0048a5c0, &g_DepUnlinkRecord };  // 0x004af4e0
+CVideoHookDescK k_PolyHookDescK    = { vid_PolyHookNotify, &g_DepUnlinkRecord };  // 0x004af4d8
+CVideoHookDescK k_TextureHookDescK = { vid_TextureHookNotify, &g_DepUnlinkRecord };  // 0x004af4e0
 
 struct CVideoHookK
 {
@@ -561,7 +561,7 @@ public:
 };
 
 // The abstract base behind vtable 0x004a147c (lt2new3.cpp's
-// CUnknown4A147C).  Ten slots: an inline empty destructor, one non-pure
+// CVideoInstBase).  Ten slots: an inline empty destructor, one non-pure
 // body that is a bare `ret` at 0x00491b40, and eight _purecall.  Its size
 // is 0x10: the binding list at +0x10 is BinkVideoInstK's own first member
 // (Primal Hunt's 0x00401d50, ~VideoInst, is the vptr store alone, while
@@ -1851,7 +1851,7 @@ void BinkVideoInstK::OnTextureFreed(SharedTextureK* pTexture)
 //      does not clear either.  They are placeholders for the layout, not
 //      claims.
 //    * SharedTextureK::m_Link's m_pPrev/m_pNext (+0x10/+0x14) and
-//      m_Unknown2c are not written by the inline constructor above; the
+//      m_nLinkType are not written by the inline constructor above; the
 //      shipped bytes leave them alone too.
 //    * the three Bink open-flag bits 0x20000000, 0x00800000 and 0x04000000
 //      are read off the immediates; RAD's names for them are not pinned

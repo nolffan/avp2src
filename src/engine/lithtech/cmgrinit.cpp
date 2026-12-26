@@ -69,7 +69,7 @@ void con_RunString3(ConsoleStateRef* pState, char* pString, int nSource);
                                                               // 0x0041ac00
 
 // 0x00428fd0 / 0x00429080 -- lt2new1.cpp names these dalloc / dfree and
-// clientwin.cpp declares the same pair as clu_sub_428fd0 / clu_sub_429080.
+// clientwin.cpp declares the same pair as clu_dalloc / clu_dfree.
 // The ConsoleState fields they land in are function pointers, so they are
 // declared here with the signatures those fields carry
 // (src/engine/server/servermgr.h, ConsoleState +0x28 and +0x2c).
@@ -78,7 +78,7 @@ void  dfree(void* pMem);                                      // 0x00429080
 
 // 0x0041b190 -- con_Init, src/engine/server/console.cpp:289.  Declared on
 // the client's opaque state for the same reason clientmgr2.cpp declares
-// con_Term (0x0041b200) as `void sub_41b200(void* pSub1268)`: the real
+// con_Term (0x0041b200) as `void con_Term(void* pSub1268)`: the real
 // ConsoleState lives in a shared server header.
 void con_InitQ46C(void* pState);                              // 0x0041b190
 
@@ -106,8 +106,8 @@ struct StructBankQ46C
 	uint32 m_nItemSize;        // 0x00
 	uint32 m_nAlignedSize;     // 0x04
 	uint32 m_nItemsPerBlock;   // 0x08   read at 0x00412832 as sb_Grow's count
-	uint32 m_Unknown0c;        // 0x0c
-	uint32 m_Unknown10;        // 0x10
+	uint32 m_nPages;           // 0x0c
+	uint32 m_nTotalObjects;    // 0x10
 	void*  m_pBlocks;          // 0x14
 	void*  m_pFreeList;        // 0x18   read at 0x00412822 / 0x00412839
 };
@@ -212,7 +212,7 @@ void cm_OnShellInitQ46C(CClientMgr* pClientMgr)
 //  0x0040fbc5 with stage 1, each preceded by the same stage handed to
 //  0x00411670.  cdecl, two arguments, and ARGUMENT ONE IS NEVER READ -- the
 //  body's only frame reference above the locals is `mov 0x210(%esp),%edi`
-//  at 0x0041161a, which is argument two.  (cm_Sub410610 in clientmgr2.cpp
+//  at 0x0041161a, which is argument two.  (TermConsole in clientmgr2.cpp
 //  is the same shape: a parameter the body ignores costs nothing and is
 //  left in place.)
 //
@@ -338,14 +338,14 @@ public:
 	LTLinkQ46C        m_Link;                // 0x10  +0x10/+0x14 untouched
 	uint32            m_Unknown1c[2];        // 0x1c, 0x20
 	void*             m_pFileRef;            // 0x24
-	uint32            m_Unknown28;           // 0x28
-	uint32            m_Unknown2c;           // 0x2c  untouched
+	uint32            m_pLinkedTexture;      // 0x28
+	uint32            m_nLinkType;           // 0x2c  untouched
 	uint16            m_nFrameCode;          // 0x30
 	uint16            m_nRefCount : 15;      // 0x32
 	uint16            m_bMarked   : 1;       // 0x32 bit 15
 	// AVP2: as Primal Hunt (PH addresses) -- three more dwords -- Term's sb_Init size is 0x40 (0x00415fee), and
 	// the out-of-line constructor (0x004304f0) zeroes +0x34 and +0x38.
-	uint32            m_Unknown34[3];      // 0x34
+	uint32            m_pStateChange[3];   // 0x34
 };
 
 // VERBATIM from binkvideo.cpp:241.  Do not diverge from that copy: it is

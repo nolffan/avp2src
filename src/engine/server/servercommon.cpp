@@ -395,8 +395,8 @@ LTRESULT ServerCommonLT::SetObjectFilenames(HOBJECT pObj, ObjectCreateStruct* pS
 
 	{
 		ServerMessage* pMsg = msg.m_pMsg;
-		pMsg->m_Unknown38 = 1;
-		pMsg->m_Unknown34 = 1;
+		pMsg->m_Pos = 1;
+		pMsg->m_DataLen = 1;
 	}
 	msg.m_pMsg->WriteWord(pObj->m_ObjectID);
 	// The writer takes a third argument, a running size, passed as zero here
@@ -467,7 +467,7 @@ LTRESULT ServerCommonLT::CreateMessage(ILTMessage*& pMsg)
 // Inside or outside — both are answers, so neither is an error code.
 LTRESULT ServerCommonLT::GetPointStatus(LTVector* pPoint)
 {
-	return world_IsPointInside(&m_pServerMgr->m_Unknown210, pPoint)
+	return world_IsPointInside(&m_pServerMgr->m_WorldTree, pPoint)
 	           ? LT_INSIDE : LT_OUTSIDE;
 }
 

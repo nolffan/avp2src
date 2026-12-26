@@ -290,7 +290,7 @@
 //     Measured: lithtech +2, server.dll +2, nothing lost.
 //
 //   worldbsp.cpp / worldbsp.h — the four `CWorldArray50` / `CWorldArray54`
-//     / `CWorldArray68` / `CWorldArray138` classes are the same case.
+//     / `CWorldArray68` / `CSubWorldArray` classes are the same case.
 //     Their `~CWorldArrayNN() { SetSize(0, &g_MoAlloc); }` is the
 //     template's `~CMoArray() { Term(); }`; their declared
 //     `SetSize(nItems, pAlloc)` is `SetSize2`; and the addresses already
@@ -302,7 +302,7 @@
 //     0x1000c0e7 (112, the 0xc0 element whose BaseNew *and* BaseDelete
 //     both take a constructor/destructor loop).
 //
-//   smgr.cpp / servermgr.h — `CUnknown8FC` (constructor 0x1002cbe3, its
+//   smgr.cpp / servermgr.h — `CObjectMap` (constructor 0x1002cbe3, its
 //     SetSize 0x1002ccee, its AllocItems 0x1002cecf) is the same pattern
 //     once more, and all three are matched from here: the 34-byte
 //     `CMoArray()`, the 95-byte DefaultCache `SetSize2` and a 24-byte
@@ -443,9 +443,9 @@ DECLARE_COLLPOD (CCollElem08, 0x08);
 // with a fresh `fldz` each.
 // 0x10056ff4 — zero-initialised .data, and the only thing 0x1001651d
 // says about it is that the element type's second member is initialised
-// to point at it. Named by its address; the object it really is lives in
-// whichever translation unit owns the element type.
-extern uint32 g_Unknown10056ff4;
+// to point at it. The link files bind it to the empty string, which is what
+// a name pointer without a name points at.
+extern uint32 g_CollEmptyString;
 
 // 0x1001651d (23 bytes) — the first of the two 0x14 element constructors.
 // A dword, a pointer, a byte and two more dwords; everything but the
@@ -466,7 +466,7 @@ public:
 CCollElem14P::CCollElem14P()
 {
 	m_a = 0;
-	m_pData = &g_Unknown10056ff4;
+	m_pData = &g_CollEmptyString;
 	m_b = 0;
 	m_c = 0;
 	m_d = 0;
@@ -1021,7 +1021,7 @@ DECLARE_COLLPOD (CCollElem18PQ514, 0x18);
 //
 // Not in server.dll, either image: its one 0x1c DefaultCache array is
 // commonmodel.h's CMoArray<CChildNodeXform, DefaultCache> (Model's
-// CModelSub1D4::m_Array00). That vtable (AvP2 0x100699f8, Primal Hunt
+// CChildModelRec::m_Array00). That vtable (AvP2 0x100699f8, Primal Hunt
 // 0x10074a0c) is the only one whose GenAppend and GenRemoveAt reach a 0x1c
 // Insert2 and Remove2 (AvP2 0x1001f4e5 and 0x1001f656, Primal Hunt
 // 0x1002054b and 0x100206bc; no other function of either image scales by

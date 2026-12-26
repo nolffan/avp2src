@@ -12,11 +12,11 @@ struct DMGUID { uint32 m_Data[4]; };
 // 24 bytes, and only ever passed to the two calls below.
 struct DMCRITICAL_SECTION { uint8 m_Data[24]; };
 
-class CDMUnknown60
+class CDMDLSBankNode
 {
 public:
-	CDMUnknown60* m_pNext;                   // 0x000
-	CDMUnknown60* m_pPrev;                   // 0x004
+	CDMDLSBankNode* m_pNext;                 // 0x000
+	CDMDLSBankNode* m_pPrev;                 // 0x004
 	IDirectMusicSegmentState* m_pDMObject;   // 0x008  only slot 0x08 is used
 };
 

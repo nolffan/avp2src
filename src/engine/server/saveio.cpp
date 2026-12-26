@@ -196,7 +196,7 @@ class SavWorldChunk
 {
 public:
 	uint8  m_pad_00[0x06];
-	uint16 m_n06;                            // 0x06
+	uint16 m_Flags;                                // 0x06
 	uint8  m_pad_08[0x24 - 0x08];
 };
 
@@ -205,8 +205,8 @@ class SavWorldBsp
 {
 public:
 	uint8          m_pad_00[0xb0];
-	SavWorldChunk* m_pChunks;                // 0xb0
-	uint32         m_nChunks;                // 0xb4
+	SavWorldChunk* m_pPortals;               // 0xb0
+	uint32         m_nPortals;               // 0xb4
 };
 
 class SavFileTreeRec
@@ -241,20 +241,20 @@ public:
 	SavFileTreeRec** m_pFileTrees;           // 0x330
 	uint32           m_nFileTrees;           // 0x334
 	// AVP2: the object manager is four bytes further in than NOLF's 0x390
-	// (servermgr.h's m_Unknown390): every AvP2 image passes 0x394 (lithtech
+	// (servermgr.h's m_ObjectMgr): every AvP2 image passes 0x394 (lithtech
 	// 0x0043cb4b `lea 0x394(%edi)`).
 	uint8            m_pad_338[0x394 - 0x338];
-	uint8            m_Unknown390[4];        // 0x394  the object manager
+	uint8            m_ObjectMgr[4];         // 0x394  the object manager
 	uint8            m_pad_398[0xac4 - 0x398];
 	// servermgr.h's types: five of the seven are floats and the arithmetic
 	// at the end of the restore only works out if 0x6b8 and 0x6c0 are.
-	float            m_Unknown6b8;           // 0xac4
-	float            m_Unknown6bc;           // 0xac8
-	float            m_Unknown6c0;           // 0xacc
-	uint32           m_Unknown6c4;           // 0xad0
-	float            m_Unknown6c8;           // 0xad4
+	float            m_fTimeOffset;          // 0xac4
+	float            m_fTickBaseTime;        // 0xac8
+	float            m_fTickTime;            // 0xacc
+	uint32           m_nTicksRun;            // 0xad0
+	float            m_fRateChangeTime;      // 0xad4
 	float            m_Time;                 // 0xad8
-	int              m_Unknown6d0;           // 0xadc
+	int              m_nUpdates;             // 0xadc
 	uint8            m_pad_ae0[0xc14 - 0xae0];
 	// What the loader resolves saved class names against; the class-manager
 	// list head two dwords further on is a different thing and the save
@@ -283,7 +283,7 @@ void* dhash_GetData(void* hElement);
 // 0x10025a82 — every live object's save index back to "not saved". It is
 // handed the manager's 0x390 sub-object and reaches the eleven per-type
 // lists 0x224 further in (name ours).
-void un390_ClearSaveIndices(void* p390);
+void objmgr_ClearSaveIndices(void* p390);
 
 // The three per-object writers this drives, in the same module (names ours
 // by what each pass writes).
@@ -377,7 +377,7 @@ void sav_SaveObjects(SavServerMgr* pMgr, ILTStream* pStream,
 		}
 	}
 
-	un390_ClearSaveIndices(pMgr->m_Unknown390);
+	objmgr_ClearSaveIndices(pMgr->m_ObjectMgr);
 
 	i = 0;
 
@@ -389,13 +389,13 @@ void sav_SaveObjects(SavServerMgr* pMgr, ILTStream* pStream,
 
 	pStream->Write(&g_nSaveVersion, 4);
 	pStream->Write(&nObjects, 4);
-	pStream->Write(&pMgr->m_Unknown6c4, 4);
-	pStream->Write(&pMgr->m_Unknown6bc, 4);
-	pStream->Write(&pMgr->m_Unknown6c0, 4);
-	pStream->Write(&pMgr->m_Unknown6d0, 4);
-	pStream->Write(&pMgr->m_Unknown6c8, 4);
+	pStream->Write(&pMgr->m_nTicksRun, 4);
+	pStream->Write(&pMgr->m_fTickBaseTime, 4);
+	pStream->Write(&pMgr->m_fTickTime, 4);
+	pStream->Write(&pMgr->m_nUpdates, 4);
+	pStream->Write(&pMgr->m_fRateChangeTime, 4);
 	pStream->Write(&pMgr->m_Time, 4);
-	pStream->Write(&pMgr->m_Unknown6b8, 4);
+	pStream->Write(&pMgr->m_fTimeOffset, 4);
 
 	if (flags & 2)
 	{
@@ -411,12 +411,12 @@ void sav_SaveObjects(SavServerMgr* pMgr, ILTStream* pStream,
 		{
 			SavWorldBsp* pBsp = pMgr->m_pFileTrees[nTemp]->m_pWorldBsp;
 
-			nChunks = pBsp->m_nChunks;
+			nChunks = pBsp->m_nPortals;
 
 			pStream->Write(&nChunks, 4);
 
 			for (iChunk = 0; iChunk < nChunks; iChunk++)
-				pStream->Write(&pBsp->m_pChunks[iChunk].m_n06, 2);
+				pStream->Write(&pBsp->m_pPortals[iChunk].m_Flags, 2);
 		}
 	}
 	else
@@ -607,7 +607,7 @@ void con_RunString3(ConsoleState* pState, char* pString, int nSource);
 // accepted and twice around the object passes. It walks the manager's object
 // list at 0x8e0 against the per-object table at 0x900; nothing reconstructed
 // so far says what for, so it keeps its address for a name.
-void sm_Sub34688(SavServerMgr* pMgr);
+void sm_CheckObjectIntegrity(SavServerMgr* pMgr);
 
 // The four per-object restore passes (names ours by which pass each is).
 // Each answers zero to carry on, two to say the file's object run has ended,
@@ -735,13 +735,13 @@ LTRESULT sm_RestoreObjects(SavServerMgr* pMgr, ILTStream* pStream,
 
 	if (flags & 1)
 	{
-		pStream->Read(&pMgr->m_Unknown6c4, 4);
-		pStream->Read(&pMgr->m_Unknown6bc, 4);
-		pStream->Read(&pMgr->m_Unknown6c0, 4);
-		pStream->Read(&pMgr->m_Unknown6d0, 4);
-		pStream->Read(&pMgr->m_Unknown6c8, 4);
+		pStream->Read(&pMgr->m_nTicksRun, 4);
+		pStream->Read(&pMgr->m_fTickBaseTime, 4);
+		pStream->Read(&pMgr->m_fTickTime, 4);
+		pStream->Read(&pMgr->m_nUpdates, 4);
+		pStream->Read(&pMgr->m_fRateChangeTime, 4);
 		pStream->Read(&pMgr->m_Time, 4);
-		pStream->Read(&pMgr->m_Unknown6b8, 4);
+		pStream->Read(&pMgr->m_fTimeOffset, 4);
 	}
 	else
 	{
@@ -775,22 +775,22 @@ LTRESULT sm_RestoreObjects(SavServerMgr* pMgr, ILTStream* pStream,
 
 				pBsp = pMgr->m_pFileTrees[iTree]->m_pWorldBsp;
 
-				if (nChunks != pBsp->m_nChunks)
+				if (nChunks != pBsp->m_nPortals)
 					RETURN_ERROR(1, "sm_RestoreObjects", LT_NOTINITIALIZED);
 
 				for (iChunk = 0; iChunk < nChunks; iChunk++)
-					pStream->Read(&pBsp->m_pChunks[iChunk].m_n06, 2);
+					pStream->Read(&pBsp->m_pPortals[iChunk].m_Flags, 2);
 			}
 		}
 	}
 
-	pMgr->m_Unknown6b8 =
-		pMgr->m_Unknown6c0 - (time_GetTime() + pMgr->m_Unknown6b8);
+	pMgr->m_fTimeOffset =
+		pMgr->m_fTickTime - (time_GetTime() + pMgr->m_fTimeOffset);
 
 	if (nVersion != g_nSaveVersion)
 		RETURN_ERROR(1, "sm_RestoreObjects", LT_INVALIDVERSION);
 
-	sm_Sub34688(pMgr);
+	sm_CheckObjectIntegrity(pMgr);
 
 	pStream->Read(&bMore, 1);
 
@@ -842,12 +842,12 @@ LTRESULT sm_RestoreObjects(SavServerMgr* pMgr, ILTStream* pStream,
 	{
 		int i;
 
-		un390_ClearSaveIndices(pMgr->m_Unknown390);
+		objmgr_ClearSaveIndices(pMgr->m_ObjectMgr);
 
 		for (i = 0; i < nObjects; i++)
 			ppObjects[i]->m_nSaveIndex = (uint16)i;
 
-		sm_Sub34688(pMgr);
+		sm_CheckObjectIntegrity(pMgr);
 
 		pStream->SeekTo(nStreamPos);
 
@@ -883,7 +883,7 @@ LTRESULT sm_RestoreObjects(SavServerMgr* pMgr, ILTStream* pStream,
 	if (dResult && dResult != SAV_DONE)
 		return dResult;
 
-	sm_Sub34688(pMgr);
+	sm_CheckObjectIntegrity(pMgr);
 
 	return LT_OK;
 }
@@ -895,7 +895,7 @@ LTRESULT sm_RestoreObjects(SavServerMgr* pMgr, ILTStream* pStream,
 // child's; the second joins two objects with a relation record and refuses
 // to join an object to itself. Both take the manager, or in the first case
 // its 0x390 sub-object, as their first argument (names ours).
-LTRESULT un390_CreateAttachment(void* p390, SavObject* pParent, uint16 nChildID,
+LTRESULT objmgr_CreateAttachment(void* p390, SavObject* pParent, uint16 nChildID,
                                 uint32 nFlags, float* pOffset, float* pRotation,
                                 void* pUnused);
 LTRESULT sm_CreateInterlink(SavServerMgr* pMgr, SavObject* pObject1,
@@ -935,7 +935,7 @@ LTRESULT RestoreAttachments(SavServerMgr* pMgr, SavObject* pObject,
 		if (nIndex >= nObjects)
 			RETURN_ERROR(1, "RestoreAttachments", LT_ERROR)
 
-		un390_CreateAttachment(pMgr->m_Unknown390, pObject,
+		objmgr_CreateAttachment(pMgr->m_ObjectMgr, pObject,
 		                       ppObjects[nIndex]->m_nObjectID, nFlags,
 		                       vOffset, rRotation, LTNULL);
 	}
@@ -1203,7 +1203,7 @@ LTRESULT sm_RestoreNextObject(SavServerMgr* pMgr, ILTStream* pStream,
 		RETURN_ERROR(1, "sm_RestoreNextObject", LT_INVALIDFILE)
 	}
 
-	sm_Sub34688(pMgr);
+	sm_CheckObjectIntegrity(pMgr);
 
 	pStream->SeekTo(nEnd);
 
@@ -1398,7 +1398,7 @@ LTRESULT sm_RestoreNextObject(SavServerMgr* pMgr, ILTStream* pStream,
 
 // What SObjData's +0x2c really points at.  The restore half below settles
 // it: +0x2c is a CMessageRef and this is its m_pMsg, a ServerMessage.
-// 0x1000fe6f reads the byte count at +0x34 (servermsg.h's m_Unknown34) and
+// 0x1000fe6f reads the byte count at +0x34 (servermsg.h's m_DataLen) and
 // 0x1000fe76 the bytes at +0x54 (m_pData).  ltobject_internal.h carries
 // +0x2c as `uint32 m_Unknown2c`, "nonzero keeps the object out of the
 // inactive sweep", which is consistent — an object holding save data is not
@@ -1407,7 +1407,7 @@ class SavMessageQ4S
 {
 public:
 	uint8  m_pad_00[0x34];
-	uint16 m_Unknown34;                      // 0x34  servermsg.h's name
+	uint16 m_DataLen;                        // 0x34  servermsg.h's name
 	uint8  m_pad_36[0x54 - 0x36];
 	uint8* m_pData;                          // 0x54  servermsg.h's name
 };
@@ -1766,9 +1766,9 @@ void sav_SaveObject(SavServerMgrQ4S* pMgr, SavObjectQ4S* pObj,
 
 		if (bHasSaveData)                                // 0x1000fe48
 		{
-			pStream->Write(&pObj->m_pSData->m_pSaveData->m_Unknown34, 2);   // 0x1000fe61
+			pStream->Write(&pObj->m_pSData->m_pSaveData->m_DataLen, 2);     // 0x1000fe61
 			pStream->Write(pObj->m_pSData->m_pSaveData->m_pData,
-			               pObj->m_pSData->m_pSaveData->m_Unknown34);       // 0x1000fe79
+			               pObj->m_pSData->m_pSaveData->m_DataLen);         // 0x1000fe79
 		}
 
 		pStream->Write(&pObj->m_ColorR, 1);              // 0x1000fe89
@@ -1921,7 +1921,7 @@ void   at_SetTime(class LTAnimTracker* pTracker, uint32 nTime, LTBOOL bInterpola
 
 // 0x10001741 — counter.cpp's linear class lookup (servermodel.cpp already
 // declares it with this signature and calls it with this exact argument).
-struct ClassDef* sub_10001741(void* pModule, char* pName);
+struct ClassDef* cb_FindModuleClass(void* pModule, char* pName);
 
 // 0x1000d2ef — dalloc.cpp.
 void* dalloc(uint32 nBytes);
@@ -2043,7 +2043,7 @@ public:
 	uint16 m_n1d8;                           // 0x1d8  (name ours)
 };
 
-// The record the restore hangs on CServerMgr::m_List8ec for an object that
+// The record the restore hangs on CServerMgr::m_PendingObjects for an object that
 // belonged to a client: an LTLink whose data is the record itself
 // (0x10010d60 `mov [esi+0x8],esi`), the client's flag word at +0x0c
 // (0x10010d2c), the object's runtime id at +0x10 (0x10010d4c) and the
@@ -2082,7 +2082,7 @@ public:
 // CWMStateInit::Init/InitFrom are made of). It has to be a call and not six
 // written-out stores: the arguments are evaluated right to left before the
 // body runs, so the priority (movzbl 0xbd, 0x10010c32), the object
-// (0x10010c44), &pMgr->m_Unknown210 (0x10010c50) and pMgr->m_pUnknown6a8
+// (0x10010c44), &pMgr->m_WorldTree (0x10010c50) and pMgr->m_pObjectMover
 // (0x10010c5e) are all in registers before the stores go out, and the +0x04
 // store then lands ahead of the +0x10 zero (0x10010c6b / 0x10010c71). All
 // 720 orders of six written-out stores had been built without reaching that.
@@ -2090,10 +2090,10 @@ static inline void sav_InitMoveState(WMMoveState* pState, void* pContainer,
                                      void* pUnknown04, LTObject* pObj,
                                      uint32 nPriority)
 {
-	pState->m_pContainer = (CUnknown210*)pContainer;
-	pState->m_pUnknown04 = (CUnknown6A8Obj*)pUnknown04;
+	pState->m_pContainer = (CObjectTree*)pContainer;
+	pState->m_pMover = (CObjectMoverSlot*)pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList  = 0;
 	pState->m_nPushCount = 0;
 }
@@ -2183,7 +2183,7 @@ LTRESULT sav_RestoreObject(CServerMgr* pMgr, ILTStream* pStream,
 
 	pStream->ReadString(szClassName, sizeof(szClassName));   // 0x10010758
 
-	pClassDef = sub_10001741(pMgr->m_ClassMgr.m_pUnknown00, szClassName);
+	pClassDef = cb_FindModuleClass(pMgr->m_ClassMgr.m_pClassModule, szClassName);
 	                                         // 0x1001076b
 
 	if (!pClassDef)                          // 0x10010774
@@ -2313,7 +2313,7 @@ LTRESULT sav_RestoreObject(CServerMgr* pMgr, ILTStream* pStream,
 
 		SAV_SAVEDATA(pNewObject).m_pMsg->Init(nDataLen, 0x1000);   // 0x10010a26
 
-		SAV_SAVEDATA(pNewObject).m_pMsg->m_Unknown34 = nDataLen;   // 0x10010a3b
+		SAV_SAVEDATA(pNewObject).m_pMsg->m_DataLen = nDataLen;     // 0x10010a3b
 
 		// `cmp DWORD PTR [eax+0x58],ecx ; jae` past the error, i.e. the
 		// error is taken when m_DataSize < nDataLen.
@@ -2364,7 +2364,7 @@ LTRESULT sav_RestoreObject(CServerMgr* pMgr, ILTStream* pStream,
 	// The six-field fill (0x10010c32..0x10010c77), interleaved by the
 	// scheduler with wm_SetObjectDims' argument pushes; see
 	// sav_InitMoveState above for why it is an inline call.
-	sav_InitMoveState(&moveState, &pMgr->m_Unknown210, pMgr->m_pUnknown6a8,
+	sav_InitMoveState(&moveState, &pMgr->m_WorldTree, pMgr->m_pObjectMover,
 	                  pNewObject, pNewObject->m_BlockingPriority);
 
 	wm_SetObjectDims(&moveState, &pNewObject->m_Dims, 0, 0);  // 0x10010c7d
@@ -2410,7 +2410,7 @@ LTRESULT sav_RestoreObject(CServerMgr* pMgr, ILTStream* pStream,
 		// EXPANDED at /O1 (ltlink.h has it inline): 0x10010d5a..0x10010d76
 		// is dl_AddAfter's body with `&pList->m_Head` folded to
 		// `lea ecx,[eax+0x4]`, closing on `inc DWORD PTR [eax]`.
-		dl_AddHead(&pMgr->m_List8ec, &pRec->m_Link, pRec);
+		dl_AddHead(&pMgr->m_PendingObjects, &pRec->m_Link, pRec);
 	}
 
 	*ppObject = pNewObject;                                   // 0x10010d80

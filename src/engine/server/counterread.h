@@ -6,7 +6,7 @@
 class CBaseCounterReadView : public CBaseCounter
 {
 public:
-	uint32 sub_10005fab();
+	uint32 GetElapsed();
 };
 
 #endif  // __COUNTERREAD_H__

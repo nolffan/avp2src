@@ -125,32 +125,32 @@ public:
 	uint32             m_dwType;             // 0x0d0
 	GUID               m_guidType;           // 0x0d4
 	uint32             m_ObjectType;         // 0x0e4
-	uint32             m_Unknown0e8;         // 0x0e8
+	uint32             m_nIndex;             // 0x0e8
 	int32              m_nValue;             // 0x0ec
 #ifdef PRIMAL_HUNT
 	// PH: five more dwords here, all zeroed by the constructor, and the
 	// field it sets to 1 is at +0x104 (0x0044492f..0x00444957; names ours).
-	uint32             m_Unknown0f0;         // 0x0f0
+	uint32             m_fPrevValue;         // 0x0f0
 	uint32             m_Unknown0f4;         // 0x0f4
-	uint32             m_Unknown0f8;         // 0x0f8
-	uint32             m_Unknown0fc;         // 0x0fc
-	uint32             m_Unknown100;         // 0x100
-	uint32             m_Unknown104;         // 0x104
+	uint32             m_dwTime;             // 0x0f8
+	uint32             m_dwPrevTime;         // 0x0fc
+	uint32             m_dwPrevTime2;        // 0x100
+	uint32             m_bPressed;           // 0x104
 #else
-	uint32             m_Unknown0f0;         // 0x0f0
+	uint32             m_fPrevValue;         // 0x0f0
 	uint8              m_pad_0f4[0x108 - 0x0f4];
 #endif
 	float              m_fScale;             // 0x108
-	float              m_fUnknown10c;        // 0x10c
-	float              m_fUnknown110;        // 0x110
-	float              m_fScale3;            // 0x114   applied third
-	float              m_fOffset3;           // 0x118
-	float              m_fScale1;            // 0x11c   applied first
-	float              m_fOffset1;           // 0x120
-	float              m_fScale2;            // 0x124   applied second
-	float              m_fOffset2;           // 0x128
-	float              m_fUnknown12c;        // 0x12c
-	float              m_fUnknown130;        // 0x130
+	float              m_fRangeScaleMin;     // 0x10c
+	float              m_fRangeScaleMax;     // 0x110
+	float              m_fRangeScaleMult;    // 0x114   applied third
+	float              m_fRangeScaleOffset;  // 0x118
+	float              m_fLowMult;           // 0x11c   applied first
+	float              m_fLowOffset;         // 0x120
+	float              m_fHighMult;          // 0x124   applied second
+	float              m_fHighOffset;        // 0x128
+	float              m_fRangeScalePreCenterOffset; // 0x12c
+	float              m_fCenter;            // 0x130
 	struct InputDeviceQ438* m_pDevice;       // 0x134
 	void*              m_pAction;            // 0x138
 	float              m_fMin;               // 0x13c
@@ -165,16 +165,16 @@ inline CDeviceObjectQ438::CDeviceObjectQ438()
 #ifdef PRIMAL_HUNT
 	// PH: 0x0044492f..0x00444964, in this order.
 	m_nValue     = 0;
-	m_Unknown0f0 = 0;
+	m_fPrevValue = 0;
 	m_Unknown0f4 = 0;
-	m_Unknown104 = 1;
-	m_Unknown0f8 = 0;
-	m_Unknown0fc = 0;
-	m_Unknown100 = 0;
+	m_bPressed = 1;
+	m_dwTime = 0;
+	m_dwPrevTime = 0;
+	m_dwPrevTime2 = 0;
 	m_fScale     = 1.0f;
 #else
 	m_nValue     = 0;
-	m_Unknown0f0 = 1;
+	m_fPrevValue = 1;
 #endif
 }
 
@@ -483,16 +483,16 @@ CDeviceObjectQ438* di_AddDeviceObjectQ438(InputDeviceQ438* pDevice,
 
 	pObject->m_pDevice     = pDevice;
 	pObject->m_fScale      = 1.0f;
-	pObject->m_fUnknown10c = 0.0f;
-	pObject->m_fUnknown110 = 0.0f;
-	pObject->m_fScale3     = 1.0f;
-	pObject->m_fOffset3    = 0.0f;
-	pObject->m_fScale2     = 1.0f;
-	pObject->m_fOffset2    = 0.0f;
-	pObject->m_fScale1     = 1.0f;
-	pObject->m_fOffset1    = 0.0f;
-	pObject->m_fUnknown12c = 0.0f;
-	pObject->m_fUnknown130 = 0.0f;
+	pObject->m_fRangeScaleMin = 0.0f;
+	pObject->m_fRangeScaleMax = 0.0f;
+	pObject->m_fRangeScaleMult     = 1.0f;
+	pObject->m_fRangeScaleOffset    = 0.0f;
+	pObject->m_fHighMult     = 1.0f;
+	pObject->m_fHighOffset    = 0.0f;
+	pObject->m_fLowMult     = 1.0f;
+	pObject->m_fLowOffset    = 0.0f;
+	pObject->m_fRangeScalePreCenterOffset = 0.0f;
+	pObject->m_fCenter = 0.0f;
 	pObject->m_fMin        = -2147483648.0f;
 	pObject->m_fMax        =  2147483648.0f;
 
@@ -1649,8 +1649,8 @@ LTRESULT cis_DrawWarp32SolidColorQ438(CSurfaceQ40C* pDest,
 // ----------------------------------------------------------------------- //
 //  0x0043aa20 / 0x0043ad40 / 0x0043aff0 -- the three warp entries: the SDK's
 //  WarpSurfaceToSurface, ...Transparent and ...SolidColor, the callbacks
-//  clientinterface.cpp hands to 0x0040e120 as sub_43aa20 / sub_43ad40 /
-//  sub_43aff0.  `cmp $0x2` / `cmp $0x3` on the screen bit depth at
+//  clientinterface.cpp hands to 0x0040e120 as cis_WarpSurfaceToSurface / cis_WarpSurfaceToSurfaceTransparent /
+//  cis_WarpSurfaceToSurfaceSolidColor.  `cmp $0x2` / `cmp $0x3` on the screen bit depth at
 //  0x004b175c; neither answers `mov $0x1,%eax` (LT_ERROR) with no message.
 //
 //  The 32-bit arm is the call to the clone above with two literal zeros.

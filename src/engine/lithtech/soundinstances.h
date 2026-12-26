@@ -40,9 +40,9 @@ public:
 	virtual LTRESULT GetFilterParam(const char* pParam,
 	                                float* pValue);        // +0x4c 0x0047e540
 	// +0x50 has one shared body in all four vtables and it is the whole of
-	// what says +0x7c means anything: `return m_nUnknown7c != -1`. What -1
+	// what says +0x7c means anything: `return m_iFilter != -1`. What -1
 	// stands for is NOT established, so the name is by address.
-	virtual LTBOOL sub_47d3b0();                           // +0x50 0x0047d3b0
+	virtual LTBOOL HasFilter();                           // +0x50 0x0047d3b0
 	// +0x54 — one body in all four vtables: (re)start playback from the
 	// current position (see its banner, before KillLoop).  (name ours)
 	virtual LTRESULT Play();                               // +0x54 0x0047df30
@@ -51,12 +51,12 @@ public:
 	// Three more members, none of them virtual: 0x0047d690 is reached by a
 	// direct call from Term (0x0047d5cf) and from the client's sweep at
 	// 0x0047a1a3, and the other two by direct call only.
-	LTRESULT sub_47d690();                                 // 0x0047d690
-	LTRESULT sub_47e360();                                 // 0x0047e360
-	LTBOOL   sub_47e390();                                 // 0x0047e390
+	LTRESULT ReleaseObjectID();                                 // 0x0047d690
+	LTRESULT DetachData();                                 // 0x0047e360
+	LTBOOL   ReattachData();                                 // 0x0047e390
 	LTRESULT KillLoop();                                   // 0x0047e2c0 (cchandler.cpp's name)
 	LTRESULT KillFade(float fFadeOutTime);                 // 0x0049a9d0 (name ours)
-	// inline stand-in; see sub_47e390
+	// inline stand-in; see ReattachData
 	inline LTBOOL AttachTo(class CSoundDataView* p);
 
 public:
@@ -68,34 +68,34 @@ public:
 	// unloads it through its vtable when the count falls to zero, which is
 	// what identifies it as clientsound.h's CSoundData.
 	class CSoundDataView* m_pData;           // 0x08
-	void*    m_pUnknown0c;                   // 0x0c  see sub_47e390
+	void*    m_pFile;                        // 0x0c  see ReattachData
 	// 0x10 — a flag word, read as a dword and tested at bit 9 (0x200) by
 	// ReleaseTableSlot and at bit 12 (0x1000) by Term.
-	uint32   m_Flags10;                      // 0x10
+	uint32   m_dwFlags;                        // 0x10
 	// 0x14 — an index into a table the client manager owns; 0xffff is
 	// "none", which is what the constructor stores.
 	uint32   m_nTableSlot;                   // 0x14
-	uint8    m_Unknown18;                    // 0x18
+	uint8    m_nBasePriority;                // 0x18
 	uint8    m_pad_19[0x1c - 0x19];
-	uint32   m_Unknown1c;                    // 0x1c
-	uint8    m_nUnknown20;                   // 0x20  constructed to 100
+	uint32   m_fPriority;                    // 0x1c
+	uint8    m_nVolume;                     // 0x20  constructed to 100
 	uint8    m_pad_21[0x24 - 0x21];
-	// 0x24 — stowed in m_Saved3c across a hold and restored when the last
-	// hold goes; CSoundData::sub_47d160 picks the instance with the SMALLEST
+	// 0x24 — stowed in m_nSavedTimeLeftMS across a hold and restored when the last
+	// hold goes; CSoundData::GetLowestPriorityInstance picks the instance with the SMALLEST
 	// value here, so it is what the sound system drops first (name ours).
-	uint32   m_nPriority;                    // 0x24
-	uint32   m_Unknown28;                    // 0x28
-	uint32   m_Unknown2c;                    // 0x2c  see Init
-	uint32   m_Unknown30;                    // 0x30
-	float    m_f34;                          // 0x34  constructed to 1.0f
+	uint32   m_nTimeLeftMS;                  // 0x24
+	uint32   m_nStartMS;                     // 0x28
+	uint32   m_nDurationMS;                  // 0x2c  see Init
+	uint32   m_nLastUpdateMS;                // 0x30
+	float    m_fPitchShift;                  // 0x34  constructed to 1.0f
 	// Two words NOLF does not have, which push everything from the hold
 	// count on up by eight in AvP2 1.0.9.6 and Primal Hunt.  The
 	// constructor (0x004998c0) zeroes the first and stores 1.0f into the
-	// second beside m_f34; what they mean is not established (names ours).
-	uint32   m_Unknown38;                    // 0x38
-	float    m_fUnknown3c;                   // 0x3c  constructed to 1.0f
+	// second beside m_fPitchShift; what they mean is not established (names ours).
+	uint32   m_nFadeOutMS;                   // 0x38
+	float    m_fFadeVolume;                  // 0x3c  constructed to 1.0f
 	uint32   m_nHoldCount;                   // 0x40  (name ours)
-	uint32   m_Saved3c;                      // 0x44  (name ours; NOLF's 0x3c)
+	uint32   m_nSavedTimeLeftMS;             // 0x44  (name ours; NOLF's 0x3c)
 	// From here on every offset is NOLF's plus eight; the names keep
 	// NOLF's numbers.
 	// 0x48 — the state flags this file works in: bit 2 (0x04) is set by
@@ -110,27 +110,27 @@ public:
 	void*    m_h3DSample;                    // 0x50
 	void*    m_hStream4c;                    // 0x54
 	void*    m_hFile50;                      // 0x58
-	uint16   m_nUnknown54;                   // 0x5c
+	uint16   m_nSkipped;                     // 0x5c
 	uint8    m_pad_56[0x58 - 0x56];
-	uint32   m_Unknown58;                    // 0x60
+	uint32   m_nMgrIndex;                    // 0x60
 	// 0x64 — this instance's place in its CSoundData's list.
 	LTLink   m_DataLink;                     // 0x64
 	// 0x70 — the sound's world position. Not initialised by the base
 	// constructor; each derived constructor zeroes it.
 	LTVector m_vPos;                         // 0x70
-	uint32   m_Unknown74;                    // 0x7c
-	uint32   m_Unknown78;                    // 0x80
+	uint32   m_fMinDistance;                 // 0x7c
+	uint32   m_fMaxDistance;                 // 0x80
 	// 0x84 — the index of the Miles filter set on this sound, -1 for none:
 	// SetFilter (0x0047e3c0) stores the enumeration index it found here and
 	// the two parameter slots hand it to the manager's GetFilterName.
-	int      m_nUnknown7c;                   // 0x84  constructed to -1
+	int      m_iFilter;                      // 0x84  constructed to -1
 	// Two seven-element arrays, and the count is not inferred: the
 	// constructor's tail loop runs seven times writing -1 at 0x88+4k and 0
 	// at 0xa4+4k. Term repeats it exactly. They are the filter parameters
 	// set on the sound, index and value (SetFilterParam, 0x0047e480, `fstps
 	// 0x9c(%esi,%eax,4)`), -1 marking a free entry.
-	int      m_Unknown80[7];                 // 0x88
-	float    m_Unknown9c[7];                 // 0xa4
+	int      m_FilterParams[7];              // 0x88
+	float    m_FilterValues[7];              // 0xa4
 	// A byte past the filter values, cleared by the constructor
 	// (0x0049992a) and by Term, and copied from PlaySoundInfo's
 	// m_nUserSoundType by Init (0x00499a0d); CSoundInstance2's own vectors

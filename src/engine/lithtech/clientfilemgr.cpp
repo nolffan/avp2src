@@ -49,20 +49,18 @@
 // The outer pair IS the engine's global operator new / operator delete
 // (dalloc.cpp; 0x004290b0 / 0x004290c0 are one-line forwards to the inner
 // pair), so the clu_ spellings are those two called by name.
-#define clu_dalloc(nSize)  operator new(nSize)               // 0x004290b0
-#define clu_dfree(pData)   operator delete(pData)            // 0x004290c0
-void* clu_sub_428fd0(unsigned long nSize);                   // 0x00428fd0
-void  clu_sub_429080(void* pData);                           // 0x00429080
+void* clu_dalloc(unsigned long nSize);                   // 0x00428fd0
+void  clu_dfree(void* pData);                           // 0x00429080
 
 // 0x00402ec0 -- the command-line lookup worker.  ltnew2.cpp pins the
 // prototype: __cdecl (pName, argc, argv), argc second, argv third, and it
 // answers the NEXT entry after a hit, g_LTEmptyString when the hit is last,
 // or NULL when there is no hit.
-char* clu_sub_402ec0(char* pName, int argc, char** argv);    // 0x00402ec0
+char* clu_dsi_FindArg(char* pName, int argc, char** argv);    // 0x00402ec0
 
 // 0x00402f70 -- the same lookup over the GLOBAL vector; ltnew2.cpp defines
-// it as sub_00402f70.
-char* clu_sub_402f70(char* pName);                           // 0x00402f70
+// it as dsi_FindCommandLineArg.
+char* clu_dsi_FindCommandLineArg(char* pName);                           // 0x00402f70
 
 // 0x0042e6f0 -- the CLIENT's dsi_ServerError, defined in
 // src/engine/lithtech/clientdsi.cpp.  Formats into a 500-byte buffer and
@@ -75,23 +73,23 @@ void clu_ConPrintf(char* pFormat, ...);                      // 0x0041b8c0
 // 0x0042e6a0 -- clientmgr.h declares it; the message reporter.  WM_DESTROY
 // passes a null.
 // clientdsi.cpp defines it under that name.
-void sub_42e6a0(char* pMsg);                                 // 0x0042e6a0
-#define clu_sub_42e6a0 sub_42e6a0
+void dsi_OnClientShutdown(char* pMsg);                                 // 0x0042e6a0
+#define clu_dsi_OnClientShutdown dsi_OnClientShutdown
 
 // 0x0042e790 -- clientdsi.cpp defines it: MessageBoxA(g_hMainWnd, pText,
 // pCaption, 0).
-int clu_sub_42e790(char* pText, char* pCaption);             // 0x0042e790
+int clu_dsi_MessageBox(char* pText, char* pCaption);             // 0x0042e790
 
 // 0x0042d770 -- lt2new3.cpp pins it: the resource-DLL message formatter,
 // __cdecl (pBuf, nBufSize, nMessageCode, va_list).
 // servermsg.cpp defines it as dsi_SetupMessage (its answer unread here).
 int dsi_SetupMessage(char* pBuf, int nBufSize, int nMessageCode, va_list args);
-#define clu_sub_42d770 dsi_SetupMessage
+#define clu_dsi_SetupMessage dsi_SetupMessage
 
 // 0x0042d870 / 0x0042d8e0 -- engine start-up and teardown.  Init answers 0
 // on success; the two error texts below say 1 means "ltmsg.dll".
-int  clu_sub_42d870();                                       // 0x0042d870
-void clu_sub_42d8e0();                                       // 0x0042d8e0
+int  clu_dsi_Init();                                       // 0x0042d870
+void clu_dsi_Term();                                       // 0x0042d8e0
 
 #include "filebanks.h"
 
@@ -143,11 +141,11 @@ void CluNetFileRecBank::Term()
 
 
 // clientdsi.cpp's names for the two queue clears.
-void sub_42e5e0();                                           // 0x0042e5e0
-void sub_42e5f0();                                           // 0x0042e5f0
-void dsi_Sub42e600();                                        // 0x0042e600
+void dsi_ClearKeyDowns();                                           // 0x0042e5e0
+void dsi_ClearKeyUps();                                           // 0x0042e5f0
+void dsi_FlushKeyMessages();                                        // 0x0042e600
 
-CClientMgr* clu_sub_410a70();                          // 0x00410a70
+CClientMgr* clu_cmg_CreateClientMgr();                          // 0x00410a70
 void clu_r_TermRender(CClientMgr* pMgr, int nReason);  // 0x004627d0
 // clientrender.cpp's r_InitRender, clientinterface.cpp's two getters: their
 // own declarations, the real classes forward-declared (the views above are
@@ -163,7 +161,7 @@ CClientMusicMgr*   ci_GetMusicMgr();                         // 0x0040f800
 // 0x00403f90 -- the path normaliser this run's two lookups share: copy
 // nBytes, force the last byte to 0, upper-case in place, then turn every
 // '/' into '\\'.  Defined below, ahead of 0x00403fd0.
-void clu_sub_403f90(char* pSrc, char* pDest, int nBytes);    // 0x00403f90
+void clu_fm_NormalizePath(char* pSrc, char* pDest, int nBytes);    // 0x00403f90
 
 // 0x004a02ed -- strlen / malloc / strcpy: the CRT's _strdup (string.h).
 #define clu_strdup _strdup                                   // 0x004a02ed
@@ -177,7 +175,7 @@ void clu_sub_403f90(char* pSrc, char* pDest, int nBytes);    // 0x00403f90
 // 0x00404280's uint32 id unmasked.
 struct CluNetFileRec;
 class  CluFileMgr;
-CluNetFileRec* clu_sub_404410(CluFileMgr* pFileMgr, uint16 nID);
+CluNetFileRec* clu_fm_FindServerFile(CluFileMgr* pFileMgr, uint16 nID);
 
 // 0x00404460 / 0x00404470 -- the queue descriptor's other four slots:
 // `xor %eax,%eax; ret` and a bare `ret`.  The last three slots are THREE
@@ -190,8 +188,8 @@ CluNetFileRec* clu_sub_404410(CluFileMgr* pFileMgr, uint16 nID);
 // They are this run's own (0x00404460/0x00404470 sit between 0x00404410 and
 // 0x00404480), so they are defined here, and their shipped bodies are what
 // is written: `xor %eax,%eax; ret` and `ret`.
-int  clu_sub_404460() { return 0; }                          // 0x00404460
-void clu_sub_404470() {}                                     // 0x00404470
+int  clu_fm_Zero04() { return 0; }                          // 0x00404460
+void clu_fm_Empty08() {}                                     // 0x00404470
 void clu_fm_Empty0c() {}                                     // 0x00404470 (ICF)
 void clu_fm_Empty10() {}                                     // 0x00404470 (ICF)
 
@@ -290,8 +288,8 @@ public:
 };
 
 // 0x00404480 -- drop every id record back on its bank and close the queue
-// (defined below, after clu_sub_404410).
-void clu_sub_404480(CluFileMgr* pFileMgr);                   // 0x00404480
+// (defined below, after clu_fm_FindServerFile).
+void clu_fm_ResetServerFiles(CluFileMgr* pFileMgr);                   // 0x00404480
 
 CluTreeNode* clu_fm_FindTreeWithFile(LTLink* pTreeList, char* pName);   // 0x004043b0
 int clu_fm_OnServerFile(void* pQueue, char* pName, uint32 nUnused, uint32 nID);
@@ -303,7 +301,8 @@ int clu_fm_OnServerFile(void* pQueue, char* pName, uint32 nUnused, uint32 nID);
 //  then every '/' becomes '\\'.
 // ----------------------------------------------------------------------- //
 
-void clu_sub_403f90(char* pSrc, char* pDest, int nBytes)
+// 0x00403f90
+void clu_fm_NormalizePath(char* pSrc, char* pDest, int nBytes)
 {
 	strncpy(pDest, pSrc, nBytes);
 	pDest[nBytes - 1] = 0;
@@ -407,7 +406,7 @@ void clu_fm_Destroy(CluFileMgr* pMgr)
 	if (!pMgr)
 		return;
 
-	clu_sub_404480(pMgr);
+	clu_fm_ResetServerFiles(pMgr);
 
 	pCur = pMgr->m_TreeList.m_pNext;
 	while (pCur != &pMgr->m_TreeList)
@@ -415,7 +414,7 @@ void clu_fm_Destroy(CluFileMgr* pMgr)
 		pNext = pCur->m_pNext;
 
 		clu_fs_CloseTree(((CluTreeNode*)pCur->m_pData)->m_pTree);
-		clu_sub_429080(pCur->m_pData);
+		clu_dfree(pCur->m_pData);
 
 		pCur = pNext;
 	}
@@ -473,13 +472,13 @@ void clu_fm_Init(CluFileMgr* pMgr, int nUnknown)
 	desc.m_pNetMgr = pMgr->m_pClientMgr->m_NetMgr;
 	desc.m_nUnknown18 = nUnknown;
 	desc.m_pfnOnServerFile = clu_fm_OnServerFile;
-	desc.m_pfn04 = clu_sub_404460;
-	desc.m_pfn08 = clu_sub_404470;
+	desc.m_pfn04 = clu_fm_Zero04;
+	desc.m_pfn08 = clu_fm_Empty08;
 	desc.m_pfn0c = clu_fm_Empty0c;
 	desc.m_pfn10 = clu_fm_Empty10;
 
-	pMgr->m_pQueue = clu_sub_42f740(&desc);
-	clu_sub_42f7d0(pMgr->m_pQueue, pMgr);
+	pMgr->m_pQueue = clu_fq_Create(&desc);
+	clu_fq_SetUserData(pMgr->m_pQueue, pMgr);
 }
 
 
@@ -524,7 +523,7 @@ CluTreeNode* clu_fm_FindTreeWithFile(LTLink* pTreeList, char* pName)
 //  a full uint32: 0x004042e2 passes it to 0x00404410 with no `and $0xffff`,
 //  the bucket is an unsigned `xor %edx,%edx; div`, and only the store into
 //  the record (`mov %bp,0x10(%esi)`) narrows it.  The caller, ltnew2.cpp's
-//  sub_0042f7e0, calls it as (record, name, unknown, id).
+//  fq_ProcessPacket, calls it as (record, name, unknown, id).
 //
 //  Every exit is `xor %eax,%eax` before the pops, so the answer is a
 //  constant zero and not a fall-out of the last call.
@@ -539,7 +538,7 @@ int clu_fm_OnServerFile(void* pQueue, char* pName, uint32 nUnused, uint32 nID)
 	CluNetFileRec* pRec;
 	char           szPath[0x200];
 
-	pMgr = (CluFileMgr*)clu_sub_42f7c0(pQueue);
+	pMgr = (CluFileMgr*)clu_fq_GetUserData(pQueue);
 
 	pNode = clu_fm_FindTreeWithFile(&pMgr->m_TreeList, pName);
 	if (!pNode)
@@ -552,9 +551,9 @@ int clu_fm_OnServerFile(void* pQueue, char* pName, uint32 nUnused, uint32 nID)
 		return 0;
 	}
 
-	clu_sub_403f90(pName, szPath, 0x200);
+	clu_fm_NormalizePath(pName, szPath, 0x200);
 
-	if (clu_sub_404410(pMgr, nID))
+	if (clu_fm_FindServerFile(pMgr, nID))
 		return 0;
 
 	// PH: the bank's own Allocate, called (0x00404788 `lea 0x48(%ebx),%ecx ;
@@ -588,7 +587,8 @@ int clu_fm_OnServerFile(void* pQueue, char* pName, uint32 nUnused, uint32 nID)
 //  the loop (0x00404444 jumps to the `pop %esi`).
 // ----------------------------------------------------------------------- //
 
-CluNetFileRec* clu_sub_404410(CluFileMgr* pFileMgr, uint16 nID)
+// 0x00404410
+CluNetFileRec* clu_fm_FindServerFile(CluFileMgr* pFileMgr, uint16 nID)
 {
 	LTLink*        pHead;
 	LTLink*        pCur;
@@ -627,7 +627,8 @@ CluNetFileRec* clu_sub_404410(CluFileMgr* pFileMgr, uint16 nID)
 //      separate down-counter from 100 (0x0040490f, 0x00404972).
 // ----------------------------------------------------------------------- //
 
-void clu_sub_404480(CluFileMgr* pFileMgr)
+// 0x00404480
+void clu_fm_ResetServerFiles(CluFileMgr* pFileMgr)
 {
 	LTLink*        pHead;
 	LTLink*        pCur;
@@ -668,7 +669,7 @@ void clu_sub_404480(CluFileMgr* pFileMgr)
 
 	if (pFileMgr->m_pQueue)
 	{
-		clu_sub_42f780(pFileMgr->m_pQueue);
+		clu_fq_Destroy(pFileMgr->m_pQueue);
 		pFileMgr->m_pQueue = LTNULL;
 	}
 }
@@ -711,7 +712,7 @@ void clu_fm_AddTrees(CluFileMgr* pMgr, char** pNames, int nNames,
 
 		if (pTree)
 		{
-			pNode = (CluTreeNode*)clu_sub_428fd0(sizeof(CluTreeNode));
+			pNode = (CluTreeNode*)clu_dalloc(sizeof(CluTreeNode));
 
 			pNode->m_pTree = pTree;
 			pNode->m_Link.m_pData = pNode;
@@ -749,7 +750,7 @@ char* clu_fm_GetFilename(CluFileMgr* pFileMgr, CClientFileRef* pIdent)
 
 	if (pIdent->m_nFileType == 2)
 	{
-		pRec = clu_sub_404410(pFileMgr, pIdent->m_nLocalID);
+		pRec = clu_fm_FindServerFile(pFileMgr, pIdent->m_nLocalID);
 		if (pRec)
 			return pRec->m_pName;
 
@@ -802,7 +803,7 @@ CluFileRec* clu_fm_GetFileRec(CluFileMgr* pMgr, CClientFileRef* pIdent, uint8 nF
 
 	if (pIdent->m_nFileType == 2)
 	{
-		pNetRec = clu_sub_404410(pMgr, pIdent->m_nLocalID);
+		pNetRec = clu_fm_FindServerFile(pMgr, pIdent->m_nLocalID);
 		if (!pNetRec)
 			return LTNULL;
 
@@ -836,7 +837,7 @@ CluFileRec* clu_fm_GetFileRec(CluFileMgr* pMgr, CClientFileRef* pIdent, uint8 nF
 	if (!pName)
 		return LTNULL;
 
-	clu_sub_403f90(pName, szName, 256);
+	clu_fm_NormalizePath(pName, szName, 256);
 
 	nHash = 0;
 	nLen = 0;
@@ -899,7 +900,7 @@ CluFileRec* clu_fm_GetFileRec(CluFileMgr* pMgr, CClientFileRef* pIdent, uint8 nF
 
 // ----------------------------------------------------------------------- //
 //  0x004048c0 / 0x00404950 -- the run continues past 0x0040488d: after
-//  0x00404890 (lt2new2.cpp's sub_00404890) come the two workers ILTClient's
+//  0x00404890 (lt2new2.cpp's fm_OpenRec) come the two workers ILTClient's
 //  OpenFile (slot 42, 0x00406610) and CopyFile (slot 43, 0x004066f0) call
 //  with m_pFileMgr first.  Both walk m_TreeList exactly as
 //  clu_fm_FindTreeWithFile does and open through 0x00420ec0
@@ -933,7 +934,7 @@ ILTStream* clu_fm_OpenFile(CluFileMgr* pMgr, CClientFileRef* pIdent)
 
 	if (pIdent->m_nFileType == 2)
 	{
-		pRec = clu_sub_404410(pMgr, pIdent->m_nLocalID);
+		pRec = clu_fm_FindServerFile(pMgr, pIdent->m_nLocalID);
 		if (!pRec)
 			return LTNULL;
 

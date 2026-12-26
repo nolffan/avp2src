@@ -59,12 +59,12 @@
 
 // The walked object.  +0x18c and +0x1a4 are src/engine/server's LTObject
 // m_Pos and m_Radius, which ltobject_internal.h and clientmgr.h both carry;
-// +0x58 is ltobject_internal.h's m_Unknown58.
+// +0x58 is ltobject_internal.h's m_nFrameCode.
 class CVisObjectQ488
 {
 public:
 	uint8    m_pad_00[0x58];
-	uint32   m_Unknown58;                    // 0x058
+	uint32   m_nFrameCode;                   // 0x058
 	uint8    m_pad_5c[0x18c - 0x5c];
 	// AVP2: as Primal Hunt (PH addresses) -- the object is eight bytes longer below here (0x004a8e0b reads
 	// m_Pos at +0x194, 0x004a8e3e the radius at +0x1ac).
@@ -213,7 +213,7 @@ public:
 	VisCollectFnQ488 m_CollectFn;            // 0x10
 	VisFilterFnQ488  m_FilterFn;             // 0x14
 	void*            m_pUser;                // 0x18
-	uint32           m_Unknown1c;            // 0x01c  the visit mark
+	uint32           m_nFrameCode;           // 0x01c  the visit mark
 
 	// STAND-IN (name and existence ours): the leaves path's record report
 	// written as an inline helper.  It is here for its INLINE COST: without
@@ -355,7 +355,7 @@ void vis_CollectListQ488(LTLinkQ46C* pHead, CVisObjectQ488*** ppArray,
 		CVisObjectQ488* pObj = (CVisObjectQ488*)pCur->m_pData;
 
 		if (*ppArray < g_pVisLimitQ488 &&
-		    pObj->m_Unknown58 != g_pVisQueryQ488->m_Unknown1c)
+		    pObj->m_nFrameCode != g_pVisQueryQ488->m_nFrameCode)
 		{
 			(*ppArray)[*pnCount] = pObj;
 			(*pnCount)++;
@@ -419,7 +419,7 @@ inline CVisObjectQ488** vis_FilterNegQ488(LTPlane* pPlane, CVisObjectQ488** pIn,
 	{
 		CVisObjectQ488* pObj = *pIn;
 
-		if (pObj->m_Unknown58 != g_pVisQueryQ488->m_Unknown1c)
+		if (pObj->m_nFrameCode != g_pVisQueryQ488->m_nFrameCode)
 		{
 			if (pPlane->DistTo(pObj->m_Pos) < pObj->m_Radius + 0.1f)
 			{
@@ -467,7 +467,7 @@ inline CVisObjectQ488** vis_FilterPosQ488(LTPlane* pPlane, CVisObjectQ488** pIn,
 	{
 		CVisObjectQ488* pObj = *pIn;
 
-		if (pObj->m_Unknown58 != g_pVisQueryQ488->m_Unknown1c)
+		if (pObj->m_nFrameCode != g_pVisQueryQ488->m_nFrameCode)
 		{
 			if (pPlane->DistTo(pObj->m_Pos) > -(pObj->m_Radius + 0.1f))
 			{
@@ -508,9 +508,9 @@ inline void vis_WalkNodeQ488(VisNodeQ488* pNode, CVisObjectQ488** pArray,
 			g_pVisCursorQ488 = pArray;
 			while (nCount--)
 			{
-				if ((*g_pVisCursorQ488)->m_Unknown58 != g_pVisQueryQ488->m_Unknown1c)
+				if ((*g_pVisCursorQ488)->m_nFrameCode != g_pVisQueryQ488->m_nFrameCode)
 				{
-					(*g_pVisCursorQ488)->m_Unknown58 = g_pVisQueryQ488->m_Unknown1c;
+					(*g_pVisCursorQ488)->m_nFrameCode = g_pVisQueryQ488->m_nFrameCode;
 					g_pVisQueryQ488->m_ObjFn(*g_pVisCursorQ488, g_pVisQueryQ488->m_pUser);
 				}
 

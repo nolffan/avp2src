@@ -28,7 +28,7 @@ class CPacketHelperView;
 class CRecF4;
 class CSpriteInstQ414;
 class CThreadMessageView;
-class CUnknown6A8Obj;
+class CObjectMoverSlot;
 class CluFileMgr;
 class IClientShell;
 class ILTClient;
@@ -66,10 +66,10 @@ public:
 	CClientMsgObjectHelper* m_pObjectHelper;      // 0x04c0
 	ILTClient*        m_pClientDE;                // 0x04c4
 	uint8             m_MoveAbstract[0x4dc - 0x4c8];  // 0x04c8
-	LTVector          m_vUnknown04dc;             // 0x04dc
+	LTVector          m_vGlobalForce;             // 0x04dc
 	uint8             m_pad_04e8[0x508 - 0x4e8];
 	CollisionInfo*    m_pCollisionInfo;           // 0x0508  the server manager's 0x6ac
-	CUnknown6A8Obj*   m_pCSBase;                  // 0x050c  the server manager's 0x6a8, which the
+	CObjectMoverSlot*   m_pCSBase;                // 0x050c  the server manager's 0x6a8, which the
 	                                              //         physics mover wants beside the world
 
 	// The network, and the DLLs.
@@ -107,7 +107,7 @@ public:
 
 	// Time.
 	uint8             m_RateTracker[0x0c];        // 0x12f4
-	uint8             m_Sub1300[0x1364 - 0x1300];  // 0x1300
+	uint8             m_GraphDisplay[0x1364 - 0x1300]; // 0x1300
 	float             m_fPrevTime;                // 0x1364
 	float             m_fFrameTime;               // 0x1368  in seconds
 	float             m_fTime;                    // 0x136c  the game's clock
@@ -141,7 +141,7 @@ public:
 	char*             m_ResTrees[20];             // 0x1648
 	uint32            m_nResTrees;                // 0x1698
 	uint8             m_DemoMgr[0x16b4 - 0x169c];  // 0x169c
-	uint32            m_Unknown16b4;              // 0x16b4
+	uint32            m_nDemoMode;                // 0x16b4
 	uint8             m_LoadThread[0x171c - 0x16b8];  // 0x16b8
 	Model*            m_pPlaceholderModel;        // 0x171c
 	void*             m_pVideoMgr;                // 0x1720
@@ -170,16 +170,16 @@ public:
 	void     OnExitWorld(CClientShell* pShell);       // 0x0040fd70
 	LTRESULT LoadWorldQ2B(struct CWorldLoadRequestQ2B* pRequest);  // 0x004224d0
 	LTBOOL   InheritWorld(class CServerWorldQ2B* pWorld);  // 0x004248d0
-	void     Sub4250e0Q2B(ILTStream* pStream);        // 0x004250e0
-	void     Sub410e40Q556();                         // PH 0x00410e40
-	void     Sub4105c0();                             // 0x004105c0
+	void     LoadObjectsQ2B(ILTStream* pStream);        // 0x004250e0
+	void     StartPeerAuthQ556();                         // PH 0x00410e40
+	void     RestartConsole();                             // 0x004105c0
 	LTBOOL   AttachWorldModel(class CClientModelInstQ474* pObject, char* pName);
 	inline class WorldPolyQ4055* FindPoly(uint32 hPoly);
 	void     LightAnimChanged(LightAnim* pAnim);      // 0x00425580
 
 	CClientMsgQ411* StartMessage();                   // 0x004113e0
 	void     SetPacketHelper(CPacketHelperView* pPacket);  // 0x00411440
-	void     sub_411000Q517(class CPacketQ478* pPacket);  // 0x00411000
+	void     OnPeerAuthPacketQ517(class CPacketQ478* pPacket);  // 0x00411000
 	inline void SendToServerQ2B(class CPacket* pMsg);
 	void     HandleThreadMessage(CThreadMessageView* pMsg);  // 0x00410640
 	LTRESULT GetMiscCRCQ556(const char* pFiles, uint32& nCRC);  // PH 0x004133c0
@@ -188,8 +188,8 @@ public:
 	LTBOOL   CreateRenderWorld();                     // 0x00410510
 	void     DestroyRenderWorld();                    // 0x00410530
 	void     BindAllTextures();                       // 0x00410540
-	void     FreeList1110Contents();                  // 0x00410590
-	void     Sub410610();                             // 0x00410610
+	void     FreeAllTextureData();                    // 0x00410590
+	void     TermConsole();                             // 0x00410610
 	void     SetGlobals();                            // 0x00410620
 	LTRESULT FreeUnusedModels();                      // 0x004114a0
 

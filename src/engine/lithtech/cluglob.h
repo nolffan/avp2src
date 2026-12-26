@@ -37,7 +37,7 @@ struct CluClientGlob
 	CClientMgr* m_pClientMgr;          // 0x054  0x004b0b14
 	int               m_bInInitRender;       // 0x058  0x004b0b18
 	int               m_bBreakOnError;       // 0x05c  0x004b0b1c  the debug-break flag
-	int               m_nUnknown60;          // 0x060  1 at start-up, toggled by
+	int               m_bClientActive;       // 0x060  1 at start-up, toggled by
 	                                         //        the focus handler
 	int               m_bAppLostFocus;       // 0x064  0x004b0b24
 	int               m_bMinimizing;         // 0x068  set by SC_CLOSE

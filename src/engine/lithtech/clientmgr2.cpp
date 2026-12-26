@@ -150,15 +150,15 @@ extern ConsoleState     g_ClientConsoleState;     // 0x004b2f00
 void con_ParseCommands(ConsoleStateRef* pState, char* pCommands, int nStage,
                        int nAlwaysOne);                             // 0x0041b420
 void con_RunFile(ConsoleStateRef* pState, char* pFilename);         // 0x0041b4c0
-void con_Sub41b820(int nWhich);                                     // 0x0041b820
+void con_TermConsole(int nWhich);                                     // 0x0041b820
 
 // 0x00462900 is NOT dfree -- the shipped call below resolves here, while our `dfree` links to dalloc.cpp's real one somewhere else
 // entirely.  This is the texture-data release: it hands the texture to the
 // render DLL's own entry, then frees m_pEngineData unless it carries
 // TDFLAG_TEXMOD.  See src/engine/lithtech/clienttexmgr.cpp, which decodes it.
 void  tex_FreeTextureData(void* pTexture);                          // 0x00462900
-void  sub_483c60(void* pItem);                                      // 0x00483c60
-void  sub_429080(void* pItem);                                      // 0x00429080
+void  spr_Destroy(void* pItem);                                      // 0x00483c60
+void  dfree(void* pItem);                                      // 0x00429080
 // 0x00490200 is the image's one bare `ret`: /OPT:ICF folded every empty
 // function onto it.  clienttexmgr.cpp defines it with one fixed argument,
 // the manager, and both sites here are reached through that.  It has to be
@@ -166,16 +166,16 @@ void  sub_429080(void* pItem);                                      // 0x0042908
 // up after each call instead of sharing BindAllTextures' one `add $0xc`.
 class CClientMgr;
 void  sub_490200(CClientMgr* pClientMgr);             // 0x00490200
-void  sub_404480(class CFileMgrView* pFileMgr);                     // 0x00404480
-void  sub_41b200(void* pSub1268);                                   // 0x0041b200
-void* sub_42cb20(int n1, int n2);                                   // 0x0042cb20
+void  fm_ResetServerFiles(class CFileMgrView* pFileMgr);                     // 0x00404480
+void  con_Term(void* pSub1268);                                   // 0x0041b200
+void* dhash_Create(int n1, int n2);                                   // 0x0042cb20
 // The client message-dispatch table fill: zeroes 0x100 dwords at 0x004b48d0
 // and stores nineteen handlers.  cdecl, no arguments -- reconstructed in
 // src/engine/lithtech/cmodelload.cpp under this name.
-void  cm_InitTable4b48d0Q474();                                     // 0x00477fe0
-void  sub_411c80(CClientMgr* pClientMgr, void* pRecord, int nFlag); // 0x00411c80
+void  cm_InitPacketHandlersQ474();                                  // 0x00477fe0
+void  cm_RemoveObjectList(CClientMgr* pClientMgr, void* pRecord, int nFlag); // 0x00411c80
 LTBOOL surface_CopyOut(CSurfaceView* pSurface);                     // 0x0040f150
-void  sub_414240(CClientMgr* pClientMgr, class CWtWorldView* pWorld); // 0x00414240
+void  cm_BindWorldTextures(CClientMgr* pClientMgr, class CWtWorldView* pWorld); // 0x00414240
 
 
 // ======================================================================= //
@@ -424,7 +424,7 @@ LTRESULT CClientMgr::StartGame(StartGameRequest* pRequest)
 				return dResult;
 		}
 
-		dResult = pShell->SetUnknown30(pDriver);                    // 0x0041187f
+		dResult = pShell->SetConnection(pDriver);                   // 0x0041187f
 
 		if (dResult != LT_OK)                                       // 0x00411884
 			return dResult;
@@ -442,7 +442,7 @@ LTRESULT CClientMgr::StartGame(StartGameRequest* pRequest)
 		if (dResult != LT_OK)                                       // 0x004117e6
 			return dResult;
 
-		dResult = pShell->SetUnknown30(pDriver);                    // 0x004117f1
+		dResult = pShell->SetConnection(pDriver);                   // 0x004117f1
 
 		if (dResult != LT_OK)                                       // 0x004117f6
 			return dResult;
@@ -617,7 +617,7 @@ LTRESULT CClientMgr::StartGame(StartGameRequest* pRequest)
 	if (pRequest->m_Type != STARTGAME_HOST &&
 	    pRequest->m_Type != STARTGAME_HOSTTCP &&
 	    pRequest->m_Type != STARTGAME_NORMAL)
-		Sub410e40Q556();                                            // 0x004119f3
+		StartPeerAuthQ556();                                            // 0x004119f3
 
 	return LT_OK;
 }
@@ -748,7 +748,7 @@ void CClientMgr::DestroyRenderWorld()
 // First the render DLL's no-argument entry at RenderStruct+0xf8
 // (0x004b4450; clientworldinfo.cpp's table has its one caller here), only
 // while the renderer is up and the entry is set; then the same LTList walk
-// as FreeList1110Contents below, each payload handed to rif_BindTexture
+// as FreeAllTextureData below, each payload handed to rif_BindTexture
 // (0x004628e0) with 0 and then to the folded empty 0x00490200 with the
 // manager.  The two cdecl calls share one `add $0xc`.  (name ours)
 void  rif_BindTextureQ411(void* pTexture, LTBOOL bChanged);        // 0x004628e0
@@ -777,7 +777,7 @@ void CClientMgr::BindAllTextures()
 // link's m_pData at +0x08.  The list is left with its links intact; only the
 // payloads go, which is what says this is a free-the-contents pass and not a
 // Clear.
-void CClientMgr::FreeList1110Contents()
+void CClientMgr::FreeAllTextureData()
 {
 	LTLink* pCur = m_Textures.m_Head.m_pNext;
 
@@ -861,14 +861,14 @@ void CClientShell::SetDisconnectCode(uint32 nCode, const char* pMsg)
 //
 // cdecl, one argument: the `mov 0x8(%esp),%ebx` is past the `push %ebx`, so
 // it is argument one.
-void cm_ClearList1100(LTList* pList)
+void cm_DestroySprites(LTList* pList)
 {
 	LTLink* pCur = pList->m_Head.m_pNext;
 
 	while (pCur != &pList->m_Head)
 	{
 		LTLink* pNext = pCur->m_pNext;
-		sub_483c60(pCur->m_pData);
+		spr_Destroy(pCur->m_pData);
 		pCur = pNext;
 	}
 
@@ -955,7 +955,7 @@ CClientMsgQ411* CClientMgr::StartMessage()
 	// AVP2: the holder is declared empty and then assigned the 0x44c-byte
 	// message (Primal Hunt 0x004131e0: the null store at 0x004131f0 ahead of
 	// the call, EH states 1 then 0 round the temporary), clientmgr3.cpp's
-	// Sub415810 shape.
+	// SendClientUpdate shape.
 	//
 	// NEAR (PH 170/170, one register): the local's closing Release loads
 	// the vtable into %edx, ours into %eax.  The same with a separate holder
@@ -981,7 +981,7 @@ CClientMsgQ411* CClientMgr::StartMessage()
 // is split on "; \n\r\t" (0x004e173c); a name without a '*' (0x004e1738)
 // is opened as it is, a name with one is a prefix and a suffix, the prefix
 // cut back to its directory -- at a '\\' or, unlike the server's, a '/'
-// (0x004134ca/0x004134ce) -- whose listing (sub_404610, 0x00404a90) is
+// (0x004134ca/0x004134ce) -- whose listing (fm_GetFileList, 0x00404a90) is
 // matched with _strnicmp (0x004ce090) on both ends.  Each file goes through
 // a type-1 CClientFileRef (two of them, one per arm: the 0x5b0 frame) to the
 // file manager's open (0x00404d30) and through ILTCommon::GetCRC (slot 15)
@@ -993,7 +993,7 @@ CClientMsgQ411* CClientMgr::StartMessage()
 class CFileMgr;
 class CluFileMgr;
 class ILTStream;
-FileEntry* sub_404610(CFileMgr* pFileMgr, char* pDirName);         // 0x00404a90 (clientinterface.cpp)
+FileEntry* fm_GetFileList(CFileMgr* pFileMgr, char* pDirName);         // 0x00404a90 (clientinterface.cpp)
 ILTStream* clu_fm_OpenFile(CluFileMgr* pMgr, CClientFileRef* pIdent); // 0x00404d30 (clientwin.cpp)
 void       fs_FreeFileList(FileEntry* pList);                       // 0x00442850
 
@@ -1062,7 +1062,7 @@ LTRESULT CClientMgr::CreateStringCRC(char* pFiles, uint32* pCRC)
 				for (int i = strlen(szDir); i > 0 && szDir[i] != '\\' && szDir[i] != '/'; i--)
 					szDir[i] = 0;
 
-				FileEntry* pList  = sub_404610((CFileMgr*)m_pFileMgr, szDir);
+				FileEntry* pList  = fm_GetFileList((CFileMgr*)m_pFileMgr, szDir);
 				FileEntry* pEntry = pList;
 				uint32 nPrefixLen = strlen(szPrefix);
 				uint32 nSuffixLen = strlen(szSuffix);
@@ -1317,7 +1317,8 @@ void cm_RunConsoleFile(CClientMgr* pClientMgr, char* pFilename)
 void     cm_GetRenderModeQ5(RMode* pMode);                            // 0x0040f810
 LTRESULT r_InitRenderQ5(CClientMgr* pClientMgr, RMode* pMode);    // 0x004623d0
 
-LTRESULT sub_4116d0(CClientMgr* pClientMgr)
+// 0x004116d0
+LTRESULT cm_RestartRender(CClientMgr* pClientMgr)
 {
 	RMode mode;
 
@@ -1553,14 +1554,12 @@ LTBOOL cm_RenderCamera(CClientMgr* pClientMgr, CCameraQ5* pCamera,
 	return LTFALSE;
 }
 
-// 0x00411a50 — free the 0x1110 list's contents and then whatever 0x00410540
-// holds.  cdecl, one argument; both callees are reached with `this` in %ecx
-// 0x00411a50 — free the 0x1110 list's contents and then bind them again
+// 0x00411a50 — free every shared texture's data and then bind them again
 // (0x00410540).  cdecl, one argument; both callees are reached with `this` in %ecx
 // off the same pointer, which is what says the argument is the manager.
-void cm_FreeList1110AndMore(CClientMgr* pClientMgr)
+void cm_RebindTextures(CClientMgr* pClientMgr)
 {
-	pClientMgr->FreeList1110Contents();
+	pClientMgr->FreeAllTextureData();
 	pClientMgr->BindAllTextures();
 }
 
@@ -1573,9 +1572,10 @@ void cm_FreeList1110AndMore(CClientMgr* pClientMgr)
 // With nFlag set, objects whose server id (+0xb8) is 0xffff -- client-only
 // objects -- are left alone: ResetRecords (0x00413cf0) passes 1, CClientMgr's
 // teardown in clientmgr3.cpp passes 0.  (Name ours.)
-LTRESULT sub_411bf0(CClientMgr* pClientMgr, CClientObjIDView* pObj); // 0x00411bf0
+LTRESULT cm_RemoveObject(CClientMgr* pClientMgr, CClientObjIDView* pObj); // 0x00411bf0
 
-void sub_411c80(CClientMgr* pClientMgr, void* pRecord, int nFlag)
+// 0x00411c80
+void cm_RemoveObjectList(CClientMgr* pClientMgr, void* pRecord, int nFlag)
 {
 	// The head as a named local is what puts it in %edi and the flag in
 	// %ebx as shipped; the for-loop over pList->m_Head swaps the two.
@@ -1588,7 +1588,7 @@ void sub_411c80(CClientMgr* pClientMgr, void* pRecord, int nFlag)
 		CClientObjIDView* pObj = (CClientObjIDView*)pCur->m_pData;
 
 		if (!nFlag || pObj->m_nServerID != 0xffff)
-			sub_411bf0(pClientMgr, pObj);
+			cm_RemoveObject(pClientMgr, pObj);
 
 		pCur = pNext;
 	}
@@ -1598,12 +1598,12 @@ void sub_411c80(CClientMgr* pClientMgr, void* pRecord, int nFlag)
 // (pClientMgr, nServerID, pRequest, phObject, bMove, bRotate), LT_OK or
 // the first failure.  The object manager at +0x1ec allocates it
 // (0x0045bcf0), the type-indexed create hook initialises it (0x00477d60,
-// cmodelload.cpp's counterpart of sub_411bf0's 0x00477d90) and on failure
+// cmodelload.cpp's counterpart of cm_RemoveObject's 0x00477d90) and on failure
 // the manager frees it again.  A real server id is claimed in the table at
 // +0x11dc.  Then the two flags choose which of the position/rotation
 // setters run, a non-unit scale is applied, world models and containers
 // get 0x00450fc0, and bit 0 of 0x004b44a4 is set -- the mirror image of
-// sub_411bf0's bit 1.  Callers: csvis.cpp (1,0 and 0,0) and
+// cm_RemoveObject's bit 1.  Callers: csvis.cpp (1,0 and 0,0) and
 // clientinterface.cpp's CreateObject (1,1).  (Names ours.)
 class CObjMapEntryQ5
 {
@@ -1628,10 +1628,11 @@ void     cm_RotateObjectQ5(CClientMgr* pClientMgr, CClientObjIDView* pObj,
                            LTRotation* pRot);                        // 0x00420880
 void     cm_ScaleObjectQ5(CClientMgr* pClientMgr, CClientObjIDView* pObj,
                           LTVector* pScale);                         // 0x00420580
-void     obj_Sub450fc0Q5(CClientObjIDView* pObj);                    // 0x00450fc0
+void     obj_RetransformWorldModelDimsQ5(CClientObjIDView* pObj);                    // 0x00450fc0
 void     om_RemoveObjectQ5(void* pObjectMgr, CClientObjIDView* pObj); // 0x0045bde0
 
-LTRESULT sub_411a70(CClientMgr* pClientMgr, uint16 nServerID,
+// 0x00411a70
+LTRESULT cm_CreateObject(CClientMgr* pClientMgr, uint16 nServerID,
                     CClientCreateRequest* pRequest, CClientObjIDView** phObject,
                     int bMove, int bRotate)
 {
@@ -1682,7 +1683,7 @@ LTRESULT sub_411a70(CClientMgr* pClientMgr, uint16 nServerID,
 		cm_ScaleObjectQ5(pClientMgr, pObj, &pStruct->m_Scale);         // 0x00411ba3
 
 	if (pObj->m_ObjectType == OT_WORLDMODEL || pObj->m_ObjectType == OT_CONTAINER)
-		obj_Sub450fc0Q5(pObj);                                         // 0x00411bc0
+		obj_RetransformWorldModelDimsQ5(pObj);                                         // 0x00411bc0
 
 	*phObject = pObj;                                                  // 0x00411bd0
 	g_RenderStruct.m_dwDirtyFlags |= 1;                                         // 0x00411bd9
@@ -1700,8 +1701,8 @@ LTRESULT sub_411a70(CClientMgr* pClientMgr, uint16 nServerID,
 // OT_MODEL objects have their textures released by 0x00420330; and the
 // object manager at +0x1ec frees it.  Last, bit 1 of 0x004b44a4 is set.
 // (Names ours.)
-void     obj_Sub450b50Q5(CClientObjIDView* pObj);                    // 0x00450b50
-void     obj_Sub450b90Q5(CClientObjIDView* pObj);                    // 0x00450b90
+void     obj_UnlinkTrackersAQ5(CClientObjIDView* pObj);                    // 0x00450b50
+void     obj_UnlinkTrackersBQ5(CClientObjIDView* pObj);                    // 0x00450b90
 void     obj_FreeDataQ5(CClientObjIDView* pObj);                     // 0x00429740
 // cmodelload.cpp's cm_RunRemoveHookQ474, under its own name and types; the
 // answer is ignored here.
@@ -1714,10 +1715,11 @@ class CClientObject;
 void     cm_ReleaseObjectTexturesQ404(CClientMgr* pClientMgr, CClientObject* hObj);
 void     om_RemoveObjectQ5(void* pObjectMgr, CClientObjIDView* pObj); // 0x0045bde0
 
-LTRESULT sub_411bf0(CClientMgr* pClientMgr, CClientObjIDView* pObj)
+// 0x00411bf0
+LTRESULT cm_RemoveObject(CClientMgr* pClientMgr, CClientObjIDView* pObj)
 {
-	obj_Sub450b50Q5(pObj);
-	obj_Sub450b90Q5(pObj);
+	obj_UnlinkTrackersAQ5(pObj);
+	obj_UnlinkTrackersBQ5(pObj);
 	obj_FreeDataQ5(pObj);
 
 	if (pObj->m_ClientFlags180 & 1)
@@ -1757,7 +1759,7 @@ void cm_ClearChain1264(CClientMgr* pClientMgr)
 	while (pCur)
 	{
 		CChain1264* pNext = *(CChain1264**)((uint8*)pCur + 4);
-		sub_429080(pCur);
+		dfree(pCur);
 		pCur = pNext;
 	}
 
@@ -1784,8 +1786,8 @@ void cm_OnShellTerm(CClientMgr* pClientMgr, CClientShell* pShell)
 	memset(pClientMgr->m_SkyObjects, 0xff,
 	       sizeof(pClientMgr->m_SkyObjects));
 
-	sub_404480((CFileMgrView*)pClientMgr->m_pFileMgr);
-	sub_41b200(pClientMgr->m_ServerConsoleState);
+	fm_ResetServerFiles((CFileMgrView*)pClientMgr->m_pFileMgr);
+	con_Term(pClientMgr->m_ServerConsoleState);
 }
 
 // AVP2: Primal Hunt lithtech.exe 0x00413760 (210 bytes; AvP2 1.0.9.6's is
@@ -1858,16 +1860,15 @@ void cm_RunPlusCommandsQ546(CClientMgr* /*pClientMgr*/, int nSource,
 // links against.  The literal is the whole of it.  Its counterpart is
 // called with 1 from CClientMgr::Term (0x00410f92), which is what says the
 // argument is a stage and not a flag.
-void CClientMgr::Sub410610()
+void CClientMgr::TermConsole()
 {
-	con_Sub41b820(0);
+	con_TermConsole(0);
 }
 
 // 0x00414920 — a dword out of the manager, reached through the global.
 // The field is zeroed by the constructor at 0x00410ce5 and read by exactly
-// one caller (0x004746aa); nothing in this run writes it, so it keeps its
-// offset for a name.
-uint32 cm_GetUnknown11d8()
+// one caller (0x004746aa).
+uint32 cm_GetSurfaceEffects()
 {
 	return (*(uint32*)&g_pClientMgr->m_pSurfaceEffects);
 }
@@ -1891,19 +1892,19 @@ LTBOOL CClientShell::Init(CClientMgr* pClientMgr)
 {
 	m_pClientMgr = pClientMgr;
 
-	cm_InitTable4b48d0Q474();
+	cm_InitPacketHandlersQ474();
 
 	((CNetMgrQ2C*)m_pClientMgr->m_NetMgr)->m_pClientShell = this;
 	g_pClientShell = this;
 
-	m_pUnknown8c = sub_42cb20(0x64, 0);
+	m_hObjectRecHash = dhash_Create(0x64, 0);
 
 	return LTTRUE;
 }
 
 // 0x00413430 — store and report LT_OK.  The zero comes out of an `xor`
 // *after* the store, so it is the return value and not the value stored.
-LTRESULT CClientShell::SetUnknown30(uint32 nValue)
+LTRESULT CClientShell::SetConnection(uint32 nValue)
 {
 	m_Unknown30 = nValue;
 
@@ -1935,7 +1936,7 @@ void CClientShell::ResetRecords()
 	int i;
 
 	for (i = 0; i < 11; i++)
-		sub_411c80(m_pClientMgr, &m_pClientMgr->m_ObjectLists[i], 1);
+		cm_RemoveObjectList(m_pClientMgr, &m_pClientMgr->m_ObjectLists[i], 1);
 }
 
 // 0x004143d0 — bring the world down.
@@ -1959,7 +1960,7 @@ void cs_TermWorld(CClientShell* pShell)
 {
 	pShell->UnloadWorld();
 	pShell->ResetRecords();
-	pShell->sub_4143f0();
+	pShell->FreeWorldObjects();
 }
 
 // 0x00414860 — make sure the renderer has a world object.
@@ -2084,10 +2085,11 @@ public:
 	void Term();                                                     // 0x00424bc0
 };
 
-void sub_450b50(void* pObj);                                         // 0x00450b50
-void sub_450b90(void* pObj);                                         // 0x00450b90
+void obj_UnlinkTrackersA(void* pObj);                                         // 0x00450b50
+void obj_UnlinkTrackersB(void* pObj);                                         // 0x00450b90
 
-void CClientShell::sub_4143f0()
+// 0x004143f0
+void CClientShell::FreeWorldObjects()
 {
 	int     i;
 	LTLink* pHead;
@@ -2104,13 +2106,13 @@ void CClientShell::sub_4143f0()
 		for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 		{
 			pObj = pCur->m_pData;
-			sub_450b50(pObj);
-			sub_450b90(pObj);
+			obj_UnlinkTrackersA(pObj);
+			obj_UnlinkTrackersB(pObj);
 		}
 	}
 
-	sub_411c80(m_pClientMgr, &m_pClientMgr->m_ObjectLists[2], 0);
-	sub_411c80(m_pClientMgr, &m_pClientMgr->m_ObjectLists[9], 0);
+	cm_RemoveObjectList(m_pClientMgr, &m_pClientMgr->m_ObjectLists[2], 0);
+	cm_RemoveObjectList(m_pClientMgr, &m_pClientMgr->m_ObjectLists[9], 0);
 
 	DestroyRenderWorld();
 	cm_ClearChain1264(m_pClientMgr);
@@ -2142,7 +2144,7 @@ void cs_ReleaseArrayItems(CClientMgr* pClientMgr, CArray18C* pArray)
 	uint32 i;
 
 	for (i = 0; i < pArray->m_nItems; i++)
-		sub_414240(pClientMgr, *(CWtWorldView**)((uint8*)pArray->m_ppItems[i] + 4));
+		cm_BindWorldTextures(pClientMgr, *(CWtWorldView**)((uint8*)pArray->m_ppItems[i] + 4));
 }
 
 // 0x00414240 -- bind every surface of one world to its texture.  (Name ours.)
@@ -2203,7 +2205,7 @@ public:
 
 extern int g_DebugLevelQ14;                                         // 0x004b0ab0
 void     con_ConsolePrintQ14(char* pFormat, ...);                   // 0x0042e6f0
-void*    sub_429050(unsigned long nSize);                           // 0x00429050
+void*    dalloc_z(unsigned long nSize);                           // 0x00429050
 // The three callees under their definitions' names and types
 // (cmodelload.cpp, csvis.cpp, lttexmod.cpp); the arguments are cast.
 class CSpriteQ474;
@@ -2216,11 +2218,11 @@ void     spr_InitTrackerQ414(CSpriteTrackerQ414* pTracker,
                              CSpriteQ414* pSprite);                 // 0x00483cc0
 SharedTextureView* cm_AddSharedTexture(CClientMgr* pMgr,
                                        CClientFileRef* pRef);   // 0x0041ff90
-#define sub_476e80(pMgr, pRef, ppSprite) \
+#define cm_LoadSprite(pMgr, pRef, ppSprite) \
 	cm_LoadSpriteQ474((CClientMgr*)(pMgr), (pRef), (CSpriteQ474**)(ppSprite))
-#define sub_483cc0(pTracker, pSprite) \
+#define spr_InitTracker(pTracker, pSprite) \
 	spr_InitTrackerQ414((CSpriteTrackerQ414*)(pTracker), (CSpriteQ414*)(pSprite))
-#define sub_41ff90(pMgr, pRef) \
+#define cm_AddSharedTexture(pMgr, pRef) \
 	((void*)cm_AddSharedTexture((CClientMgr*)(pMgr), (pRef)))
 
 // NEAR (0x00418000, size-exact): the layout is now AvP2's; what is left
@@ -2228,7 +2230,8 @@ SharedTextureView* cm_AddSharedTexture(CClientMgr* pMgr,
 // and m_TextureNames both through %ecx with the `xor %eax` between them).
 // Assigning m_nFileType after the name, or indexing through pSurface (303
 // bytes), does not move it.
-void sub_414240(CClientMgr* pClientMgr, CWtWorldView* pWorld)
+// 0x00414240
+void cm_BindWorldTextures(CClientMgr* pClientMgr, CWtWorldView* pWorld)
 {
 	CClientFileRef ref;
 	uint32 i;
@@ -2248,14 +2251,14 @@ void sub_414240(CClientMgr* pClientMgr, CWtWorldView* pWorld)
 		if (pSurface->m_Flags & 0x4000)
 		{
 			void* pSprite;
-			if (sub_476e80(pClientMgr, &ref, &pSprite) == LT_OK)
+			if (cm_LoadSprite(pClientMgr, &ref, &pSprite) == LT_OK)
 			{
-				CChain1264* pRec = (CChain1264*)sub_429050(sizeof(CChain1264));
+				CChain1264* pRec = (CChain1264*)dalloc_z(sizeof(CChain1264));
 				pRec->m_pNext = (CChain1264*)pClientMgr->m_pSpriteInsts;
 				pClientMgr->m_pSpriteInsts = (CSpriteInstQ414*)pRec;
 				pRec->m_pSurface = pSurface;
 				pRec->m_pSprite = pSprite;
-				sub_483cc0(&pRec->m_Tracker, pSprite);
+				spr_InitTracker(&pRec->m_Tracker, pSprite);
 
 				if (pRec->m_Tracker.m_pCurFrame)
 					pSurface->m_pTexture = *pRec->m_Tracker.m_pCurFrame;
@@ -2263,7 +2266,7 @@ void sub_414240(CClientMgr* pClientMgr, CWtWorldView* pWorld)
 		}
 		else
 		{
-			pSurface->m_pTexture = sub_41ff90(pClientMgr, &ref);
+			pSurface->m_pTexture = cm_AddSharedTexture(pClientMgr, &ref);
 			if (!pSurface->m_pTexture && g_DebugLevelQ14 >= 1)
 				con_ConsolePrintQ14("Unable to find world texture %s", ref.m_pFilename);
 
@@ -2271,7 +2274,7 @@ void sub_414240(CClientMgr* pClientMgr, CWtWorldView* pWorld)
 			{
 				ref.m_nFileType = 1;
 				ref.m_pFilename = "textures\\default_texture.dtx";
-				pSurface->m_pTexture = sub_41ff90(pClientMgr, &ref);
+				pSurface->m_pTexture = cm_AddSharedTexture(pClientMgr, &ref);
 			}
 		}
 	}
@@ -2302,7 +2305,7 @@ void cs_InvalidateAndTerm()
 {
 	if (g_pClientShell)
 	{
-		g_pClientShell->m_Unknown6c = 0xffff;
+		g_pClientShell->m_ClientObjectID = 0xffff;
 		cs_TermWorld(g_pClientShell);
 	}
 }
@@ -2358,7 +2361,7 @@ class CClientMsgObjectHelper;
 // `add $0x18`.  (Names ours.)
 // Defined here, beside its one writer (written nowhere else in the image;
 // it follows clientshell.cpp's .bss run 0x004b17e4..0x004b17fc).
-uint32 g_Unknown4b1800;                                            // 0x004b1800
+uint32 g_nFrameUpdateTicks;                                        // 0x004b1800
 
 // A duplicate: clientupdate.cpp's CClientMgr::RunFrameUpdates is the
 // one both images place (Primal Hunt 0x00419fa0, AvP2 0x00417de0, the
@@ -2374,7 +2377,7 @@ void cs_Sub415f10(CClientMgr* pMgr);                           // 0x00415f10
 
 void CClientMgr::RunFrameUpdates()
 {
-	g_Unknown4b1800 = 0;
+	g_nFrameUpdateTicks = 0;
 
 	cs_UpdateSprites(this);
 	cs_UpdateAnimations(this);
@@ -3007,7 +3010,7 @@ LTBOOL CCollectionBase::Copy(CCollectionBase* pSource)
 // ======================================================================= //
 
 // Home: clientwin.cpp, which models this file manager in full as CluFileMgr
-// (0x00403fd0's run) and declares this address as clu_sub_404480.  Written
+// (0x00403fd0's run) and declares this address as clu_fm_ResetServerFiles.  Written
 // here rather than in clientwin.cpp; the view below restates only
 // the fields this function touches, at CluFileMgr's offsets.  Called from
 // cm_OnShellTerm above.  Close the cache tree, then for each of the 100
@@ -3049,13 +3052,14 @@ public:
 };
 
 void fs_CloseTree(void* pTree);                                     // 0x00420cd0
-void sub_42f780(void* pQueue);                                      // 0x0042f780
+void fq_Destroy(void* pQueue);                                      // 0x0042f780
 
-// A duplicate: clientfilemgr.cpp's clu_sub_404480 is the one both images
+// A duplicate: clientfilemgr.cpp's clu_fm_ResetServerFiles is the one both images
 // place (Primal Hunt 0x004048e0, AvP2 0x004043e0); cm_OnShellTerm reaches
 // it through link/aliases.rsp.
 #if 0
-void sub_404480(CFileMgrView* pFileMgr)
+// 0x00404480
+void fm_ResetServerFiles(CFileMgrView* pFileMgr)
 {
 	if (!pFileMgr)
 		return;
@@ -3090,7 +3094,7 @@ void sub_404480(CFileMgrView* pFileMgr)
 
 	if (pFileMgr->m_pQueue)
 	{
-		sub_42f780(pFileMgr->m_pQueue);
+		fq_Destroy(pFileMgr->m_pQueue);
 		pFileMgr->m_pQueue = LTNULL;
 	}
 }

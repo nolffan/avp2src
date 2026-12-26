@@ -46,26 +46,26 @@ struct TextureData
 // ---------------------------------------------------------------------- //
 struct StageMap                                         // 0x24 bytes
 {
-	StageMap()	{ m_18 = 0; m_1c = 0; m_20 = 0; }
+	StageMap()	{ m_iTexCoordFn = 0; m_iSetTextureFn = 0; m_iDrawBatchFn = 0; }
 
 	uint32		m_Data[6];                              // +0x00
-	uint32		m_18;                                   // +0x18
-	uint32		m_1c;                                   // +0x1c
-	uint32		m_20;                                   // +0x20
+	uint32		m_iTexCoordFn;                          // +0x18
+	uint32		m_iSetTextureFn;                        // +0x1c
+	uint32		m_iDrawBatchFn;                         // +0x20
 };
 
 struct PassDesc                                         // 0x8c bytes
 {
 	PassDesc();
 
-	uint32		m_00;                                   // +0x00
+	uint32		m_bAlphaBlend;                          // +0x00
 	uint32		m_04;                                   // +0x04
 	uint32		m_08;                                   // +0x08
-	uint32		m_0c;                                   // +0x0c
-	uint32		m_10;                                   // +0x10
-	uint32		m_14;                                   // +0x14
-	uint32		m_18;                                   // +0x18
-	uint32		m_1c;                                   // +0x1c
+	uint32		m_bLights;                              // +0x0c
+	uint32		m_iSetColorFn;                          // +0x10
+	uint32		m_iSpecularFn;                          // +0x14
+	uint32		m_iGetFlagsFn;                          // +0x18
+	uint32		m_nStages;                              // +0x1c
 	StageMap	m_Stages[3];                            // +0x20
 };
 
@@ -109,8 +109,8 @@ struct PassState                                        // 0x1dc bytes
 	PassState();
 
 	LTLink		m_Lists[0x20];                          // +0x000
-	uint32		m_180;                                  // +0x180
-	uint32		m_184;                                  // +0x184
+	uint32		m_SrcBlend;                             // +0x180
+	uint32		m_DestBlend;                            // +0x184
 	LTLink		m_Pending;                              // +0x188
 	TexStage	m_Stages[3];                            // +0x194
 };
@@ -145,22 +145,22 @@ struct PolyNode                                         // 0x28 bytes
 	PolyNode()
 	{
 		dl_TieOff(&m_Head);
-		dl_TieOff(&m_Link1);
-		m_Link1.m_pData = this;
-		dl_TieOff(&m_Link2);
-		m_Link2.m_pData = this;
+		dl_TieOff(&m_ListLink);
+		m_ListLink.m_pData = this;
+		dl_TieOff(&m_PendingLink);
+		m_PendingLink.m_pData = this;
 	}
 
 	~PolyNode()
 	{
-		dl_Remove(&m_Link1);
-		dl_Remove(&m_Link2);
+		dl_Remove(&m_ListLink);
+		dl_Remove(&m_PendingLink);
 	}
 
 	LTLink		m_Head;                                 // +0x00
-	uint32		m_0c;                                   // +0x0c
-	LTLink		m_Link1;                                // +0x10
-	LTLink		m_Link2;                                // +0x1c
+	uint32		m_Flags;                                        // +0x0c
+	LTLink		m_ListLink;                             // +0x10
+	LTLink		m_PendingLink;                          // +0x1c
 };
 
 class DrawPolyMgr;
@@ -203,7 +203,7 @@ public:
 
 	Material		m_Material;                         // +0x000
 	MaterialInst	m_Inst;                             // +0x1cc
-	uint16			m_768;                              // +0x768
+	uint16			m_FrameCode;                        // +0x768
 	MaterialInst*	m_pInst;                            // +0x76c
 	TexPair		m_TexScale[3];                          // +0x770
 	float		m_DetailScaleU;                         // +0x788
@@ -216,7 +216,7 @@ public:
 	TexCoordFn	m_GenTexCoords[3];                      // +0x7ac
 	TexCoordFn	m_GenTexCoordsAll;                      // +0x7b8
 	CMoArray<PolyBatch16>			m_Batches;          // +0x7bc
-	uint32		m_7d0;                                  // +0x7d0
+	uint32		m_nBatchVerts;                          // +0x7d0
 	ObjectBank<PolyNode, NullCS>	m_NodeBank;         // +0x7d4
 };
 
@@ -258,14 +258,14 @@ Material::Material()
 
 PassDesc::PassDesc()
 {
-	m_00 = 0;
+	m_bAlphaBlend = 0;
 	m_08 = 0;
 	m_04 = 0;
-	m_0c = 0;
-	m_10 = 0;
-	m_14 = 0;
-	m_18 = 0;
-	m_1c = 0;
+	m_bLights = 0;
+	m_iSetColorFn = 0;
+	m_iSpecularFn = 0;
+	m_iGetFlagsFn = 0;
+	m_nStages = 0;
 }
 
 MaterialInst::MaterialInst()
@@ -296,12 +296,12 @@ void DrawPolyMgr::Init()
 	strcpy(m_Material.m_Name, "TEST_GOURAUD");
 	m_Material.m_pInst = &m_Inst;
 	m_Material.m_nPasses = 1;
-	m_Material.m_Passes[0].m_00 = 0;
-	m_Material.m_Passes[0].m_10 = 1;
-	m_Material.m_Passes[0].m_14 = 0;
-	m_Material.m_Passes[0].m_1c = 1;
-	m_Material.m_Passes[0].m_Stages[0].m_18 = 0;
-	m_Material.m_Passes[0].m_Stages[0].m_1c = 0;
+	m_Material.m_Passes[0].m_bAlphaBlend = 0;
+	m_Material.m_Passes[0].m_iSetColorFn = 1;
+	m_Material.m_Passes[0].m_iSpecularFn = 0;
+	m_Material.m_Passes[0].m_nStages = 1;
+	m_Material.m_Passes[0].m_Stages[0].m_iTexCoordFn = 0;
+	m_Material.m_Passes[0].m_Stages[0].m_iSetTextureFn = 0;
 	m_Inst.m_pMaterial = &m_Material;
 	m_Inst.m_pNext = LTNULL;
 	m_pInst = &m_Inst;
@@ -586,13 +586,13 @@ void DrawPolyMgr::AddPoly(WorldPoly* pPoly, uint32 iPass)
 	uint32 type, flags;
 
 	pInst = m_Material.m_pInst;
-	g_GetFlagsFns[m_Material.m_Passes[iPass].m_18](pPoly, &type, &flags);
+	g_GetFlagsFns[m_Material.m_Passes[iPass].m_iGetFlagsFn](pPoly, &type, &flags);
 
 	pList = &pInst->m_Passes[iPass].m_Lists[type];
 	for (pCur = pList->m_pNext; pCur != pList; pCur = pCur->m_pNext)
 	{
 		pNode = (PolyNode*)pCur->m_pData;
-		if (pNode->m_0c == flags)
+		if (pNode->m_Flags == flags)
 		{
 			dl_Insert(&pNode->m_Head, &pPoly->m_Link);
 			return;
@@ -603,9 +603,9 @@ void DrawPolyMgr::AddPoly(WorldPoly* pPoly, uint32 iPass)
 	if (!pNode)
 		return;
 
-	pNode->m_0c = flags;
-	dl_Insert(pList, &pNode->m_Link1);
-	dl_Insert(&pInst->m_Passes[iPass].m_Pending, &pNode->m_Link2);
+	pNode->m_Flags = flags;
+	dl_Insert(pList, &pNode->m_ListLink);
+	dl_Insert(&pInst->m_Passes[iPass].m_Pending, &pNode->m_PendingLink);
 	dl_Insert(&pNode->m_Head, &pPoly->m_Link);
 }
 
@@ -620,14 +620,14 @@ void DrawPolyMgr::SetPassStates(PassDesc* pDesc, PassState* pState)
 	TexStage* pStage;
 	uint32 i;
 
-	g_pD3DDevice->SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, pDesc->m_00);
-	if (pDesc->m_00)
+	g_pD3DDevice->SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, pDesc->m_bAlphaBlend);
+	if (pDesc->m_bAlphaBlend)
 	{
-		g_pD3DDevice->SetRenderState(D3DRENDERSTATE_SRCBLEND, pState->m_180);
-		g_pD3DDevice->SetRenderState(D3DRENDERSTATE_DESTBLEND, pState->m_184);
+		g_pD3DDevice->SetRenderState(D3DRENDERSTATE_SRCBLEND, pState->m_SrcBlend);
+		g_pD3DDevice->SetRenderState(D3DRENDERSTATE_DESTBLEND, pState->m_DestBlend);
 	}
 
-	for (i=0; i < pDesc->m_1c; i++)
+	for (i=0; i < pDesc->m_nStages; i++)
 	{
 		pStage = &pState->m_Stages[i];
 
@@ -774,7 +774,7 @@ void DrawPolyMgr::Flush()
 	uint32 iPass, iStage, iNextPass;
 	uint32 oldAlphaBlend, oldSrcBlend, oldDestBlend;
 
-	m_768 = g_pRenderWorld->m_FrameCode;
+	m_FrameCode = g_pRenderWorld->m_FrameCode;
 
 	g_pD3DDevice->GetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, (unsigned long*)&oldAlphaBlend);
 	g_pD3DDevice->GetRenderState(D3DRENDERSTATE_SRCBLEND, (unsigned long*)&oldSrcBlend);
@@ -782,58 +782,58 @@ void DrawPolyMgr::Flush()
 
 	if (g_CV_TestGouraud.m_nValue)
 	{
-		m_Material.m_Passes[0].m_00 = 0;
-		m_Material.m_Passes[0].m_14 = 0;
+		m_Material.m_Passes[0].m_bAlphaBlend = 0;
+		m_Material.m_Passes[0].m_iSpecularFn = 0;
 		m_Material.m_nPasses = 1;
-		m_Material.m_Passes[0].m_10 = 1;
-		m_Material.m_Passes[0].m_18 = 0;
-		m_Material.m_Passes[0].m_1c = 1;
-		m_Material.m_Passes[0].m_Stages[0].m_18 = 0;
-		m_Material.m_Passes[0].m_Stages[0].m_1c = 0;
+		m_Material.m_Passes[0].m_iSetColorFn = 1;
+		m_Material.m_Passes[0].m_iGetFlagsFn = 0;
+		m_Material.m_Passes[0].m_nStages = 1;
+		m_Material.m_Passes[0].m_Stages[0].m_iTexCoordFn = 0;
+		m_Material.m_Passes[0].m_Stages[0].m_iSetTextureFn = 0;
 	}
 	else if (g_CV_TestLightmap.m_nValue)
 	{
 		m_Material.m_nPasses = 2;
-		m_Material.m_Passes[0].m_00 = 0;
-		m_Material.m_Passes[0].m_10 = 0;
-		m_Material.m_Passes[0].m_14 = 0;
-		m_Material.m_Passes[0].m_18 = 0;
-		m_Material.m_Passes[0].m_1c = 1;
-		m_Material.m_Passes[0].m_Stages[0].m_18 = 0;
-		m_Material.m_Passes[0].m_Stages[0].m_1c = 0;
+		m_Material.m_Passes[0].m_bAlphaBlend = 0;
+		m_Material.m_Passes[0].m_iSetColorFn = 0;
+		m_Material.m_Passes[0].m_iSpecularFn = 0;
+		m_Material.m_Passes[0].m_iGetFlagsFn = 0;
+		m_Material.m_Passes[0].m_nStages = 1;
+		m_Material.m_Passes[0].m_Stages[0].m_iTexCoordFn = 0;
+		m_Material.m_Passes[0].m_Stages[0].m_iSetTextureFn = 0;
 
-		m_Material.m_Passes[1].m_00 = 1;
-		m_Inst.m_Passes[1].m_180 = D3DBLEND_DESTCOLOR;
-		m_Inst.m_Passes[1].m_184 = D3DBLEND_SRCCOLOR;
-		m_Material.m_Passes[1].m_10 = 0;
-		m_Material.m_Passes[1].m_14 = 0;
-		m_Material.m_Passes[1].m_18 = 1;
-		m_Material.m_Passes[1].m_1c = 1;
-		m_Material.m_Passes[1].m_Stages[0].m_18 = 1;
-		m_Material.m_Passes[1].m_Stages[0].m_1c = 1;
+		m_Material.m_Passes[1].m_bAlphaBlend = 1;
+		m_Inst.m_Passes[1].m_SrcBlend = D3DBLEND_DESTCOLOR;
+		m_Inst.m_Passes[1].m_DestBlend = D3DBLEND_SRCCOLOR;
+		m_Material.m_Passes[1].m_iSetColorFn = 0;
+		m_Material.m_Passes[1].m_iSpecularFn = 0;
+		m_Material.m_Passes[1].m_iGetFlagsFn = 1;
+		m_Material.m_Passes[1].m_nStages = 1;
+		m_Material.m_Passes[1].m_Stages[0].m_iTexCoordFn = 1;
+		m_Material.m_Passes[1].m_Stages[0].m_iSetTextureFn = 1;
 	}
 	else
 	{
-		m_Material.m_Passes[0].m_00 = 0;
+		m_Material.m_Passes[0].m_bAlphaBlend = 0;
 		m_Material.m_nPasses = 1;
-		m_Material.m_Passes[0].m_10 = 0;
-		m_Material.m_Passes[0].m_14 = 0;
-		m_Material.m_Passes[0].m_1c = 2;
-		m_Material.m_Passes[0].m_Stages[0].m_18 = 0;
-		m_Material.m_Passes[0].m_Stages[0].m_1c = 0;
-		m_Material.m_Passes[0].m_18 = 0;
+		m_Material.m_Passes[0].m_iSetColorFn = 0;
+		m_Material.m_Passes[0].m_iSpecularFn = 0;
+		m_Material.m_Passes[0].m_nStages = 2;
+		m_Material.m_Passes[0].m_Stages[0].m_iTexCoordFn = 0;
+		m_Material.m_Passes[0].m_Stages[0].m_iSetTextureFn = 0;
+		m_Material.m_Passes[0].m_iGetFlagsFn = 0;
 
 		m_Inst.m_Passes[0].m_Stages[0].Set(D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_DIFFUSE,
 			D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_DIFFUSE);
 
-		m_Material.m_Passes[0].m_Stages[1].m_18 = 1;
-		m_Material.m_Passes[0].m_Stages[1].m_1c = 1;
+		m_Material.m_Passes[0].m_Stages[1].m_iTexCoordFn = 1;
+		m_Material.m_Passes[0].m_Stages[1].m_iSetTextureFn = 1;
 
 		m_Inst.m_Passes[0].m_Stages[1].Set(D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_CURRENT,
 			D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_CURRENT);
 	}
 
-	m_7d0 = 0;
+	m_nBatchVerts = 0;
 
 	pInst = m_pInst;
 	while (pInst)
@@ -849,16 +849,16 @@ void DrawPolyMgr::Flush()
 
 			SetPassStates(pDesc, pState);
 
-			if (pDesc->m_1c == 1)
+			if (pDesc->m_nStages == 1)
 			{
-				m_GenTexCoordsAll = g_TexCoordFns[pDesc->m_Stages[0].m_18];
+				m_GenTexCoordsAll = g_TexCoordFns[pDesc->m_Stages[0].m_iTexCoordFn];
 			}
 			else
 			{
-				for (iStage=0; iStage < pDesc->m_1c; iStage++)
-					m_GenTexCoords[iStage] = g_TexCoordFns[pDesc->m_Stages[iStage].m_18];
+				for (iStage=0; iStage < pDesc->m_nStages; iStage++)
+					m_GenTexCoords[iStage] = g_TexCoordFns[pDesc->m_Stages[iStage].m_iTexCoordFn];
 
-				m_GenTexCoordsAll = g_MultiTexCoordFns[pDesc->m_1c];
+				m_GenTexCoordsAll = g_MultiTexCoordFns[pDesc->m_nStages];
 			}
 
 			for (pLink = pPending->m_pNext; pLink != pPending; pLink = pNextLink)
@@ -869,9 +869,9 @@ void DrawPolyMgr::Flush()
 				pFirst = (WorldPoly*)pNode->m_Head.m_pNext;
 				if ((LTLink*)pFirst != &pNode->m_Head)
 				{
-					for (iStage=0; iStage < pDesc->m_1c; iStage++)
+					for (iStage=0; iStage < pDesc->m_nStages; iStage++)
 					{
-						if (!(this->*g_SetTextureFns[pDesc->m_Stages[iStage].m_1c])(pFirst, iStage))
+						if (!(this->*g_SetTextureFns[pDesc->m_Stages[iStage].m_iSetTextureFn])(pFirst, iStage))
 						{
 							AddDebugMessage(1, "Material '%s', pass %d, stage %d: TextureSrcInitFn failed.",
 								pMaterial, iPass, iStage);
@@ -959,9 +959,9 @@ void DrawPolyMgr::DrawPolyFirstPass(WorldPoly* pPoly, PassDesc* pDesc, uint32 iN
 	batch.m_pList = pPoly;
 	d3d_GetPolyVerts(pPoly, &pPolyVerts, &batch.m_nVerts);
 
-	batch.m_VertSize = g_PassVertSizes[pDesc->m_1c - 1];
-	pSetColor = g_SetColorFns[pDesc->m_10];
-	pSpecular = *g_SpecularFns[pDesc->m_14];
+	batch.m_VertSize = g_PassVertSizes[pDesc->m_nStages - 1];
+	pSetColor = g_SetColorFns[pDesc->m_iSetColorFn];
+	pSpecular = *g_SpecularFns[pDesc->m_iSpecularFn];
 
 	pOut = batch.m_Verts;
 	for (i=0; i < batch.m_nVerts; i++)
@@ -978,35 +978,35 @@ void DrawPolyMgr::DrawPolyFirstPass(WorldPoly* pPoly, PassDesc* pDesc, uint32 iN
 	batch.m_TexResult[1] = 0;
 	batch.m_TexResult[0] = 0;
 
-	if (((void *)pPoly->m_pLights) && pDesc->m_0c)
+	if (((void *)pPoly->m_pLights) && pDesc->m_bLights)
 	{
-		for (iStage=0; iStage < pDesc->m_1c; iStage++)
-			(this->*g_DrawBatchFns[pDesc->m_Stages[iStage].m_20])(&batch);
+		for (iStage=0; iStage < pDesc->m_nStages; iStage++)
+			(this->*g_DrawBatchFns[pDesc->m_Stages[iStage].m_iDrawBatchFn])(&batch);
 	}
 
 	pVerts = batch.m_Verts;
-	if (!g_ClipFns[pDesc->m_1c - 1](pPoly->m_PageFlags & 0x3f, &pVerts, &batch.m_nVerts))
+	if (!g_ClipFns[pDesc->m_nStages - 1](pPoly->m_PageFlags & 0x3f, &pVerts, &batch.m_nVerts))
 		return;
 
-	for (iStage=0; iStage < pDesc->m_1c; iStage++)
-		(this->*g_SetTextureFns2[pDesc->m_Stages[iStage].m_1c])(pPoly, iStage, batch.m_TexResult[iStage]);
+	for (iStage=0; iStage < pDesc->m_nStages; iStage++)
+		(this->*g_SetTextureFns2[pDesc->m_Stages[iStage].m_iSetTextureFn])(pPoly, iStage, batch.m_TexResult[iStage]);
 
-	g_pD3DDevice->DrawPrimitive(D3DPT_TRIANGLEFAN, g_PassFVFs[pDesc->m_1c - 1], pVerts, batch.m_nVerts, 0);
+	g_pD3DDevice->DrawPrimitive(D3DPT_TRIANGLEFAN, g_PassFVFs[pDesc->m_nStages - 1], pVerts, batch.m_nVerts, 0);
 
 	if (!iNextPass)
 		return;
 
-	if (m_Batches.GetSize() - m_7d0 < (uint32)batch.m_nVerts)
+	if (m_Batches.GetSize() - m_nBatchVerts < (uint32)batch.m_nVerts)
 	{
 		if (!m_Batches.NiceSetSize(m_Batches.GetSize() + 0x100))
 			return;
 	}
 
-	pPoly->m_BatchInfo = (m_7d0 << 16) | (batch.m_nVerts & 0xFFFF);
+	pPoly->m_BatchInfo = (m_nBatchVerts << 16) | (batch.m_nVerts & 0xFFFF);
 	if (pVerts == batch.m_Verts)
 		pPoly->m_PageFlags &= ~0x3f;
 
-	pStored = (StoredVert*)&m_Batches[m_7d0];
+	pStored = (StoredVert*)&m_Batches[m_nBatchVerts];
 	for (i=0; i < batch.m_nVerts; i++)
 	{
 		pStored->m_Vec = *(LTVector*)pVerts;
@@ -1015,7 +1015,7 @@ void DrawPolyMgr::DrawPolyFirstPass(WorldPoly* pPoly, PassDesc* pDesc, uint32 iN
 		pStored++;
 	}
 
-	m_7d0 += batch.m_nVerts;
+	m_nBatchVerts += batch.m_nVerts;
 	AddPoly(pPoly, 1);	// the first pass is pass 0: the next is pass 1
 }
 
@@ -1036,9 +1036,9 @@ void DrawPolyMgr::DrawPolyAdditionalPass(WorldPoly* pPoly, PassDesc* pDesc, uint
 	SetColorFn pSetColor;
 	SpecularFn pSpecular;
 
-	vertSize = g_PassVertSizes[pDesc->m_1c - 1];
-	pSetColor = g_SetColorFns[pDesc->m_10];
-	pSpecular = *g_SpecularFns[pDesc->m_14];
+	vertSize = g_PassVertSizes[pDesc->m_nStages - 1];
+	pSetColor = g_SetColorFns[pDesc->m_iSetColorFn];
+	pSpecular = *g_SpecularFns[pDesc->m_iSpecularFn];
 
 	d3d_GetPolyVerts(pPoly, &pPolyVerts, &nVerts);
 
@@ -1059,7 +1059,7 @@ void DrawPolyMgr::DrawPolyAdditionalPass(WorldPoly* pPoly, PassDesc* pDesc, uint
 		}
 
 		pVerts = verts;
-		if (!g_ClipFns[pDesc->m_1c - 1](pPoly->m_PageFlags & 0x3f, &pVerts, &nVerts))
+		if (!g_ClipFns[pDesc->m_nStages - 1](pPoly->m_PageFlags & 0x3f, &pVerts, &nVerts))
 			return;
 
 		if (nStored != nVerts)
@@ -1093,10 +1093,10 @@ void DrawPolyMgr::DrawPolyAdditionalPass(WorldPoly* pPoly, PassDesc* pDesc, uint
 		}
 	}
 
-	for (iStage=0; iStage < pDesc->m_1c; iStage++)
-		(this->*g_SetTextureFns2[pDesc->m_Stages[iStage].m_1c])(pPoly, iStage, 0);
+	for (iStage=0; iStage < pDesc->m_nStages; iStage++)
+		(this->*g_SetTextureFns2[pDesc->m_Stages[iStage].m_iSetTextureFn])(pPoly, iStage, 0);
 
-	g_pD3DDevice->DrawPrimitive(D3DPT_TRIANGLEFAN, g_PassFVFs[pDesc->m_1c - 1], pVerts, nVerts, 0);
+	g_pD3DDevice->DrawPrimitive(D3DPT_TRIANGLEFAN, g_PassFVFs[pDesc->m_nStages - 1], pVerts, nVerts, 0);
 
 	if (iNextPass)
 		AddPoly(pPoly, iNextPass);

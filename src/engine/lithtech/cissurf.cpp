@@ -715,7 +715,7 @@ void cis_DrawDIBToSurfaceQ40C(CSurfaceQ40C* hDest, CObj4a1ab4View* pDib,
 
 	if (pSrcRect)                                         // 0x0040c2dd
 	{
-		cis_ClipBlitQ40C(pDib->m_Unknown438, pDib->m_Unknown43c,
+		cis_ClipBlitQ40C(pDib->m_nWidth, pDib->m_nHeight,
 		                 pSrcRect->left, pSrcRect->top,
 		                 pSrcRect->right, pSrcRect->bottom,
 		                 hDest->m_nWidth, hDest->m_nHeight, destX, destY,
@@ -723,8 +723,8 @@ void cis_DrawDIBToSurfaceQ40C(CSurfaceQ40C* hDest, CObj4a1ab4View* pDib,
 	}
 	else
 	{
-		cis_ClipBlitQ40C(pDib->m_Unknown438, pDib->m_Unknown43c,
-		                 0, 0, pDib->m_Unknown438, pDib->m_Unknown43c,
+		cis_ClipBlitQ40C(pDib->m_nWidth, pDib->m_nHeight,
+		                 0, 0, pDib->m_nWidth, pDib->m_nHeight,
 		                 hDest->m_nWidth, hDest->m_nHeight, destX, destY,
 		                 &srcRect, &destRect);            // 0x0040c32d..0x0040c36f
 	}
@@ -743,9 +743,9 @@ void cis_DrawDIBToSurfaceQ40C(CSurfaceQ40C* hDest, CObj4a1ab4View* pDib,
 		request.m_pSrcFormat   = &pDib->m_Format;      // 0x0040c437
 		request.m_pDestScreen  = &g_ScreenFormat;         // 0x0040c445
 		request.m_pSrc         = pDib->m_Data.GetArray()
-		                       + srcRect.top * pDib->m_Unknown440
+		                       + srcRect.top * pDib->m_nPitch
 		                       + srcRect.left;            // 0x0040c407..0x0040c44d
-		request.m_nSrcPitch    = pDib->m_Unknown440;          // 0x0040c423
+		request.m_nSrcPitch    = pDib->m_nPitch;              // 0x0040c423
 		request.m_pSrcPalette  = pDib->m_Palette;         // 0x0040c43f / 0x0040c451
 		request.m_nWidth       = srcRect.right - srcRect.left;      // 0x0040c433
 		request.m_nHeight      = srcRect.bottom - srcRect.top;      // 0x0040c455
@@ -880,7 +880,7 @@ CSurfaceQ40C* cis_CreateSurfaceFromDIBQ40C(CObj4a1ab4View* pDib)
 {
 	CSurfaceQ40C* pSurface;
 
-	pSurface = cis_CreateSurfaceQ40C(pDib->m_Unknown438, pDib->m_Unknown43c);  // 0x0040c274
+	pSurface = cis_CreateSurfaceQ40C(pDib->m_nWidth, pDib->m_nHeight);  // 0x0040c274
 
 	// AN EARLY RETURN, not a guarded call. This is the merge-the-exits rule
 	// running BACKWARDS, and the two-image note explains why: /O1 tail-merges
@@ -1068,7 +1068,7 @@ LTRESULT cis_SolidColorDrawQ40C(LTBOOL /*bOverlap*/, void* pSrcBits, void* pDest
 //    (0x0040d602 -> 0x0040d481).
 // ======================================================================= //
 
-void cis_OptimizeIfDirtyQ40C(CSurfaceQ40C* pSurface);        // 0x0040d7d0 (clientblit.cpp's sub_40d7d0)
+void cis_OptimizeIfDirtyQ40C(CSurfaceQ40C* pSurface);        // 0x0040d7d0 (clientblit.cpp's cis_OptimizeIfDirty)
 
 LTRESULT cis_CopyDrawQ40C(LTBOOL bOverlap, void* pSrcBits, void* pDestBits,
                           uint32 nSrcPitch, uint32 nDestPitch,
@@ -1266,7 +1266,7 @@ LTRESULT cis_DoDrawSurfaceToSurfaceQ40C(CSurfaceQ40C* hDest, CSurfaceQ40C* hSrc,
 //  0x0040d660 -- 162 bytes.  ci_DrawSurfaceToSurface's blitter callback.
 // ======================================================================= //
 //
-//  clientinterface.cpp's ci_DrawSurfaceToSurface passes it (its sub_40d660).
+//  clientinterface.cpp's ci_DrawSurfaceToSurface passes it (its cis_CopyDraw).
 //  A plain row copy: bOverlap (arg0, 0x0040d6b5) picks memmove (0x004931e0,
 //  called) over an inlined memcpy (`rep movsl; rep movsb`, 0x0040d6d3).
 //  The row count is spilled into pSrcRect's slot and decremented
@@ -1313,7 +1313,7 @@ LTRESULT cis_CopyDrawQ40C(LTBOOL bOverlap, void* pSrcBits, void* pDestBits,
 // ======================================================================= //
 //
 //  clientinterface.cpp's ci_DrawSurfaceToSurfaceTransparent passes it (its
-//  sub_40d710) after converting the key colour into g_TransColor.  The
+//  cis_TransparentDraw) after converting the key colour into g_TransColor.  The
 //  sibling of cis_SolidColorDraw (0x0040d1c0): same two bit-depth arms
 //  re-tested per row, but it copies the SOURCE pixel where that one writes
 //  g_FillColor.  bOverlap is unused.

@@ -552,9 +552,9 @@ CObj4a1ab4View::CObj4a1ab4View()
 // 0x0043df5b by 0x0043df40, which re-runs it on the object it is handed.
 void CObj4a1ab4View::ResetCounters()
 {
-	m_Unknown438 = 0;
-	m_Unknown43c = 0;
-	m_Unknown440 = 0;
+	m_nWidth = 0;
+	m_nHeight = 0;
+	m_nPitch = 0;
 }
 
 
@@ -665,9 +665,9 @@ LTBOOL dib_LoadQ41C(ILTStream* pStream, CObj4a1ab4View* pDib)
 	pStart = pDib->m_Data.GetArray();
 	pEnd   = pStart + nSize;
 
-	pDib->m_Unknown438 = width;
-	pDib->m_Unknown43c = height;
-	pDib->m_Unknown440 = hdr.m_BytesPerLine * nBytesPerPixel;
+	pDib->m_nWidth = width;
+	pDib->m_nHeight = height;
+	pDib->m_nPitch = hdr.m_BytesPerLine * nBytesPerPixel;
 	pDib->m_Format = format;
 
 	pStream->GetPos(&curPos);
@@ -688,7 +688,7 @@ LTBOOL dib_LoadQ41C(ILTStream* pStream, CObj4a1ab4View* pDib)
 	{
 		for (y = 0; y < height; y++)
 		{
-			pRow   = pData + y * pDib->m_Unknown440;
+			pRow   = pData + y * pDib->m_nPitch;
 			nPlane = 0;
 			pOut   = pRow;
 			nLeft  = hdr.m_nPlanes * hdr.m_BytesPerLine;
@@ -816,7 +816,7 @@ HSURFACE ci_CreateSurfaceFromBitmap(char* pBitmapName)
 // store and the Release dispatch takes %eax (5 mnemonic blocks); shipped
 // stores first and reuses %eax for the alpha.
 class ILTStream;
-ILTStream* sub_483f50Q41C(char* pFilename, char* pMode);          // 0x00483f50
+ILTStream* streamsim_OpenQ41C(char* pFilename, char* pMode);          // 0x00483f50
 LTBOOL     dib_LoadQ41C(ILTStream* pStream, CObj4a1ab4View* pDib);  // 0x0043df40
 
 // AVP2: OptimizeSurface is one slot on in AvP2's client table (PH
@@ -857,7 +857,7 @@ LTRESULT CConsoleQ41C::LoadBackground()
 
 	dResult = LT_ERROR;
 
-	pStream = sub_483f50Q41C("console.pcx", "rb");
+	pStream = streamsim_OpenQ41C("console.pcx", "rb");
 	if (!pStream)
 		return LT_ERROR;
 
@@ -878,7 +878,7 @@ LTRESULT CConsoleQ41C::LoadBackground()
 
 // 0x0041c5a0 (830 bytes), the console font, is clientconsole.cpp's
 // CConsoleView::InitFont: it sits between FreeSurface (0x0041c570) and
-// Free29c (0x0041c8e0) in the console TU, and the bitmap it builds is
+// FreeCharBits (0x0041c8e0) in the console TU, and the bitmap it builds is
 // cltdib.h's.
 
 
@@ -1002,12 +1002,12 @@ struct CDMSegmentRecord
 	~CDMSegmentRecord();
 };
 
-struct CDMUnknown58Record
+struct CDMStyleNodeRecord
 {
 	uint8  m_pad_00[0x4c];
 	char*  m_pName;                          // 0x04c
 
-	~CDMUnknown58Record();
+	~CDMStyleNodeRecord();
 };
 
 // Out of line: the teardown loops CALL it (0x0043f146, 0x0043f3ff), which
@@ -1018,7 +1018,7 @@ CDMSegmentRecord::~CDMSegmentRecord()
 		delete m_pName;
 }
 
-CDMUnknown58Record::~CDMUnknown58Record()
+CDMStyleNodeRecord::~CDMStyleNodeRecord()
 {
 	if (m_pName)
 		delete m_pName;
@@ -1049,7 +1049,7 @@ typedef CDMRecordBankQ522<CDMStyleRecordQ522>     CDMUnknown58BankQ527;
 typedef CDMRecordBank<CDMPlainRecord>             CDMPlainBankQ527;
 typedef CDMRecordBank<CDMSegmentRecord>           CDMSegmentBankQ527;
 typedef CDMRecordBank<CDMEmptyDtorRecord>         CDMPlayingBankQ527;
-typedef CDMRecordBank<CDMUnknown58Record>         CDMUnknown58BankQ527;
+typedef CDMRecordBank<CDMStyleNodeRecord>         CDMUnknown58BankQ527;
 #endif
 
 class CDMBanks
@@ -1224,7 +1224,7 @@ CDMPlainBankQ527      CDMBanks::s_Unknown60Bank;   // 0x004b3f80 (PH 0x004f55b8)
 //    * 0x0043f380 (g_Unknown58Bank, 188) does the same and runs a
 //      destructor over each element first, backwards, with a 0x50-byte
 //      stride: 0x0043f440, `if (p->m_0x4c) operator delete(p->m_0x4c);`.
-//      So CDMUnknown58 is 0x50 bytes with one owned pointer at +0x4c.
+//      So CDMStyleNode is 0x50 bytes with one owned pointer at +0x4c.
 //
 //  Every destructor opens `mov 0x004b3fdc,%cl; test <bit>,%cl; jne out;
 //  or <bit>,%cl` with a DIFFERENT bit per object (1, 2, 4, 8, 0x10, 0x20)
@@ -1243,7 +1243,7 @@ CDMPlainBankQ527      CDMBanks::s_Unknown60Bank;   // 0x004b3f80 (PH 0x004f55b8)
 //      0x0043f2b0   134   CDMBank::~CDMBank     g_BandBank         bit 0x08
 //      0x0043f350    18   CDMBank::CDMBank      g_Unknown58Bank
 //      0x0043f380   188   CDMBank::~CDMBank     g_Unknown58Bank    bit 0x10
-//      0x0043f440    15   CDMUnknown58::~CDMUnknown58
+//      0x0043f440    15   CDMStyleNode::~CDMStyleNode
 //      0x0043f460    18   CDMBank::CDMBank      g_Unknown60Bank
 //      0x0043f490   134   CDMBank::~CDMBank     g_Unknown60Bank    bit 0x20
 //      0x0043f520   874   NOT ChangeIntensity (that is 0x00440620): the

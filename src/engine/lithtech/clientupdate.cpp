@@ -56,7 +56,7 @@
 //  THE PER-FRAME OBJECT UPDATES -- 0x00415bb0's callees
 //
 //  0x00415bb0 (__thiscall on the manager, unwritten; clientmgr3.cpp calls
-//  it as Sub415bb0 between the client shell's Update and PostUpdate) zeroes
+//  it as RunFrameUpdates between the client shell's Update and PostUpdate) zeroes
 //  0x004b1800 and then passes the manager to six __cdecl walks in turn:
 //  0x00415b50, 0x00415d00, 0x00415bf0, 0x00415e40, 0x00415ec0, 0x00415f10.
 //  All but 0x00415d00 are written here, with the sprite tracker update
@@ -146,7 +146,7 @@ void cs_UpdateSpritesQ414(CClientMgr* pMgr)
 //
 //  A thiscall with no arguments (`mov %ecx,%esi`, then the manager pushed
 //  to each walk), called between the client shell's Update and PostUpdate.
-//  It is timed: the dword at 0x004f15f8 (clientmgr2.cpp's g_Unknown4b1800)
+//  It is timed: the dword at 0x004f15f8 (clientmgr2.cpp's g_nFrameUpdateTicks)
 //  is zeroed and then made the TOTAL of a scoped counter -- servermgr.h's
 //  CountAdder, its destructor expanded (`push; call 0x00426160; add
 //  %eax,(*m_pTotal)` at 0x0041a01b) -- so it ends up holding this frame's
@@ -158,7 +158,7 @@ void cs_UpdateSpritesQ414(CClientMgr* pMgr)
 // ======================================================================= //
 #include "countadder.h"                // CBaseCounter, CountAdder
 
-extern uint32 g_Unknown4b1800;                                 // 0x004f15f8
+extern uint32 g_nFrameUpdateTicks;                             // 0x004f15f8
 
 class CClientMgr;
 void cs_UpdateAnimations(CClientMgr* pMgr);                // 0x0041a150
@@ -169,9 +169,9 @@ void cs_UpdateModelSkinsQ414(CClientMgr* pMgr);            // 0x0041a3e0
 
 void CClientMgr::RunFrameUpdates()
 {
-	g_Unknown4b1800 = 0;
+	g_nFrameUpdateTicks = 0;
 
-	CountAdder cntAdder(&g_Unknown4b1800);
+	CountAdder cntAdder(&g_nFrameUpdateTicks);
 
 	cs_UpdateSpritesQ414(this);
 	cs_UpdateAnimations((CClientMgr*)this);
@@ -346,7 +346,7 @@ void cs_UpdateSpriteObjectsQ414(CClientMgr* pMgr)
 // AVP2: (NOLF had +0x18c / +0x1ac) +0x194 / +0x1b4 in AvP2 and Primal
 // Hunt (0x0041a3b5, 0x0041a3ab).
 
-// clientmgr.h's sub_4207a0: set an object's position, the last argument
+// clientmgr.h's cm_SetObjectPos: set an object's position, the last argument
 // the "force it however small" flag.
 void cs_SetObjectPosQ414(CClientMgr* pMgr, CParticleObjQ414* pObj,
                          LTVector* pPos, int bForce);          // 0x004207a0

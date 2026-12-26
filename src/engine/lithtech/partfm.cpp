@@ -67,8 +67,8 @@
 //       0x004a7f3c = "SetupParticleSystem"; src/engine/lithtech/
 //       clientinterface.cpp already has that function as
 //       ci_SetupParticleSystem and already DECLARES this callee as
-//       `sub_45c680` in src/engine/lithtech/clientmgr.h line 541.  The same
-//       header declares sub_45cfb0 (0x0045cfb0) and sub_45c780
+//       `ps_SetTexture` in src/engine/lithtech/clientmgr.h line 541.  The same
+//       header declares ps_RecalcBounds (0x0045cfb0) and ps_AddParticles
 //       (0x0045c780), the two neighbours, and defines CClientParticle and
 //       CClientParticleSystem.  0x0045cde0's two callers (0x0045cf46 and
 //       0x0045d10f) are both inside that same run.
@@ -167,7 +167,7 @@
 //    +0x1f4  m_SpriteTracker 0x0045c751 passes its address to 0x00483cc0,
 //                            which clientmgr.h line 540 already pairs with
 //                            a sprite; +0x8 of it (0x0045c75e) is the frame,
-//                            which is CSpriteTracker::m_pFrame08 in
+//                            which is CSpriteTracker::m_pCurFrame in
 //                            src/engine/lithtech/cmodelload.cpp's view of
 //                            the identical structure at model+0x210
 //    +0x208  m_Center        written by 0x0045cde0, copied to +0x218 by
@@ -216,7 +216,7 @@ class CSpriteTrackerQ45C
 {
 public:
 	uint8             m_pad_00[0x08];        // 0x00
-	CSpriteFrameQ45C* m_pFrame08;            // 0x08
+	CSpriteFrameQ45C* m_pCurFrame;       // 0x08
 	uint8             m_pad_0c[0x08];        // 0x0c  (was missing: the
 	                                         // record IS 0x14, and without
 	                                         // it m_Center sat at 0x200)
@@ -297,12 +297,12 @@ LTBOOL con_ICompare(char* pA, char* pB);
 
 // 0x0041ff90 -- lttexmod.cpp's "resolve one CClientFileRef to a
 // SharedTexture, or null".  __cdecl, two arguments, returns the texture.
-void* sub_41ff90Q45C(CClientMgrQ45C* pClientMgr, CClientFileRef* pRef);
+void* cm_AddSharedTextureQ45C(CClientMgrQ45C* pClientMgr, CClientFileRef* pRef);
 
 // 0x00476e80 and 0x00483cc0 -- clientmgr.h lines 539/540 verbatim.
-LTRESULT sub_476e80Q45C(CClientMgrQ45C* pClientMgr, CClientFileRef* pRef,
+LTRESULT cm_LoadSpriteQ45C(CClientMgrQ45C* pClientMgr, CClientFileRef* pRef,
                         void** ppSprite);
-void     sub_483cc0Q45C(CSpriteTrackerQ45C* pTracker, void* pSprite);
+void     spr_InitTrackerQ45C(CSpriteTrackerQ45C* pTracker, void* pSprite);
 
 // 0x00404aa0 -- clientinterface.h line 331's ci_IntersectSegment.
 LTBOOL ci_IntersectSegmentQ45C(ClientIntersectQuery* pQuery,
@@ -356,7 +356,7 @@ inline void ps_ExtendBoundsQ45C(CClientParticleSystemQ45C* pSys,
 //  0x0045c680 .. 0x0045c77b, 252 bytes  --  the particle system's TEXTURE
 //
 //  clientmgr.h line 541 already declares this as
-//      LTRESULT sub_45c680(HLOCALOBJ hObj, CClientMgr*, char* pTextureName)
+//      LTRESULT ps_SetTexture(HLOCALOBJ hObj, CClientMgr*, char* pTextureName)
 //  and clientinterface.cpp's ci_SetupParticleSystem already calls it with
 //  exactly those three, in that order (0x0040b52f pushes the object last,
 //  0x0040b528 the manager out of 0x004b17e0 = g_pClientMgr, 0x0040b50d the
@@ -396,7 +396,7 @@ inline void ps_ExtendBoundsQ45C(CClientParticleSystemQ45C* pSys,
 //  0x0045c6c3 -- exactly ci_SetPolyGridTexture's spelling in
 //  clientinterface.cpp, where the same constructor survives the same way.
 // ======================================================================= //
-LTRESULT sub_45c680Q45C(HLOCALOBJQ45C hObj, CClientMgrQ45C* pClientMgr,
+LTRESULT ps_SetTextureQ45C(HLOCALOBJQ45C hObj, CClientMgrQ45C* pClientMgr,
                         char* pTextureName)
 {
 	CClientParticleSystemQ45C* pSys = (CClientParticleSystemQ45C*)hObj;
@@ -428,25 +428,25 @@ LTRESULT sub_45c680Q45C(HLOCALOBJQ45C hObj, CClientMgrQ45C* pClientMgr,
 		// return value and goes straight into the slot.
 		if (con_ICompare(szExt, "DTX"))
 		{
-			pSys->m_pTexture = sub_41ff90Q45C(pClientMgr, &ref);
+			pSys->m_pTexture = cm_AddSharedTextureQ45C(pClientMgr, &ref);
 
 			return LT_OK;
 		}
 
 		if (con_ICompare(szExt, "SPR"))
 		{
-			LTRESULT dResult = sub_476e80Q45C(pClientMgr, &ref,
+			LTRESULT dResult = cm_LoadSpriteQ45C(pClientMgr, &ref,
 			                                  &pSys->m_pSprite);
 
 			if (dResult)
 				return dResult;
 
-			sub_483cc0Q45C(&pSys->m_SpriteTracker, pSys->m_pSprite);
+			spr_InitTrackerQ45C(&pSys->m_SpriteTracker, pSys->m_pSprite);
 
-			if (pSys->m_SpriteTracker.m_pFrame08)
+			if (pSys->m_SpriteTracker.m_pCurFrame)
 			{
 				pSys->m_pTexture =
-					pSys->m_SpriteTracker.m_pFrame08->m_pTexture;
+					pSys->m_SpriteTracker.m_pCurFrame->m_pTexture;
 			}
 		}
 	}
@@ -458,7 +458,7 @@ LTRESULT sub_45c680Q45C(HLOCALOBJQ45C hObj, CClientMgrQ45C* pClientMgr,
 // ======================================================================= //
 //  0x0045c780 .. 0x0045ca6d, 750 bytes  --  add N random particles
 //
-//  clientmgr.h's sub_45c780; ci_AddParticles (clientinterface.cpp) is its
+//  clientmgr.h's ps_AddParticles; ci_AddParticles (clientinterface.cpp) is its
 //  only caller and passes its ten arguments straight through.  Per
 //  particle: six rand() draws scaled by 1/RAND_MAX (0x004a23e0 is
 //  0x38000100 = 3.0518509e-05f), position / velocity / colour lerped
@@ -512,7 +512,8 @@ inline void sb_FreeQ45C(StructBankQ45C* pBank, void* pStruct)
 	}
 }
 
-void sub_45c780Q45C(HLOCALOBJQ45C hObj, uint32 nParticles, LTVector* pMinOffset,
+// 0x0045c780
+void ps_AddParticlesQ45C(HLOCALOBJQ45C hObj, uint32 nParticles, LTVector* pMinOffset,
                     LTVector* pMaxOffset, LTVector* pMinVelocity,
                     LTVector* pMaxVelocity, LTVector* pMinColor,
                     LTVector* pMaxColor, float minLifetime, float maxLifetime)
@@ -810,14 +811,14 @@ LTBOOL ps_BoundsChangedQ45C(CClientParticleSystemQ45C* pSys)
 }
 
 
-// 0x0045cfb0, 365 bytes -- clientmgr.h's sub_45cfb0(hSystem), called from
+// 0x0045cfb0, 365 bytes -- clientmgr.h's ps_RecalcBounds(hSystem), called from
 // clientinterface.cpp: recompute the box and sphere from scratch.  An empty
 // list zeroes the box and centre (0x0045cfcb..0x0045cff5) and seeds the
 // radius with 1.0f; otherwise the box is seeded +/-100000.0f (0x47c35000,
 // max through the unary operator- temporary at R+0x08), every particle
 // extends it (the third PS_EXTEND_BOUNDSQ45C site, 0x0045d075), and
 // 0x0045cde0 derives the sphere (0x0045d10f).
-void sub_45cfb0Q45C(CClientParticleSystemQ45C* pSys)
+void ps_RecalcBoundsQ45C(CClientParticleSystemQ45C* pSys)
 {
 	CClientParticleQ45C* pTail = &pSys->m_ParticleTail;
 	CClientParticleQ45C* pCur;

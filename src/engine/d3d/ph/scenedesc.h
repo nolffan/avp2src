@@ -18,7 +18,7 @@ struct SceneDesc
 	LTVector	m_GlobalModelLightAdd;                  // 0x01c
 	uint8		m_pad_028[0x34 - 0x28];
 	RenderWorld*	m_pRenderWorld;                     // 0x034
-	LTVector	m_v38;                                  // 0x038
+	LTVector	m_GlobalLightDir;                       // 0x038
 	LTVector	m_v44;                                  // 0x044
 	LTVector	m_GlobalLightScale;                     // 0x050
 	LTVector	m_GlobalLightColor;                     // 0x05c

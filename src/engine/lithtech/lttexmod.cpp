@@ -137,7 +137,7 @@ public:
 	PFormat* m_pSrcFormat;                   // 0x00 -> &m_SrcFormat
 	void*    m_pSrcData;                     // 0x04
 	int32    m_nSrcPitch;                    // 0x08  (-1)
-	uint32   m_Unknown0c;                    // 0x0c
+	uint32   m_pSrcPalette;                  // 0x0c
 	PFormat* m_pDestFormat;                  // 0x10 -> &m_DestFormat
 	void*    m_pDestData;                    // 0x14
 	int32    m_nDestPitch;                   // 0x18  (-1)
@@ -277,18 +277,18 @@ public:
 class SharedTextureView;
 SharedTextureView* cm_AddSharedTexture(CClientMgr* pClientMgr,
                                        CClientFileRef* pRef);
-#define sub_41ff90(pClientMgr, pRef) \
+#define cm_AddSharedTexture(pClientMgr, pRef) \
 	((SharedTexture*)cm_AddSharedTexture((CClientMgr*)(pClientMgr), \
 	                                     (pRef)))
 
 // 0x00461e30 - bring a SharedTexture's data in and hand back the
 // TextureData. cdecl, three arguments, LTRESULT; the third is passed 0 here.
 // clientrender.cpp's definition: the third parameter is unsigned there.
-LTRESULT sub_461e30(SharedTexture* pTexture, TextureData** ppData, unsigned int nUnknown);
+LTRESULT r_LoadTextureData(SharedTexture* pTexture, TextureData** ppData, unsigned int nUnknown);
 
 // 0x00461dc0 - the matching release. Unlinks the data, drops a global byte
 // count at 0x004b412c and a global object count at 0x004b4130, and frees.
-void sub_461dc0(TextureData* pData);
+void r_FreeTextureData(TextureData* pData);
 
 // 0x0042e8e0 - create a TextureData. Seven cdecl arguments; GetTextureHandle
 // passes (3, width, height, 1, 0, 0, bBumpmap), so argument one is a bit
@@ -298,18 +298,18 @@ void sub_461dc0(TextureData* pData);
 // two optional out-pointers (null here).
 TextureData* dtx_Alloc(uint32 bpp, uint32 width, uint32 height, uint32 nMipmaps,
                        uint32* pAllocSize, uint32* pTextureDataSize, LTBOOL bBumpmap);
-#define sub_42e8e0(nBitDepth, nWidth, nHeight, nMipmaps, n5, n6, bBumpmap) \
+#define dtx_Alloc(nBitDepth, nWidth, nHeight, nMipmaps, n5, n6, bBumpmap) \
 	dtx_Alloc((nBitDepth), (nWidth), (nHeight), (nMipmaps), \
 	          (uint32*)(n5), (uint32*)(n6), (bBumpmap))
 
 // 0x0042ee30 - free one TextureData outright (0x0042e830 then dfree).
 void dtx_Destroy(TextureData* pTexture);     // clientdsi.cpp
-#define sub_42ee30 dtx_Destroy
+#define dtx_Destroy dtx_Destroy
 
 // 0x004628e0 - tell the render DLL a texture's contents changed. Does
 // nothing unless the renderer at 0x004b439c is up, then calls through the
 // function pointer at 0x004b43cc.
-void sub_4628e0(SharedTexture* pTexture, int nUnknown);
+void rif_BindTexture(SharedTexture* pTexture, int nUnknown);
 
 
 // ======================================================================= //
@@ -445,10 +445,10 @@ LTRESULT LTTexMod::GetTextureHandle(char* pFilename, HTEXTURE& hTexture,
 	ref.m_nFileType = 0;
 	ref.m_pFilename = pFilename;
 
-	hTexture = sub_41ff90(m_pClientMgr, &ref);
+	hTexture = cm_AddSharedTexture(m_pClientMgr, &ref);
 	if (hTexture)
 	{
-		dResult = sub_461e30(hTexture, &pOrigData, 0);
+		dResult = r_LoadTextureData(hTexture, &pOrigData, 0);
 		if (dResult != LT_OK)
 			return dResult;
 
@@ -456,7 +456,7 @@ LTRESULT LTTexMod::GetTextureHandle(char* pFilename, HTEXTURE& hTexture,
 
 		// The working copy is always 32-bit, one mip level, and carries a
 		// bumpmap plane only if one was asked for.
-		pNewData = sub_42e8e0(TM_BITDEPTH_32, pOrigData->m_nBaseWidth,
+		pNewData = dtx_Alloc(TM_BITDEPTH_32, pOrigData->m_nBaseWidth,
 		                      pOrigData->m_nBaseHeight, 1, 0, 0, bBumpmap);
 		if (pNewData)
 		{
@@ -498,7 +498,7 @@ LTRESULT LTTexMod::GetTextureHandle(char* pFilename, HTEXTURE& hTexture,
 					dBumpResult = LT_OK;
 				}
 
-				sub_461dc0(pOrigData);
+				r_FreeTextureData(pOrigData);
 
 				if (dBumpResult == LT_OK)
 				{
@@ -512,11 +512,11 @@ LTRESULT LTTexMod::GetTextureHandle(char* pFilename, HTEXTURE& hTexture,
 				return dBumpResult;
 			}
 
-			sub_461dc0(pOrigData);
+			r_FreeTextureData(pOrigData);
 			return dResult;
 		}
 
-		sub_461dc0(pOrigData);
+		r_FreeTextureData(pOrigData);
 		RETURN_ERROR(2, pErrFnName, LT_OUTOFMEMORY);
 	}
 
@@ -552,7 +552,7 @@ LTRESULT LTTexMod::ReleaseTextureHandle(const HTEXTURE hTexture)
 	if (--hTexture->m_nRefCount == 0)
 	{
 		if (hTexture->m_pEngineData)
-			sub_42ee30(hTexture->m_pEngineData);
+			dtx_Destroy(hTexture->m_pEngineData);
 	}
 
 	return LT_OK;
@@ -705,7 +705,7 @@ LTRESULT LTTexMod::UnlockTexture(const HTEXTURE hTexture)
 	if (!tm_IsValidTextureHandle(hTexture))
 		RETURN_ERROR_NAMED(2, "LTTexMod::UnlockTexture", LT_INVALIDPARAMS);
 
-	sub_4628e0(hTexture, 1);
+	rif_BindTexture(hTexture, 1);
 
 	return LT_OK;
 }
@@ -1060,9 +1060,9 @@ LTBOOL FMConvertRequest::IsValid()
 			return LTFALSE;
 	}
 
-	if (m_pSrcFormat->m_nBitDepth == 0 && !m_Unknown0c)
+	if (m_pSrcFormat->m_nBitDepth == 0 && !m_pSrcPalette)
 		return LTFALSE;
-	if (m_pSrcFormat->m_nBitDepth == 7 && !m_Unknown0c)
+	if (m_pSrcFormat->m_nBitDepth == 7 && !m_pSrcPalette)
 		return LTFALSE;
 
 	return LTTRUE;
@@ -1194,7 +1194,7 @@ FMConvertRequest::FMConvertRequest()
 {
 	m_pSrcFormat = &m_SrcFormat;
 	m_pDestFormat = &m_DestFormat;
-	m_Unknown0c = 0;
+	m_pSrcPalette = 0;
 	m_pSrcData = NULL;
 	m_nSrcPitch = -1;
 	m_pDestData = NULL;
