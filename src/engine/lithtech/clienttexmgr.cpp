@@ -49,9 +49,9 @@
 //
 //  THE VIEW CLASSES ARE LOCAL ON PURPOSE. clientmgr.h's CClientMgr stops
 //  modelling at 0x1538 and puts 0x1110-0x11e0 inside two pads;
-//  clientmgr2.cpp's CClientMgrView carries the same LTList at 0x1110 that
+//  clientmgr2.cpp's CClientMgr carries the same LTList at 0x1110 that
 //  this file needs. When these functions are moved into the tree, reconcile
-//  CClientMgrTexBankView against CClientMgrView (they agree at 0x1110) and
+//  CClientMgr against CClientMgr (they agree at 0x1110) and
 //  SharedTextureView against lttexmod.cpp's SharedTexture (they agree at
 //  +0x08, +0x30 and +0x32; this file additionally names +0x00, +0x0c, +0x10
 //  and +0x24, which lttexmod.cpp left inside pads).
@@ -106,22 +106,13 @@
 //
 // The whole object is 0x34 bytes, and the shipped code says so twice: the
 // `rep stos` of 0xd dwords in 0x0041fe60, and the bank's element size.
-// The eight-byte sub-object at the texture's +0x00 (cmgrinit.cpp's
-// CBankLinkQ46C, binkvideo.cpp's CBankLinkK): constructor 0x0045a350, Init
+// The eight-byte sub-object at the texture's +0x00 (videotypes.h's
+// CBankLinkQ46C): constructor 0x0045a350, Init
 // 0x0045a370. Both out of class -- 0x0041fe60 CALLS both. Its first dword is
 // also the struct bank's free-list link while the texture is free. The class
-// is netmgr.cpp's CModelSub14 (the definitions of both at those addresses),
+// is netmgr.cpp's CNotifierList (the definitions of both at those addresses),
 // seen through this file's field names.
-class CModelSub14
-{
-public:
-	CModelSub14();                           // 0x0045a350
-	LTBOOL Init(void* pOwner);               // 0x0045a370
-
-public:
-	class SharedTextureView* m_pNextFree;    // 0x00  free-list link
-	void*                    m_pOwner;       // 0x04
-};
+#include "modellink.h"
 
 class SharedTextureView
 {
@@ -138,14 +129,14 @@ public:
 	// (0x0045a360 is a bare `jmp 0x0045a390`).
 	~SharedTextureView();
 
-	CModelSub14        m_BankLink;           // 0x00  free-list link at +0
+	CNotifierList        m_BankLink;         // 0x00  free-list link at +0
 	void*              m_pEngineData;        // 0x08  TextureData* (lttexmod)
 	void*              m_pRenderData;        // 0x0c  name ours
 	LTLink             m_Link;               // 0x10  prev / next / data
 	uint32             m_Unknown1c[2];       // 0x1c, 0x20
 	class CFileIdentifierView* m_pFileRef;   // 0x24
-	uint32             m_Unknown28;          // 0x28
-	uint32             m_Unknown2c;          // 0x2c
+	uint32             m_pLinkedTexture;     // 0x28
+	uint32             m_nLinkType;          // 0x2c
 	uint16             m_nFrameCode;         // 0x30  (lttexmod.cpp)
 	uint16             m_nRefCount : 15;     // 0x32  (lttexmod.cpp)
 	// The sweep's mark. Set by tm_MarkTexture, cleared by
@@ -157,7 +148,7 @@ public:
 	// wgrid.cpp's SharedTextureQ517 names +0x38 the command string.
 	struct StateChange* m_pStateChange;      // 0x34
 	char*              m_pCommandString;     // 0x38
-	uint32             m_Unknown3c;          // 0x3c
+	uint32             m_MipShift;           // 0x3c
 };
 
 // The file identifier a texture was resolved from. Only its first dword is
@@ -210,7 +201,7 @@ struct CTextureBankView
 				return 0;
 		}
 
-		m_pFreeList = pRet->m_BankLink.m_pNextFree;
+		m_pFreeList = static_cast<SharedTextureView*>(pRet->m_BankLink.m_pHead);
 		return pRet;
 	}
 };
@@ -241,60 +232,7 @@ struct CTextureObjBankQ544
 	CTextureBankView   m_Bank;               // 0x04
 };
 
-// CClientMgr, from the four fields this file uses. clientmgr2.cpp's
-// CClientMgrView has the same LTList at 0x1110 (it calls it m_List1110) and
-// keeps 0x1120-0x11d8 in a pad; the free head at 0x1158 and the slot table
-// at 0x11dc/0x11e0 are named here.
-//
-// CClientMgr has no vtable -- clientmgr.h and clientmgr2.cpp both start
-// their views at offset 0x00 with a plain pad -- so nothing below has to
-// subtract a vptr.
-class CClientMgrTexBankView
-{
-public:
-	// The fields below 0x1110 are read only by tm_MarkUsedTextures
-	// (0x004200f0); see there.
-	//
-	// AVP2: the per-field offsets below are NOLF's. AvP2's and Primal
-	// Hunt's manager is four bytes longer between 0x190 and 0x41c and 0x110
-	// longer between 0x47c and 0x10f0: tm_MarkUsedTextures (Primal Hunt
-	// 0x00428970, AvP2 0x004261d0) walks the lists at 0x420, 0x470, 0x1200,
-	// 0x1210 and 0x1220, the slot table is at 0x12ec/0x12f0 (0x00428df0),
-	// the connection at 0x161c and the file manager at 0x1644 (0x004287d7).
-	uint8              m_pad_00[0x18c];
-	class CWorldBspPairView** m_pWorldBsps;  // 0x18c
-	uint32             m_nWorldBsps;         // 0x190
-	uint8              m_pad_194[0x420 - 0x194];
-	LTList             m_List41c;            // 0x41c  +0x1b8 of each: two textures
-	uint8              m_pad_42c[0x46c - 0x42c];
-	LTList             m_List46c;            // 0x46c  +0x1e8 of each: one texture
-	uint8              m_pad_47c[0x620 - 0x480];
-	// AVP2: the game's client shell (lt2new1.cpp's +0x620; NOLF 0x61c),
-	// told about every texture the cache creates (0x0042879c).
-	IClientShell*      m_pClientShell;       // 0x620
-	uint8              m_pad_624[0x1200 - 0x624];
-	LTList             m_List10f0;           // 0x10f0 +0xc0 of each: one texture
-	LTList             m_List1100;           // 0x1100 texture groups
-	// Every live SharedTexture, as an LTList: count at 0x1110, head at
-	// 0x1114 (so m_Head.m_pNext is 0x1118, which is what every walk here
-	// loads first) and each element's link inside the texture at +0x10.
-	LTList             m_TextureList;        // 0x1110
-	uint8              m_pad_1120[0x113c - 0x1120];
-	// The object bank the textures come out of: its StructBank at 0x1140
-	// (the ObjectBank's vptr is 0x113c -- cmgrinit.cpp). 0x0041fe60 grows it
-	// with `0x00490c20(&bank, bank+0x08)` and re-reads the free head at
-	// bank+0x18 = 0x1158 afterwards.
-	CTextureObjBankQ544 m_TextureBank;       // 0x113c (PH 0x124c)
-	uint8              m_pad_115c[0x11dc - 0x115c];
-	CClientSlot*       m_pSlots;             // 0x11dc
-	uint32             m_nSlots;             // 0x11e0
-	uint8              m_pad_11e4[0x150c - 0x11e4];
-	void*              m_pConnection;        // 0x150c  (clientmgr.h's)
-	uint8              m_pad_1510[0x1534 - 0x1510];
-	// The client file manager (clientmgr.h's +0x1534), handed to
-	// 0x00404680 by 0x0041ff50.
-	class CClientFileMgrView* m_pFileMgr;    // 0x1534
-};
+#include "clientmgrlayout.h"
 
 // The 0x3c-byte record tm_MarkGroupTextures walks: a SharedTexture pointer
 // array and its count. Nothing here reads any other field, so nothing else
@@ -368,7 +306,7 @@ void tex_FreeTextureData(SharedTextureView* pTexture);
 
 // 0x004628e0 -- tell the render DLL a texture's contents changed
 // (lttexmod.cpp already declares it, two cdecl arguments).
-void sub_4628e0(SharedTextureView* pTexture, int nUnknown);
+void rif_BindTexture(SharedTextureView* pTexture, int nUnknown);
 
 // 0x00490200 -- a bare `ret` in the shipped image, so its argument is all
 // that is left of it. /OPT:ICF has folded it with every other empty function
@@ -377,11 +315,11 @@ void sub_4628e0(SharedTextureView* pTexture, int nUnknown);
 // calls as calls), at the end of this file: cl 9044 drops a call to an
 // empty function it has already compiled in the translation unit, and AvP2
 // 1.0.9.6's two callers below keep theirs (0x0042601f, 0x004263da).
-void sub_490200(CClientMgrTexBankView* pClientMgr);
+void sub_490200(CClientMgr* pClientMgr);
 
 // 0x004200f0 -- mark every texture something currently in use refers to
 // (written below, after tm_MarkSkinTextures).
-void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr);
+void tm_MarkUsedTextures(CClientMgr* pClientMgr);
 
 
 // ======================================================================= //
@@ -390,8 +328,8 @@ void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr);
 
 // 0x00404680 -- the file manager's lookup (clientconsole.cpp's
 // fm_GetFileRec); cdecl, a byte flag last. 3 is the texture type.
-class CClientFileRefView;
-CFileIdentifierView* fm_GetFileRec(CClientFileMgrView* pMgr, CClientFileRefView* pRef,
+#include "clientfileref.h"
+CFileIdentifierView* fm_GetFileRec(CluFileMgr* pMgr, CClientFileRef* pRef,
                                    uint8 nFlag);             // 0x00404680
 
 // 0x0041fe60 -- the texture a file identifier resolves to, created (bank
@@ -412,7 +350,7 @@ CFileIdentifierView* fm_GetFileRec(CClientFileMgrView* pMgr, CClientFileRefView*
 // On AvP2 1.0.9.6, cl 9044 dropped the call to sub_490200 while its empty
 // body was defined above (the shipped one, folded with every other empty
 // function, is 0x00473ac0; PH's 0x00429410): it is defined at the end.
-LTRESULT cm_AddSharedTextureIdent(CClientMgrTexBankView* pClientMgr,
+LTRESULT cm_AddSharedTextureIdent(CClientMgr* pClientMgr,
                                   CFileIdentifierView* pIdent,
                                   SharedTextureView*& pTexture)
 {
@@ -427,16 +365,16 @@ LTRESULT cm_AddSharedTextureIdent(CClientMgrTexBankView* pClientMgr,
 	}
 	else
 	{
-		pTexture = pClientMgr->m_TextureBank.Allocate();
+		pTexture = ((CTextureObjBankQ544*)pClientMgr->m_TextureBank)->Allocate();
 		memset(pTexture, 0, sizeof(SharedTextureView));
-		dl_AddHead(&pClientMgr->m_TextureList, &pTexture->m_Link, pTexture);
+		dl_AddHead(&pClientMgr->m_Textures, &pTexture->m_Link, pTexture);
 		pTexture->m_pFileRef = pIdent;
 		pIdent->m_pTexture = pTexture;
 	}
 
 	if (!pTexture->m_pRenderData)
 	{
-		sub_4628e0(pTexture, 0);
+		rif_BindTexture(pTexture, 0);
 		sub_490200(pClientMgr);
 	}
 
@@ -451,8 +389,8 @@ LTRESULT cm_AddSharedTextureIdent(CClientMgrTexBankView* pClientMgr,
 
 // 0x0041ff50 -- the same from a file reference: LT_MISSINGFILE (0x16) when
 // the file manager does not know it.
-LTRESULT cm_AddSharedTexture2(CClientMgrTexBankView* pClientMgr,
-                              CClientFileRefView* pRef,
+LTRESULT cm_AddSharedTexture2(CClientMgr* pClientMgr,
+                              CClientFileRef* pRef,
                               SharedTextureView*& pTexture)
 {
 	CFileIdentifierView* pIdent;
@@ -470,8 +408,8 @@ LTRESULT cm_AddSharedTexture2(CClientMgrTexBankView* pClientMgr,
 // 0x0041ff90 -- the texture or null. The out variable lives in the second
 // argument's own slot (`lea 0x8(%esp)`), and `neg/sbb/not/and` is
 // `r == LT_OK ? pRet : 0`.
-SharedTextureView* cm_AddSharedTexture(CClientMgrTexBankView* pClientMgr,
-                                       CClientFileRefView* pRef)
+SharedTextureView* cm_AddSharedTexture(CClientMgr* pClientMgr,
+                                       CClientFileRef* pRef)
 {
 	SharedTextureView* pRet;
 
@@ -509,9 +447,9 @@ void tm_MarkTexture(SharedTextureView* pTexture)
 // reached through the pointer to it (`pHead->m_pNext`), which is what puts
 // it in %ecx and the texture in %edx. Whether clearing the count is meant
 // (a per-sweep use count) or a slip is not something these bytes say.
-void tm_UnmarkTextures(CClientMgrTexBankView* pClientMgr)
+void tm_UnmarkTextures(CClientMgr* pClientMgr)
 {
-	LTLink* pHead = &pClientMgr->m_TextureList.m_Head;
+	LTLink* pHead = &pClientMgr->m_Textures.m_Head;
 
 	for (LTLink* pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
@@ -538,9 +476,9 @@ void tm_UnmarkTextures(CClientMgrTexBankView* pClientMgr)
 //
 // The tail is the bank's Free: release the texture's data, destruct the
 // object in place, push the storage on the intrusive free list.
-void tm_FreeTexture(CClientMgrTexBankView* pClientMgr, SharedTextureView* pTexture)
+void tm_FreeTexture(CClientMgr* pClientMgr, SharedTextureView* pTexture)
 {
-	dl_RemoveAt(&pClientMgr->m_TextureList, &pTexture->m_Link);
+	dl_RemoveAt(&pClientMgr->m_Textures, &pTexture->m_Link);
 
 	if (pTexture->m_pFileRef)
 		pTexture->m_pFileRef->m_pTexture = LTNULL;
@@ -551,7 +489,7 @@ void tm_FreeTexture(CClientMgrTexBankView* pClientMgr, SharedTextureView* pTextu
 
 	// AVP2: the push is guarded -- AvP2 null-tests the bank's address
 	// (0x004260d2).
-	CTextureBankView* pBank = &pClientMgr->m_TextureBank.m_Bank;
+	CTextureBankView* pBank = &((CTextureObjBankQ544*)pClientMgr->m_TextureBank)->m_Bank;
 
 #ifdef PRIMAL_HUNT
 	// PH: Primal Hunt tests the texture first as well (0x0042887c).
@@ -560,7 +498,7 @@ void tm_FreeTexture(CClientMgrTexBankView* pClientMgr, SharedTextureView* pTextu
 	if (pBank)
 #endif
 	{
-		pTexture->m_BankLink.m_pNextFree = pBank->m_pFreeList;
+		pTexture->m_BankLink.m_pHead = pBank->m_pFreeList;
 		pBank->m_pFreeList = pTexture;
 	}
 }
@@ -577,11 +515,11 @@ void tm_FreeTexture(CClientMgrTexBankView* pClientMgr, SharedTextureView* pTextu
 // The named pHead is what puts pClientMgr in ebx and the head in edi, as
 // shipped: with `&pClientMgr->m_TextureList.m_Head` written at both uses the
 // two registers swap (size-exact, 4 blocks).
-void tm_FreeAllTextures(CClientMgrTexBankView* pClientMgr)
+void tm_FreeAllTextures(CClientMgr* pClientMgr)
 {
 	LTLink* pCur;
 	LTLink* pNext;
-	LTLink* pHead = &pClientMgr->m_TextureList.m_Head;
+	LTLink* pHead = &pClientMgr->m_Textures.m_Head;
 
 	pCur = pHead->m_pNext;
 	while (pCur != pHead)
@@ -597,13 +535,13 @@ void tm_FreeAllTextures(CClientMgrTexBankView* pClientMgr)
 // 0x00420420 -- the sweep half: everything the marking pass did not touch
 // goes. Same walk as tm_FreeAllTextures with the mark test in front of the
 // free; `testb $0x80,0x33(%eax)` is the one-bit field read as a condition.
-void tm_FreeUnmarkedTextures(CClientMgrTexBankView* pClientMgr)
+void tm_FreeUnmarkedTextures(CClientMgr* pClientMgr)
 {
 	LTLink* pCur;
 	LTLink* pNext;
 
-	pCur = pClientMgr->m_TextureList.m_Head.m_pNext;
-	while (pCur != &pClientMgr->m_TextureList.m_Head)
+	pCur = pClientMgr->m_Textures.m_Head.m_pNext;
+	while (pCur != &pClientMgr->m_Textures.m_Head)
 	{
 		pNext = pCur->m_pNext;
 
@@ -625,7 +563,7 @@ void tm_FreeUnmarkedTextures(CClientMgrTexBankView* pClientMgr)
 // A second pass is meaningful because freeing a texture can drop the last
 // reference to another one (tm_FreeTexture clears the file identifier's back
 // pointer), so one sweep does not reach everything.
-void tm_FreeUnusedTextures(CClientMgrTexBankView* pClientMgr)
+void tm_FreeUnusedTextures(CClientMgr* pClientMgr)
 {
 	int i;
 
@@ -641,20 +579,20 @@ void tm_FreeUnusedTextures(CClientMgrTexBankView* pClientMgr)
 // render DLL. The same two calls under the same test appear inlined at the
 // tail of 0x0041fe60, so the pair is one statement in the original and this
 // is not the only place it was written.
-void tm_ReloadTextures(CClientMgrTexBankView* pClientMgr)
+void tm_ReloadTextures(CClientMgr* pClientMgr)
 {
 	LTLink* pCur;
 	SharedTextureView* pTexture;
 
-	for (pCur = pClientMgr->m_TextureList.m_Head.m_pNext;
-	     pCur != &pClientMgr->m_TextureList.m_Head;
+	for (pCur = pClientMgr->m_Textures.m_Head.m_pNext;
+	     pCur != &pClientMgr->m_Textures.m_Head;
 	     pCur = pCur->m_pNext)
 	{
 		pTexture = (SharedTextureView*)pCur->m_pData;
 
 		if (!pTexture->m_pRenderData)
 		{
-			sub_4628e0(pTexture, 0);
+			rif_BindTexture(pTexture, 0);
 			sub_490200(pClientMgr);
 		}
 	}
@@ -742,7 +680,7 @@ public:
 	uint8              m_pad_1d4[0x264 - 0x1d4];
 	// PH: one flag per texture, read by 0x00428bc0 (`cmpl $0x0,(%ecx)` at
 	// 0x00428c25, the texture 0xa4 below it).
-	uint32             m_Unknown264[4];      // 0x264
+	uint32             m_pSprites[4];         // 0x264
 #endif
 };
 
@@ -760,31 +698,9 @@ public:
 	SharedTextureView* m_pTexture;           // 0xc0
 };
 
-// clientmgr.h's PanInfo with its first word typed: the texture.
-class CPanInfoT
-{
-public:
-	SharedTextureView* m_pTexture;           // 0x00
-	uint8              m_pad_04[0x14 - 0x04];
-};
+#include "renderstruct.h"
 
-// The render-up flag, the environment map and the pan info are fields of
-// clientrender.cpp's g_RenderStruct (0x004b4358), not globals of their own.
-class RenderStruct
-{
-public:
-	uint8              m_pad_00[0x44];
-	int                m_bInited;                        // 0x044  0x004b439c
-	// AVP2: (the addresses are NOLF's) AvP2's and Primal Hunt's struct is
-	// eight bytes longer ahead of the environment map (+0x10c: Primal Hunt
-	// 0x004f5b54, AvP2 0x004e4994) and the pan info (+0x110).
-	uint8              m_pad_48[0x10c - 0x48];
-	SharedTextureView* m_pEnvMapTexture;                 // 0x10c
-	CPanInfoT          m_GlobalPanInfo[2];               // 0x110
-};
-extern RenderStruct g_RenderStruct;                         // 0x004b4358
-
-void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr)
+void tm_MarkUsedTextures(CClientMgr* pClientMgr)
 {
 	LTLink*            pCur;
 	LTLink*            pTexHead;
@@ -795,7 +711,7 @@ void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr)
 	uint32             i;
 	uint32             j;
 
-	pTexHead = &pClientMgr->m_TextureList.m_Head;
+	pTexHead = &pClientMgr->m_Textures.m_Head;
 
 	for (pCur = pTexHead->m_pNext; pCur != pTexHead; pCur = pCur->m_pNext)
 	{
@@ -804,7 +720,7 @@ void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr)
 			tm_MarkTexture(pTexture);
 	}
 
-	pHead = &pClientMgr->m_List10f0.m_Head;
+	pHead = &pClientMgr->m_Models;
 
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
@@ -813,14 +729,14 @@ void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr)
 
 	for (pCur = pTexHead->m_pNext; pCur != pTexHead; pCur = pCur->m_pNext)
 	{
-		tm_MarkTexture((SharedTextureView*)((SharedTextureView*)pCur->m_pData)->m_Unknown28);
+		tm_MarkTexture((SharedTextureView*)((SharedTextureView*)pCur->m_pData)->m_pLinkedTexture);
 	}
 
 	if (pClientMgr->m_pConnection && pClientMgr)
 	{
-		for (i = 0; i < pClientMgr->m_nWorldBsps; i++)
+		for (i = 0; i < pClientMgr->m_nWorldModels; i++)
 		{
-			pWorld = pClientMgr->m_pWorldBsps[i];
+			pWorld = ((CWorldBspPairView**)pClientMgr->m_pWorldModels)[i];
 
 			tm_MarkSkinTextures(pWorld->m_pOriginalBsp);
 			if (pWorld->m_pWorldBsp)
@@ -828,7 +744,7 @@ void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr)
 		}
 	}
 
-	pHead = &pClientMgr->m_List41c.m_Head;
+	pHead = &pClientMgr->m_ObjectLists[1].m_Head;
 
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
@@ -842,14 +758,14 @@ void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr)
 #endif
 	}
 
-	pHead = &pClientMgr->m_List1100.m_Head;
+	pHead = &pClientMgr->m_Sprites.m_Head;
 
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
 		tm_MarkGroupTextures((CTextureGroupView*)pCur->m_pData);
 	}
 
-	pHead = &pClientMgr->m_List46c.m_Head;
+	pHead = &pClientMgr->m_ObjectLists[6].m_Head;
 
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
@@ -858,10 +774,10 @@ void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr)
 
 	if (g_RenderStruct.m_bInited)
 	{
-		tm_MarkTexture(g_RenderStruct.m_pEnvMapTexture);
+		tm_MarkTexture((SharedTextureView*)g_RenderStruct.m_pEnvMapTexture);
 
 		for (j = 0; j < 2; j++)
-			tm_MarkTexture(g_RenderStruct.m_GlobalPanInfo[j].m_pTexture);
+			tm_MarkTexture((SharedTextureView*)g_RenderStruct.m_GlobalPanInfo[j].m_pTexture);
 	}
 }
 
@@ -874,7 +790,7 @@ void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr)
 // references it; every OTHER object on the list at +0x41c marks its four; and
 // whatever of this object's four is still unmarked is freed and cleared
 // (name ours).
-void sub_00428bc0Q506(CClientMgrTexBankView* pClientMgr, CTexOwner1b8View* pObj)
+void cm_FreeUnusedObjectTexturesQ506(CClientMgr* pClientMgr, CTexOwner1b8View* pObj)
 {
 	LTLink*            pCur;
 	LTLink*            pHead;
@@ -898,7 +814,7 @@ void sub_00428bc0Q506(CClientMgrTexBankView* pClientMgr, CTexOwner1b8View* pObj)
 
 		if (pTexture)
 		{
-			if (pObj->m_Unknown264[i])
+			if (pObj->m_pSprites[i])
 			{
 				pTexture->m_bMarked = 1;
 			}
@@ -910,7 +826,7 @@ void sub_00428bc0Q506(CClientMgrTexBankView* pClientMgr, CTexOwner1b8View* pObj)
 		}
 	}
 
-	pHead = &pClientMgr->m_List41c.m_Head;
+	pHead = &pClientMgr->m_ObjectLists[1].m_Head;
 
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
@@ -957,7 +873,7 @@ void sub_00428bc0Q506(CClientMgrTexBankView* pClientMgr, CTexOwner1b8View* pObj)
 // growing the frame -- the same lever as at 0x0041ff90, one
 // step over: here it is an ordinary local and not an inlined callee's
 // temporary.
-void tbl_EnsureSize(CClientMgrTexBankView* pClientMgr, uint16 nID)
+void tbl_EnsureSize(CClientMgr* pClientMgr, uint16 nID)
 {
 	uint32       nNewSlots;
 	CClientSlot* pNewSlots;
@@ -981,7 +897,7 @@ void tbl_EnsureSize(CClientMgrTexBankView* pClientMgr, uint16 nID)
 // this address under this name and describes exactly these two stores; it is
 // defined here for the first time. The table pointer is re-loaded for the
 // second store, so the two clears are two statements.
-void tbl_ReleaseSlot(CClientMgrTexBankView* pClientMgr, uint16 nID)
+void tbl_ReleaseSlot(CClientMgr* pClientMgr, uint16 nID)
 {
 	if (nID >= pClientMgr->m_nSlots)
 		return;
@@ -993,7 +909,7 @@ void tbl_ReleaseSlot(CClientMgrTexBankView* pClientMgr, uint16 nID)
 // 0x00420520 -- the object in one slot, or null. Two guarded returns of the
 // same value, so VC6 hosts the shared `xor %eax,%eax; ret` after the
 // successful return rather than in front of it.
-void* tbl_GetObject(CClientMgrTexBankView* pClientMgr, uint16 nID)
+void* tbl_GetObject(CClientMgr* pClientMgr, uint16 nID)
 {
 	CClientSlot* pSlot;
 
@@ -1012,7 +928,7 @@ void* tbl_GetObject(CClientMgrTexBankView* pClientMgr, uint16 nID)
 
 // 0x00420550 -- the slot itself, whatever is in it. The same bounds check
 // and the same `lea (%ecx,%eax,8),%eax`, without the type test.
-CClientSlot* tbl_GetSlot(CClientMgrTexBankView* pClientMgr, uint16 nID)
+CClientSlot* tbl_GetSlot(CClientMgr* pClientMgr, uint16 nID)
 {
 	// POSITIVE GUARD with ONE trailing return. Written as an early
 	// `if (bad) return LTNULL;` VC6 emits `jb` into the body and duplicates
@@ -1026,7 +942,7 @@ CClientSlot* tbl_GetSlot(CClientMgrTexBankView* pClientMgr, uint16 nID)
 
 
 // ======================================================================= //
-//  0x00420580 lives in cchandler.cpp (sub_420580) -- its real home is here,
+//  0x00420580 lives in cchandler.cpp (cm_SetObjectScale) -- its real home is here,
 //  between tbl_GetSlot and the dims warning below. It is identical where it
 //  is and was left there.
 // ======================================================================= //
@@ -1124,26 +1040,14 @@ public:
 	float      m_Radius;                                     // 0x1ac
 };
 
-// CClientMgr: the world tree at +0x6c and the 0x508 pointer
-// sm_SetObjectRotation's server twin passes as the move state's +0x04.
-class CClientMgrObjView
-{
-public:
-	uint8             m_pad_000[0x6c];
-	CObjWorldTreeView m_WorldTree;                           // 0x06c
-	// AVP2: +4 here as everywhere past 0x50c (0x0042915d PH, AvP2
-	// 0x0042693d+0x1d): the NOLF name is kept.
-	uint8             m_pad_070[0x50c - 0x70];
-	void*             m_pUnknown508;                         // 0x50c
-};
 
 // servermgr.h's WMMoveState, 0x6c bytes (cltapi.cpp / cchandler.cpp).
 struct WMMoveStateT
 {
 	void*  m_pContainer;                     // 0x00
-	void*  m_pUnknown04;                     // 0x04
+	void*  m_pMover;                         // 0x04
 	void*  m_pObj;                           // 0x08
-	uint32 m_nUnknown0C;                     // 0x0c
+	uint32 m_nPriority;                     // 0x0c
 	uint32 m_pPushList;                      // 0x10
 	uint32 m_nPushCount;                     // 0x14
 	uint8  m_pad_18[0x64 - 0x18];
@@ -1164,7 +1068,7 @@ void wm_RotateWorldModelT(WMMoveStateT* pState, LTRotation* pRotation,
 // a radius over 3000 (`0x4a1ee4`) gets the dims warning; with a manager the
 // world model is retransformed (the inlined type-2/9 test) and the object
 // re-seated in the world tree. (name ours)
-void cm_SetObjectPos(CClientMgrObjView* pClientMgr, CObjSetView* pObj,
+void cm_SetObjectPos(CClientMgr* pClientMgr, CObjSetView* pObj,
                      LTVector* pPos, int bForce)
 {
 	// The difference named and its square written out, not ltvector.h's
@@ -1195,7 +1099,7 @@ void cm_SetObjectPos(CClientMgrObjView* pClientMgr, CObjSetView* pObj,
 		if (nType == OT_WORLDMODEL || nType == OT_CONTAINER)
 			obj_RetransformWorldModelT(pObj);
 
-		pClientMgr->m_WorldTree.AddObject(pObj, 0);
+		((CObjWorldTreeView*)pClientMgr->m_WorldTree)->AddObject(pObj, 0);
 	}
 }
 
@@ -1204,8 +1108,8 @@ void cm_SetObjectPos(CClientMgrObjView* pClientMgr, CObjSetView* pObj,
 // home is between the dims warning and 0x00420690; it sits after
 // cm_SetObjectPos here only so the views above are in scope (definition
 // order does not change its bytes -- nothing is inline). clientmgr.h,
-// cltnew.cpp and cchandler.cpp declare it as sub_420670. (name ours)
-void cm_ResetObjectPos(CClientMgrObjView* pClientMgr, CObjSetView* pObj)
+// cltnew.cpp and cchandler.cpp declare it as cm_ResetObjectPos. (name ours)
+void cm_ResetObjectPos(CClientMgr* pClientMgr, CObjSetView* pObj)
 {
 	cm_SetObjectPos(pClientMgr, pObj, &pObj->m_Pos, 1);
 }
@@ -1223,9 +1127,9 @@ static inline void cm_InitMoveStateQ506(WMMoveStateT* pState, void* pContainer,
                                         uint32 nPriority)
 {
 	pState->m_pContainer = pContainer;
-	pState->m_pUnknown04 = pUnknown04;
+	pState->m_pMover = pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList  = 0;
 	pState->m_nPushCount = 0;
 }
@@ -1234,13 +1138,13 @@ static inline void cm_InitMoveStateQ506(WMMoveStateT* pState, void* pContainer,
 // sm_SetObjectRotation shape on the client: the state's four clears, the
 // rotation (its last dword store lands after the clears), then a world model is turned through the simulation (flag 0), and
 // the object is re-seated in the world tree. (name ours)
-void cm_SetObjectRotation(CClientMgrObjView* pClientMgr, CObjSetView* pObj,
+void cm_SetObjectRotation(CClientMgr* pClientMgr, CObjSetView* pObj,
                           LTRotation* pRotation)
 {
 	WMMoveStateT state;
 
 	state.m_pContainer = LTNULL;
-	state.m_pUnknown04 = LTNULL;
+	state.m_pMover = LTNULL;
 	state.m_pObj = LTNULL;
 	state.m_nUnknown64 = 0;
 	state.m_nUnknown68 = 0;
@@ -1253,8 +1157,8 @@ void cm_SetObjectRotation(CClientMgrObjView* pClientMgr, CObjSetView* pObj,
 	{
 		if (cm_IsWorldModelTypeQ506(pObj))
 		{
-			cm_InitMoveStateQ506(&state, &pClientMgr->m_WorldTree,
-			                     pClientMgr->m_pUnknown508, pObj,
+			cm_InitMoveStateQ506(&state, (CObjWorldTreeView*)pClientMgr->m_WorldTree,
+			                     pClientMgr->m_pCSBase, pObj,
 			                     pObj->m_BlockingPriority);
 			wm_RotateWorldModelT(&state, pRotation, 0);
 		}
@@ -1263,7 +1167,7 @@ void cm_SetObjectRotation(CClientMgrObjView* pClientMgr, CObjSetView* pObj,
 			pObj->m_Rotation = *pRotation;
 		}
 
-		pClientMgr->m_WorldTree.AddObject(pObj, 0);
+		((CObjWorldTreeView*)pClientMgr->m_WorldTree)->AddObject(pObj, 0);
 	}
 	else
 	{
@@ -1309,7 +1213,7 @@ public:
 // DirectDraw pixel format converted into the engine's own (16 bits -> 2,
 // else 3), alpha mask first. Kept as views: nothing here proves the target
 // class.
-void sub_4209b0(CModeRecord9b0View* pRec, CModeTarget9b0View* pTarget)
+void vid_SetPixelFormat(CModeRecord9b0View* pRec, CModeTarget9b0View* pTarget)
 {
 	uint32 nMode;
 
@@ -1476,7 +1380,7 @@ void sub_4209b0(CModeRecord9b0View* pRec, CModeTarget9b0View* pTarget)
 
 // 0x00490200 (above): defined after its callers, where cl 9044 does not yet
 // know it is empty.
-void sub_490200(CClientMgrTexBankView* pClientMgr)
+void sub_490200(CClientMgr* pClientMgr)
 {
 }
 
@@ -1499,13 +1403,6 @@ void sub_490200(CClientMgrTexBankView* pClientMgr)
 //  tm_MarkTexture (0x00420060) and tm_FreeTexture (0x0041ffc0).
 // ======================================================================= //
 
-class SharedTextureQ3
-{
-public:
-	uint8  m_pad_00[0x32];
-	uint16 m_nRefCount : 15;                 // 0x32
-	uint16 m_bMarked   : 1;                  // 0x32 bit 15
-};
 
 // AVP2: four skins at +0x1c0 and a flag per skin behind them (AvP2
 // 0x004263fd `lea 0x1c0(%esi)`, 0x0042643a `lea 0x250(%esi)`; Primal Hunt
@@ -1515,7 +1412,7 @@ class CTexObjectQ3
 {
 public:
 	uint8            m_pad_00[0x1c0];
-	SharedTextureQ3* m_pSkins[MAX_MODEL_TEXTURES];         // 0x1c0
+	SharedTextureView* m_pSkins[MAX_MODEL_TEXTURES];         // 0x1c0
 #ifdef PRIMAL_HUNT
 	// PH: the model's fifth texture and what follows it (clienttexmgr.cpp's
 	// CTexOwner1b8View) put the flags 0x14 further on.
@@ -1533,14 +1430,6 @@ struct LTLinkQ3
 	void*     m_pData;
 };
 
-// AVP2: the object list is at +0x424 in both images (AvP2 0x00426475
-// `mov 0x428(%ebp)`, Primal Hunt 0x00428c46).
-class CClientMgrTexViewQ3
-{
-public:
-	uint8    m_pad_00[0x424];
-	LTLinkQ3 m_ObjectListHead;               // 0x424
-};
 
 
 // NOLF 0x00420330, 238 bytes; IDENTICAL on Primal Hunt's lithtech.exe at
@@ -1557,18 +1446,17 @@ public:
 // step 3 takes the list head into pHead FIRST and walks from pHead->m_pNext
 // -- shipped's `mov 0x424(%ecx)` + `lea 0x420(%ecx)` pair; the inline
 // `&pClientMgr->m_ObjectListHead` condition gives `add $0x420,%ebp` instead.
-class CClientMgr;
 class CClientObject;
 
 void cm_ReleaseObjectTexturesQ404(CClientMgr* pClientMgrIn, CClientObject* hObj)
 {
-	CClientMgrTexViewQ3* pClientMgr = (CClientMgrTexViewQ3*)pClientMgrIn;
+	CClientMgr* pClientMgr = (CClientMgr*)pClientMgrIn;
 	CTexObjectQ3*        pObj = (CTexObjectQ3*)hObj;
 	CTexObjectQ3*        pOther;
 	LTLinkQ3*            pCur;
 	LTLinkQ3*            pHead;
 	uint32               i, j;
-	SharedTextureQ3*     pTex;
+	SharedTextureView*     pTex;
 
 	for (i = 0; i < MAX_MODEL_TEXTURES; i++)
 	{
@@ -1591,7 +1479,7 @@ void cm_ReleaseObjectTexturesQ404(CClientMgr* pClientMgrIn, CClientObject* hObj)
 		}
 	}
 
-	pHead = &pClientMgr->m_ObjectListHead;
+	pHead = (LTLinkQ3*)&pClientMgr->m_ObjectLists[1].m_Head;
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
 		pOther = (CTexObjectQ3*)pCur->m_pData;
@@ -1606,9 +1494,12 @@ void cm_ReleaseObjectTexturesQ404(CClientMgr* pClientMgrIn, CClientObject* hObj)
 	{
 		if (pObj->m_pSkins[i] && !pObj->m_pSkins[i]->m_bMarked)
 		{
-			tm_FreeTexture((CClientMgrTexBankView*)pClientMgr,
+			tm_FreeTexture(pClientMgr,
 			               (SharedTextureView*)pObj->m_pSkins[i]);
 			pObj->m_pSkins[i] = LTNULL;
 		}
 	}
 }
+
+#include <stddef.h>
+

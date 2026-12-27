@@ -100,7 +100,7 @@ inline LTRESULT sm_SetObjectChangeFlag(CServerMgr* pServerMgr, LTObject* pObj,
 		                  pObj->m_pSData->m_pClass->m_pClassName);
 
 	CObjectMapEntry* pEntry =
-		&pServerMgr->m_Unknown8fc.m_pArray[pObj->m_ObjectID];
+		&pServerMgr->m_ObjectMap.m_pArray[pObj->m_ObjectID];
 
 	if (pEntry->m_nFlags != 1 || !pEntry->m_pRecord)
 		RETURN_ERROR_INFO(1, "SetObjectChangeFlags", LT_ERROR,
@@ -171,7 +171,7 @@ public:
 //
 //   smgr.cpp        si_CreateObjectProps (0x00470c8d..0x00470cd9, and its
 //                   failure tail), CServerMgr::CreateObject (0x004745a0,
-//                   0x00474631), sub_100334cc (0x00474a86)
+//                   0x00474631), sm_FreeGameObject (0x00474a86)
 //   servermodel.cpp sm_LoadWorldObjects (0x0046a048: the class-stats index
 //                   off +0x834, the bank at +8, the allocate with its
 //                   sb_Grow, the two clears, ConstructFn through +0xc;

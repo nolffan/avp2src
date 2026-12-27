@@ -143,7 +143,7 @@ int phys_ComputeFrameMove(GlobalForceControl* pControl)
 			LTVector vForceDir = vForce;
 			vForceDir.Norm();
 
-			if (vForceDir.Dot(*pNormal) > pControl->m_Unknown30)
+			if (vForceDir.Dot(*pNormal) > pControl->m_fGroundSlope)
 			{
 				fMag = vAccel.Mag();
 

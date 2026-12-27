@@ -145,7 +145,7 @@ public:
 
 	LTLink   m_Link;                         // 0x00  in CServerMgr's sound list;
 	                                         //       its prev slot doubles as the bank freelist link
-	uint16*  m_pUnknown0c;                   // 0x0c  +8 holds the client-table index
+	uint16*  m_pIDRec;                       // 0x0c  +8 holds the client-table index
 	LTBOOL   m_bKill;                        // 0x10  set by KillSound
 	uint8    m_pad_14[0x18 - 0x14];
 	void*    m_hSample;                      // 0x18  the mixer's handle
@@ -153,7 +153,7 @@ public:
 	float    m_fTimer;                       // 0x20  seconds left
 	float    m_fDuration;                    // 0x24
 	void*    m_Unknown28;                    // 0x28  keeps a killed sound updating
-	uint16   m_Unknown2c;                    // 0x2c  nonzero defers removal; ORed into
+	uint16   m_ChangeFlags;                  // 0x2c  nonzero defers removal; ORed into
 	                                         //       each client's table by sm_ApplyChangeFlags
 	uint8    m_pad_2e[0x30 - 0x2e];
 	SoundInstance* m_pNextChanged;           // 0x30  the changed-sounds list at 0x914
@@ -166,7 +166,8 @@ public:
 		class SoundObjectRef* m_pObjectRef;  // 0x38  PLAYSOUND_ATTACHED
 		class LTObject*       m_pObject;     // 0x38  PLAYSOUND_CLIENTLOCAL
 	};
-	uint8    m_pad_3c[0x60 - 0x3c];          // record size from m_Bank28's sb_Init2
+	uint8    m_pad_3c[0x5c - 0x3c];
+	float    m_fFadeOutTime;                 // 0x5c  record size from m_SoundBank's sb_Init2
 };
 
 // One queued play-sound record for the clients (from 0x1002980d).
@@ -248,18 +249,7 @@ void sb_Term(class StructBank* pBank);                                       // 
 void sb_Init2(class StructBank* pBank, uint32 structSize, uint32 cacheSize,
               uint32 growSize);                                              // 0x1003d1c0
 
-class StructBank
-{
-public:
-	// +0x00 — the record size the CLEARED allocate memsets, which is not the
-	// stride sb_Grow multiplies by (that is 0x04). Named from
-	// sb_AllocateCleared, the only thing that reads it.
-	uint32 m_StructSize;                     // +0x00
-	uint32 m_Unknown04;                      // +0x04  sb_Grow's stride
-	uint32 m_Unknown08;                      // Init pokes the message bank's to 0x40
-	uint8  m_pad_0c[0x18 - 0x0c];
-	void*  m_pFreeList;                      // +0x18  intrusive free list
-};
+#include "structbank.h"
 
 // The free is inline in the header the engine used — the freed struct's first
 // dword becomes the next-free link — which is why si_RemoveObjectFromList
@@ -267,14 +257,6 @@ public:
 // AVP2: both pointers are tested before the two stores, the record first
 // (lithtech.exe 0x00433b7d then 0x00433bb1, 0x0046dcb2; server.dll
 // 0x1001160d); NOLF's had only the stores.
-inline void sb_Free(StructBank* pBank, void* pStruct)
-{
-	if (pStruct && pBank)
-	{
-		*(void**)pStruct = pBank->m_pFreeList;
-		pBank->m_pFreeList = pStruct;
-	}
-}
 
 // 0x1003e1e0 -- grows the bank by one chunk. Declared here only so the inline
 // below can reach it; the body stays in structbank.cpp, which is right --
@@ -294,22 +276,6 @@ void sb_Grow(StructBank* pBank, uint32 nCount);
 // `inline` does not cost server.dll the out-of-line body: /Os declines the
 // expansion, so each TU that calls it still emits the COMDAT and each still
 // matches 0x10001c86.
-inline void* sb_Allocate(StructBank* pBank)
-{
-	void* pStruct = pBank->m_pFreeList;
-
-	if (!pStruct)
-	{
-		sb_Grow(pBank, pBank->m_Unknown08);
-
-		pStruct = pBank->m_pFreeList;
-		if (!pStruct)
-			return LTNULL;
-	}
-
-	pBank->m_pFreeList = *(void**)pStruct;
-	return pStruct;
-}
 
 // The thread-message bank (name ours): one global instance behind every
 // LThreadQueue. Allocate hands out a constructed LThreadMessage; the frees
@@ -329,7 +295,7 @@ public:
 // Same two-vftable shape as CNetBank: the manager's destructor restores this
 // class's own and then 0x1004d260, so the three slots after the destructor
 // belong to a base: bankbase.h's CBankBase, every bank's.
-// (CNetQueueA, CUnknown8FC, CConnList and CDriverList used to have VIRTUAL
+// (CNetQueueA, CObjectMap, CConnList and CDriverList used to have VIRTUAL
 // destructors, and so `??_G` scalar-deleting destructors the shipped image
 // has no counterpart for. None of them was ever polymorphic on a destructor:
 // all four are GenList queues/arrays, whose vtables open with GenBegin.)
@@ -417,10 +383,10 @@ public:
 // and no destructor (Term frees it raw). It is the object mover (vtable
 // 0x1004e8c8, thirteen slots); Init now constructs it through smgr.cpp's
 // full CObjectMoverQ47C, and this one-slot view is only the member's type.
-class CUnknown6A8Obj
+class CObjectMoverSlot
 {
 public:
-	CUnknown6A8Obj(class CServerMgr* pServerMgr)
+	CObjectMoverSlot(class CServerMgr* pServerMgr)
 	{
 		m_pServerMgr = pServerMgr;
 	}
@@ -429,27 +395,21 @@ public:
 	class CServerMgr* m_pServerMgr;
 };
 
-class CUnknown390
+class CObjectMgr
 {
 public:
-	CUnknown390();                           // 0x1002449b
+	CObjectMgr();                            // 0x1002449b
 	// 0x1002ca7c — the eleven object banks. objbank.cpp carries the wide
 	// view of this object as CObjBankSet; here it is only the call.
-	~CUnknown390();
+	~CObjectMgr();
 	// (the class runs at least to 0x68; the pad below keeps the embedded
 	// copy in CServerMgr at its original 4-byte footprint via the pad_394)
 	uint8 m_pad[0x04];
 };
 
-// One slot of the object-id map at CUnknown8FC+0x04: a flag byte and the
+// One slot of the object-id map at CObjectMap+0x04: a flag byte and the
 // record the id resolves to (names ours).
-class CObjectMapEntry
-{
-public:
-	uint8  m_nFlags;                         // +0x00  zeroed on removal
-	uint8  m_pad_01[0x04 - 0x01];
-	void*  m_pRecord;                        // +0x04  zeroed on removal
-};
+#include "serverinfo.h"
 
 // The object map, CServerMgr+0x8fc: collection.h's CMoArray<CObjectMapEntry>
 // itself, as CConnList and CDriverList already are, and not a look-alike of
@@ -466,22 +426,22 @@ public:
 // an (empty) derived class has a vtable of its own, and CServerMgr's
 // constructor then stores it after calling 0x1002cbe3, which the shipped one
 // (0x1002c7f7) does not.
-typedef CMoArray<CObjectMapEntry> CUnknown8FC;
+typedef CMoArray<CObjectMapEntry> CObjectMap;
 
-class CUnknownA14
+class CStringHolderView
 {
 public:
-	CUnknownA14();                           // 0x1003d500
-	~CUnknownA14();                          // 0x1003d580
+	CStringHolderView();                     // 0x1003d500
+	~CStringHolderView();                    // 0x1003d580
 	void Init(int n);                        // 0x1003d600
 	uint8 m_pad[0xa2c - 0xa14];
 };
 
 // The object at 0x210 (only its initializer is reached; 0x10039baa).
-class CUnknown210
+class CObjectTree
 {
 public:
-	void Init(CUnknown390* p390);            // 0x10039baa
+	void Init(CObjectMgr* p390);             // 0x10039baa
 	// 0x10039c43 — re-seat one object in the container (name ours);
 	// SetDeactivationTime calls it to wake the object's cell.
 	void BumpObject(class LTObject* pObj, int nFlag);
@@ -490,12 +450,7 @@ public:
 
 // The attachment manager's spare-record list head sits 0x64 into the 0x390
 // object; a freed Attachment's first dword becomes its free link.
-class CAttachMgrView
-{
-public:
-	uint8 m_pad_00[0x64];
-	class Attachment* m_pFreeList;           // +0x64
-};
+#include "attachments.h"
 
 // The server's worker thread (constructed 0x1003512f); its outgoing queue at
 // +0x2c is what sm_ProcessThreadMessages drains.
@@ -517,15 +472,15 @@ public:
 };
 
 // Objects CServerMgr::Term releases through vtables; only the slots it
-// reaches are declared. CUnknown928Obj's deleting destructor sits at slot 71.
-class CUnknown808Obj
+// reaches are declared. CServerInterfaceView's deleting destructor sits at slot 71.
+class CPacketTraceView
 {
 public:
 	virtual void _v00() = 0;
 	virtual void Release() = 0;              // +0x04
 };
 
-class CUnknown928Obj
+class CServerInterfaceView
 {
 public:
 	virtual void _p00() = 0;
@@ -605,13 +560,13 @@ public:
 	virtual void _p11c() = 0;
 	virtual void _p120() = 0;
 #endif
-	virtual ~CUnknown928Obj();               // slot 71 (+0x11c; PH 73)
+	virtual ~CServerInterfaceView();         // slot 71 (+0x11c; PH 73)
 
 	// 0x0c — a dword, not a slot: 0x10032332 reads it as
 	// `mov 0xc(%eax),%eax` straight off the object, with no vtable
 	// indirection in front of it (name ours).
 	uint8  m_pad_04[0x0c - 0x04];
-	uint32 m_n0c;                            // 0x0c
+	uint32 m_pPhysicsLT;                     // 0x0c
 };
 
 // This is Model — commonmodel.h describes the same class from the other side.
@@ -620,7 +575,7 @@ public:
 // what identifies the two as one class. What the manager keeps at 0xb28 is
 // therefore a Model: the placeholder that stands in for one still loading.
 class Model;
-typedef class Model CUnknownB28Obj;
+typedef class Model CPlaceholderModel;
 
 // The class-module manager embedded at 0x80c (object.lto binding); opaque,
 // bounded above by m_pServerShell at 0x820. Its address is also published as
@@ -653,24 +608,6 @@ public:
 // Per-class info reached from SObjData+0x24: the name is the first field and
 // the per-server stats records sit at +0x24 (indexed by the manager's 0x834
 // slot). Name ours.
-class CClassInfo
-{
-public:
-	char*        m_pClassName;               // 0x00
-	uint8        m_pad_04[0x24 - 0x04];
-	// 0x24: one internal pointer table. Slot 0 is the SDK ClassDef — HCLASS
-	// is a CClassInfo*, and the reflection methods (GetNumClassProps,
-	// GetClassProp, GetClassName) walk the property chain through it —
-	// while CClassMgr::m_nIndex indexes the same table for the
-	// per-class tick records, so the stats slot is never zero.
-	union {
-		struct ClassDef* m_pClassDef;        // 0x24
-		CClassStats*     m_Stats[1];         // 0x24 + 4*m_ClassStatsSlot
-	};
-	uint8        m_pad_28[0x48 - 0x28];
-	class LTObject* m_pStaticObject;         // 0x48  si_GetStaticObject's answer;
-	                                         //       null for most classes
-};
 
 #include "countadder.h"      // CBaseCounter, CountAdder
 
@@ -694,15 +631,15 @@ public:
 	void   Term();                           // 0x100017c8
 	~CClassMgr();                            // 0x100017a5
 
-	void*  m_pUnknown00;                     // +0x00 (0x80c)
+	void*  m_pClassModule;                   // +0x00 (0x80c)
 	void*  m_hModule;                        // +0x04 (0x810)  the loaded class
 	                                         //        module; FormatString's
 	                                         //        resource source
-	void*  m_pUnknown08;                     // +0x08 (0x814)
+	void*  m_pShellModule;                   // +0x08 (0x814)
 	uint8  m_pad_0c[0x10 - 0x0c];            //       (0x818)
 	void   (*m_pDeleteShell)(class IServerShell*);   // +0x10 (0x81c)
 	class IServerShell* m_pServerShell;      // +0x14 (0x820)
-	uint32 m_Unknown18;                      // +0x18 (0x824)
+	uint32 m_pBaseClass;                     // +0x18 (0x824)
 	class CClassStats* m_pClassStats;        // +0x1c (0x828)  one 0x4c record
 	                                         //        per class, each with its
 	                                         //        own instance bank at +8
@@ -758,7 +695,7 @@ public:
 
 	float m_Value;                           // +0x00
 	float m_Time;                            // +0x04
-	float m_Unknown08;                       // +0x08
+	float m_fWindow;                         // +0x08
 };
 
 // A connection's four packet queues are all LMessageList-shaped, and three
@@ -875,11 +812,11 @@ public:
 	float         m_SendWait;                // +0x88
 	uint8         m_pad_8c[0x94 - 0x8c];
 	float         m_AckTimer;                // +0x94
-	float         m_Unknown98;               // +0x98
+	float         m_fTimeSinceAck;           // +0x98
 	float         m_Ping;                    // 0x9c
 	uint8         m_pad_a0[0xac - 0xa0];
 	CBaseCounter  m_Counter;                 // +0xac  constructed with mode 0
-	float         m_UnknownB4;               // +0xb4  counts down per frame
+	float         m_fPingTimer;              // +0xb4  counts down per frame
 };
 
 // Each client keeps a 2x2 set of packet slots at +0x134; EndWorld rewinds
@@ -904,19 +841,12 @@ public:
 #endif
 
 	class CPacket* m_pPacket;                // +0x00
-	uint32         m_Unknown04;
-	uint32         m_Unknown08;
+	uint32         m_fRate;
+	uint32         m_nSize;
 };
 
 // One entry in a client's per-object table (dword stride at Client+0x190):
 // the low word collects the change flags the client still has to hear about.
-class CObjInfo
-{
-public:
-	uint16 m_ChangeFlags;                    // +0x00
-	uint8  m_Unknown02;                      // +0x02  cleared at world entry
-	uint8  m_Unknown03;                      // +0x03
-};
 
 // The per-client send-rate governor at Client+0x118 (names ours): Update
 // says whether it is time to send, Get/SetRate carry the smoothed rate.
@@ -995,16 +925,16 @@ public:
 	void*           m_pClientData;           // 0x110  handed to OnClientEnterWorld
 	uint32          m_ClientDataLen;         // 0x114
 	CRateController m_RateControl;           // 0x118  the send-rate governor
-	float           m_Unknown128;            // 0x128  rate scale
+	float           m_fUpdateRate;           // 0x128  rate scale
 	float           m_Unknown12C;            // 0x12c  35.0f at the handshake
 	float           m_Unknown130;            // 0x130
 	ClientPacketSet m_PacketSets[2][2];      // 0x134
-	LTLink          m_AttachLink;            // 0x164  smgr.cpp's CClientAttachView
+	LTLink          m_AttachLink;            // 0x164  filed on the viewed client
 	Client*         m_pViewClient;           // 0x170  whose eyes this client uses;
 	                                         //        set skips the first update send
 	LTVector        m_Position;              // 0x174  the update gather centers here
 	LTLink          m_AttachHead;            // 0x180
-	void*           m_pUnknown18C;           // 0x18c  unhandled packets go here
+	void*           m_pFileTransfer;         // 0x18c  unhandled packets go here
 	CObjInfo*       m_pObjInfos;             // 0x190  indexed by object id
 	ClientIDList    m_IDLists[2];            // 0x194  ping-pong sent-object id lists
 	int             m_CurIDList;             // 0x1a4  which of the two is current
@@ -1012,19 +942,19 @@ public:
 	uint8           m_pad_3a6[0x3a8 - 0x3a6];
 	uint32          m_nCurCommands;          // 0x3a8  which page is live
 
-	LTObject*       m_pUnknown3AC;           // 0x3ac  detached by sm_EndWorldC
+	LTObject*       m_pObject;               // 0x3ac  detached by sm_EndWorldC
 	void*           m_pUserData;             // 0x3b0  the game's, untouched
 	uint16         m_ClientID;               // 0x3b4
 	uint8          m_pad_3b6[0x3b8 - 0x3b6];
 	int            m_State;                  // 0x3b8  1 and 2 get extra work in sm_UpdateClient;
 	                                         //        3 receives change flags
-	int            m_Unknown3BC;             // 0x3bc  handshake stage: 1 before the
+	int            m_nWorldState;            // 0x3bc  handshake stage: 1 before the
 	                                         //        file info goes out, then 2
 	uint32         m_ClientFlags;            // 0x3c0  0x20 = the sky changed;
 	                                         //        2 = resend the handshake
 	char*          m_pName;                  // 0x3c4
 	NetConnection* m_pConnection;            // 0x3c8
-	LTList         m_List3CC;                // 0x3cc  queued messages, flushed into
+	LTList         m_QueuedMsgs;             // 0x3cc  queued messages, flushed into
 	                                         //        each update packet
 	// 0x3dc — the client's own sound hash, which smgr.cpp:8536 already
 	// describes as "the client's own at +0x3dc" without the class having a
@@ -1037,8 +967,8 @@ public:
 	// (AvP2 1.0.9.6: lithtech.exe 0x004704f8, server.dll 0x1002f638; Primal
 	// Hunt: lithtech.exe 0x00476892, server.dll 0x10031db8) and the
 	// constructor zeroes both (AvP2 0x0047066a, Primal Hunt 0x100322cb).
-	uint32         m_Unknown3E0;             // 0x3e0
-	uint32         m_Unknown3E4;             // 0x3e4
+	uint32         m_nAuthStep;              // 0x3e0
+	uint32         m_bAuthenticated;         // 0x3e4
 };
 
 // The console entry points the interface forwards to — all __cdecl.
@@ -1062,13 +992,13 @@ public:
 		m_pStream = 0;
 		m_pUserData = 0;
 		m_LoadHook = 0;
-		m_Unknown0c = 0;
+		m_nCallbackUser = 0;
 	}
 
 	ILTStream* m_pStream;                    // +0x00
 	void*      m_pUserData;                  // +0x04
 	void     (*m_LoadHook)(int);             // +0x08
-	uint32     m_Unknown0c;                  // +0x0c
+	uint32     m_nCallbackUser;              // +0x0c
 };
 
 // The server's world, embedded at 0x1a4. Eight bytes — the light-animation
@@ -1251,7 +1181,7 @@ public:
 	uint8*          m_pData;                 // +0x08
 	int             m_nAlloced;              // +0x0c  what the payload cost
 	uint32          m_Len;                   // +0x10
-	uint32          m_Unknown14;
+	uint32          m_nTimesRequested;
 	uint32          m_ID;                    // +0x18  the guaranteed sequence
 };
 
@@ -1261,7 +1191,7 @@ public:
 	uint32          m_Unknown00;
 	CNetSentPacket* m_pNext;                 // +0x04
 	float           m_ResendTimer;           // +0x08
-	uint8           m_Data0C[0x70 - 0x0c];   // +0x0c  the wire payload
+	uint8           m_Data[0x70 - 0x0c];     // +0x0c  the wire payload
 };
 
 
@@ -1402,9 +1332,9 @@ public:
 	CNetQueueB    m_QueueC4;                 // +0xc4
 	char*         m_pTraceName;              // +0xd0  "Server: " while updating
 	float         m_FrameTime;               // +0xd4
-	uint32        m_UnknownD8;               // +0xd8
-	uint32        m_UnknownDC;               // +0xdc
-	CRateTracker  m_RateE0;                  // +0xe0
+	uint32        m_nQueuedBytes;            // +0xd8
+	uint32        m_nPacketsDropped;         // +0xdc
+	CRateTracker  m_SendBPS;                 // +0xe0
 	float         m_LastTime;                // +0xec
 	LTGUID        m_Guid;                    // +0xf0  the app guid CreateServer copies in
 	class CBaseDriver* m_pMainDriver;        // +0x100
@@ -1419,7 +1349,7 @@ public:
 class CNetService
 {
 public:
-	uint32             m_Unknown00;
+	uint32             m_handle;
 	class CBaseDriver* m_pDriver;            // +0x04
 };
 
@@ -1620,22 +1550,7 @@ void   con_PrintVar(ConsoleState* pState, LTCommandVar* pVar);                  
 // argPointers, nArgs), with the object itself as argPointers — so the
 // pointers open the object, the count sits after them, and the buffer runs
 // to the end (names ours).
-class CommandParser
-{
-public:
-	int Next();                              // 0x10005d3d
-
-	// 0x10005d74 — walk on until a command whose first argument is the given
-	// name turns up. A zero minimum still means one: a command with no
-	// arguments at all has nothing to match against (name ours).
-	// The flag is CASE SENSITIVE, not ignore-case; see console.cpp.
-	LTBOOL Find(char* pName, LTBOOL bCaseSensitive, int nMinArgs);
-
-	char* m_ArgPointers[64];                 // 0x0000
-	int   m_nArgs;                           // 0x0100
-	char* m_pPos;                            // 0x0104
-	char  m_ArgBuffer[0x1400];               // 0x0108
-};
+#include "commandparser.h"
 
 
 // 0x10035a8d — open a file by name and wrap the handle in the 12-byte
@@ -1706,6 +1621,7 @@ public:
 class CServerMgr : public CBaseMgr, public CServerSoundMgr
 {
 public:
+	void ClearWantedFlags();                 // 0x10034702
 	CServerMgr();                            // 0x1002c761
 	// 0x1002c929, with the deleting form at 0x1002c90d that both exports
 	// delete through. The body is Term(); the nine sub-objects are the
@@ -1744,23 +1660,23 @@ public:
 	void   Term();                           // 0x1003233f
 
 	ClientServerType   m_ClientServerType;   // 0x008  = ServerType, set by the ctor
-	StructBank         m_Bank0C;             // 0x00c
-	StructBank         m_Bank28;             // 0x028
-	LTList             m_List44;             // 0x044
-	LTList             m_List54;             // 0x054
+	StructBank         m_CacheRecBank;       // 0x00c
+	StructBank         m_SoundBank;          // 0x028
+	LTList             m_CacheList;          // 0x044
+	LTList             m_SoundList;          // 0x054
 	int                m_ErrorCode;          // 0x064
 	char               m_ErrorString[300];   // 0x068  SetupError formats into it
 	uint8              m_pad_194[0x198 - 0x194];
-	uint32             m_Unknown198;          // 0x198  cleared when a world starts running
+	uint32             m_bWorldStopped;       // 0x198  cleared when a world starts running
 	uint32             m_ServerFlags;        // 0x19c  SS_PAUSED, and nothing else
-	uint32             m_Unknown1a0;          // 0x1a0  flag bits; bit 0 set while
+	uint32             m_StateFlags;          // 0x1a0  flag bits; bit 0 set while
 	                                         //        removing objects, bit 0x10 while
 	                                         //        the shell caches files
 	CServerWorld       m_World;              // 0x1a4  exactly fills 8 bytes
 	LightAnim*         m_pLightAnims;        // 0x1ac
 	uint32             m_nLightAnims;        // 0x1b0
 	uint8              m_pad_1b4[0x210 - 0x1b4];  // (see also m_Flags1A0 below)
-	CUnknown210        m_Unknown210;         // 0x210
+	CObjectTree        m_WorldTree;          // 0x210
 	uint8              m_pad_214[0x28c - 0x214];
 	LTLink             m_ShadeLights;        // 0x28c  lights the
 	                                         //        point-shade lookup adds in
@@ -1783,7 +1699,7 @@ public:
 	// $0x394`: lithtech.exe 15 sites, server.dll 12, AvP2 1.0.9.6's 13
 	// and 9), e.g. sm_CreateObjectInWorld 0x0048c180.
 	uint8              m_pad_374[0x394 - 0x374];
-	CUnknown390        m_Unknown390;         // 0x394
+	CObjectMgr        m_ObjectMgr;           // 0x394
 	// 0x398 .. 0x660 — the object lists. Two links here are walked by the
 	// reconstruction and the rest of the region is unaccounted for.
 	//
@@ -1831,26 +1747,26 @@ public:
 	// AVP2: 0x408 bytes NOLF's engine had not: m_ForceControl is at +0xa74
 	// in both of AvP2's server.dlls (SPhysicsLT's accessors). What they hold
 	// is still to be read.
-	uint8              m_Unknown66c[0x408];  // 0x66c
+	uint8              m_szCRCString[0x408]; // 0x66c
 	GlobalForceControl m_ForceControl;       // 0xa74  SPhysicsLT's "world" force state:
 	                                         //        its m_pWorld points at this manager
 	// The record ends at 0x6a8: GlobalForceControl's frame-move answer at its
 	// own +0x34 is the manager's 0x69c-0x6a7, so nothing is left over.
-	CUnknown6A8Obj*    m_pUnknown6a8;        // 0xab4  deleted raw by Term
+	CObjectMoverSlot*    m_pObjectMover;     // 0xab4  deleted raw by Term
 	CollisionInfo*     m_pCollisionInfo;     // 0xab8  the last collision; the flat
 	                                         //        GetLastCollision copies it out
 	float              m_FrameTime;          // 0xabc
 	float              m_UpdatesPerSec;      // 0xac0  reset from g_UpdatesPerSec
-	float              m_Unknown6b8;         // 0xac4
-	float              m_Unknown6bc;         // 0xac8  world start time
-	float              m_Unknown6c0;         // 0xacc
-	uint32             m_Unknown6c4;         // 0xad0  fixed-step updates run
-	float              m_Unknown6c8;         // 0xad4
+	float              m_fTimeOffset;        // 0xac4
+	float              m_fTickBaseTime;      // 0xac8  world start time
+	float              m_fTickTime;          // 0xacc
+	uint32             m_nTicksRun;          // 0xad0  fixed-step updates run
+	float              m_fRateChangeTime;    // 0xad4
 	float              m_Time;               // 0xad8
-	int                m_Unknown6d0;         // 0xadc  updates this world
-	float              m_Unknown6d4;         // 0xae0
-	float              m_Unknown6d8;         // 0xae4  last update time
-	uint32             m_Unknown6dc;         // 0xae8
+	int                m_nUpdates;           // 0xadc  updates this world
+	float              m_fTimeDelta;         // 0xae0
+	float              m_fLastUpdateTime;    // 0xae4  last update time
+	uint32             m_nPendingSteps;      // 0xae8
 
 	// 0x6e0-0x7e3: the whole network manager. What used to be carved here as
 	// direct CServerMgr fields (the driver array at 0x720, m_pSelf794, the
@@ -1862,38 +1778,38 @@ public:
 	LTList             m_ClientList;         // 0xbf4  data links to Client
 	uint32             m_Unknown7f4;         // 0xc04
 	uint32             m_Unknown7f8;         // 0xc08
-	uint32             m_Unknown7fc;         // 0xc0c  bytes queued this frame;
+	uint32             m_nMessagesSent;      // 0xc0c  bytes queued this frame;
 	                                         //        zeroed by the ctor and each flush
-	uint32             m_Unknown800;         // 0xc10  bytes dropped this frame;
+	uint32             m_nMessagesDropped;   // 0xc10  bytes dropped this frame;
 	                                         //        zeroed by the ctor and each flush
-	CMessageObjectHelper* m_Unknown804;          // 0xc14  seeded into every new message; deleted raw by Term
-	CUnknown808Obj*    m_pUnknown808;        // 0xc18  Released by Term
+	CMessageObjectHelper* m_pMessageObjectHelper; // 0xc14  seeded into every new message; deleted raw by Term
+	CPacketTraceView*    m_pPacketTrace;     // 0xc18  Released by Term
 	// 0x80c-0x83b: the class manager, which owns the shell pointer, the
 	// per-class records, the class hash and this module's slot.
 	CClassMgr          m_ClassMgr;           // 0xc1c
-	LTLink             m_Link83c;            // 0xc4c  the queued-object list; retied per world
-	StructBank         m_Bank848;            // 0xc58
-	StructBank         m_Bank864;            // 0xc74
+	LTLink             m_RemovedObjects;     // 0xc4c  the queued-object list; retied per world
+	StructBank         m_InterLinkBank;      // 0xc58
+	StructBank         m_QueuedNodeBank;     // 0xc74
 	StructBank         m_PropBank;          // 0xc90  0xc0-byte ObjectProp records
-	StructBank         m_Bank89C;            // 0xcac
-	uint32             m_Unknown8b8;         // 0xcc8  = 200 at Init
-	uint32             m_Unknown8bc;         // 0xccc  count for the list below
+	StructBank         m_SoundSentBank;      // 0xcac
+	uint32             m_nMaxObjectInfos;    // 0xcc8  = 200 at Init
+	uint32             m_nObjectIDs;         // 0xccc  count for the list below
 	void*              m_hHash8c0;           // 0xcd0  freed like the model hash
-	LTLink             m_Link8c4;            // 0xcd4  drained onto g_FreeLinks by Term
+	LTLink             m_FreeIDs;            // 0xcd4  drained onto g_FreeLinks by Term
 	LTLink             m_Link8d0;            // 0xce0
-	LTList             m_List8dc;            // 0xcec  every live object, threaded
+	LTList             m_ObjectList;         // 0xcec  every live object, threaded
 	                                         //        through SObjData::m_StateLink;
 	                                         //        inactive ones live at the tail
-	LTList             m_List8ec;            // 0xcfc
+	LTList             m_PendingObjects;     // 0xcfc
 	// 0x8fc-0x90f: the object map, whose grow-by is what Init sets to 100.
-	CUnknown8FC        m_Unknown8fc;         // 0xd0c
+	CObjectMap        m_ObjectMap;           // 0xd0c
 	LTObject*          m_pChangedObjects;    // 0xd20  intrusive list through SObjData
 	SoundInstance*     m_pChangedSounds;     // 0xd24  linked through m_pNextChanged
 	void*              m_hModelHash;          // 0xd28  one entry per model reference
-	void*              m_Unknown91c;         // 0xd2c  dfree'd by Term
-	uint32             m_Unknown920;         // 0xd30
-	uint32             m_Unknown924;         // 0xd34
-	CUnknown928Obj*    m_pUnknown928;        // 0xd38  deleted through slot 71
+	void*              m_pCacheList;         // 0xd2c  dfree'd by Term
+	uint32             m_nCacheListSize;     // 0xd30
+	uint32             m_nCacheListAlloced;  // 0xd34
+	CServerInterfaceView*    m_pServerInterface; // 0xd38  deleted through slot 71
 	SkyDef             m_SkyDef;             // 0xd3c  the SDK sky box: Init sets
 	                                         //        (-10,-10,-10)/(+10,+10,+10),
 	                                         //        view box zeroed
@@ -1902,9 +1818,9 @@ public:
 	HOBJECT            m_hGlobalLightObject; // 0xda8  Get/SetGlobalLightObject
 	StructBank         m_ObjectListBank;    // 0xdac  8-byte structs: ObjectList
 	StructBank         m_ObjectLinkBank;    // 0xdc8  8-byte structs: ObjectLink
-	StructBank         m_Bank9D4;            // 0xde4  runs flush against the message bank
+	StructBank         m_QueuedMsgBank;      // 0xde4  runs flush against the message bank
 	CMessageBank       m_MessageBank;        // 0xe00
-	CUnknownA14        m_UnknownA14;         // 0xe24
+	CStringHolderView        m_UnknownA14;   // 0xe24
 	CFileMgr           m_FileMgr;            // 0xe3c
 	class ObjectProp*  m_pCurProps;          // 0xe78  the property list of the
 	                                         //        object being created
@@ -1973,11 +1889,11 @@ extern float g_TimeScale;
 // are printed as "ILTServer::FindObjectsTouchingSphere ticks/count").
 extern int   g_ShowGameTime;        // 0x10058534
 extern int   g_ShowTickCounts;      // 0x1005853c
-extern float g_Unknown585a0;        // 0x100585a0
+extern float g_fIsectTotalLength;   // 0x100585a0
 extern uint32 g_nIsectQueries;     // 0x100585a4 (objbank.cpp)
 extern uint32 g_nIsectTime;        // 0x100585a8 (objbank.cpp)
-extern int   g_Unknown58728;        // 0x10058728
-extern int   g_Unknown5872c;        // 0x1005872c
+extern int   g_nMoveObjectCount;    // 0x10058728
+extern int   g_nMoveObjectTicks;    // 0x1005872c
 extern int   g_FindSphereTicks;     // 0x10058be8
 extern int   g_FindSphereCount;     // 0x10058be4
 
@@ -2029,10 +1945,10 @@ LTRESULT sm_DetachClient(CServerMgr* pMgr, class Client* pClient);              
 // The attachment manager embedded at 0x390 (names ours): create takes the
 // parent, the child's network id, and the socket/node index, handing back
 // the record; remove is the named "ILTServer::RemoveAttachment" worker.
-LTRESULT am_CreateAttachment(CUnknown390* pAttachMgr, LTObject* pParent, uint16 nChildID,
+LTRESULT am_CreateAttachment(CObjectMgr* pAttachMgr, LTObject* pParent, uint16 nChildID,
                              int iNode, LTVector* pOffset, LTRotation* pRotOffset,
                              class Attachment** ppAttachment);          // 0x10025984
-LTRESULT am_RemoveAttachment(CUnknown390* pAttachMgr, LTObject* pParent,
+LTRESULT am_RemoveAttachment(CObjectMgr* pAttachMgr, LTObject* pParent,
                              class Attachment* pAttachment);            // 0x10025a1b
 
 // 0x1005852c (name ours) — the auto-deactivation gate SetObjectState and
@@ -2050,16 +1966,16 @@ struct WMMoveState
 	WMMoveState()
 	{
 		m_pContainer  = LTNULL;
-		m_pUnknown04  = LTNULL;
+		m_pMover  = LTNULL;
 		m_pObj        = LTNULL;
 		m_nUnknown64  = 0;
 		m_fUnknown68  = 0.0f;
 	}
 
-	CUnknown210*          m_pContainer;      // +0x00  &pMgr->m_Unknown210
-	class CUnknown6A8Obj* m_pUnknown04;      // +0x04  pMgr->m_pUnknown6a8
+	CObjectTree*          m_pContainer;      // +0x00  &pMgr->m_WorldTree
+	class CObjectMoverSlot* m_pMover;        // +0x04  pMgr->m_pObjectMover
 	LTObject*             m_pObj;            // +0x08
-	uint32                m_nUnknown0C;      // +0x0c  (uint8)obj->m_BlockingPriority
+	uint32                m_nPriority;      // +0x0c  (uint8)obj->m_BlockingPriority
 	// +0x10/+0x14 — a caller-supplied array of objects to push, and its
 	// count. 0x004548c3 indexes +0x10 as (%edx,%esi,4) against the unsigned
 	// count at +0x14; when the array is null the container's box query runs
@@ -2214,13 +2130,13 @@ void     sm_DropConnection(CServerMgr* pMgr, class NetConnection* pConn);  // 0x
 // let go of every model nothing is using (name ours).
 LTRESULT sm_CacheShellFiles(CServerMgr* pMgr);
 
-// 0x1003481c — whatever the queued-object list still owes, done now; and
-// 0x1003471d hands its nodes back afterwards (names ours).
-void sm_FlushList44(CServerMgr* pMgr);
-void sm_ReturnList44(CServerMgr* pMgr);
+// 0x1003481c — ends every sound and empties the list; and 0x1003471d, which
+// calls it, does the same for the records of the cached files (names ours).
+void sm_FreeSounds(CServerMgr* pMgr);
+void sm_FreeCacheList(CServerMgr* pMgr);
 
-// 0x10034757 — the sound side of the same sweep (name ours).
-void sm_FreeUnusedSounds(CServerMgr* pMgr);
+// 0x10034757 — lets go of the cached files nobody asked for (name ours).
+void sm_FreeUnusedCacheRecs(CServerMgr* pMgr);
 void obj_UnlinkTrackersA(class LTObject* pObject);                // 0x1001e7ef
 void obj_UnlinkTrackersB(class LTObject* pObject);                // 0x1001e828
 void obj_FreeData(class LTObject* pObject);                       // 0x1000d8a8
@@ -2238,7 +2154,7 @@ public:
 extern ObjTypeHandlers g_ObjTypeHandlers[];
 
 uint32 sm_RemoveFromWorldTree(CServerMgr* pMgr, class LTObject* pObject);  // 0x1002bab8
-LTRESULT un390_RemoveObject(class CUnknown390* p, class LTObject* pObject);  // 0x1002592e
+LTRESULT objmgr_RemoveObject(class CObjectMgr* p, class LTObject* pObject);  // 0x1002592e
 void sm_ClearChangedObjects(CServerMgr* pMgr);                    // 0x10032805
 void sm_ClearChangedSounds(CServerMgr* pMgr);                     // 0x10032832
 void sm_WriteClientUpdate(CServerMgr* pMgr, class Client* pClient);   // 0x10027e8b
@@ -2283,9 +2199,9 @@ public:
 	CFileList* m_pList;                      // +0x04
 };
 
-// One record of m_List8ec (names ours): objects a late-joining client still
+// One record of m_PendingObjects (names ours): objects a late-joining client still
 // has to be told about, keyed by object id, dfree'd when claimed.
-class CUnknown8ECRec
+class CPendingObjectRec
 {
 public:
 	LTLink m_Link;                           // +0x00
@@ -2370,16 +2286,16 @@ public:
 	// void, not int: the default the constructor installs at +0x14 is a
 	// one-byte `ret` at 0x10024cac, and sm_VisCallbackA puts nothing in eax
 	// either -- neither could be written to return a value, because VC6
-	// makes C4716 an error. m_Fn2's default is null, so nothing constrains
+	// makes C4716 an error. m_GatherFn's default is null, so nothing constrains
 	// its return type yet and it keeps the int it was given.
-	void (*m_Fn1)(void*, void*);             // +0x14  0x10027c3c
-	int (*m_Fn2)(void*, void*);              // +0x18  0x100283ff
+	void (*m_ObjectFn)(void*, void*);        // +0x14  0x10027c3c
+	int (*m_GatherFn)(void*, void*);         // +0x18  0x100283ff
 	CUpdateContext* m_pUser;                 // +0x1c
 	// Three more the constructor writes, which the pad here used to hide:
 	// another no-op default and a predicate defaulting to "yes" (0x10024cad
 	// answers 1), with a context word after each (names ours).
-	void  (*m_pFn20)(void*, void*);          // +0x20
-	int   (*m_pFn24)(void*, void*);          // +0x24
+	void  (*m_LeafFn)(void*, void*);         // +0x20
+	int   (*m_FilterFn)(void*, void*);       // +0x24
 	uint32  m_Unknown28;                     // +0x28
 	uint8   m_pad_2c[0x48 - 0x2c];
 };
@@ -2440,8 +2356,8 @@ void sm_WriteQueuedMessageBody(class SoundRecord* pRec, class Client* pClient,
 int  sm_SkipClientUpdate(class Client* pClient);                            // 0x100285de
 void sm_WriteUpdateHeader(CServerMgr* pMgr, CUpdateContext* pCtx,
                           class Client* pClient);                           // 0x10027c97
-void sm_Unknown26755(CServerMgr* pMgr, class Client* pClient);              // 0x10026755
-void sm_WriteChangedObjects(CServerMgr* pMgr, class CUnknown390* p390,
+void sm_SendLightAnimChanges(CServerMgr* pMgr, class Client* pClient);              // 0x10026755
+void sm_WriteChangedObjects(CServerMgr* pMgr, class CObjectMgr* p390,
                             CUpdateContext* pCtx);                          // 0x10027e26
 void sm_WriteObjectUpdate(CUpdateContext* pCtx, class LTObject* pObject,
                           CObjInfo* pInfo);                                 // 0x100279d9
@@ -2449,11 +2365,11 @@ void sm_EndUpdatePacket(CUpdateContext* pCtx, class ServerMessage* pMsg,
                         int nA, int nB);                                    // 0x100278ad
 void sm_WriteQueuedMessage(CServerMgr* pMgr, CQueuedMsg* pRec,
                            class Client* pClient, class ServerMessage* pMsg);  // 0x10029bc4
-void sm_WriteRemovedObjects(CUpdateContext* pCtx, class ServerMessage* pMsg);  // 0x10028454
+void sm_WriteSounds(CUpdateContext* pCtx, class ServerMessage* pMsg);          // 0x10028454
 void sm_WriteIDList(CUpdateContext* pCtx, ClientIDList* pList);             // 0x10027d39
-void sm_Unknown27c71(CServerMgr* pMgr, class Client* pClient,
+void sm_WriteServerTime(CServerMgr* pMgr, class Client* pClient,
                      class ServerMessage* pMsg);                            // 0x10027c71
-void sm_Unknown2873d(CServerMgr* pMgr, class Client* pClient);              // 0x1002873d
+void sm_SendGlobalLight(CServerMgr* pMgr, class Client* pClient);              // 0x1002873d
 
 // The two gather callbacks the query calls per candidate object.
 void sm_VisCallbackA(void* pUser, void* pObject);                            // 0x10027c3c
@@ -2483,8 +2399,8 @@ float dsi_GetTime();                         // 0x100383b6
 
 extern int           g_NetBandwidth;        // 0x10058484  target bytes/sec
 extern ClientIDList* g_pFillIDList;         // 0x100587a4  the list being refilled
-extern uint32        g_Unknown587a0;        // 0x100587a0  gather-tick accumulator
-extern int           g_Unknown5845c;        // 0x1005845c
+extern uint32        g_nGatherTicks;        // 0x100587a0  gather-tick accumulator
+extern int           g_CV_FlashClients;        // 0x1005845c
 
 // UpdateObjects' console toggles and accumulator (names ours).
 extern int g_bAutoDeactivate;  // 0x1005852c  gates the next-update countdown (declared above too; "AutoDeactivate")
@@ -2501,10 +2417,10 @@ void dsi_PrintFrameTotals(char* pFormat, int nObjects, int nUpdated, int nTicks)
 
 // 0x100257f2 — tear down the object at 0x390.
 // int, not void: `xor %eax,%eax` sits inside the epilogue at 0x1002585b,
-// exactly as its sibling un390_Init's does. objtypes.cpp had to drop this
+// exactly as its sibling objmgr_Init's does. objtypes.cpp had to drop this
 // header entirely over the conflict, because a return type is not
 // overloadable.
-int un390_Term(class CUnknown390* p);
+int objmgr_Term(class CObjectMgr* p);
 
 // 0x1000dbe0 — free a hash table outright.
 void dhash_Free(void* hTable);              // 0x1000dbe0
@@ -2564,7 +2480,7 @@ public:
 // test takes the manager's object container and a flag; the shade lookup
 // answers in bytes, blue first.
 LTBOOL w_IntersectSegment(IntersectQuery* pQuery, IntersectInfo* pInfo,
-                          class CUnknown210* pObjects, int nFlags);   // 0x1000edd7
+                          class CObjectTree* pObjects, int nFlags);   // 0x1000edd7
 void   w_GetPointShade(uint8* pShadeState, LTVector* pPoint, uint8* pColor);  // 0x1002cf33
 
 // 0x1002f861 — one candidate from the box walk (name ours).
@@ -2593,7 +2509,7 @@ void     sm_FlushObjectQueue(CServerMgr* pMgr);
 // Term's helpers (names ours, from what they do): remove one client
 // (0x10027308, logs "Removing client..."), remove objects (0x100325bd;
 // LTTRUE removes even the protected ones), free every model at shutdown
-// (0x1002a365), and return m_List44's nodes to their bank (0x1003471d).
+// (0x1002a365), and return m_CacheList's nodes to their bank (0x1003471d).
 void sm_RemoveClient(CServerMgr* pMgr, Client* pClient);
 void sm_EndWorldA(CServerMgr* pMgr);                        // 0x1002af34
 void sm_EndWorldB(CServerMgr* pMgr);                        // 0x1002aec2
@@ -2603,7 +2519,7 @@ void sm_EndWorldD(CServerMgr* pMgr);                        // 0x100347a4
 void sm_StartWorldA(CServerMgr* pMgr, int n);               // 0x1003385a
 
 // Init's helpers.
-int   un390_Init(CUnknown390* p, int n);                    // 0x100256c7
+int   objmgr_Init(CObjectMgr* p, int n);                    // 0x100256c7
 // One bucket of a hash table and the table itself: a three-dword header and
 // then one 0x18-byte bucket per slot, which is where the create's
 // 24n+12 allocation comes from (names ours).
@@ -2634,7 +2550,7 @@ class CHashTable
 {
 public:
 	uint32    m_nKeyType;                    // 0x00  DHASHKEY_*
-	uint32    m_Unknown04;                   // 0x04
+	uint32    m_nCollisions;                 // 0x04
 	uint32    m_nSlots;                      // 0x08
 	CHashSlot m_Slots[1];                    // 0x0c
 };
@@ -2693,10 +2609,10 @@ void*  dhash_GetData(void* hElement);                                       // 0
 void   dhash_SetData(void* hElement, void* pData);                          // 0x1000de23
 void  cc_InitState(CServerMgr* pMgr, ConsoleState* pState); // 0x10028f52
 void  cc_TermState(ConsoleState* pState);                   // 0x10028fbb (name ours)
-CUnknown928Obj* sm_CreateUnknown928(CServerMgr* pMgr);      // 0x1002d34a
+CServerInterfaceView* sm_CreateServerInterface(CServerMgr* pMgr); // 0x1002d34a
 void  fs_Init(CFileMgr* pFileMgr, CServerMgr* pMgr);        // 0x1002bbc9
 void  sm_ResetProfileCounters();                            // 0x10029ee7
-extern uint32 g_Unknown58bec;                               // 0x10058bec
+extern uint32 g_nObjectMemory;                              // 0x10058bec
 LTRESULT sm_LoadWorldObjects(CServerMgr* pMgr, ILTStream* pStream,
                              char* pszWorldName, uint32 bFlag);  // 0x1002a8b6
 
@@ -2723,7 +2639,7 @@ LTRESULT sm_LoadModel(CServerMgr* pMgr, char* pFilename, class Model** ppModel,
 LTRESULT sm_UnloadModel(CServerMgr* pMgr, char* pFilename, CFileIdentifier* pFile);
 void sm_RemoveObjects(CServerMgr* pMgr, int bRemoveAll);
 void sm_TermModels(CServerMgr* pMgr);
-void sm_FreeList44(CServerMgr* pMgr);
+void sm_FreeCacheListS(CServerMgr* pMgr);
 
 // A second global CServerMgr pointer, in .data at 0x10058bf0, used by the
 // old-API wrappers (GetTime, RemoveObject) instead of going through the
@@ -2764,7 +2680,6 @@ extern int g_bComInitialized;
 // and anything else for a general failure.
 int  dsi_Init();
 void dsi_Term();
-
 
 
 class MyServerInterface : public ServerInterface

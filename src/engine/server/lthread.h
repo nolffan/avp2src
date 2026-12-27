@@ -53,17 +53,7 @@ public:
 
 // One queued message: eight dwords, copied whole (`rep movsd` with ecx=8 in
 // PostMessage). The field breakdown is not visible from here.
-class LThreadMessage
-{
-public:
-	LThreadMessage();                        // 0x100155ba — only the first
-	                                         // two payload dwords are cleared
-
-	// The list threads through the messages themselves; the payload follows.
-	LThreadMessage* m_pNext;                 // +0x00
-	LThreadMessage* m_pPrev;                 // +0x04
-	uint32          m_Data[6];               // +0x08
-};
+#include "../lithtech/threadtypes.h"
 
 
 // The bank the messages live in (one global instance at 0x10058700) and the
@@ -187,7 +177,6 @@ public:
 
 		return thePos.m_Pos != LTNULL;
 	}
-
 
 
 	// The two splices are inline: the net manager's ordered insert carries a

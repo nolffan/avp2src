@@ -16,6 +16,7 @@
 
 #include <string.h>
 #include <math.h>
+#include "tables.h"
 
 
 // ------------------------------------------------------------------------------ //
@@ -23,34 +24,6 @@
 // initialisers come first in this object's run of the CRT table; the world,
 // lightmap and fog code reads them.
 // ------------------------------------------------------------------------------ //
-
-// 0x10097c00: an identity byte table, then 256 bytes of 0xFF.
-class CIdentTable
-{
-public:
-			CIdentTable();
-
-	uint8	m_Ident[256];
-	uint8	m_Full[256];
-};
-
-// 0x10087c00: a * b / 255 for every pair of bytes.
-class CMulTable
-{
-public:
-			CMulTable();
-
-	uint8	m_Table[256][256];
-};
-
-// 0x10087b00: the fog colour's gamma curve, sqrt(i / 512) * 255.
-class CGammaTable
-{
-public:
-			CGammaTable();
-
-	uint8	m_Table[256];
-};
 
 CIdentTable	g_IdentTable;	// 0x10097c00, initialiser 0x10036a97
 CMulTable	g_MulTable;		// 0x10087c00, initialiser 0x10036ac3

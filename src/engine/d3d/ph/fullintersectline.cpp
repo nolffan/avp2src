@@ -16,6 +16,10 @@
 // *********************************************************************** //
 
 #include "ltbasedefs.h"
+#include "ltobject.h"
+#include "worldpoly.h"
+#include "intersectrequest.h"
+#include "sceneworld.h"
 
 
 #define IGNORE_NONSOLID			2
@@ -28,123 +32,11 @@
 #define OT_CONTAINER			9
 
 
-struct Surface
-{
-	uint8		m_Pad[0x34];
-	uint16		m_TextureFlags;                         // +0x34
-};
-
-struct WorldPoly
-{
-	uint8		m_Pad[0x28];
-	LTPlane		*m_pPlane;                              // +0x28
-	Surface		*m_pSurface;                            // +0x2c
-
-	LTPlane*	GetPlane()		{return m_pPlane;}
-	Surface*	GetSurface()	{return m_pSurface;}
-};
-
-struct Node
-{
-	WorldPoly	*m_pPoly;                               // +0x00
-
-	LTPlane*	GetPlane() const
-	{
-		if (m_pPoly && m_pPoly->m_pSurface)
-			return m_pPoly->GetPlane();
-		else
-			return LTNULL;
-	}
-};
-
-class WorldBsp
-{
-public:
-	virtual void	Reserved();
-	virtual Node*	GetRootNode();                      // +0x04
-	virtual HPOLY	MakeHPoly(const Node *pNode);       // +0x08
-};
-
-class LTObject
-{
-public:
-	virtual void	Reserved00();
-	virtual void	Reserved04();
-	virtual void	Reserved08();
-	virtual void	Reserved0c();
-	virtual void	Reserved10();
-	virtual void	Reserved14();
-	virtual void	Reserved18();
-	virtual void	Reserved1c();
-	virtual void	Reserved20();
-	virtual void	Reserved24();
-	virtual void	Reserved28();
-	virtual void	Reserved2c();
-	virtual void	Reserved30();
-	virtual LTBOOL	IsMainWorldModel();                 // +0x34
-
-	float		GetRadius()			{return m_Radius;}
-	float		GetRadiusSquared()	{return m_Radius * m_Radius;}
-	LTVector&	GetPos()			{return m_Pos;}
-
-	uint8		m_Pad004[0x88 - 0x4];
-	uint32		m_Flags;                                // +0x088
-	uint8		m_Pad08c[0xbc - 0x8c];
-	char		m_ObjectType;                           // +0x0bc
-	uint8		m_Pad0bd[0xf4 - 0xbd];
-	LTVector	m_MinBox;                               // +0x0f4
-	LTVector	m_MaxBox;                               // +0x100
-	uint8		m_Pad10c[0x194 - 0x10c];
-	LTVector	m_Pos;                                  // +0x194
-	uint8		m_Pad1a0[0x1ac - 0x1a0];
-	float		m_Radius;                               // +0x1ac
-};
-
-class WorldModelInstance : public LTObject
-{
-public:
-	WorldBsp	*m_pOriginalBsp;                        // +0x1b0
-	uint8		m_Pad1b4[0x1f8 - 0x1b4];
-	LTMatrix	m_Transform;                            // +0x1f8
-	LTMatrix	m_BackTransform;                        // +0x238
-};
-
 inline LTBOOL HasWorldModel(LTObject *pObj)
 {
 	return pObj->m_ObjectType == OT_WORLDMODEL || pObj->m_ObjectType == OT_CONTAINER;
 }
 
-typedef LTBOOL (*WorldTreeISFn)(LTObject *pObj, void *pUser);
-
-class WorldTree
-{
-public:
-	virtual void	Reserved00();
-	virtual void	Reserved04();
-	virtual void	Reserved08();
-	virtual void	Reserved0c();
-	virtual void	IntersectSegment(LTVector *pPoint1, LTVector *pPoint2,
-						WorldTreeISFn fn, void *pUser, void *pUser2);   // +0x10
-};
-
-struct IntersectRequest
-{
-	IntersectRequest()
-	{
-		m_pPoints[0] = LTNULL;
-		m_pPoints[1] = LTNULL;
-		m_pIPos = LTNULL;
-		m_pNodeHit = LTNULL;
-		m_pQuery = LTNULL;
-		m_pWorldBsp = LTNULL;
-	}
-
-	LTVector			*m_pPoints[2];                  // +0x00
-	LTVector			*m_pIPos;                       // +0x08
-	IntersectQuery		*m_pQuery;                      // +0x0c
-	WorldBsp			*m_pWorldBsp;                   // +0x10
-	Node				*m_pNodeHit;                    // +0x14
-};
 
 // intersect_line.cpp (TU35's third object).
 LTBOOL IntersectLineNode(Node *pRoot, IntersectRequest *pRequest);            // 0x1003315c
@@ -442,7 +334,7 @@ static LTBOOL i_ISCallback(LTObject *pObj, void *pCBUser)
 	if (pObject->m_Flags & FLAG_SOLID_RAYHIT || g_bProcessNonSolid)
 	{
 		// Honor the INTERSECT_OBJECTS flag (or lack thereof...)
-		if (!g_bProcessObjects && !pObject->IsMainWorldModel())
+		if (!g_bProcessObjects && !pObject->HasWorldModel())
 		{
 			return LTFALSE;
 		}
@@ -627,7 +519,7 @@ static bool i_TestWorldModel(WorldModelInstance *pObj)
 	MatVMul_H(&points[0], &pObj->m_BackTransform, &g_pCurQuery->m_From);
 	MatVMul_H(&points[1], &pObj->m_BackTransform, &g_pCurQuery->m_To);
 
-	g_FindIntersectionsFn(pObj->m_pOriginalBsp,
+	g_FindIntersectionsFn(pObj->m_pWorldBsp,
 		&pNodeIntersection, &intersectionPt, &distToIntersectionSqr, &hWorldPoly,
 		&points[0], &points[1], true);
 

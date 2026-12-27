@@ -68,27 +68,7 @@ public:
 // EnableDevice and StartDeviceTrack are handed the table itself as their
 // first argument and the rest are not, which is why each field carries the
 // signature its call site implies rather than a shared one.
-class CClientInput
-{
-public:
-	uint8 m_pad_00[0x10];
-	void     (*PlayJoystickEffect)(CClientInput* pInput, char* pEffectName,
-	                               float x, float y);                      // 0x10
-	uint8 m_pad_14[0x24 - 0x14];
-	LTBOOL   (*EnableDevice)(CClientInput* pInput, char* strDeviceName);   // 0x24
-	uint8 m_pad_28[0x34 - 0x28];
-	DeviceBinding* (*GetDeviceBindings)(uint32 nDevice);                   // 0x34
-	void     (*FreeDeviceBindings)(DeviceBinding* pBindings);              // 0x38
-	LTBOOL   (*StartDeviceTrack)(CClientInput* pInput, uint32 nDevices,
-	                             uint32 nBufferSize);                      // 0x3c
-	LTBOOL   (*TrackDevice)(DeviceInput* pInputArray, uint32* pnInOut);     // 0x40
-	LTBOOL   (*EndDeviceTrack)();                                          // 0x44
-	DeviceObject* (*GetDeviceObjects)(uint32 nDeviceFlags);                // 0x48
-	void     (*FreeDeviceObjects)(DeviceObject* pList);                    // 0x4c
-	LTBOOL   (*GetDeviceName)(uint32 nDeviceType, char* pStrBuffer,
-	                          uint32 nBufferSize);                         // 0x50
-	LTBOOL   (*IsDeviceEnabled)(char* strDeviceName);                      // 0x54
-};
+#include "clientinputview.h"
 
 
 // The music manager at CClientMgr+0xf84 is a function-pointer table too —
@@ -103,10 +83,6 @@ public:
 	uint8 m_pad_00[0x8];
 	LTBOOL (*SetDirectory)(char* szDirectory);                             // 0x08
 	LTBOOL (*InitInstruments)(char* szDLSFile, char* szStyleFile);         // 0x0c
-	// Both of these take a song name and both get tried in turn by LoadSong,
-	// by PlayBreak and by the play-list entries; which one is the loader and
-	// which the lookup is not decidable from the call sites, so they keep
-	// their offsets for names.
 	// Both take a song name and both return the song, not a flag: PlayBreak
 	// keeps what comes back and hands it to the entry at 0x1c. Which of the
 	// two is the loader and which the lookup is not decidable from the call
@@ -141,79 +117,9 @@ public:
 };
 
 
-class CClientMgr
-{
-public:
-	uint8              m_pad_00[0x6c];
-	uint8              m_World[0x50c - 0x6c];  // 0x06c  the client's world,
-	                                           //        passed whole to the
-	                                           //        intersector and to the
-	                                           //        physics mover
-	// What the physics mover wants beside the world; the server manager keeps
-	// the same thing at 0x6a8.  AVP2: at 0x50c, four bytes on from NOLF's
-	// 0x508 -- the world runs to 0x50c (PH 0x00405606 and AvP2 0x00404e4a
-	// both read [mgr+0x50c]; NOLF's name kept), and that is what leaves the
-	// net manager at 0x510.
-	class CUnknown6A8Obj* m_pUnknown508;      // 0x50c
-	// The same CNetMgr the server has, as a sub-object rather than behind a
-	// pointer.
-	CNetMgr            m_NetMgr;              // 0x510
-	uint8              m_pad_614[0x620 - (0x510 + 0x104)];
-	// The game DLL's own interface, called back into from the middle of the
-	// engine's work: ci_PlaySound reports every sound it starts.
-	IClientShell*      m_pClientShell;        // 0x620
-	uint8              m_pad_624[0x76c - 0x624];
-	LTVector           m_vGlobalLightScale;   // 0x76c  PH 0x0040b8f0 reads it
-	// AVP2: the SDK's global vertex tint, which NOLF's manager has not; the
-	// three ILTClient calls at slots 0x254..0x25c (PH 0x0040b680..) read and
-	// clamp it to [0, 1].
-	LTVector           m_vGlobalVertexTint;   // 0x778
-	// The client's ILTSoundMgr lives inside the manager, not behind a
-	// pointer: ci_GetSoundMgr is `g_pClientMgr + 0x784`, and the two calls
-	// through it land on vtable slots 0x5c and 0x60, which are ILTSoundMgr's
-	// PauseSounds and ResumeSounds — counted across iltsoundmgr.h, whose
-	// ILTClientSoundMgr continues ILTSoundMgr's vtable. Its own layout is not
-	// known yet, so only the vptr is modelled.
-	uint8              m_SoundMgr[4];         // 0x784
-	// AVP2: 0x100 bytes more between the two managers than NOLF's: both
-	// retail ci_GetMusicMgr return g_pClientMgr+0x1094 (PH 0x00410990).
-	uint8              m_pad_788[0x1094 - 0x788];
-	// The music manager is another sub-object. NOLF1's ILTDirectMusicMgr does
-	// not share the NOLF2-era iltdirectmusic.h's vtable order, so only the
-	// vptr is modelled here too.
-	uint8              m_MusicMgr[4];         // 0x1094  see CClientMusicMgr
-	uint8              m_pad_1098[0x12b0 - 0x1098];
-	SkyDef             m_SkyDef;              // 0x12b0  forty-eight bytes, copied
-	                                          //         out whole by GetSkyDef
-	uint8              m_pad_12e0[0x13bc - (0x12b0 + 48)];
-	// Two rows of command state - the index that follows leaves room for
-	// exactly two - with the live row selected by that index.
-	char               m_CommandOn[2][MAX_COMMANDS];  // 0x13bc
-	uint8              m_pad_15ba[0x15bc - (0x13bc + 2 * MAX_COMMANDS)];
-	int                m_nCurCommandSet;      // 0x15bc
-	uint8              m_pad_15c0[0x160c - 0x15c0];
-	LTFLOAT            m_fAxisOffsets[3];     // 0x160c
-	CClientInput*      m_pInput;              // 0x1618
-	CClientConnection* m_pConnection;         // 0x161c
-	uint8              m_pad_1620[0x162c - 0x1620];
-	LTBOOL             m_bInputEnabled;       // 0x162c  SetInputState
-	LTBOOL             m_bTrackingDevices;    // 0x1630  set by StartDeviceTrack,
-	                                          //         cleared by EndDeviceTrack,
-	                                          //         and required by TrackDevice
-	ModelHookFn        m_ModelHookFn;         // 0x1634
-	void*              m_pModelHookUser;      // 0x1638
-	uint8              m_pad_163c[0x1644 - 0x163c];
-	// A pointer, where the server holds its file manager inline.
-	CFileMgr*          m_pFileMgr;            // 0x1644
-
-	LTRESULT ClearInput();                    // 0x00410900
-	LTRESULT StartGame(StartGameRequest* pRequest);   // 0x0040fd90
-	LTRESULT InitMusic(char* szMusicDLL);             // 0x00410380
-	void     FlipScreen(uint32 flags);                // 0x00410930
-};
+#include "clientmgrlayout.h"
 
 
-extern CClientMgr* g_pClientMgr;             // 0x004b17e0
 
 // The shutdown reason the parameterless Shutdown() hands on: a mutable
 // .data buffer, not a literal, so something else fills it in.
@@ -231,15 +137,15 @@ extern int g_CV_ForceClear;                                     // 0x004b328c  "
 
 extern char g_ShutdownMessage[];             // 0x004b0ab4
 
-void sub_42e6a0(char* pMsg);                 // 0x0042e6a0
-HLOCALOBJ sub_47bcd0();                      // 0x0047bcd0
-void sub_40ad40(HLOCALOBJ hObj, float* r, float* g, float* b, int nUnused);  // 0x0040ad40
-LTBOOL sub_4305f0(ClientIntersectQuery* pQuery, ClientIntersectInfo* pInfo,
+void dsi_OnClientShutdown(char* pMsg);                 // 0x0042e6a0
+HLOCALOBJ GetClientObject();                      // 0x0047bcd0
+void ci_GetObjectColor(HLOCALOBJ hObj, float* r, float* g, float* b, int nUnused);  // 0x0040ad40
+LTBOOL w_IntersectSegment(ClientIntersectQuery* pQuery, ClientIntersectInfo* pInfo,
                   void* pWorld, int nUnused);                                // 0x004305f0
-void sub_420930(CClientMgr* pMgr, HLOCALOBJ hObj, LTVector* pPos,
+void cm_SetObjectPosAndRotation(CClientMgr* pMgr, HLOCALOBJ hObj, LTVector* pPos,
                 LTRotation* pRotation);                                      // 0x00420930
-void sub_420880(CClientMgr* pMgr, HLOCALOBJ hObj, LTRotation* pRotation);    // 0x00420880
-LTBOOL sub_460bf0(HLOCALOBJ hObj, uint32 width, uint32 height,
+void cm_SetObjectRotation(CClientMgr* pMgr, HLOCALOBJ hObj, LTRotation* pRotation);    // 0x00420880
+LTBOOL pg_SetupGrid(HLOCALOBJ hObj, uint32 width, uint32 height,
                   LTBOOL bHalfTriangles);                                    // 0x00460bf0
 
 // The current render mode, handed out whole by GetRenderMode.
@@ -256,8 +162,7 @@ class RenderStruct;
 // cissurf.cpp owns the pointer and spells it with its own class name; the
 // same name here, derived from this header's view below, so the references
 // link to that definition and still read the view's members.
-class RenderStructQ40C;
-extern RenderStructQ40C* g_pRender;          // 0x004b17a4
+#include "renderstruct.h"
 // NOT an int, despite the type here: every use is `cmp $0x4b1620,%reg` on a
 // POINTER, so 0x004b1620 is the screen's CSurface OBJECT, and that one
 // comparison is what selects the accelerated path in all three blit workers.
@@ -324,14 +229,7 @@ public:
 // GetParticlePos reads +0x24, which is one dword past m_pNext.
 // LTParticle ends at 0x24 with the m_pNext the game walks; the engine keeps
 // the matching back pointer, the position and the two lifetimes past it.
-class CClientParticle : public LTParticle
-{
-public:
-	LTVector         m_Pos;                  // 0x024
-	LTFLOAT          m_Lifetime;             // 0x030
-	LTFLOAT          m_TotalLifetime;        // 0x034
-	CClientParticle* m_pPrev;                // 0x038
-};
+#include "particles.h"
 
 // Each object type lays its own fields out from 0x1b0; a light keeps one
 // float there, a camera a rect, a particle system its list.
@@ -374,29 +272,7 @@ public:
 	Model* m_pModel;                         // 0x1dc
 };
 
-// One file the object creator has to resolve: a type, the name, and a word
-// the creator fills in. Only type 1 is ever passed from the interface.
-class CClientFileRef
-{
-public:
-	CClientFileRef() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
-
-// What CreateObject builds on the stack: the object's own file, one reference
-// per skin, and the create struct itself. The object's file is a member of its
-// own rather than element zero of one array - the shipped code constructs it
-// separately and then loops over exactly the skins.
-class CClientCreateRequest
-{
-public:
-	CClientFileRef      m_ObjectFile;                        // 0x00
-	CClientFileRef      m_SkinFiles[MAX_MODEL_TEXTURES];     // 0x0c
-	ObjectCreateStruct* m_pStruct;                           // 0x24
-};
+#include "clientcreate.h"
 
 class CClientPolyGrid
 {
@@ -407,7 +283,8 @@ public:
 	void*   m_pTexture;                      // 0x1b8
 	uint32  m_Unknown1bc;                    // 0x1bc  address taken, contents
 	                                         //        not reached from here
-	uint8   m_pad_1c0[0x1d4 - 0x1c0];
+	uint8   m_pad_1c0[0x1d0 - 0x1c0];
+	void*   m_pEnvMap;                       // 0x1d0  a texture, from a file reference
 	LTFLOAT m_fXPan;                         // 0x1d4
 	LTFLOAT m_fYPan;                         // 0x1d8
 	LTFLOAT m_fXScale;                       // 0x1dc
@@ -439,7 +316,9 @@ public:
 	uint8       m_SoftwareB;                    // 0x1f6
 	uint8       m_pad_1f7[0x230 - 0x1f7];
 	uint32      m_nParticles;                   // 0x230
-	uint8       m_pad_234[0x250 - 0x234];
+	uint32      m_nChangedParticles;         // 0x234  bumped on every move
+	LTVector    m_MinPos;                    // 0x238  SetParticlePos keeps the
+	LTVector    m_MaxPos;                    // 0x244  box up to date
 	LTFLOAT     m_fGravityAccel;                // 0x250
 	LTFLOAT     m_fParticleRadius;              // 0x254
 	uint8       m_pad_258[0x260 - 0x258];
@@ -450,63 +329,8 @@ public:
 // A surface, as far as the two user-data accessors need it. The engine's own
 // surface class is not in the SDK; all these two functions know is that the
 // game's pointer sits at +0x24 and that a null handle is tolerated.
-// Two of these, indexed by the interface's own index; the first word is not
-// touched by SetGlobalPanInfo.  RenderStruct+0x110 (0x004b4460).
-class PanInfo
-{
-public:
-	uint32  m_nUnknown00;                    // 0x00
-	LTFLOAT m_xOffset;                       // 0x04
-	LTFLOAT m_zOffset;                       // 0x08
-	LTFLOAT m_xScale;                        // 0x0c
-	LTFLOAT m_zScale;                        // 0x10
-};
-
-class CIBlitRequest;
-
-// The renderer's own interface, null until the render DLL is up - which is
-// what every LT_NOTINITIALIZED check in the interface actually tests.  The
-// same struct as clientrender.cpp's g_RenderStruct (0x004b4358), which is
-// where the function members are called through by name; the offsets are
-// clientrender.cpp's table (d3d.ren fills +0x6c..+0xfc).
-class RenderStruct
-{
-public:
-	uint8  m_pad_00[0x3c];
-	int    m_Width;                          // 0x03c  0x004b4394
-	int    m_Height;                         // 0x040  0x004b4398
-	union
-	{
-	uint32 m_nCanOptimizeSurfaces;           // 0x044
-	int    m_bInited;                        // 0x044  0x004b439c, clientrender.cpp's name
-	};
-	// AVP2: two more entries than NOLF's before ClearScreen: both retail
-	// exes call it through g_RenderStruct+0x8c, and every entry after it is
-	// eight on from NOLF's (OptimizeSurface +0xe4, the pan info +0x110).
-	uint8  m_pad_48[0x8c - 0x48];
-	void   (*ClearScreen)(LTRect* pRect, uint32 dwFlags, LTVector* pColor); // 0x08c  0x004b43dc
-	void   (*Start3D)();                                                 // 0x090  0x004b43e0
-	void   (*End3D)();                                                   // 0x094  0x004b43e4
-	LTBOOL (*IsIn3D)();                                                  // 0x098  0x004b43e8
-	void   (*StartOptimized2D)();                                        // 0x09c  0x004b43ec
-	void   (*EndOptimized2D)();                                          // 0x0a0  0x004b43f0
-	uint8  m_pad_a4[0xa8 - 0xa4];
-	LTBOOL (*SetOptimized2DBlend)(LTSurfaceBlend blend);                 // 0x0a8  0x004b43f8
-	uint8  m_pad_ac[0xb0 - 0xac];
-	LTBOOL (*SetOptimized2DColor)(HLTCOLOR hColor);                      // 0x0b0  0x004b4400
-	uint8  m_pad_b4[0xe4 - 0xb4];
-	LTBOOL (*OptimizeSurface)(void* pRenderData, HLTCOLOR hTransColor);  // 0x0e4
-	void   (*UnoptimizeSurface)(void* pRenderData);                      // 0x0e8
-	uint8  m_pad_ec[0xf4 - 0xec];
-	void   (*BlitToScreen)(CIBlitRequest* pRequest);                     // 0x0f4  0x004b4444
-	LTBOOL (*WarpToScreen)(CIBlitRequest* pRequest);                     // 0x0f8  0x004b4448
-	uint8  m_pad_fc[0x110 - 0xfc];
-	PanInfo m_GlobalPanInfo[2];                                          // 0x110  0x004b4460
-};
-
-class RenderStructQ40C : public RenderStruct
-{
-};
+#include "renderstruct.h"
+#include "pixelformat.h"
 
 class CSurface
 {
@@ -563,8 +387,6 @@ public:
 
 class CBlitterQ40C;
 CBlitterQ40C* cis_GetBlitterQ40C();                                          // 0x0040c120
-class PFormatQ40C;
-extern PFormatQ40C g_ScreenFormat;                                           // 0x004b1758
 extern uint32      g_TransColorQ40C;                                         // 0x004b161c
 extern uint32      g_FillColorQ40C;                                          // 0x004b1750
 
@@ -572,38 +394,38 @@ extern uint32      g_FillColorQ40C;                                          // 
 // takes a mode - 0 keys on a transparent colour, 1 copies, 2 fills with a
 // solid one - and the two colours that go with it; the other two take the
 // per-pixel routine to use as an argument.
-LTRESULT sub_40d290(HSURFACE hDest, HSURFACE hSrc, LTRect* pSrcRect, int destX,
+LTRESULT cis_DoDrawSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTRect* pSrcRect, int destX,
                     int destY, void* pBlitFn);                               // 0x0040d290
-LTRESULT sub_40dcc0(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRect,
+LTRESULT InternalScaleSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTRect* pDestRect,
                     LTRect* pSrcRect, int nMode, HLTCOLOR hTransColor,
                     HLTCOLOR hFillColor);                                    // 0x0040dcc0
-LTRESULT sub_40e120(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoords,
+LTRESULT InternalWarpSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTWarpPt* pCoords,
                     int nCoords, void* pWarpFn);                             // 0x0040e120
-LTRESULT sub_40e4d0(HSURFACE hDest, HSURFACE hSrc, LTFloatPt* pOrigin, int destX,
+LTRESULT InternalTransformSurfaceToSurface(HSURFACE hDest, HSURFACE hSrc, LTFloatPt* pOrigin, int destX,
                     int destY, float angle, float scaleX, float scaleY,
                     int nMode, HLTCOLOR hTransColor);                        // 0x0040e4d0
-void     sub_40d660();                                                       // 0x0040d660
-void     sub_40d710();                                                       // 0x0040d710
-void     sub_43aa20();                                                       // 0x0043aa20
-void     sub_43aff0();                                                       // 0x0043aff0
-void     sub_43ad40();                                                       // 0x0043ad40
+void     cis_CopyDraw();                                                       // 0x0040d660
+void     cis_TransparentDraw();                                                       // 0x0040d710
+void     cis_WarpSurfaceToSurface();                                                       // 0x0043aa20
+void     cis_WarpSurfaceToSurfaceSolidColor();                                                       // 0x0043aff0
+void     cis_WarpSurfaceToSurfaceTransparent();                                                       // 0x0043ad40
 
-LTRESULT sub_411a70(CClientMgr* pClientMgr, uint32 nServerID,
+LTRESULT cm_CreateObject(CClientMgr* pClientMgr, uint32 nServerID,
                     CClientCreateRequest* pRequest, HLOCALOBJ* phObject,
                     int nUnknown1, int nUnknown2);                           // 0x00411a70
-LTBOOL   sub_411700(CClientMgr* pClientMgr, HLOCALOBJ hCamera, int nMode,
+LTBOOL   cm_RenderCamera(CClientMgr* pClientMgr, HLOCALOBJ hCamera, int nMode,
                     HLOCALOBJ* pObjects, int nObjects);                      // 0x00411700
-void     sub_42de60(char* pFilename, RMode** ppModeList);                    // 0x0042de60
-LTRESULT sub_476e80(CClientMgr* pClientMgr, CClientFileRef* pRef, void** ppTexture); // 0x00476e80
-void     sub_483cc0(void* pUnknown, void* pTexture);                         // 0x00483cc0
-LTRESULT sub_45c680(HLOCALOBJ hObj, CClientMgr* pClientMgr, char* pTextureName); // 0x0045c680
-void     sub_45cfb0(HLOCALOBJ hSystem);                                      // 0x0045cfb0
-void     sub_4207a0(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pPos,
+void     dsi_AddRenderModes(char* pFilename, RMode** ppModeList);                    // 0x0042de60
+LTRESULT cm_LoadSprite(CClientMgr* pClientMgr, CClientFileRef* pRef, void** ppTexture); // 0x00476e80
+void     spr_InitTracker(void* pUnknown, void* pTexture);                         // 0x00483cc0
+LTRESULT ps_SetTexture(HLOCALOBJ hObj, CClientMgr* pClientMgr, char* pTextureName); // 0x0045c680
+void     ps_RecalcBounds(HLOCALOBJ hSystem);                                      // 0x0045cfb0
+void     cm_SetObjectPos(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pPos,
                     int nUnknown);                                           // 0x004207a0
-void     sub_420580(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pScale); // 0x00420580
-void     sub_4627d0(CClientMgr* pClientMgr, int nUnknown);                   // 0x004627d0
-void     sub_420670(CClientMgr* pClientMgr, CClientLight* pLight);           // 0x00420670
-void     sub_45c780(HLOCALOBJ hObj, uint32 nParticles, LTVector* pMinOffset,
+void     cm_SetObjectScale(CClientMgr* pClientMgr, HLOCALOBJ hObj, LTVector* pScale); // 0x00420580
+void     r_TermRender(CClientMgr* pClientMgr, int nUnknown);                   // 0x004627d0
+void     cm_ResetObjectPos(CClientMgr* pClientMgr, CClientLight* pLight);           // 0x00420670
+void     ps_AddParticles(HLOCALOBJ hObj, uint32 nParticles, LTVector* pMinOffset,
                     LTVector* pMaxOffset, LTVector* pMinVelocity,
                     LTVector* pMaxVelocity, LTVector* pMinColor,
                     LTVector* pMaxColor, float minLifetime, float maxLifetime); // 0x0045c780

@@ -89,7 +89,7 @@ class AnimKeyFrame
 public:
 	// 0x1001651d — the defaults: everything zero and the string on the
 	// shared empty string. It exists because the keyframe collection's
-	// allocator runs it over every element (see CUnknownD9E4 in
+	// allocator runs it over every element (see CModelAnim in
 	// commonmodel.cpp).
 	AnimKeyFrame();
 
@@ -127,10 +127,10 @@ public:
 //     elsewhere too (BaseGenListPos::operator= in genlist.h).
 //   * server.dll's CMoArray<CModelXform,NoCache>::CopyArray2 (0x1001b6a3)
 //     CALLS 0x10016723 from its element loop (0x1001b6fb, stride 0x1c), and
-//     lithtech.exe's CUnknownD974::sub_100165e5 (0x4456f0), which is the same
+//     lithtech.exe's CAnimNode::Clear (0x4456f0), which is the same
 //     copy inlined whole, CALLS 0x4457e0 (0x445794). Our raw-float spelling
 //     gives both a `rep movsl` of seven dwords instead.
-//   * 0x10016723 lies between sub_1001671c (0x1001671c) and CUnknownD9E4's
+//   * 0x10016723 lies between GetModel (0x1001671c) and CModelAnim's
 //     constructor (0x1001674d), i.e. inside this translation unit's range.
 //     collection.cpp's CCollElem1CV was built as a stand-in for exactly this
 //     address, and that class — a plain twelve-byte head plus a sixteen-byte
@@ -146,7 +146,7 @@ public:
 //
 // That is precisely the shape of LTVector (no operator=) and LTRotation (an
 // in-class operator= assigning m_Quat[0..3] and returning *this), and the
-// `(LTVector*)` / `(LTRotation*)` casts in Model::CModelSub1D4::sub_1001bf0d
+// `(LTVector*)` / `(LTRotation*)` casts in Model::CChildModelRec::Load
 // say the real source used them -- for the OTHER 0x1c record, CChildNodeXform
 // below, which is exactly that pair -- and for this one too (see the
 // operator's own note).
@@ -200,12 +200,12 @@ public:
 };
 
 // 0x1c bytes, and NOT CModelXform: the per-node record of a child-model
-// record (Model::CModelSub1D4::m_Array00). Its DefaultCache array's element
+// record (Model::CChildModelRec::m_NodeXforms). Its DefaultCache array's element
 // copies all reach 0x100195b8 -- as the assignment in GenCopyList
 // (0x1001820a) and as the copy in GenGetNext/GenGetAt (0x1001813b,
 // 0x10018159) -- which returns `this`, while the NoCache CModelXform array
 // assigns through 0x10016723, which returns void. Two assignment operators
-// means two element types. sub_1001bf0d reads it with w_ReadVector and
+// means two element types. Load reads it with w_ReadVector and
 // w_ReadRotation, so it is the SDK pair itself, with every special member
 // implicit (name ours).
 class CChildNodeXform
@@ -215,7 +215,7 @@ public:
 	LTRotation m_Rot;                        // 0x0c
 };
 
-// Model::m_Unknown054's element, 0x14 bytes: four floats and a dword, with
+// Model::m_Verts's element, 0x14 bytes: four floats and a dword, with
 // an out-of-line constructor at 0x10016478 that zeroes all five (the dword
 // first). BaseNew for it (0x1001b97b, `lea (%esi,%esi,4); shl $2`) calls
 // that constructor per element, which is what ~Model's release of the
@@ -229,7 +229,7 @@ public:
 	uint32 m_n10;                            // 0x10  read first
 };
 
-// Model::m_Unknown08c's element: one float, zeroed by an in-class
+// Model::m_LODDists's element: one float, zeroed by an in-class
 // constructor -- BaseNew for it (0x1001ba2b) is the `fldz; fstps` loop, the
 // shape a four-byte element with a constructor gives and a bare float or
 // pointer does not (name ours).
@@ -248,13 +248,13 @@ public:
 	// last keyframe. An animation with no keyframes has no length.
 	uint32 GetLength();
 
-	// THIS CLASS AND `CUnknownD9E4` IN commonmodel.cpp ARE THE SAME CLASS.
+	// THIS CLASS AND `CModelAnim` IN commonmodel.cpp ARE THE SAME CLASS.
 	// The reader at 0x1001bc69 is what proves it: reached as
 	// `AnimInfo::m_pAnim->...`, it fills +0x0c/+0x10 with a keyframe array
 	// of 0x14-byte records (this class's m_pKeyFrames / m_nKeyFrames), the
 	// dword at +0x1c with the file's interpolation time
 	// (m_nInterpolationTime), and +0x24 with the name (m_pName) — every one
-	// of them at the offset this class already had, and CUnknownD9E4's own
+	// of them at the offset this class already had, and CModelAnim's own
 	// constructor at 0x1001674d allocates exactly 0x5c bytes for them.
 	//
 	// They are still two declarations, and the reason is a real conflict
@@ -302,18 +302,18 @@ public:
 	char* GetName() { return m_pName; }
 };
 
-// THIS CLASS AND `Model::CModelSub20C` BELOW ARE THE SAME CLASS. Three
-// independent facts say so: the record is 0xb4 bytes (CModelSub20C's own
+// THIS CLASS AND `Model::CModelNode` BELOW ARE THE SAME CLASS. Three
+// independent facts say so: the record is 0xb4 bytes (CModelNode's own
 // factory allocates exactly that) and the name is at +0xb0 in both; the
-// reader's node pass (0x1001bd54) builds the tree out of CModelSub20C's own
+// reader's node pass (0x1001bd54) builds the tree out of CModelNode's own
 // factory slot and stores the results in Model::m_Nodes; and 0x10017517
-// walks m_Nodes reading the 4x4 at +0x2c, which is CModelSub20C's m_Mat2c.
-// They are still two declarations because CModelSub20C is nested inside
+// walks m_Nodes reading the 4x4 at +0x2c, which is CModelNode's m_Mat2c.
+// They are still two declarations because CModelNode is nested inside
 // Model — which is declared after this — and one of its instances is
 // embedded in Model by value, so it cannot simply be moved up here.
 //
 // The fields below are the ones 0x10017517 and 0x1001c1a5 reach; the rest of
-// the layout is on CModelSub20C (names ours).
+// the layout is on CModelNode (names ours).
 class ModelNode
 {
 public:
@@ -373,7 +373,7 @@ class ModelPiece
 public:
 	// 0x1001c1a5 — this piece off the wire. The second argument is a running
 	// base the reader advances (name ours).
-	LTBOOL sub_1001c1a5(class ILTStream* pStream, uint32* pnBase);
+	LTBOOL Load(class ILTStream* pStream, uint32* pnBase);
 
 	// 0x10016bdb and 0x10016c14 — build one against a model, and take it
 	// apart. Both declared only: the reader that allocates pieces
@@ -391,13 +391,13 @@ public:
 	uint8  m_pad_0c[0x24 - 0x0c];
 	// 0x24 — a word off the wire, widened to a dword (`movzwl` then a
 	// four-byte store), read first of everything the piece carries.
-	uint32 m_Unknown24;                      // +0x24
+	uint32 m_iTexture;                       // +0x24
 	uint32 m_nOffset;                        // +0x28
-	float  m_f2c;                            // +0x2c
-	float  m_f30;                            // +0x30
+	float  m_fSpecularPower;                 // +0x2c
+	float  m_fSpecularScale;                 // +0x30
 	// 0x34 — the rest of the piece's vertex-data records, 0x24 bytes each,
 	// one per whatever the model counts at its own +0x94.
-	uint8  m_Array34[0x44 - 0x34];           // +0x34
+	uint8  m_PieceData[0x44 - 0x34];         // +0x34
 	// 0x44 — one more dword, and only for file version 10 and up.
 	uint32 m_Unknown44;                      // +0x44
 	char   m_Name[0x68 - 0x48];              // +0x48
@@ -419,7 +419,7 @@ public:
 	~ModelWeightSet();
 	// 0x1001c2bc — the set off the wire: the name, the count, then one
 	// weight per node (name ours).
-	LTBOOL sub_1001c2bc(class ILTStream* pStream);
+	LTBOOL Load(class ILTStream* pStream);
 
 	// The name is read with ILTStream::ReadString straight into the record
 	// with a limit of 0x10, which is what fixes its size.
@@ -439,7 +439,7 @@ public:
 
 	// 0x1001bec9 — this entry off the wire: the dimensions, then the
 	// animation record itself (name ours).
-	LTBOOL sub_1001bec9(class ILTStream* pStream);
+	LTBOOL Load(class ILTStream* pStream);
 
 	ModelAnim* m_pAnim;                      // 0x00
 	// 0x04 — the child-model record the animation belongs to. Model's own
@@ -447,7 +447,7 @@ public:
 	// in ecx) for every entry it allocates, which is the model's own
 	// record, and the animation reader then re-homes it onto whatever
 	// child the file names (name ours).
-	// (typed void* because CModelSub1D4 is nested inside Model, which is
+	// (typed void* because CChildModelRec is nested inside Model, which is
 	// declared below; nothing here dereferences it.)
 	void*      m_pChildModel;                // 0x04
 	LTVector   m_vDims;                      // 0x08  what ModelEdit set
@@ -536,13 +536,13 @@ public:
 	// at +0x00, an allocator at +0x04 — was wrong: 0x1001638c builds the
 	// blocks with the SIZE at +0x00 and the next at +0x04, and the
 	// allocator is the store's, not the block's.)
-	void   sub_10016366();                   // 0x10016366
+	void   Term();                   // 0x10016366
 	LTBOOL Set(void* pData);                 // 0x100163fa
 	// 0x1001638c — a name into the store, and the copy the store owns back
 	// out. A null or empty name, and a refused allocation, all answer the
 	// shared empty string rather than null, which is why every reader can
 	// strlen what it gets back (name ours).
-	char*  sub_1001638c(char* pName);
+	char*  AddString(char* pName);
 
 	// 0x00 — the head of the block list, and the same word Set treats as
 	// "already claimed": a store with anything in it will not take a new
@@ -582,15 +582,14 @@ public:
 // 0x34 bytes on Model::Load's own stack (the frame is 0x38 and the byte
 // count sits in the last dword), and a constructor that builds one
 // sub-object at offset zero and does nothing else. Only the one method
-// Load reaches is declared, and it is named for its address because what it
-// answers is not readable from the call site alone — it hands back a byte
+// Load reaches is declared: it hands back a byte
 // count and a flag for whether there is anything to allocate at all
 // (names ours).
 class CModelLoadState
 {
 public:
 	CModelLoadState();                       // 0x1001cdd5
-	LTBOOL sub_1001cec1(uint32* pnBytes);    // 0x1001cec1
+	LTBOOL CalcAllocSize(uint32* pnBytes);    // 0x1001cec1
 
 	CModelFileCounts m_Counts;               // 0x00 .. 0x34
 };
@@ -645,22 +644,22 @@ public:
 	// sub-objects at +0x14 and +0x20c, the collections at 0x24, 0x54, 0x70,
 	// 0x44 and 0x154, the data reference at 0x84 and the filename. Reached
 	// only from the destructor in the reconstructed set, with a literal 1,
-	// so what the flag selects is not readable and the name is its address.
-	void   sub_10017016(LTBOOL bFlag);
+	// so what the flag selects is not readable from there.
+	void   Term(LTBOOL bFlag);
 	// 0x100170f2 — the animation table given back: every record whose
 	// animation says it belongs to THIS model is released, and the table
 	// itself is then emptied against the model's own allocator (+0x178)
 	// rather than its data block, which is the one place in the release
 	// that uses the other one. An animation that came in with a child model
 	// belongs to that model and is left alone (name ours).
-	void   sub_100170f2();
+	void   TermAnims();
 	// 0x10017145 — the child-model table reset to just this model's own
 	// record. Every other record is unhooked: the model it stands for loses
 	// a reference (m_CacheCount) and, if the flag is set and that was the
 	// last one, is deleted outright; then the record itself is reset and,
 	// unless it is one of the two the model owns, handed back. The flag is
 	// what the whole release takes as its argument (name ours).
-	void   sub_10017145(LTBOOL bFlag);
+	void   TermChildModels(LTBOOL bFlag);
 	// 0x100171f4 — everything the model has to recompute once its node
 	// tree and its data are in place, and the one function the reader calls
 	// twice (once mid-file with 1, once at the end with 0). It resizes the
@@ -668,33 +667,33 @@ public:
 	// end to end in the vertex data, hands every animation of its own the
 	// same flag, and finally fills the two counters at +0x64/+0x68. Any
 	// step failing stops it (name ours).
-	LTBOOL sub_100171f4(LTBOOL bFlag);
+	LTBOOL SetupTables(LTBOOL bFlag);
 	// 0x1001728c — the node-transform array sized to the node count. With
 	// the flag clear and the array already the right size it is left alone,
 	// which is what makes the flag "rebuild even if it looks current"
 	// (name ours).
-	LTBOOL sub_1001728c(LTBOOL bFlag);
+	LTBOOL SetupNodeTransforms(LTBOOL bFlag);
 	// 0x100172e3 — the node array itself sized to the node count, cleared,
 	// and then filled by the tree walking itself into it; the node count
 	// divided by four (rounded up) is cached at +0x6c, and the tree's own
 	// index is reset to all-ones afterwards. Same "already current" test as
 	// its neighbour (name ours).
-	LTBOOL sub_100172e3(LTBOOL bFlag);
+	LTBOOL SetupNodes(LTBOOL bFlag);
 	// 0x10017517 — every node's offset from its parent, recomputed: the
 	// parent's transform inverted, times the node's own, and the
 	// translation of the product kept. A node whose parent index is out of
 	// range is a root and gets the origin. Three matrix-sized slots on the
 	// stack, which is one named local and the two expression temporaries
 	// `~a * b` needs (name ours).
-	void   sub_10017517();
+	void   CalcNodeOffsets();
 	// 0x1001c560 — the weight-set table off the wire: the old table given
 	// back, a count read, one record allocated per entry and each read in
 	// turn. Any failure gives the whole table back again (name ours).
-	LTBOOL sub_1001c560(class ILTStream* pStream);
-	// 0x10017660 and 0x1001761d — the two totals sub_100171f4 caches.
+	LTBOOL LoadWeightSets(class ILTStream* pStream);
+	// 0x10017660 and 0x1001761d — the two totals SetupTables caches.
 	// Declared only (names ours).
-	uint32 sub_10017660();
-	uint32 sub_1001761d(LTBOOL bFlag);
+	uint32 CountPieceLODEntries();
+	uint32 CountPieceEntries(LTBOOL bFlag);
 
 	char* GetFilename();                     // 0x10017b0e
 	// 0x10017b12 — take a copy of the name the model was loaded from;
@@ -734,24 +733,24 @@ public:
 	LTRESULT LoadChildModels(class CModelLoadRequest* pRequest);
 
 	// (declared below, inside this class)
-	class CModelSub1D4;
+	class CChildModelRec;
 
-	// LoadChildModels' remaining callees, named for their addresses and
+	// LoadChildModels' remaining callees,
 	// declared from its call sites (names ours):
 	//
 	// 0x10017b8a — put one child-model record in a slot: the slot index, the
 	// record, the model it stands for and the name the file gave it. The
 	// model's own record goes in slot zero under the name "SELF".
-	LTBOOL sub_10017b8a(uint32 iSlot, class CModelSub1D4* pRec,
+	LTBOOL SetChildModel(uint32 iSlot, class CChildModelRec* pRec,
 	                    Model* pModel, char* pName);
 	// 0x10017b69 — whatever a child record's +0x2c holds, derived from the
 	// model at its +0x28. Reached only when that model is set.
-	uint32 sub_10017b69(Model* pModel, uint32* pOut);
+	uint32 CompareNodeTree(Model* pModel, uint32* pOut);
 	// 0x1001c36c — the "AnimBindings" chunk (271 bytes, not reconstructed).
-	LTBOOL sub_1001c36c(class CModelLoadRequest* pRequest,
+	LTBOOL LoadAnimBindings(class CModelLoadRequest* pRequest,
 	                    class ILTStream* pStream, int nFlag);
 	// 0x100176dc — the property table (1001 bytes, not reconstructed).
-	void   sub_100176dc();
+	void   ParseCommandString();
 
 	char*      m_pFilename;                  // 0x004
 	// Things to run when this model goes; a child model puts the callback
@@ -776,23 +775,23 @@ public:
 	//
 	// The setter takes its second field by argument and returns LTBOOL, which
 	// is an Init rather than a constructor body; the names here are ours.
-	class CModelSub14
+	class CNotifierList
 	{
 	public:
-		CModelSub14();                       // 0x100243f6
+		CNotifierList();                     // 0x100243f6
 		// 0x10024404 — five bytes, a tail `jmp` into the member below.
-		~CModelSub14();                      // 0x10024404
+		~CNotifierList();                    // 0x10024404
 		// 0x10024419 — reached both from the destructor and from Model's
 		// own release at +0x14, so it is a member and not the destructor
 		// body (name ours).
-		void   sub_10024419();               // 0x10024419
+		void   UnlinkAll();               // 0x10024419
 		LTBOOL Init(uint32 nValue);          // 0x10024409
 
 		uint32 m_Unknown00;                  // 0x00  zeroed by Init
 		uint32 m_Unknown04;                  // 0x04  Init's argument
 	};
 
-	CModelSub14 m_Sub014;                    // 0x014
+	CNotifierList m_CleanupList;             // 0x014
 
 	// The last three sub-objects are not collections, and their extents are
 	// now read off their own constructors rather than guessed:
@@ -834,15 +833,15 @@ public:
 	// CMoArray()). Its array and count at 0x058/0x05c are not named by
 	// anything yet; the two dwords the constructor's body zeroes at 0x064 and
 	// 0x06c are past its end.
-	CMoArray<CModelVertRec, NoCache>    m_Unknown054;      // 0x054
+	CMoArray<CModelVertRec, NoCache>    m_Verts;           // 0x054
 	// 0x064, 0x068 and 0x06c — three counters the reader computes once the
 	// model's data is in place: 0x064 and 0x068 from the two members at
 	// 0x10017660 and 0x1001761d (0x100171f4), and 0x06c as the node count
 	// divided by four, rounded up (0x100172e3). All three are zeroed by the
 	// constructor and 0x064 again by the release (names ours).
-	uint32     m_Unknown064;                 // 0x064
-	uint32     m_Unknown068;                 // 0x068
-	uint32     m_Unknown06c;                 // 0x06c
+	uint32     m_nVerts;              // 0x064
+	uint32     m_nTris;                      // 0x068
+	uint32     m_nNodesBy4;                  // 0x06c
 	CMoArray<LTMatrix, NoCache>         m_NodeTransforms;  // 0x070
 	char*      m_pCommandString;             // 0x080  GetModelCommandString copies it
 	CMoDataRef m_DataRef;                    // 0x084
@@ -850,61 +849,61 @@ public:
 	// 0x10019104), so 0x14 bytes rather than 0x10: the policy carries a cache
 	// size at +0x0c and a wanted-cache at +0x10 where NoCache carries one
 	// padded byte.
-	CMoArray<CModelFloatRec, DefaultCache> m_Unknown08c;   // 0x08c
+	CMoArray<CModelFloatRec, DefaultCache> m_LODDists;     // 0x08c
 	// 0x0a0 is the one field the constructor sets from its initialiser list
 	// rather than its body: the `fldz`/`fstps` lands between the collection
 	// constructor at 0x08c and the one at 0x154, which is where declaration
 	// order puts it and nowhere the body could be scheduled to.
-	float      m_f0a0;                       // 0x0a0  0.0f
-	float      m_f0a4;                       // 0x0a4  96.0f
-	float      m_f0a8;                       // 0x0a8  50.0f
-	uint32     m_Unknown0ac;                 // 0x0ac  zeroed
+	float      m_fLODDist0;                  // 0x0a0  0.0f
+	float      m_fRadius;                    // 0x0a4  96.0f
+	float      m_fVisRadius;                 // 0x0a8  50.0f
+	uint32     m_bNoAnimation;               // 0x0ac  zeroed
 	// Two lengths and each one's square, set together by the member below
 	// and by nothing else that is reconstructed; the constructor's default
-	// for both is 20000.0f. What they measure is not readable from either
-	// side, so they are named for their offsets.
-	float      m_f0b0;                       // 0x0b0
-	float      m_f0b4;                       // 0x0b4  m_f0b0 * m_f0b0
-	float      m_f0b8;                       // 0x0b8
-	float      m_f0bc;                       // 0x0bc  m_f0b8 * m_f0b8
+	// for both is 20000.0f. The keys FadeRangeMin and FadeRangeMax
+	// (the renderer's m_fSpriteNear and m_fSpriteFar).
+	float      m_fFadeRangeMin;              // 0x0b0
+	float      m_fFadeRangeMinSqr;           // 0x0b4  m_fFadeRangeMin * m_fFadeRangeMin
+	float      m_fFadeRangeMax;              // 0x0b8
+	float      m_fFadeRangeMaxSqr;           // 0x0bc  m_fFadeRangeMax * m_fFadeRangeMax
 	// 0x154 and 0x164 — the last two collections of the thirteen. Their
 	// interiors are what this header used to name flat: the one at 0x154 puts
 	// its array on 0x158 and count on 0x15c, the one at 0x164 on 0x168 and
 	// 0x16c. Renaming those four reached 27 call sites across six files --
 	// and deliberately NOT the seven in spritecontrol.cpp and worldmodels.cpp,
-	// where m_nAnims is a sprite's own field and m_Anims is a CWDArray04 on
+	// where m_nAnims is a sprite's own field and m_Anims is a CLARecordArray on
 	// another class entirely.
-	uint32     m_Unknown0c0;                 // 0x0c0  zeroed
+	uint32     m_pFadeSpriteTexture;         // 0x0c0  zeroed
 	// 0x0c4 .. 0x0e4 — five pairs of floats, each pair written as one
 	// chained assignment (100, 200 and 50) or as a lone constant (0.25 and
-	// 0.75). Named for their offsets: the constructor is the only
-	// reconstructed writer and nothing reads them yet.
-	float      m_f0c4;                       // 0x0c4  100.0f
-	float      m_f0c8;                       // 0x0c8  100.0f
-	float      m_f0cc;                       // 0x0cc  0.25f
-	float      m_f0d0;                       // 0x0d0  0.75f
-	uint32     m_Unknown0d4;                 // 0x0d4  zeroed
-	float      m_f0d8;                       // 0x0d8  200.0f
-	float      m_f0dc;                       // 0x0dc  200.0f
-	float      m_f0e0;                       // 0x0e0  50.0f
-	float      m_f0e4;                       // 0x0e4  50.0f
-	LTVector   m_Vec0e8;                     // 0x0e8  Init()ed to the origin
-	int32      m_n0f4;                       // 0x0f4  -1
-	int32      m_n0f8;                       // 0x0f8  -1
-	// 0x0fc — an LTMatrix, exactly 0x40 bytes: sub_100176dc copies it out of
-	// m_NodeTransforms.m_pArray[m_n0f4] with one `rep movsl $0x10`
+	// 0.75). The constructor is the only
+	// reconstructed writer; the names are the renderer's Model's.
+	float      m_fFadeSpriteSizeX;           // 0x0c4  100.0f
+	float      m_fFadeSpriteSizeY;           // 0x0c8  100.0f
+	float      m_fAmbientLight;              // 0x0cc  0.25f
+	float      m_fDirLight;                  // 0x0d0  0.75f
+	uint32     m_bShadowEnable;              // 0x0d4  zeroed
+	float      m_fShadowProjectLength;       // 0x0d8  200.0f
+	float      m_fShadowLightDist;           // 0x0dc  200.0f
+	float      m_fShadowSizeX;               // 0x0e0  50.0f
+	float      m_fShadowSizeY;               // 0x0e4  50.0f
+	LTVector   m_vShadowCenterOffset;        // 0x0e8  Init()ed to the origin
+	int32      m_iNormalRefNode;             // 0x0f4  -1
+	int32      m_iNormalRefAnim;             // 0x0f8  -1
+	// 0x0fc — an LTMatrix, exactly 0x40 bytes: ParseCommandString copies it out of
+	// m_NodeTransforms.m_pArray[m_iNormalRefNode] with one `rep movsl $0x10`
 	// (0x10017a66). Named, not resized; nothing else reads this pad.
-	LTMatrix   m_mNormalRef0fc;              // 0x0fc
-	uint32     m_Unknown13c;                 // 0x13c  zeroed
-	uint32     m_Unknown140;                 // 0x140  zeroed
-	// 0x144 / 0x148 — FovX and FovY offsets in radians. sub_100176dc writes
+	LTMatrix   m_mNormalRef;                 // 0x0fc
+	uint32     m_bNormalRefValid;            // 0x13c  zeroed
+	uint32     m_bFovOffset;                 // 0x140  zeroed
+	// 0x144 / 0x148 — FovX and FovY offsets in radians. ParseCommandString writes
 	// both from atof through MATH_DEGREES_TO_RADIANS, whose constant at
 	// 0x1004dc80 matches ltbasedefs.h's bit for bit. Two floats, same eight
 	// bytes the pad covered.
-	float      m_f144;                       // 0x144
-	float      m_f148;                       // 0x148
-	uint32     m_Unknown14c;                 // 0x14c  zeroed
-	uint32     m_Unknown150;                 // 0x150  zeroed
+	float      m_fFovXOffset;                // 0x144
+	float      m_fFovYOffset;                // 0x148
+	uint32     m_bSpecularEnable;            // 0x14c  zeroed
+	uint32     m_bRigid;                     // 0x150  zeroed
 	CMoArray<class ModelSocket*, NoCache> m_Sockets;    // 0x154
 	CMoArray<AnimInfo, NoCache>           m_AnimArray;  // 0x164
 
@@ -917,7 +916,7 @@ public:
 	// children: it walks m_pChildModels, follows each record's owner back to
 	// a Model and adds that model's animation-table size. The flag decides
 	// whether entry ZERO counts, and entry zero is this model itself (the
-	// constructor puts &m_Sub1d4 there), so a false flag means "the children
+	// constructor puts &m_SelfModel there), so a false flag means "the children
 	// only". Records whose owner is null are skipped (name ours).
 	uint32 GetTotalAnimCount(LTBOOL bIncludeSelf);
 	// 0x100174b9 — FindAnim narrowed to one model: the same walk over
@@ -935,22 +934,21 @@ public:
 	// 0x10017add — store two lengths and cache each one's square. Named for
 	// its address: the four fields it writes are reached from nowhere else in
 	// the reconstructed set, so nothing says what they are.
-	void   sub_10017add(float f1, float f2);
+	void   SetFadeRange(float f1, float f2);
 
 	// 0x100173fa — take a name and answer the copy of it this model owns.
 	// NOLF's two callers hand it the name they already hold and store the
 	// answer straight back over it, so it re-homes a string onto the model
 	// rather than duplicating it; Primal Hunt's LoadChildModels also hands it
-	// a child-model alias (server.dll 0x10022ae3). Named for its address
-	// (name ours).
-	char*  sub_100173fa(char* pName);
+	// a child-model alias (server.dll 0x10022ae3). (name ours)
+	char*  AddString(char* pName);
 
 	// 0x1001c325 — read one name off a stream (a kilobyte of stack, filled
 	// by ILTStream::ReadString) and hand back the copy this model owns. It
 	// is a Model member rather than a free function because the copy comes
 	// off the model's own store — every name in a model file is read
 	// through it (name ours).
-	LTBOOL sub_1001c325(class ILTStream* pStream, char** ppName);
+	LTBOOL LoadName(class ILTStream* pStream, char** ppName);
 
 	// 0x10017c17 — run one socket through the walker and hand back its 4x4
 	// (name ours).
@@ -976,7 +974,7 @@ public:
 	// (Primal Hunt server.dll 0x1001ca34 against NOLF's 0x10016cc5), and to
 	// none up to the block's start at the same offsets. Provisional: whether
 	// it is the block that grew is still to be read.
-	uint32 m_Unknown190;                     // 0x190
+	uint32 m_bAliasedChildren;               // 0x190
 	// 0x1d4 — the twelfth sub-object, and its size is pinned rather than
 	// bounded: 0x1d4 + 0x30 lands exactly on m_nFileVersion, so it is 0x30
 	// bytes, not the 0x38 the gap to the next sub-object suggested. Its
@@ -984,21 +982,21 @@ public:
 	// then zeroes 0x14, 0x18, 0x24 and 0x28, points 0x1c at the shared empty
 	// string and puts 1 at 0x2c. Model stores its own `this` into that
 	// object's 0x24 and 0x28 afterwards (names ours).
-	class CModelSub1D4
+	class CChildModelRec
 	{
 	public:
-		CModelSub1D4();                      // 0x100164bb
+		CChildModelRec();                    // 0x100164bb
 		// 0x100164e3 — a body call at 0x10016501, then the 0x14-byte
 		// sub-object at offset zero torn down inline (its vtable restored
 		// and Term()'d through 0x100197e6). Declared here for Model's own
 		// destructor, which calls it at +0x1d4.
-		~CModelSub1D4();                     // 0x100164e3
+		~CChildModelRec();                   // 0x100164e3
 		// 0x10016501 — the reset the destructor's body is: the owner
 		// pointer at +0x28 cleared, the name put back on the shared empty
 		// string, and the collection at offset zero handed back to the
-		// owning model's data block. Named for its address; nothing says
-		// what it is beyond that (the destructor is its only caller here).
-		void   sub_10016501();               // 0x10016501
+		// owning model's data block. The destructor is its
+		// only caller here.
+		void   Term();               // 0x10016501
 
 		// 0x00 — a 0x14-byte collection, not opaque padding: the reset at
 		// 0x10016501 and the destructor at 0x100164e3 both Term() it
@@ -1014,13 +1012,13 @@ public:
 		// 0x1001b71a, whose `imul $0x1c` is the size in the clear. One
 		// record per node of the model, and the count comes from the
 		// model's own node-transform array.
-		CMoArray<CChildNodeXform, DefaultCache> m_Array00; // 0x00 .. 0x14
+		CMoArray<CChildNodeXform, DefaultCache> m_NodeXforms; // 0x00 .. 0x14
 		uint32 m_Unknown14;                  // 0x14
 		uint32 m_Unknown18;                  // 0x18
 		char*  m_pName;                      // 0x1c  the shared ""
 		// 0x20 — one dword off the wire, read by 0x1001bf0d before the
 		// transforms (name ours).
-		uint32 m_Unknown20;                  // 0x20
+		uint32 m_nCheck;                     // 0x20
 		Model* m_pOwner24;                   // 0x24  Model's `this`
 		// 0x28 — the model this record stands for, which is NOT always the
 		// model that holds it: 0x10017145 reads it off every child record,
@@ -1029,13 +1027,13 @@ public:
 		// is the holder itself, which is why that case is tested for and
 		// skipped (name ours).
 		Model* m_pOwner28;                   // 0x28
-		uint32 m_Unknown2c;                  // 0x2c  set to 1
+		uint32 m_bNodesMatch;                // 0x2c  set to 1
 
 		// 0x1001bf0d — this record's half of the model file: one dword and
 		// then one position-and-rotation per node of the owning model. A
 		// record with no owner cannot be sized and answers LTFALSE
 		// (name ours).
-		LTBOOL sub_1001bf0d(class ILTStream* pStream);
+		LTBOOL Load(class ILTStream* pStream);
 	};
 
 	// 0x190 .. 0x1d0 — sixteen child-model slots and, at 0x1d0, how many of
@@ -1049,14 +1047,14 @@ public:
 	//     then `incl 0x1d0(%ebx)`;
 	//   * a later loop walks `lea 0x190(%ebx)` forward four bytes at a time
 	//     against `cmp 0x1d0(%ebx),%eax`;
-	//   * and the constructor's `m_pChildModels[0] = &m_Sub1d4` /
+	//   * and the constructor's `m_pChildModels[0] = &m_SelfModel` /
 	//     `m_nChildModels = 1` below is the model's own entry — the same
 	//     one LoadChildModels reaches as `lea 0x1d4(%ebx),%edi` beside the
-	//     literal "SELF". So CModelSub1D4 is a child-model record and the
+	//     literal "SELF". So CChildModelRec is a child-model record and the
 	//     one embedded at 0x1d4 is the model itself (names ours).
-	class CModelSub1D4* m_pChildModels[16];  // 0x194 .. 0x1d4
+	class CChildModelRec* m_pChildModels[16]; // 0x194 .. 0x1d4
 	uint32     m_nChildModels;               // 0x1d4
-	CModelSub1D4 m_Sub1d4;                   // 0x1d8 .. 0x208
+	CChildModelRec m_SelfModel;              // 0x1d8 .. 0x208
 	uint32     m_nFileVersion;               // 0x208  9, 10, 11 or 12
 	// AVP2: unsigned -- the release tests it with `jbe` (Primal Hunt
 	// lithtech.exe 0x00453d83), where NOLF's was an int.
@@ -1068,32 +1066,32 @@ public:
 	// member at +0x18 first, then its own vptr, then a body call, then zeroes
 	// 0xac; its destructor (0x100169b8) stores the same vptr and tears that
 	// member down, which confirms the member from the other end (names ours).
-	class CModelSub20C
+	class CModelNode
 	{
 	public:
 		// 0x1001bd54 — the "Nodes" chunk: the node tree out of the file
 		// (name ours).
-		LTBOOL sub_1001bd54(class ILTStream* pStream);
+		LTBOOL Load(class ILTStream* pStream);
 
-		CModelSub20C();                      // 0x1001694e
+		CModelNode();                        // 0x1001694e
 		// 0x10016990 — the same object built against a model: identical to
 		// the default constructor except that the model goes into +0xac
 		// instead of a zero. It is what slot 0x08 news up.
-		CModelSub20C(Model* pModel);         // 0x10016990
-		virtual ~CModelSub20C();             // slot 0x00, 0x100169b8
+		CModelNode(Model* pModel);           // 0x10016990
+		virtual ~CModelNode();               // slot 0x00, 0x100169b8
 		// 0x100169dd — the destructor's whole body, and the model's own
 		// release (0x10017016) calls it too, which is what says it is a
 		// member rather than the destructor written inline: it hands the
 		// collection at +0x18 back to the model's data block (the model is
 		// at +0xac and its block at +0x174) and then runs the reset below
 		// (names ours).
-		void   sub_100169dd();               // 0x100169dd
+		void   Term();               // 0x100169dd
 		// 0x10016a00 — the reset the constructor ends with and the release
 		// runs again: three floats, two counters and a name pointer back to
 		// their defaults, plus two sub-records at +0x2c and +0x6c cleared
 		// through 0x10011e2b. Declared only — its fields are not named yet
 		// (name ours).
-		void   sub_10016a00();               // 0x10016a00
+		void   Clear();               // 0x10016a00
 		// Slot 0x04 is `ret $0xc` — three dwords of arguments and no body,
 		// which is all that fixes its shape. Slot 0x08 is a factory: it
 		// asks the engine allocator for 0xb4 bytes — this class's own size,
@@ -1101,20 +1099,20 @@ public:
 		// the model-taking constructor on it. Slot 0x0c is the one Model's
 		// constructor calls (names ours).
 		virtual void _v04(uint32 a, uint32 b, uint32 c);   // 0x10016971
-		virtual CModelSub20C* Create(Model* pModel);       // 0x10016a37
+		virtual CModelNode* Create(Model* pModel);         // 0x10016a37
 		virtual void SetModel(Model* pModel);              // 0x10016a58
 
 		// 0x10016a9b — how many nodes this subtree is: itself plus every
 		// child's answer, recursively. Forty bytes, and the one that says
 		// the array at +0x18 is the child list (name ours).
-		uint32 sub_10016a9b();
+		uint32 CountNodes();
 		// 0x10016ac3 — walk the subtree into the owning model's node array,
 		// taking the next index from the caller's counter. Declared only
 		// (name ours).
-		LTBOOL sub_10016ac3(uint32* pnIndex);
+		LTBOOL SetupNodeIndices(uint32* pnIndex);
 		// 0x10016b11 — set this subtree's own index, recursively.
 		// Declared only (name ours).
-		void   sub_10016b11(uint32 nIndex);
+		void   SetupParentIndices(uint32 nIndex);
 
 		// 0x10016304 — do two node trees have the same SHAPE? A free
 		// function rather than a member: it compares child counts level by
@@ -1122,24 +1120,24 @@ public:
 		// disagrees goes out through the third argument. Deeper mismatches
 		// are reported by the recursion that found them, which is why this
 		// level only stores on its own test (name ours).
-		friend LTBOOL mod_SameNodeTree(CModelSub20C* pA, CModelSub20C* pB,
-		                               CModelSub20C** ppMismatch);
+		friend LTBOOL mod_SameNodeTree(CModelNode* pA, CModelNode* pB,
+		                               CModelNode** ppMismatch);
 
 		// 0x04 .. 0x12 — what the reset at 0x10016a00 writes: three floats
 		// zeroed through `fldz`/`fstps`, a word and a byte cleared with
 		// `andw`/`andb` (which is what fixes their widths), and the name
 		// pointer at 0xb0 put on the shared empty string. Named for their
 		// offsets; nothing reads them in the reconstructed set.
-		float  m_f04;                        // 0x04
-		float  m_f08;                        // 0x08
-		float  m_f0c;                        // 0x0c
-		uint16 m_n10;                        // 0x10
+		float  m_fRelX;                      // 0x04
+		float  m_fRelY;                      // 0x08
+		float  m_fRelZ;                      // 0x0c
+		uint16 m_iSelf;                      // 0x10
 		uint8  m_b12;                        // 0x12
 		uint8  m_pad_13[0x18 - 0x13];
-		// The elements are CModelSub20C* and the walk in SetModel says so:
+		// The elements are CModelNode* and the walk in SetModel says so:
 		// it calls slot 0x0c on each of them, with the same model, which is
 		// this class's own SetModel and no other (name ours).
-		CMoArray<CModelSub20C*, NoCache> m_Array18;   // 0x18
+		CMoArray<CModelNode*, NoCache> m_Children;    // 0x18
 		uint8  m_pad_28[0x2c - 0x28];
 		// 0x2c and 0x6c — two 4x4s, and the pair is what closes this class:
 		// the reset runs LTMatrix::Identity (0x10011e2b, the same call
@@ -1155,8 +1153,8 @@ public:
 		char*  m_pName;                      // 0xb0  the shared empty string
 	};
 
-	CModelSub20C m_Sub20c;                   // 0x210 .. 0x2c4
-	class CModelSub20C* m_pSub20c;           // 0x2c4
+	CModelNode m_RootNode;                   // 0x210 .. 0x2c4
+	class CModelNode* m_pRootNode;           // 0x2c4
 };
 
 // A model object carries its main tracker inline.
@@ -1216,9 +1214,9 @@ public:
 class ModelWalker
 {
 public:
-	// 0x100386c6, 49 bytes. Declared here because sub_100176dc calls it;
+	// 0x100386c6, 49 bytes. Declared here because ParseCommandString calls it;
 	// it is NOT Evaluate.
-	LTBOOL sub_100386c6();                                  // 0x100386c6
+	LTBOOL SetupTransforms();                                  // 0x100386c6
 	ModelWalker();                           // 0x100175b6
 
 	// 0x100386f7 — evaluate up to and including one node, filling the
@@ -1238,20 +1236,20 @@ public:
 	// of eight. (The called body at 0x100175fd is the out-of-line copy of
 	// AnimTimeRef::Clear the header's inline definition leaves behind.)
 	AnimTimeRef m_TimeRefs[8];               // 0x000 .. 0x0e0
-	uint32     m_Unknown_e0;                // 0x0e0  cleared last, after the
+	uint32     m_nTimeRefs;                 // 0x0e0  cleared last, after the
 	                                         //        five below, so it is a
 	                                         //        later addition to the
 	                                         //        constructor's body
 	LTMatrix*  m_pObjTransform;              // 0x0e4  where the model sits
-	uint32     m_Unknown_e8;                 // 0x0e8
-	uint32     m_Unknown_ec;                 // 0x0ec  set by the setup call:
+	uint32     m_pTransforms;                // 0x0e8
+	uint32     m_pfnHook;                    // 0x0ec  set by the setup call:
 	                                         //        nonzero = the transforms
 	                                         //        come back world-relative
-	uint32     m_Unknown_f0;                 // 0x0f0
-	uint32     m_Unknown_f4;                 // 0x0f4
+	uint32     m_pHookUser;                  // 0x0f0
+	uint32     m_pInstance;                  // 0x0f4
 	// AVP2: 0x2a8 bytes in all. The eight records are 0x24 each, which moves
 	// the fields above to 0x120..0x134, and the walker ends 0x20 further on
-	// than that alone accounts for: Model::sub_100176dc's frame is 0x17e8 in
+	// than that alone accounts for: Model::ParseCommandString's frame is 0x17e8 in
 	// both engines and all four images, the walker spanning 0x2a8 between
 	// the command parser and the property table (Primal Hunt server.dll
 	// 0x1001d5aa/0x1001d5be, lithtech.exe 0x004544f6/0x0045450f; AvP2

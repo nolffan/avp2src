@@ -87,66 +87,19 @@
 //         (0x0040ee57 `mov 0x4(%edi),%edi`),
 //   +0x08 is the system-memory copy surface_CopyOut fills (0x0040f16c) and
 //         surface_CopyIn releases (0x0040ef21 -> 0x0040c5d0).
-class CSurfaceQ40C
-{
-public:
-	CSurfaceQ40C*  m_pPrev;                  // 0x000  0x0040c215; also the
-	                                         //        bank's free link, 0x0040ee79
-	CSurfaceQ40C*  m_pNext;                  // 0x004  0x0040ee57
-	void*          m_pSysMem;                // 0x008  0x0040efc0 / 0x0040c5d5
-	void*          m_pRenderData;            // 0x00c  0x0040c5a5
-	uint32         m_nWidth;                 // 0x010  0x0040d8b2
-	uint32         m_nHeight;                // 0x014  0x0040d8c1
-	uint32         m_nPitch;                 // 0x018  0x0040c3c2
-	uint32         m_nFlags;                 // 0x01c  0x0040c3db
-	HLTCOLOR       m_hTransColor;            // 0x020  0x0040f031
-	void*          m_pUserData;              // 0x024
-	float          m_fAlpha;                 // 0x028
-};
+#include "pixelformat.h"
+#include "renderstruct.h"
 
 // The render table, as this file reaches it -- all through the g_pRender
 // pointer at 0x004b17a4, never virtuals.  Slot names are clientblit.cpp's;
 // the two this run adds are +0xc8 and +0xd0, read off cis_CreateSurface
 // (0x0040c171 / 0x0040c199) and surface_CopyIn (0x0040ef56 / 0x0040ef83).
-class RenderStructQ40C
-{
-public:
-	uint8   m_pad_00[0xc8];
-	// AVP2: as Primal Hunt (PH addresses) -- the renderer half of the RenderStruct is two entries longer below
-	// here (FlipScreen, +0xbc here, is called at +0xc4: 0x00412209).
-	uint8 m_padExtra[8];
-	void*  (*CreateSurface)(uint32 nWidth, uint32 nHeight);         // 0x0c8
-	void   (*DestroySurface)(void* pRenderData);                    // 0x0cc
-	void   (*GetSurfaceInfo)(void* pRenderData, uint32* pWidth,
-	                         uint32* pHeight, uint32* pPitch);      // 0x0d0
-	void*  (*LockSurface)(void* pRenderData);                       // 0x0d4
-	void   (*UnlockSurface)(void* pRenderData);                     // 0x0d8
-	LTBOOL (*OptimizeSurface)(void* pRenderData, HLTCOLOR hTrans);  // 0x0dc
-	void   (*UnoptimizeSurface)(void* pRenderData);                 // 0x0e0
-	LTBOOL (*LockScreen)(int nLeft, int nTop, int nRight, int nBottom,
-	                     void** ppPixels, uint32* pPitch);          // 0x0e4
-	void   (*UnlockScreen)();                                       // 0x0e8
-};
 
 // 0x004b1758 -- the screen PFormat (fntdraw.cpp / lttexmod.cpp already type
 // it).  0x38 bytes: 0x004b1758..0x004b178f, which is exactly the stride
 // between the two PFormats BlitRequest embeds (0x0045f248/0x0045f24e put
 // the same vptr 0x004a1ab4 at this+0x28 and this+0x60).  Only +0x04 is
 // reached from here.
-class PFormatQ40C
-{
-public:
-	// The vptr (0x004a1ab4) is a real one: 0x0040c0f0 / 0x0040c110 are the
-	// dynamic initialisers that store it into g_ScreenFormat and
-	// g_SavedScreenFormatQ40C.  Its one slot is lttexmod.cpp's PFormat::Init
-	// (0x0045f0e0); declared, not defined -- the link resolves it there.
-	virtual void Init(uint32 nBitDepth, uint32 aMask, uint32 rMask,
-	                  uint32 gMask, uint32 bMask);          // 0x0045f0e0
-
-	uint32 m_nBitDepth;                      // 0x04  -> 0x004b175c;
-	                                         //       2 == 16-bit, 3 == 32-bit
-	uint8  m_pad_08[0x38 - 0x08];
-};
 
 // The blitter's request object, 0x98 bytes.  Read straight off its
 // constructor at 0x0045f240 and the two fillers here:
@@ -160,7 +113,7 @@ public:
 //      0x0045f26a  [this+0x18] = -1            m_nDestPitch
 //      0x0045f26d  [this+0x1c] = -1            m_nWidth
 //      0x0045f270  [this+0x20] = -1            m_nHeight
-//      0x0045f273  [this+0x24] = 0             m_pDestPalette
+//      0x0045f273  [this+0x24] = 0             m_Flags
 //      0x0045f248  [this+0x28] = 0x004a1ab4    m_SrcFormat  (a PFormat)
 //      0x0045f24e  [this+0x60] = 0x004a1ab4    m_DestFormat (a PFormat)
 //
@@ -169,35 +122,11 @@ public:
 //  and indexes an 8x8 table of blitters at 0x004acdb8, so the two PFormat*
 //  fields are what pick the converter.  NOT DEFINED HERE -- the class
 //  belongs to the blitter's own TU; this is the caller-side view.
-class BlitRequestQ40C
-{
-public:
-	BlitRequestQ40C();                       // 0x0045f240
-
-	PFormatQ40C* m_pSrcFormat;               // 0x00
-	void*        m_pSrc;                     // 0x04
-	uint32       m_nSrcPitch;                // 0x08
-	void*        m_pSrcPalette;              // 0x0c
-	PFormatQ40C* m_pDestFormat;              // 0x10
-	void*        m_pDest;                    // 0x14
-	uint32       m_nDestPitch;               // 0x18
-	int32        m_nWidth;                   // 0x1c
-	int32        m_nHeight;                  // 0x20
-	void*        m_pDestPalette;             // 0x24
-	uint8        m_SrcFormat[0x38];          // 0x28
-	uint8        m_DestFormat[0x38];         // 0x60
-};
+#include "blits.h"
 
 // The blitter object itself: `*(char**)0x004b17e0 + 0x1618`, i.e. a
 // sub-object of CClientMgr at +0x1618 (0x0040c120, two instructions).
 // clientinterface.cpp already calls this `sub_40c120()`.
-class CBlitterQ40C
-{
-public:
-	LTRESULT Blt(BlitRequestQ40C* pRequest);                   // 0x0045f3d0
-	void     ConvertColor(PFormatQ40C* pFormat, HLTCOLOR hColor,
-	                      uint32* pOut);                       // 0x0045f5e0
-};
 
 // The 0x45c-byte DIB the bitmap loader builds on the stack: cltdib.h's
 // bitmap, the class cltcursor.cpp and clientconsole.cpp build too.  This
@@ -237,17 +166,7 @@ inline void cis_sb_FreeQ501(CStructBankQ40C* pBank, void* pStruct)
 	}
 }
 
-// clientmgr.h's, as far as this file reaches it.
-class CClientMgrQ40C
-{
-public:
-	uint8            m_pad_00[0x1534];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 longer below here (0x0040dfc0 reads +0x1644).
-	uint8 m_padExtra[0x110];
-	class CFileMgrQ40C* m_pFileMgr;          // 0x1534  0x0040cf50
-	uint8            m_pad_1538[0x1618 - 0x1538];
-	CBlitterQ40C     m_Blitter;              // 0x1618  0x0040c125
-};
+#include "clientmgrlayout.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -263,13 +182,12 @@ public:
 //  list, 17a4 g_pRender.
 // ----------------------------------------------------------------------- //
 
-RenderStructQ40C*        g_pRender;                    // 0x004b17a4
+RenderStruct*            g_pRender;                    // 0x004b17a4
 CSurfaceQ40C             g_ScreenSurface;              // 0x004b1620
 // The screen size (0x004b1630 / 0x004b1634) is not a global of its own: it
 // is g_ScreenSurface's m_nWidth / m_nHeight (+0x10 / +0x14).
 uint32                   g_nBytesPerPixel;             // 0x004b1794
-extern PFormatQ40C       g_ScreenFormat;               // 0x004b1758 (defined below)
-extern CClientMgrQ40C*   g_pClientMgr;                 // 0x004b17e0
+extern CClientMgr*   g_pClientMgr;                 // 0x004b17e0
 
 // The surface pool and its list.
 CStructBankQ40C          g_SurfaceBankQ40C;            // 0x004b1600
@@ -371,7 +289,7 @@ CSurfaceQ40C* cis_CreateSurfaceQ40C(uint32 nWidth, uint32 nHeight);
 // calls the same address sub_40c120).
 CBlitterQ40C* cis_GetBlitterQ40C()
 {
-	return &g_pClientMgr->m_Blitter;
+	return (CBlitterQ40C*)g_pClientMgr->m_ConvertMgr;
 }
 
 // 0x0040c5a0 / 0x0040c5d0 -- release a surface's renderer data / its
@@ -392,15 +310,7 @@ LTBOOL cis_ClipBlitQ40C(uint32 nSrcW, uint32 nSrcH,
 LTBOOL dib_LoadQ41C(ILTStream* pStream, CObj4a1ab4View* pDib);
 
 // 0x004048c0 -- clientworldinfo.cpp's: open one CClientFileRef, or LTNULL.
-class CClientFileRefQ40C
-{
-public:
-	CClientFileRefQ40C() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
+#include "clientfileref.h"
 
 // Only the two slots this file needs, both pure so no vtable is emitted
 // here.  Slot 0 is iltstream.h's virtual destructor, slot 1 Release --
@@ -412,8 +322,8 @@ public:
 	virtual void Release()=0;                // slot 1  (0x0040cf85)
 };
 
-ILTStreamQ40C* cis_OpenFileQ40C(CFileMgrQ40C* pFileMgr,
-                                CClientFileRefQ40C* pRef);   // 0x004048c0
+ILTStreamQ40C* cis_OpenFileQ40C(CluFileMgr* pFileMgr,
+                                CClientFileRef* pRef);   // 0x004048c0
 
 // 0x00490c10 -- sb_FreeChunks(pBank, 0); clientmgr3.cpp names it sb_Term.
 void sb_TermQ40C(CStructBankQ40C* pBank);                    // 0x00490c10
@@ -678,7 +588,7 @@ LTBOOL cis_IsRowColorQ40C(uint8* pPixels, uint32 nColor, uint32 nCount)
 
 LTBOOL cis_LoadDIBQ40C(char* pBitmapName, CObj4a1ab4View* pDib)
 {
-	CClientFileRefQ40C ref;
+	CClientFileRef ref;
 	ILTStreamQ40C*     pStream;
 	LTBOOL             bOk;
 
@@ -792,7 +702,7 @@ LTBOOL ci_DrawBitmapToSurface(HSURFACE hDest, char* pSourceBitmapName,
 //  BYTE-IDENTICAL.  The nine stores into the request come out of the
 //  shipped scheduler in the order m_pDest, m_nSrcPitch, m_nWidth,
 //  m_pSrcFormat, m_pDestFormat, m_pSrc, m_pSrcPalette, m_nHeight,
-//  m_pDestPalette; the source order below (dest first, then the two
+//  m_Flags; the source order below (dest first, then the two
 //  formats) is the one measured to reproduce it.
 // ======================================================================= //
 
@@ -805,7 +715,7 @@ void cis_DrawDIBToSurfaceQ40C(CSurfaceQ40C* hDest, CObj4a1ab4View* pDib,
 
 	if (pSrcRect)                                         // 0x0040c2dd
 	{
-		cis_ClipBlitQ40C(pDib->m_Unknown438, pDib->m_Unknown43c,
+		cis_ClipBlitQ40C(pDib->m_nWidth, pDib->m_nHeight,
 		                 pSrcRect->left, pSrcRect->top,
 		                 pSrcRect->right, pSrcRect->bottom,
 		                 hDest->m_nWidth, hDest->m_nHeight, destX, destY,
@@ -813,8 +723,8 @@ void cis_DrawDIBToSurfaceQ40C(CSurfaceQ40C* hDest, CObj4a1ab4View* pDib,
 	}
 	else
 	{
-		cis_ClipBlitQ40C(pDib->m_Unknown438, pDib->m_Unknown43c,
-		                 0, 0, pDib->m_Unknown438, pDib->m_Unknown43c,
+		cis_ClipBlitQ40C(pDib->m_nWidth, pDib->m_nHeight,
+		                 0, 0, pDib->m_nWidth, pDib->m_nHeight,
 		                 hDest->m_nWidth, hDest->m_nHeight, destX, destY,
 		                 &srcRect, &destRect);            // 0x0040c32d..0x0040c36f
 	}
@@ -830,16 +740,16 @@ void cis_DrawDIBToSurfaceQ40C(CSurfaceQ40C* hDest, CObj4a1ab4View* pDib,
 		                       + destRect.top * request.m_nDestPitch;       // 0x0040c3eb / 0x0040c3ff
 		request.m_pDest        = pDestRow
 		                       + destRect.left * g_nBytesPerPixel;          // 0x0040c3ef / 0x0040c405
-		request.m_pSrcFormat   = (PFormatQ40C*)pDib;      // 0x0040c437
-		request.m_pDestFormat  = &g_ScreenFormat;         // 0x0040c445
+		request.m_pSrcFormat   = &pDib->m_Format;      // 0x0040c437
+		request.m_pDestScreen  = &g_ScreenFormat;         // 0x0040c445
 		request.m_pSrc         = pDib->m_Data.GetArray()
-		                       + srcRect.top * pDib->m_Unknown440
+		                       + srcRect.top * pDib->m_nPitch
 		                       + srcRect.left;            // 0x0040c407..0x0040c44d
-		request.m_nSrcPitch    = pDib->m_Unknown440;          // 0x0040c423
+		request.m_nSrcPitch    = pDib->m_nPitch;              // 0x0040c423
 		request.m_pSrcPalette  = pDib->m_Palette;         // 0x0040c43f / 0x0040c451
 		request.m_nWidth       = srcRect.right - srcRect.left;      // 0x0040c433
 		request.m_nHeight      = srcRect.bottom - srcRect.top;      // 0x0040c455
-		request.m_pDestPalette = LTNULL;                  // 0x0040c459
+		request.m_Flags = 0;                  // 0x0040c459
 
 		cis_GetBlitterQ40C()->Blt(&request);              // 0x0040c45d / 0x0040c464
 
@@ -970,7 +880,7 @@ CSurfaceQ40C* cis_CreateSurfaceFromDIBQ40C(CObj4a1ab4View* pDib)
 {
 	CSurfaceQ40C* pSurface;
 
-	pSurface = cis_CreateSurfaceQ40C(pDib->m_Unknown438, pDib->m_Unknown43c);  // 0x0040c274
+	pSurface = cis_CreateSurfaceQ40C(pDib->m_nWidth, pDib->m_nHeight);  // 0x0040c274
 
 	// AN EARLY RETURN, not a guarded call. This is the merge-the-exits rule
 	// running BACKWARDS, and the two-image note explains why: /O1 tail-merges
@@ -1142,7 +1052,7 @@ LTRESULT cis_SolidColorDrawQ40C(LTBOOL /*bOverlap*/, void* pSrcBits, void* pDest
 //  * The two rects and the request are constructed at the TOP
 //    (0x0040d29f..0x0040d2cf), before the argument test: locals with
 //    inline constructors (LTRect's zeroing default arguments;
-//    CisBlitRequestQ40C's five fields and the 1.0 alpha).
+//    CIBlitRequest's five fields and the 1.0 alpha).
 //  * RenderStruct+0xec (0x004b4444) blits a surface ONTO the screen,
 //    +0xfc (0x004b4454) the screen onto a surface; clientblit.cpp
 //    measured the request.  Only cis_CopyDraw (0x0040d660) and
@@ -1158,53 +1068,7 @@ LTRESULT cis_SolidColorDrawQ40C(LTBOOL /*bOverlap*/, void* pSrcBits, void* pDest
 //    (0x0040d602 -> 0x0040d481).
 // ======================================================================= //
 
-// The request +0xec / +0xfc take -- clientinterface.cpp's CIBlitRequest
-// (its 0x0040dcc0 builds the same one), restated here.
-class CisBlitRequestQ40C
-{
-public:
-	CisBlitRequestQ40C()
-	{
-		m_pSurfaceData = LTNULL;
-		m_bTransparent = 0;
-		m_pSrcRect     = LTNULL;
-		m_pDestRect    = LTNULL;
-		m_fAlpha       = 1.0f;
-	}
-
-	void*   m_pSurfaceData;                  // 0x00
-	uint32  m_bTransparent;                  // 0x04
-	uint32  m_TransColor;                    // 0x08  g_TransColor
-	LTRect* m_pSrcRect;                      // 0x0c
-	LTRect* m_pDestRect;                     // 0x10
-	float   m_fAlpha;                        // 0x14
-	void*   m_pPoints;                       // 0x18  0x0040e4d0's warp only;
-	uint32  m_nPoints;                       // 0x1c  still in the 0x40 frame
-};
-
-// Both are SLOTS of the renderer's function table, clientrender.cpp's
-// g_RenderStruct at 0x004b4358 (+0xec = 0x004b4444, +0xfc = 0x004b4454),
-// not globals of their own: reached through that object so the link binds
-// them to its one definition.
-class RenderStruct;
-extern RenderStruct g_RenderStruct;                                        // 0x004b4358
-
-class CisRenderSlotsQ40C
-{
-public:
-	uint8  m_pad_00[0xec];
-	// AVP2: as Primal Hunt (PH addresses) -- the renderer half of the RenderStruct is two entries longer below
-	// here (FlipScreen, +0xbc here, is called at +0xc4: 0x00412209).
-	uint8 m_padExtra[8];
-	void (*m_pfnBlitToScreen)(CisBlitRequestQ40C* pRequest);               // 0x0ec
-	uint8  m_pad_f0[0xfc - 0xf0];
-	void (*m_pfnBlitFromScreen)(CisBlitRequestQ40C* pRequest);             // 0x0fc
-};
-
-#define g_pRenderBlitToScreenQ40C   (((CisRenderSlotsQ40C*)&g_RenderStruct)->m_pfnBlitToScreen)    // 0x004b4444
-#define g_pRenderBlitFromScreenQ40C (((CisRenderSlotsQ40C*)&g_RenderStruct)->m_pfnBlitFromScreen)  // 0x004b4454
-
-void cis_OptimizeIfDirtyQ40C(CSurfaceQ40C* pSurface);        // 0x0040d7d0 (clientblit.cpp's sub_40d7d0)
+void cis_OptimizeIfDirtyQ40C(CSurfaceQ40C* pSurface);        // 0x0040d7d0 (clientblit.cpp's cis_OptimizeIfDirty)
 
 LTRESULT cis_CopyDrawQ40C(LTBOOL bOverlap, void* pSrcBits, void* pDestBits,
                           uint32 nSrcPitch, uint32 nDestPitch,
@@ -1225,23 +1089,14 @@ LTRESULT cis_TransparentDrawQ40C(LTBOOL bOverlap, void* pSrcBits, void* pDestBit
 // colour, both in the screen format, as cis_SolidColorDraw uses them.
 // The rects come clipped.  Returns LTFALSE (and the caller does the retail draw) when the
 // renderer has no such draw or it fails.
-struct CisRenderHookQ40C
-{
-	uint8   m_pad_00[0xc0];
-	void*  (*GetRenderObject)(const char* pName);                   // 0x0c0 (warpblit.cpp)
-};
 
 // The source pixel of each screen pixel, for a scaled draw (16.16): column
 // n of the destination takes source column (m_nU + n * m_nDU) >> 16, row n
 // source row (m_nV + n * m_nDV) >> 16.  ScaleSurfaceToSurfaceSolidColor
 // (clientinterface.cpp) gives the retail warp's steps.  NULL: one for one.
-struct CisSolidStepQ40C
-{
-	int32 m_nU, m_nDU;
-	int32 m_nV, m_nDV;
-};
+#include "solidstep.h"
 
-typedef LTBOOL (__cdecl *SolidColorToScreenFnQ40C)(CisBlitRequestQ40C* pRequest,
+typedef LTBOOL (__cdecl *SolidColorToScreenFnQ40C)(CIBlitRequest* pRequest,
                                                    uint32 nFillPixel,
                                                    CisSolidStepQ40C* pStep);
 
@@ -1249,7 +1104,7 @@ LTBOOL cis_ModernSolidToScreen(CSurfaceQ40C* hSrc, LTRect* pSrcRect, LTRect* pDe
                                CisSolidStepQ40C* pStep)
 {
 	SolidColorToScreenFnQ40C fnDraw;
-	CisBlitRequestQ40C       request;
+	CIBlitRequest       request;
 	uint32                   nTrans, nFill;
 
 	if (!g_pRender || !hSrc
@@ -1257,7 +1112,7 @@ LTBOOL cis_ModernSolidToScreen(CSurfaceQ40C* hSrc, LTRect* pSrcRect, LTRect* pDe
 		return LTFALSE;
 
 	fnDraw = (SolidColorToScreenFnQ40C)
-		((CisRenderHookQ40C*)g_pRender)->GetRenderObject("SolidColorToScreen");
+		g_pRender->GetHook("SolidColorToScreen");
 	if (!fnDraw)
 		return LTFALSE;
 
@@ -1293,7 +1148,7 @@ LTRESULT cis_DoDrawSurfaceToSurfaceQ40C(CSurfaceQ40C* hDest, CSurfaceQ40C* hSrc,
 	static char* pErrFnName = "cis_DoDrawSurfaceToSurface";   // 0x004a8084
 
 	LTRect             srcRect, destRect;
-	CisBlitRequestQ40C request;
+	CIBlitRequest request;
 	void*              pSrcBits;
 	void*              pDestBits;
 	uint32             nSrcPitch, nDestPitch;
@@ -1324,7 +1179,7 @@ LTRESULT cis_DoDrawSurfaceToSurfaceQ40C(CSurfaceQ40C* hDest, CSurfaceQ40C* hSrc,
 		{
 			if (hDest == &g_ScreenSurface)                // 0x0040d37b
 			{
-				if (g_pRenderBlitToScreenQ40C)            // 0x0040d383
+				if (g_RenderStruct.BlitToScreen)            // 0x0040d383
 				{
 					cis_OptimizeIfDirtyQ40C(hSrc);        // 0x0040d390
 
@@ -1334,7 +1189,7 @@ LTRESULT cis_DoDrawSurfaceToSurfaceQ40C(CSurfaceQ40C* hDest, CSurfaceQ40C* hSrc,
 					request.m_pDestRect    = &destRect;
 					request.m_bTransparent = (pfnBlit == cis_TransparentDrawQ40C);
 					request.m_fAlpha       = hSrc->m_fAlpha;
-					g_pRenderBlitToScreenQ40C(&request);  // 0x0040d3d1
+					g_RenderStruct.BlitToScreen(&request);  // 0x0040d3d1
 
 					hDest->m_nFlags |= 4;                 // 0x0040d3dd
 					return LT_OK;
@@ -1342,14 +1197,14 @@ LTRESULT cis_DoDrawSurfaceToSurfaceQ40C(CSurfaceQ40C* hDest, CSurfaceQ40C* hSrc,
 			}
 			else if (hSrc == &g_ScreenSurface)            // 0x0040d3ec
 			{
-				if (g_pRenderBlitFromScreenQ40C)          // 0x0040d3f4
+				if (g_RenderStruct.BlitFromScreen)          // 0x0040d3f4
 				{
 					request.m_pSurfaceData = hDest->m_pRenderData;
 					request.m_TransColor   = g_TransColorQ40C;
 					request.m_pSrcRect     = &srcRect;
 					request.m_pDestRect    = &destRect;
 					request.m_bTransparent = (pfnBlit == cis_TransparentDrawQ40C);
-					g_pRenderBlitFromScreenQ40C(&request);  // 0x0040d432
+					g_RenderStruct.BlitFromScreen(&request);  // 0x0040d432
 					return LT_OK;
 				}
 			}
@@ -1411,7 +1266,7 @@ LTRESULT cis_DoDrawSurfaceToSurfaceQ40C(CSurfaceQ40C* hDest, CSurfaceQ40C* hSrc,
 //  0x0040d660 -- 162 bytes.  ci_DrawSurfaceToSurface's blitter callback.
 // ======================================================================= //
 //
-//  clientinterface.cpp's ci_DrawSurfaceToSurface passes it (its sub_40d660).
+//  clientinterface.cpp's ci_DrawSurfaceToSurface passes it (its cis_CopyDraw).
 //  A plain row copy: bOverlap (arg0, 0x0040d6b5) picks memmove (0x004931e0,
 //  called) over an inlined memcpy (`rep movsl; rep movsb`, 0x0040d6d3).
 //  The row count is spilled into pSrcRect's slot and decremented
@@ -1458,7 +1313,7 @@ LTRESULT cis_CopyDrawQ40C(LTBOOL bOverlap, void* pSrcBits, void* pDestBits,
 // ======================================================================= //
 //
 //  clientinterface.cpp's ci_DrawSurfaceToSurfaceTransparent passes it (its
-//  sub_40d710) after converting the key colour into g_TransColor.  The
+//  cis_TransparentDraw) after converting the key colour into g_TransColor.  The
 //  sibling of cis_SolidColorDraw (0x0040d1c0): same two bit-depth arms
 //  re-tested per row, but it copies the SOURCE pixel where that one writes
 //  g_FillColor.  bOverlap is unused.
@@ -1784,7 +1639,7 @@ void cis_FreeAllSurfacesQ40C()
 //    "cshell_hinstance" -> bm_GetInstanceHandle(
 //                              clm_GetRecordModule(mgr+0x618), pData)
 //  with the manager the pointer at 0x004b0b14 (ccline.cpp's
-//  g_pCcnClientMgr), and LT_ERROR (1) for any other name.  The three
+//  g_pClientMgr), and LT_ERROR (1) for any other name.  The three
 //  forwards return bm_GetInstanceHandle's (0x00401770) answer.
 // ======================================================================= //
 
@@ -1912,18 +1767,18 @@ LTBOOL surface_CopyInQ40C(CSurfaceQ40C* pSurface)
 	// format is set before the lock (0x0040ef93, scheduled into the call's
 	// argument setup).  The rest is in the order that reproduces shipped's
 	// schedule; each other order measured moves a store across the push.
-	request.m_pDestFormat  = &g_ScreenFormat;             // 0x0040ef93
+	request.m_pDestScreen  = &g_ScreenFormat;             // 0x0040ef93
 	request.m_pDest        = g_pRender->LockSurface(pSurface->m_pRenderData);   // 0x0040ef9b / 0x0040efa4
 	if (!request.m_pDest)                                 // 0x0040efa8
 		return LTFALSE;
 
-	request.m_pSrcFormat   = &g_SavedScreenFormatQ40C;    // 0x0040efd9
+	request.m_pSrcScreen   = &g_SavedScreenFormatQ40C;    // 0x0040efd9
 	request.m_nDestPitch   = pSurface->m_nPitch;          // 0x0040efba
 	request.m_pSrc         = pSurface->m_pSysMem;         // 0x0040efc3
 	request.m_nSrcPitch    = pSurface->m_nWidth * g_nSavedBytesPerPixelQ40C;  // 0x0040efc7
 	request.m_nWidth       = pSurface->m_nWidth;          // 0x0040efce
 	request.m_nHeight      = pSurface->m_nHeight;         // 0x0040efe6
-	request.m_pDestPalette = LTNULL;                      // 0x0040efea
+	request.m_Flags = 0;                      // 0x0040efea
 
 	dResult = cis_GetBlitterQ40C()->Blt(&request);        // 0x0040eff2 / 0x0040eff9
 

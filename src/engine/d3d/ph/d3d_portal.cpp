@@ -9,22 +9,7 @@
 // *********************************************************************** //
 
 #include "ltbasedefs.h"
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
+#include "consolevar.h"
 
 CD3DConVar g_CV_PortalFlow("PortalFlow", 0.0f, LTNULL, LTNULL);		// 0x1002ddc5
 CD3DConVar g_CV_PortalGraph("PortalGraph", 0.0f, LTNULL, LTNULL);	// 0x1002dde4

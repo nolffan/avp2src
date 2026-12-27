@@ -39,43 +39,12 @@
 
 
 // ----------------------------------------------------------------------- //
-//  Minimal stand-ins for the SDK types.  The real declarations are
-//  src/LT2/sdk/inc/ltbasedefs.h, ltrect.h, ltvector.h, ltmatrix.h and
-//  ltbasetypes.h; they are restated here so this file compiles alone.  The
-//  LAYOUTS are the SDK's, unchanged.
+//  The SDK types.  ltrect.h's constructor matters to ci_FillRect
+//  (0x0040ea30): its two LTRect locals are zeroed at entry (0x0040ea3b..
+//  0x0040ea57) before anything else runs.
 // ----------------------------------------------------------------------- //
-
-typedef int            LTBOOL;
-typedef unsigned int   uint32;
-typedef signed int     int32;
-typedef short          int16;
-typedef unsigned char  uint8;
-
-#define LTTRUE  1
-#define LTFALSE 0
-#define LTNULL  0
-
-#define LTMIN(a,b) ((a) < (b) ? (a) : (b))          // ltbasedefs.h:1245
-#define LTMAX(a,b) ((a) > (b) ? (a) : (b))          // ltbasedefs.h:1246
-
-// ltrect.h -- four ints, in this order, with the SDK's defaulted
-// constructor and Init (ltrect.h:8-15).  ci_FillRect (0x0040ea30) needs the
-// constructor: its two LTRect locals are zeroed at entry (0x0040ea3b..
-// 0x0040ea57) before anything else runs.
-struct LTRectQ438
-{
-	LTRectQ438(int l=0, int t=0, int r=0, int b=0)
-		: left(l), top(t), right(r), bottom(b) {}
-	inline void Init(int inLeft, int inTop, int inRight, int inBottom)
-	{
-		left = inLeft;
-		top = inTop;
-		right = inRight;
-		bottom = inBottom;
-	}
-
-	int left, top, right, bottom;
-};
+#include "ltbasedefs.h"
+#include "ltrect.h"
 
 // ltvector.h -- three floats.  POD here on purpose: the by-value copy in
 // 0x00434070 is three dword moves, which is the compiler-generated bitwise
@@ -164,22 +133,8 @@ extern float g_fWarpClipRightQ438;                         // 0x004b3e1c
 // 0x004b3690 -- the TOP plane; 0x0043a512 stores the fourth argument.
 extern float g_fWarpClipTopQ438;                           // 0x004b3690
 
-class CWarpClipRightQ438
-{
-public:
-	// Out-of-class on purpose: /Ob1 never expands a non-template member
-	// declared out of class, which is what the shipped image shows at both
-	// call sites.
-	void InterpolateQ438(LTWarpPtQ438* pPrev, LTWarpPtQ438* pCur,
-	                     LTWarpPtQ438* pOut);
-};
+#include "warpclip.h"
 
-class CWarpClipTopQ438
-{
-public:
-	void InterpolateQ438(LTWarpPtQ438* pPrev, LTWarpPtQ438* pCur,
-	                     LTWarpPtQ438* pOut);
-};
 
 
 // 0x0043a960, 81 bytes.  0x0043a960..0x0043a9b0 inclusive; the only branch
@@ -287,8 +242,8 @@ void CWarpClipTopQ438::InterpolateQ438(LTWarpPtQ438* pPrev,
 // Defined after ci_FillRectQ40E, its one caller (below): cl 9044 allocates
 // a caller's registers around a callee already compiled in the translation
 // unit, and AvP2's ci_FillRect (0x0040ed30) has no such knowledge of it.
-LTBOOL rect_IntersectQ438(LTRectQ438* pOut, LTRectQ438* pRect1,
-                          LTRectQ438* pRect2);
+LTBOOL rect_IntersectQ438(LTRect* pOut, LTRect* pRect1,
+                          LTRect* pRect2);
 
 
 // ======================================================================= //
@@ -655,19 +610,13 @@ static CBindNodeOwnerQ438 g_BindNodeOwnerQ438;
 
 // Same layout as diblit.cpp PART FOUR's SWarpEdgeQ438: `mov %ax,(%esi)` at
 // 0x0043a49e is a 16-bit store and +0x02 is never touched.
-struct SWarpEdgeW12Q438
-{
-	int16 x;                                 // 0x00
-	int16 m_pad02;                           // 0x02
-	int32 u;                                 // 0x04  16.16
-	int32 v;                                 // 0x08  16.16
-};
+#include "warpedges.h"
 
 // 0x0043a390, 340 bytes.  0x0043a390..0x0043a4e3 inclusive.  EXTENT CLEAN:
 // the only inbound displacement in the whole .text is the call at
 // 0x0040e2b3; every other branch in the range is internal and the `ret` at
 // 0x0043a4e3 lands on the boundary.
-void cis_SetupWarpEdgesQ438(SWarpEdgeW12Q438* pLeft, SWarpEdgeW12Q438* pRight,
+void cis_SetupWarpEdgesQ438(SWarpEdgeQ438* pLeft, SWarpEdgeQ438* pRight,
                             LTWarpPtQ438* pPts, int nPts,
                             uint32* pMinY, uint32* pMaxY)
 {
@@ -675,8 +624,8 @@ void cis_SetupWarpEdgesQ438(SWarpEdgeW12Q438* pLeft, SWarpEdgeW12Q438* pRight,
 	LTWarpPtQ438*     pCur;
 	LTWarpPtQ438*     pTop;
 	LTWarpPtQ438*     pBottom;
-	SWarpEdgeW12Q438* pEdge;
-	SWarpEdgeW12Q438* pEnd;
+	SWarpEdgeQ438* pEdge;
+	SWarpEdgeQ438* pEnd;
 
 	uint32 nYPrev, nYCur, nYTop, nYBottom;
 	int    n;
@@ -801,9 +750,6 @@ void cis_SetupWarpEdgesQ438(SWarpEdgeW12Q438* pLeft, SWarpEdgeW12Q438* pRight,
 //  already null-checked.
 // ======================================================================= //
 
-typedef unsigned int HLTCOLORQ40E;
-typedef unsigned int LTRESULTQ40E;
-
 // cissurf.cpp's CSurfaceQ40C, the fields reached here.
 struct CSurfaceQ40E
 {
@@ -817,21 +763,7 @@ struct CSurfaceQ40E
 	uint32  m_nFlags;                        // 0x01c  0x0040eba3
 };
 
-// cissurf.cpp's RenderStructQ40C, the slots reached here.
-struct RenderStructQ40E
-{
-	uint8   m_pad_00[0xd4];
-	// AVP2: as Primal Hunt (PH addresses) -- the renderer half of the RenderStruct is two entries longer below
-	// here (FlipScreen, +0xbc here, is called at +0xc4: 0x00412209).
-	uint8 m_padExtra[8];
-	void*  (*LockSurface)(void* pRenderData);                       // 0x0d4
-	void   (*UnlockSurface)(void* pRenderData);                     // 0x0d8
-	LTBOOL (*OptimizeSurface)(void* pRenderData, HLTCOLORQ40E h);   // 0x0dc
-	void   (*UnoptimizeSurface)(void* pRenderData);                 // 0x0e0
-	LTBOOL (*LockScreen)(int nLeft, int nTop, int nRight, int nBottom,
-	                     void** ppPixels, uint32* pPitch);          // 0x0e4
-	void   (*UnlockScreen)();                                       // 0x0e8
-};
+#include "renderstruct.h"
 
 // lttexmod.cpp's PFormat: a one-slot vtable (0x004a1ab4), 0x38 bytes.
 class PFormatQ40E
@@ -854,31 +786,24 @@ public:
 	PFormatQ40E* m_pDestFormat;              // 0x00
 	void*        m_pDest;                    // 0x04
 	uint32       m_nDestPitch;               // 0x08
-	LTRectQ438   m_Rect;                     // 0x0c
-	HLTCOLORQ40E m_Color;                    // 0x1c
+	LTRect   m_Rect;                     // 0x0c
+	HLTCOLOR m_Color;                    // 0x1c
 	PFormatQ40E  m_DestFormat;               // 0x20
 };
 
 class CBlitterQ40E
 {
 public:
-	LTRESULTQ40E FillRect(FillRequestQ40E* pRequest);          // 0x0045f430
+	LTRESULT FillRect(FillRequestQ40E* pRequest);          // 0x0045f430
 };
 
-struct CClientMgrQ40E
-{
-	uint8        m_pad_00[0x1618];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 longer below here (0x0040fd18 adds 0x1728).
-	uint8 m_padExtra[0x110];
-	CBlitterQ40E m_Blitter;                  // 0x1618
-};
+#include "clientmgrlayout.h"
 
-extern RenderStructQ40E* g_pRenderQ40E;                    // 0x004b17a4
 extern CSurfaceQ40E      g_ScreenSurfaceQ40E;              // 0x004b1620
 // The screen size (0x004b1630 / 0x004b1634) is the screen surface's own
 // m_nWidth / m_nHeight (+0x10 / +0x14), not a global of its own.
 extern PFormatQ40E       g_ScreenFormatQ40E;               // 0x004b1758
-extern CClientMgrQ40E*   g_pClientMgrQ40E;                 // 0x004b17e0
+extern CClientMgr*   g_pClientMgr;                 // 0x004b17e0
 
 extern "C" void dsi_OnReturnErrorQ40E(int code);           // 0x0042d760
 extern int      g_DebugLevelQ40E;                          // 0x004b0ab0
@@ -903,14 +828,14 @@ inline void* cis_LockSurfaceQ40E(CSurfaceQ40E* pSurface, uint32* pPitch,
 {
 	void* pBits;
 
-	if (!g_pRenderQ40E)
+	if (!g_pRender)
 		return LTNULL;
 
 	*pPitch = 0;
 
 	if (pSurface == &g_ScreenSurfaceQ40E)
 	{
-		if (!g_pRenderQ40E->LockScreen(0, 0, g_ScreenSurfaceQ40E.m_nWidth,
+		if (!g_pRender->LockScreen(0, 0, g_ScreenSurfaceQ40E.m_nWidth,
 		                               g_ScreenSurfaceQ40E.m_nHeight, &pBits, pPitch))
 		{
 			return LTNULL;
@@ -921,7 +846,7 @@ inline void* cis_LockSurfaceQ40E(CSurfaceQ40E* pSurface, uint32* pPitch,
 
 	*pPitch = pSurface->m_nPitch;
 
-	pBits = g_pRenderQ40E->LockSurface(pSurface->m_pRenderData);
+	pBits = g_pRender->LockSurface(pSurface->m_pRenderData);
 
 	if (bWrite && pBits && pSurface)
 		pSurface->m_nFlags |= 4;
@@ -932,9 +857,9 @@ inline void* cis_LockSurfaceQ40E(CSurfaceQ40E* pSurface, uint32* pPitch,
 inline void cis_UnlockSurfaceQ40E(CSurfaceQ40E* pSurface)
 {
 	if (pSurface == &g_ScreenSurfaceQ40E)
-		g_pRenderQ40E->UnlockScreen();
+		g_pRender->UnlockScreen();
 	else
-		g_pRenderQ40E->UnlockSurface(pSurface->m_pRenderData);
+		g_pRender->UnlockSurface(pSurface->m_pRenderData);
 }
 
 #ifdef AVP2SRC_MODERN
@@ -959,15 +884,10 @@ public:
 // AVP2: the renderer's GetRenderObject is at +0xc0 (NOLF's +0xb8 plus 8,
 // as every slot from CreateWorld on: clientrender.cpp). With nolfsrc's
 // +0xb8, this called RenderScene with the name.
-struct RenderHookQ40E
-{
-	uint8   m_pad_00[0xc0];
-	void*  (*GetRenderObject)(const char* pName);                   // 0x0c0
-};
 
-typedef LTBOOL (__cdecl *FillScreenRectFnQ40E)(LTRectQ438* pRect, uint32 nPixel);
+typedef LTBOOL (__cdecl *FillScreenRectFnQ40E)(LTRect* pRect, uint32 nPixel);
 
-static LTBOOL ci_ModernFillScreen(LTRectQ438* pRect, HLTCOLORQ40E hColor)
+static LTBOOL ci_ModernFillScreen(LTRect* pRect, HLTCOLOR hColor)
 {
 	FillScreenRectFnQ40E fnFill;
 	unsigned long        nPixel;
@@ -976,12 +896,12 @@ static LTBOOL ci_ModernFillScreen(LTRectQ438* pRect, HLTCOLORQ40E hColor)
 		return LTFALSE;
 
 	fnFill = (FillScreenRectFnQ40E)
-		((RenderHookQ40E*)g_pRenderQ40E)->GetRenderObject("FillScreenRect");
+		g_pRender->GetHook("FillScreenRect");
 	if (!fnFill)
 		return LTFALSE;
 
 	nPixel = 0;
-	((FMConvertMgrAPI*)&g_pClientMgrQ40E->m_Blitter)->PValueToFormatColor(
+	((FMConvertMgrAPI*)g_pClientMgr->m_ConvertMgr)->PValueToFormatColor(
 		(FMFormat*)&g_ScreenFormatQ40E, hColor, &nPixel);
 
 	// 16-bit screens take the low word, as the software fill writes it.
@@ -991,15 +911,15 @@ static LTBOOL ci_ModernFillScreen(LTRectQ438* pRect, HLTCOLORQ40E hColor)
 	return fnFill(pRect, nPixel);
 }
 #endif
-LTRESULTQ40E ci_FillRectQ40E(CSurfaceQ40E* hDest, LTRectQ438* pRect,
-                             HLTCOLORQ40E hColor)
+LTRESULT ci_FillRectQ40E(CSurfaceQ40E* hDest, LTRect* pRect,
+                             HLTCOLOR hColor)
 {
-	LTRectQ438 rect, rSurf;
+	LTRect rect, rSurf;
 	FillRequestQ40E request;
 	CSurfaceQ40E* pSurface;
-	LTRESULTQ40E dResult;
+	LTRESULT dResult;
 
-	if (!g_pRenderQ40E)
+	if (!g_pRender)
 		Q40E_RETURN_ERROR(1, "FillRect", 73);
 
 	pSurface = hDest;
@@ -1034,7 +954,7 @@ LTRESULTQ40E ci_FillRectQ40E(CSurfaceQ40E* hDest, LTRectQ438* pRect,
 		request.m_Color = hColor;
 		request.m_pDestFormat = &g_ScreenFormatQ40E;
 
-		dResult = g_pClientMgrQ40E->m_Blitter.FillRect(&request);
+		dResult = ((CBlitterQ40E*)g_pClientMgr->m_ConvertMgr)->FillRect(&request);
 
 		cis_UnlockSurfaceQ40E(pSurface);
 
@@ -1046,8 +966,8 @@ LTRESULTQ40E ci_FillRectQ40E(CSurfaceQ40E* hDest, LTRectQ438* pRect,
 
 
 // 0x0043a070 (declared and described above).
-LTBOOL rect_IntersectQ438(LTRectQ438* pOut, LTRectQ438* pRect1,
-                          LTRectQ438* pRect2)
+LTBOOL rect_IntersectQ438(LTRect* pOut, LTRect* pRect1,
+                          LTRect* pRect2)
 {
 	pOut->left   = LTMAX(pRect1->left,   pRect2->left);      // 0x0043a08c
 	pOut->top    = LTMAX(pRect1->top,    pRect2->top);       // 0x0043a09c

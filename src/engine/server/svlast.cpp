@@ -207,7 +207,7 @@ int cc_FindNameIndex(char* pName, char* pTable, int nCount, int* pnIndex)
 #endif
 
 
-// sm_Unknown29f42 (0x10029f42) moved to smgr.cpp, above sm_ReadClientCommands.
+// sm_OnSoundsDonePacket (0x10029f42) moved to smgr.cpp, above sm_ReadClientCommands.
 
 
 // *********************************************************************** //
@@ -235,7 +235,7 @@ int cc_FindNameIndex(char* pName, char* pTable, int nCount, int* pnIndex)
 //                       ends the block pairs with a `push %edi` above it.
 //                       The enumeration cut the row at 0x10019e60 + 90.
 //
-//    0x10029f4f (103) — the fall-through of sm_Unknown29f42's null guard;
+//    0x10029f4f (103) — the fall-through of sm_OnSoundsDonePacket's null guard;
 //                       see that function above. Real start 0x10029f42.
 //
 //    0x10030f43 (69)  — the tail of si_GetLastCollision (0x10030ef3), which
@@ -289,7 +289,7 @@ int cc_FindNameIndex(char* pName, char* pTable, int nCount, int* pnIndex)
 //                       matched from commonphysics.obj.
 //
 //    0x10005fab (56)  — NOT a stub. The body counter.cpp already has —
-//                       `uint32 CBaseCounterReadView::sub_10005fab()
+//                       `uint32 CBaseCounterReadView::GetElapsed()
 //                       { return Read(); }` — is the whole of this function:
 //                       five bytes, `e9 b5 ff ff ff`, `jmp 0x10005f65`, and
 //                       0x10005f65 is CBaseCounter::Read. The 56-byte row is

@@ -57,24 +57,14 @@
 #include "ltbasedefs.h"
 #include <d3d.h>
 #include "../../LT2/lithshared/stdlith/dynarray.h"
+#include "consolevar.h"
+#include "viewparams.h"
+#include "renderstatelist.h"
+#include "model.h"
+#include "modelvert.h"
+#include "sharedtexture.h"
+#include "tlvert.h"
 
-
-// A console variable (common_stuff.cpp's registrar, 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pszName, float fDefault, int32* pnValue,
-	           float* pfValue);                             // 0x10011f36
-
-	int32       m_nValue;                                   // +0x00
-	float       m_fValue;                                   // +0x04
-	float       m_fDefault;                                 // +0x08
-	int32*      m_pnValue;                                  // +0x0c
-	float*      m_pfValue;                                  // +0x10
-	const char* m_pszName;                                  // +0x14
-	void*       m_hVar;                                     // +0x18
-	CD3DConVar*    m_pNext;                                    // +0x1c
-};
 
 
 // The vertex-buffer controller (vertexbuffer.cpp's CVertexBuffer, TU43,
@@ -280,18 +270,6 @@ void d3d_TermModelVBs()
 //  (fastcall: the bank vertex, the model vertex, the triangle corner's uv).
 // ----------------------------------------------------------------------- //
 
-// A bank vertex's texture coordinates: one pair, or two.
-struct UVVert
-{
-	uint8       m_pad_00[0x18];                             // +0x00
-	float       m_fU;                                       // +0x18
-	float       m_fV;                                       // +0x1c
-	float       m_fU2;                                      // +0x20
-	float       m_fV2;                                      // +0x24
-
-	void SetUV(float fU, float fV) { m_fU = fU; m_fV = fV; }
-};
-
 // 0x10001370 -- the corner's uv.
 void __fastcall d3d_GenUV(UVVert* pOut, UVVert* pSrc, float* pUV)
 {
@@ -326,72 +304,6 @@ void __fastcall d3d_GenUVVert2(UVVert* pOut, UVVert* pSrc, float* pUV)
 
 // The model drawer, CD3DModelDraw: only what this file reads.
 
-// One bone's share of a model vertex: its position in the node's space,
-// pre-multiplied by the weight (w is the weight), and the node.
-struct NewVertexWeight
-{
-	float       m_Vec[4];                                   // +0x00
-	uint32      m_iNode;                                    // +0x10
-};
-
-// A model vertex (0x20 bytes), as the model file has it.
-struct ModelVert
-{
-	NewVertexWeight* m_Weights;                             // +0x00
-	uint16      m_nWeights;                                 // +0x04
-	uint16      m_iReplacement;                             // +0x06 (in the next LOD)
-	LTVector    m_Vec;                                      // +0x08
-	LTVector    m_vNormal;                                  // +0x14
-};
-
-// A transformed and lit model vertex (0x20 bytes): the drawer's work
-// array; the uv generator fills the rest.
-struct ModelTLVert
-{
-	LTVector    m_vPos;                                     // +0x00
-	float       m_fRHW;                                     // +0x0c
-	union
-	{
-		uint32  m_nColor;                                   // +0x10
-		struct
-		{
-			uint8   m_nB, m_nG, m_nR, m_nA;
-		};
-	};
-	uint8       m_pad_14[0x20 - 0x14];                      // +0x14
-};
-
-// One model triangle (0x20 bytes): three vertex indices and a uv pair
-// per corner.
-struct ModelTri
-{
-	uint16      m_Indices[3];                               // +0x00
-	uint16      m_pad_06;                                   // +0x06
-	float       m_UV[3][2];                                 // +0x08
-};
-
-// One vertex run of a piece.
-struct ModelVertSet
-{
-	uint8       m_pad_00[0x04];                             // +0x00
-	ModelVert*  m_pVerts;                                   // +0x04
-	uint32      m_nVerts;                                   // +0x08
-	uint8       m_pad_0c[0x14 - 0x0c];                      // +0x0c
-	ModelTri*   m_pTris;                                    // +0x14
-	uint32      m_nTris;                                    // +0x18
-	uint8       m_pad_1c[0x24 - 0x1c];                      // +0x1c
-};
-
-// A bank vertex, pre-transformed (FVF 0x1c4 / 0x2c4): the first 0x18
-// bytes; the uv generator writes the rest.
-struct TLVert
-{
-	LTVector    m_vPos;                                     // +0x00
-	float       m_fRHW;                                     // +0x0c
-	uint32      m_nDiffuse;                                 // +0x10
-	uint32      m_nSpecular;                                // +0x14
-};
-
 // A bank vertex the device transforms (FVF 0x1c2 / 0x2c2): no rhw.
 struct LVert
 {
@@ -400,82 +312,9 @@ struct LVert
 	uint32      m_nSpecular;                                // +0x10
 };
 
-// A model piece: its full-detail vertex run, then its lower LODs.
-struct ModelPiece : public ModelVertSet
-{
-	uint32      m_iTexture;                                 // +0x24
-	uint8       m_pad_28[0x2c - 0x28];                      // +0x28
-	float       m_fSpecularPower;                           // +0x2c
-	float       m_fSpecularScale;                           // +0x30
-	uint8       m_pad_34[0x38 - 0x34];                      // +0x34
-	ModelVertSet* m_LODs;                                   // +0x38
-	uint32      m_nLODs;                                    // +0x3c
-
-	ModelVertSet* GetLOD(uint32 iLOD)
-	{
-		if (iLOD == 0)
-			return this;
-		iLOD--;
-		if (iLOD < m_nLODs)
-			return &m_LODs[iLOD];
-
-		return LTNULL;
-	}
-};
-
-struct Model
-{
-	uint8       m_pad_00[0x34];                             // +0x00
-	CMoArray<ModelPiece*> m_Pieces;                         // +0x34
-	uint8       m_pad_48[0x70 - 0x48];                      // +0x48
-	CMoArray<LTMatrix> m_Transforms;                        // +0x70 (the animation's, per node)
-
-	uint32      NumPieces()             { return m_Pieces.GetSize(); }
-	ModelPiece* GetPiece(uint32 i)      { return m_Pieces[i]; }
-};
-
-// The render-state list a skin carries (TU21, d3d_statelist.cpp).
-class CRenderStateList
-{
-public:
-	void        Restore();                                  // 0x10022a86
-	void        Apply(CRenderStateList* pList, uint32 iStage); // 0x10022a97
-};
-
 extern CRenderStateList g_SavedStates;                      // 0x10069728
 
-struct RenderTexture
-{
-	uint8       m_pad_00[0x34];                             // +0x00
-	CRenderStateList* m_pRenderStates;                      // +0x34
-};
-
-struct ModelInstance
-{
-	uint8       m_pad_000[0x88];                            // +0x000
-	uint32      m_Flags;                                    // +0x088
-	uint8       m_pad_08c[0x1c0 - 0x08c];                   // +0x08c
-	RenderTexture* m_pSkins[4];                             // +0x1c0
-#ifdef PRIMAL_HUNT
-	uint8       m_pad_1d0[0x260 - 0x1d0];                   // +0x1d0
-#else
-	uint8       m_pad_1d0[0x24c - 0x1d0];                   // +0x1d0
-#endif
-	uint32      m_HiddenPieces;                             // +0x260 (AvP2 +0x24c)
-	uint8       m_pad_264[0x2d4 - 0x264];                   // +0x264
-	LTVector    m_vColorSum;                                // +0x2d4 (AvP2 +0x2c0): the lit colours' sum, then mean
-};
-
 void d3d_SetGammaTexture(float gamma);                      // 0x1001f5f0
-
-// A light the model is lit by (drawmodel.cpp's AddLight), in model space.
-struct ModelLight
-{
-	LTVector    m_Pos;                                      // +0x00
-	float       m_fRadiusSqr;                               // +0x0c
-	LTVector    m_Dir;                                      // +0x10
-	LTVector    m_Color;                                    // +0x1c
-};
 
 class CD3DModelDraw;
 typedef LTBOOL (CD3DModelDraw::*DrawVertsFn)(ModelVertSet* pSet, ModelTLVert* pVerts);
@@ -487,18 +326,6 @@ typedef void (__fastcall *GenUVFn)(void* pOut, ModelTLVert* pVert, float* pUV);
 typedef void (__fastcall *CopyVertFn)(void* pDst, void* pSrc);
 typedef LTBOOL (__fastcall *ClipPolyFn)(uint32 nClipFlags, void** ppVerts, int32* pnVerts);
 typedef void (__fastcall *GenSpecularFn)(CD3DModelDraw* pDraw, ModelVert* pVert, struct UVVert* pOut);
-
-struct ViewParams
-{
-	uint8       m_pad_000[0x88];                            // +0x00
-	float       m_NearZ;                                    // +0x88
-	float       m_FarZ;                                     // +0x8c
-	float       m_FarZ2;                                    // +0x90
-	uint8       m_pad_094[0x19c - 0x94];                    // +0x94
-	LTMatrix    m_DeviceTimesProjection;                    // +0x19c (0x1005b92c)
-	uint8       m_pad_1dc[0x4cc - 0x1dc];                   // +0x1dc
-	LTBOOL      m_bMirrorView;                              // +0x4cc (0x1005bc5c)
-};
 
 extern ViewParams   g_ViewParams;                           // 0x1005b790
 extern uint32       g_ClipFlags;                            // 0x1005bd0c
@@ -789,22 +616,22 @@ inline float ProjFacing(TLVert* pV0, TLVert* pV1, TLVert* pV2)
 // Project a view-space vertex into a bank vertex.
 #define PROJECT_VERT(pOut, pIn) \
 { \
-	float fRHW = 1.0f / (g_ViewParams.m_DeviceTimesProjection.m[3][0] * (pIn)->m_vPos.x \
-	                   + g_ViewParams.m_DeviceTimesProjection.m[3][1] * (pIn)->m_vPos.y \
-	                   + g_ViewParams.m_DeviceTimesProjection.m[3][2] * (pIn)->m_vPos.z \
-	                   + g_ViewParams.m_DeviceTimesProjection.m[3][3]); \
-	(pOut)->m_vPos.x = (g_ViewParams.m_DeviceTimesProjection.m[0][0] * (pIn)->m_vPos.x \
-	                  + g_ViewParams.m_DeviceTimesProjection.m[0][1] * (pIn)->m_vPos.y \
-	                  + g_ViewParams.m_DeviceTimesProjection.m[0][2] * (pIn)->m_vPos.z \
-	                  + g_ViewParams.m_DeviceTimesProjection.m[0][3]) * fRHW; \
-	(pOut)->m_vPos.y = (g_ViewParams.m_DeviceTimesProjection.m[1][0] * (pIn)->m_vPos.x \
-	                  + g_ViewParams.m_DeviceTimesProjection.m[1][1] * (pIn)->m_vPos.y \
-	                  + g_ViewParams.m_DeviceTimesProjection.m[1][2] * (pIn)->m_vPos.z \
-	                  + g_ViewParams.m_DeviceTimesProjection.m[1][3]) * fRHW; \
-	(pOut)->m_vPos.z = (g_ViewParams.m_DeviceTimesProjection.m[2][0] * (pIn)->m_vPos.x \
-	                  + g_ViewParams.m_DeviceTimesProjection.m[2][1] * (pIn)->m_vPos.y \
-	                  + g_ViewParams.m_DeviceTimesProjection.m[2][2] * (pIn)->m_vPos.z \
-	                  + g_ViewParams.m_DeviceTimesProjection.m[2][3]) * fRHW; \
+	float fRHW = 1.0f / (g_ViewParams.m_mProjection.m[3][0] * (pIn)->m_vPos.x \
+	                   + g_ViewParams.m_mProjection.m[3][1] * (pIn)->m_vPos.y \
+	                   + g_ViewParams.m_mProjection.m[3][2] * (pIn)->m_vPos.z \
+	                   + g_ViewParams.m_mProjection.m[3][3]); \
+	(pOut)->m_vPos.x = (g_ViewParams.m_mProjection.m[0][0] * (pIn)->m_vPos.x \
+	                  + g_ViewParams.m_mProjection.m[0][1] * (pIn)->m_vPos.y \
+	                  + g_ViewParams.m_mProjection.m[0][2] * (pIn)->m_vPos.z \
+	                  + g_ViewParams.m_mProjection.m[0][3]) * fRHW; \
+	(pOut)->m_vPos.y = (g_ViewParams.m_mProjection.m[1][0] * (pIn)->m_vPos.x \
+	                  + g_ViewParams.m_mProjection.m[1][1] * (pIn)->m_vPos.y \
+	                  + g_ViewParams.m_mProjection.m[1][2] * (pIn)->m_vPos.z \
+	                  + g_ViewParams.m_mProjection.m[1][3]) * fRHW; \
+	(pOut)->m_vPos.z = (g_ViewParams.m_mProjection.m[2][0] * (pIn)->m_vPos.x \
+	                  + g_ViewParams.m_mProjection.m[2][1] * (pIn)->m_vPos.y \
+	                  + g_ViewParams.m_mProjection.m[2][2] * (pIn)->m_vPos.z \
+	                  + g_ViewParams.m_mProjection.m[2][3]) * fRHW; \
 	(pOut)->m_fRHW = fRHW; \
 }
 
@@ -814,22 +641,22 @@ inline void ProjectVertInPlace(TLVert* pVert)
 	LTVector vPos;
 	float fRHW;
 
-	fRHW = 1.0f / (g_ViewParams.m_DeviceTimesProjection.m[3][0] * pVert->m_vPos.x
-	             + g_ViewParams.m_DeviceTimesProjection.m[3][1] * pVert->m_vPos.y
-	             + g_ViewParams.m_DeviceTimesProjection.m[3][2] * pVert->m_vPos.z
-	             + g_ViewParams.m_DeviceTimesProjection.m[3][3]);
-	vPos.x = (g_ViewParams.m_DeviceTimesProjection.m[0][0] * pVert->m_vPos.x
-	        + g_ViewParams.m_DeviceTimesProjection.m[0][1] * pVert->m_vPos.y
-	        + g_ViewParams.m_DeviceTimesProjection.m[0][2] * pVert->m_vPos.z
-	        + g_ViewParams.m_DeviceTimesProjection.m[0][3]) * fRHW;
-	vPos.y = (g_ViewParams.m_DeviceTimesProjection.m[1][0] * pVert->m_vPos.x
-	        + g_ViewParams.m_DeviceTimesProjection.m[1][1] * pVert->m_vPos.y
-	        + g_ViewParams.m_DeviceTimesProjection.m[1][2] * pVert->m_vPos.z
-	        + g_ViewParams.m_DeviceTimesProjection.m[1][3]) * fRHW;
-	vPos.z = (g_ViewParams.m_DeviceTimesProjection.m[2][0] * pVert->m_vPos.x
-	        + g_ViewParams.m_DeviceTimesProjection.m[2][1] * pVert->m_vPos.y
-	        + g_ViewParams.m_DeviceTimesProjection.m[2][2] * pVert->m_vPos.z
-	        + g_ViewParams.m_DeviceTimesProjection.m[2][3]) * fRHW;
+	fRHW = 1.0f / (g_ViewParams.m_mProjection.m[3][0] * pVert->m_vPos.x
+	             + g_ViewParams.m_mProjection.m[3][1] * pVert->m_vPos.y
+	             + g_ViewParams.m_mProjection.m[3][2] * pVert->m_vPos.z
+	             + g_ViewParams.m_mProjection.m[3][3]);
+	vPos.x = (g_ViewParams.m_mProjection.m[0][0] * pVert->m_vPos.x
+	        + g_ViewParams.m_mProjection.m[0][1] * pVert->m_vPos.y
+	        + g_ViewParams.m_mProjection.m[0][2] * pVert->m_vPos.z
+	        + g_ViewParams.m_mProjection.m[0][3]) * fRHW;
+	vPos.y = (g_ViewParams.m_mProjection.m[1][0] * pVert->m_vPos.x
+	        + g_ViewParams.m_mProjection.m[1][1] * pVert->m_vPos.y
+	        + g_ViewParams.m_mProjection.m[1][2] * pVert->m_vPos.z
+	        + g_ViewParams.m_mProjection.m[1][3]) * fRHW;
+	vPos.z = (g_ViewParams.m_mProjection.m[2][0] * pVert->m_vPos.x
+	        + g_ViewParams.m_mProjection.m[2][1] * pVert->m_vPos.y
+	        + g_ViewParams.m_mProjection.m[2][2] * pVert->m_vPos.z
+	        + g_ViewParams.m_mProjection.m[2][3]) * fRHW;
 	pVert->m_fRHW = fRHW;
 	pVert->m_vPos = vPos;
 }
@@ -842,27 +669,27 @@ inline void ProjectVertPushed(TLVert* pOut, LTVector* pIn, float fPushZ)
 	float fRHW;
 	float fZ;
 
-	fRHW = 1.0f / (g_ViewParams.m_DeviceTimesProjection.m[3][0] * pIn->x
-	             + g_ViewParams.m_DeviceTimesProjection.m[3][1] * pIn->y
-	             + g_ViewParams.m_DeviceTimesProjection.m[3][2] * pIn->z
-	             + g_ViewParams.m_DeviceTimesProjection.m[3][3]);
-	vPos.x = (g_ViewParams.m_DeviceTimesProjection.m[0][0] * pIn->x
-	        + g_ViewParams.m_DeviceTimesProjection.m[0][1] * pIn->y
-	        + g_ViewParams.m_DeviceTimesProjection.m[0][2] * pIn->z
-	        + g_ViewParams.m_DeviceTimesProjection.m[0][3]) * fRHW;
-	vPos.y = (g_ViewParams.m_DeviceTimesProjection.m[1][0] * pIn->x
-	        + g_ViewParams.m_DeviceTimesProjection.m[1][1] * pIn->y
-	        + g_ViewParams.m_DeviceTimesProjection.m[1][2] * pIn->z
-	        + g_ViewParams.m_DeviceTimesProjection.m[1][3]) * fRHW;
+	fRHW = 1.0f / (g_ViewParams.m_mProjection.m[3][0] * pIn->x
+	             + g_ViewParams.m_mProjection.m[3][1] * pIn->y
+	             + g_ViewParams.m_mProjection.m[3][2] * pIn->z
+	             + g_ViewParams.m_mProjection.m[3][3]);
+	vPos.x = (g_ViewParams.m_mProjection.m[0][0] * pIn->x
+	        + g_ViewParams.m_mProjection.m[0][1] * pIn->y
+	        + g_ViewParams.m_mProjection.m[0][2] * pIn->z
+	        + g_ViewParams.m_mProjection.m[0][3]) * fRHW;
+	vPos.y = (g_ViewParams.m_mProjection.m[1][0] * pIn->x
+	        + g_ViewParams.m_mProjection.m[1][1] * pIn->y
+	        + g_ViewParams.m_mProjection.m[1][2] * pIn->z
+	        + g_ViewParams.m_mProjection.m[1][3]) * fRHW;
 	fZ = fPushZ + pIn->z;
-	fRHW = 1.0f / (g_ViewParams.m_DeviceTimesProjection.m[3][0] * pIn->x
-	             + g_ViewParams.m_DeviceTimesProjection.m[3][1] * pIn->y
-	             + g_ViewParams.m_DeviceTimesProjection.m[3][2] * fZ
-	             + g_ViewParams.m_DeviceTimesProjection.m[3][3]);
-	vPos.z = (g_ViewParams.m_DeviceTimesProjection.m[2][0] * pIn->x
-	        + g_ViewParams.m_DeviceTimesProjection.m[2][1] * pIn->y
-	        + g_ViewParams.m_DeviceTimesProjection.m[2][2] * fZ
-	        + g_ViewParams.m_DeviceTimesProjection.m[2][3]) * fRHW;
+	fRHW = 1.0f / (g_ViewParams.m_mProjection.m[3][0] * pIn->x
+	             + g_ViewParams.m_mProjection.m[3][1] * pIn->y
+	             + g_ViewParams.m_mProjection.m[3][2] * fZ
+	             + g_ViewParams.m_mProjection.m[3][3]);
+	vPos.z = (g_ViewParams.m_mProjection.m[2][0] * pIn->x
+	        + g_ViewParams.m_mProjection.m[2][1] * pIn->y
+	        + g_ViewParams.m_mProjection.m[2][2] * fZ
+	        + g_ViewParams.m_mProjection.m[2][3]) * fRHW;
 	pOut->m_fRHW = fRHW;
 	pOut->m_vPos = vPos;
 }
@@ -1321,10 +1148,10 @@ void CD3DModelDraw::DrawVerts(DrawVertsFn fn, DrawVertsFn fnClip, uint32 nValue)
 			SetupSkin(pPiece->m_iTexture);
 			SetupModelStates(&m_nValue);
 
-			RenderTexture* pTexture = m_pInstance->m_pSkins[pPiece->m_iTexture];
+			SharedTexture* pTexture = m_pInstance->m_pSkins[pPiece->m_iTexture];
 			if (pTexture)
 			{
-				CRenderStateList* pStates = pTexture->m_pRenderStates;
+				CRenderStateList* pStates = pTexture->m_pStateList;
 				if (pStates)
 				{
 					g_SavedStates.Restore();
@@ -1618,7 +1445,7 @@ void CD3DModelDraw::DrawLOD()
 	bool bBounds;
 
 	if (g_ClipFlags)
-		pTransforms = m_pModel->m_Transforms.GetArray();
+		pTransforms = ((CMoArray<LTMatrix>*)&m_pModel->m_pTransformsVTable)->GetArray();
 	else
 		pTransforms = m_NodeTransforms.GetArray();
 

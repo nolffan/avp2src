@@ -72,29 +72,7 @@
 // spelled as a plain dword for the same reason: nothing here ever calls the
 // virtual, and a declared-but-undefined virtual would make this TU emit a
 // vtable referencing 0x0045f0e0.
-class FMFormat
-{
-public:
-	// 0x0045f1e0.  __thiscall, one argument, `ret $0x4`; compares +0x04 and
-	// the four masks and returns 1/0.  Declared, not defined -- it lives with
-	// PFormat::Init past the end of this cluster.  Declaring it as a member
-	// is the only spelling that reproduces the `mov ...,%ecx; push arg; call`
-	// the seven guarding blitters emit.
-	int IsSame(FMFormat* pOther);            // 0x0045f1e0
-
-	// 0x0045f1d0 (defined in section G below): log2 bytes/pixel.
-	uint32 GetBPPShift();                    // 0x0045f1d0
-
-public:
-	uint32 m_pVTable;                        // 0x00  -> 0x004a1ab4
-	uint32 m_nCode;                          // 0x04  1=8bit 2=565 3=32bit ...
-	uint32 m_Masks[NUM_COLORPLANES];         // 0x08  A, R, G, B
-	uint32 m_nBits[NUM_COLORPLANES];         // 0x18  bits per plane
-	uint32 m_nShifts[NUM_COLORPLANES];       // 0x28  low bit index per plane
-
-	// 0x0045f230: bytes per pixel for the format code (defined at the end).
-	uint32 GetBytesPerPixel();               // 0x0045f230
-};                                           // 0x38
+#include "fmconvert.h"
 
 
 // The converter itself.  Layout read off FMConvertMgr::InitTables,
@@ -121,15 +99,6 @@ public:
 // m_FormatPValue sitting at offset ZERO is what lets 0x0045d7e2 and its six
 // siblings `push %esi` -- the bare manager pointer -- where 0x0045f1e0 wants
 // an FMFormat*.
-class FMConvertMgr
-{
-public:
-	FMFormat m_FormatPValue;                 // 0x000  32-bit A8R8G8B8
-	FMFormat m_Format565;                    // 0x038  R5G6B5
-	uint8    m_ToTables[9][256];             // 0x070
-	uint8*   m_pFromTables[9];               // 0x970
-	uint8    m_TableData[511];               // 0x994
-};                                           // 0xb94
 
 
 // One conversion request.  lttexmod.cpp read +0x00/+0x04/+0x10/+0x14 and the
@@ -148,20 +117,6 @@ public:
 //   +0x24  FLAGS.  Read as a BYTE and tested for bit 0 at 0x0045d621/
 //          0x0045d627: set means "OR into the destination", clear means
 //          "overwrite it".
-class FMConvertRequest
-{
-public:
-	FMFormat* m_pSrcFormat;                  // 0x00
-	uint8*    m_pSrcData;                    // 0x04
-	int32     m_nSrcPitch;                   // 0x08
-	uint8*    m_pSrcPalette;                 // 0x0c
-	FMFormat* m_pDestFormat;                 // 0x10
-	uint8*    m_pDestData;                   // 0x14
-	int32     m_nDestPitch;                  // 0x18
-	uint32    m_nWidth;                      // 0x1c
-	uint32    m_nHeight;                     // 0x20
-	uint32    m_Flags;                       // 0x24
-};
 
 // The bit of m_Flags the blitters test.  Numeric in the shipped code.
 #define FMBLIT_OR   1
@@ -190,78 +145,17 @@ LTRESULT fm_BlitSame(FMConvertMgr* pMgr,
 // ======================================================================= //
 
 // PValue -> destination format.
-class FMFormatConvert
-{
-public:
-	void   Init(FMConvertMgr* pMgr, FMFormat* pFormat);     // 0x0045d530
-	uint8  Convert8 (PValue* pValue);                       // 0x0045d580
-	uint16 Convert16(PValue* pValue);                       // 0x0045d760
-	PValue Convert32(PValue* pValue);                       // 0x0045d9c0
-
-	// Expanded bodies of the four above; see "INLINE HERE, CALL THERE" in F.
-	void   InitInline(FMConvertMgr* pMgr, FMFormat* pFormat);
-	uint8  Convert8Inline (PValue* pValue);
-	uint16 Convert16Inline(PValue* pValue);
-	PValue Convert32Inline(PValue* pValue);
-	// The same, reading the value where it lies (AvP2 1.0.9.6's out-of-line
-	// converters and the pixel writers); the blits convert a value they hold.
-	uint8  Convert8Direct (PValue* pValue);
-	uint16 Convert16Direct(PValue* pValue);
-	PValue Convert32Direct(PValue* pValue);
-
-public:
-	uint8*    m_pTables[NUM_COLORPLANES];    // 0x00
-	FMFormat* m_pFormat;                     // 0x10
-};
 
 // Source format -> PValue.
-class FMFormatRead
-{
-public:
-	void   Init(FMConvertMgr* pMgr, FMFormat* pFormat);     // 0x0045dbb0
-	PValue Read8 (uint8*  pSrc);                            // 0x0045dc00
-	PValue Read16(uint16* pSrc);                            // 0x0045e0d0
-	PValue Read32(uint32* pSrc);                            // 0x0045e490
-
-	// Expanded bodies of the four above; see "INLINE HERE, CALL THERE" in F.
-	void   InitInline(FMConvertMgr* pMgr, FMFormat* pFormat);
-	PValue Read8Inline (uint8*  pSrc);
-	PValue Read16Inline(uint16* pSrc);
-	PValue Read32Inline(uint32* pSrc);
-
-public:
-	FMFormat* m_pFormat;                     // 0x00
-	uint8*    m_pTables[NUM_COLORPLANES];    // 0x04
-};
 
 // One palette entry.  lt2new3.cpp read +1/+2/+3 as r/g/b off 0x0045d990;
 // 0x0045eb60 reads +0 as well and packs all four the same way, which fixes
 // +0 as the alpha byte and the entry as a straight A,R,G,B quad.
-struct FMPaletteEntry
-{
-	uint8 m_a;                               // 0
-	uint8 m_r;                               // 1
-	uint8 m_g;                               // 2
-	uint8 m_b;                               // 3
-};
 
 // Palette -> PValue.  One member.  ReadRGB IS 0x0045d990, which is already
 // byte-identical in src/engine/lithtech/lt2new3.cpp; it is repeated in this
 // file only because two blitters need VC6 to be able to inline it.  See the
 // note over its body.
-class FMPaletteRead
-{
-public:
-	PValue ReadRGB (uint8* pSrc);                           // 0x0045d990
-	PValue ReadARGB(uint8* pSrc);                           // 0x0045eb60
-
-	// Expanded bodies of the two above (see ReadRGB's note in section F).
-	PValue ReadRGBInline (uint8* pSrc);
-	PValue ReadARGBInline(uint8* pSrc);
-
-public:
-	FMPaletteEntry* m_pPalette;              // 0x00
-};
 
 
 // ======================================================================= //
@@ -287,15 +181,6 @@ public:
 //    * four separate stores to +0x00, +0x04, +0x08, +0x0c and no loop: VC6
 //      at /O2 does not unroll, so the source is four statements.
 // ----------------------------------------------------------------------- //
-inline void FMFormatConvert::InitInline(FMConvertMgr* pMgr, FMFormat* pFormat)
-{
-	m_pFormat = pFormat;
-
-	m_pTables[CP_ALPHA] = pMgr->m_ToTables[pFormat->m_nBits[CP_ALPHA]];
-	m_pTables[CP_RED]   = pMgr->m_ToTables[pFormat->m_nBits[CP_RED]];
-	m_pTables[CP_GREEN] = pMgr->m_ToTables[pFormat->m_nBits[CP_GREEN]];
-	m_pTables[CP_BLUE]  = pMgr->m_ToTables[pFormat->m_nBits[CP_BLUE]];
-}
 
 void FMFormatConvert::Init(FMConvertMgr* pMgr, FMFormat* pFormat)
 {
@@ -316,15 +201,6 @@ void FMFormatConvert::Init(FMConvertMgr* pMgr, FMFormat* pFormat)
 //      here for that reason; it is the one statement-order call in this pair
 //      that could be the scheduler's rather than the source's.
 // ----------------------------------------------------------------------- //
-inline void FMFormatRead::InitInline(FMConvertMgr* pMgr, FMFormat* pFormat)
-{
-	m_pTables[CP_ALPHA] = pMgr->m_pFromTables[pFormat->m_nBits[CP_ALPHA]];
-	m_pTables[CP_RED]   = pMgr->m_pFromTables[pFormat->m_nBits[CP_RED]];
-	m_pTables[CP_GREEN] = pMgr->m_pFromTables[pFormat->m_nBits[CP_GREEN]];
-	m_pTables[CP_BLUE]  = pMgr->m_pFromTables[pFormat->m_nBits[CP_BLUE]];
-
-	m_pFormat = pFormat;
-}
 
 void FMFormatRead::Init(FMConvertMgr* pMgr, FMFormat* pFormat)
 {
@@ -2324,15 +2200,11 @@ uint32 FMFormat::GetBytesPerPixel()
 // ----------------------------------------------------------------------- //
 typedef LTRESULT (*FMBlitFn)(FMConvertMgr* pMgr, FMConvertRequest* pRequest);
 
-class FMConvertMgrQ45C;
-class FMConvertRequestQ45C;
-class FMConvertMgrQ460;
-class FMConvertRequestQ460;
-LTRESULT fm_BlitDXTTo16EntryQ45C(FMConvertMgrQ45C* pMgr, FMConvertRequestQ45C* pRequest);  // 0x0045ed10
-LTRESULT fm_BlitDXTTo32EntryQ460(FMConvertMgrQ460* pMgr, FMConvertRequestQ460* pRequest);  // 0x0045ed30
+LTRESULT fm_BlitDXTTo16EntryQ45C(FMConvertMgr* pMgr, FMConvertRequest* pRequest);  // 0x0045ed10
+LTRESULT fm_BlitDXTTo32EntryQ460(FMConvertMgr* pMgr, FMConvertRequest* pRequest);  // 0x0045ed30
 
-#define FM_DXT16 ((FMBlitFn)fm_BlitDXTTo16EntryQ45C)
-#define FM_DXT32 ((FMBlitFn)fm_BlitDXTTo32EntryQ460)
+#define FM_DXT16 fm_BlitDXTTo16EntryQ45C
+#define FM_DXT32 fm_BlitDXTTo32EntryQ460
 
 FMBlitFn g_FMBlitters[8 * 8] =
 {

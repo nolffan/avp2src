@@ -382,14 +382,14 @@ void quat_ToMatrix(LTRotation* pRot, LTMatrix* pMat)
 // bytes, two `pop %ecx` for the cleanup.
 void quat_FromMatrix(LTMatrix* pMat, LTRotation* pRot)
 {
-	sub_10015ce2(pRot, pMat);
+	quat_ConvertFromMatrix(pRot, pMat);
 }
 
 // Four arguments straight through, so one batched `add $0x10,%esp`.
 void quat_GetVectors(LTRotation* pRot, LTVector* pRight, LTVector* pUp,
                      LTVector* pForward)
 {
-	sub_10015e17(pRot, pRight, pUp, pForward);
+	quat_GetVectorsImp(pRot, pRight, pUp, pForward);
 }
 
 // The same forward with a float last: `flds` the argument, `push %ecx` to
@@ -397,7 +397,7 @@ void quat_GetVectors(LTRotation* pRot, LTVector* pRight, LTVector* pUp,
 void quat_Slerp(LTRotation* pDest, LTRotation* pRot1, LTRotation* pRot2,
                 float t)
 {
-	sub_10015e69(pDest, pRot1, pRot2, t);
+	quat_SlerpImp(pDest, pRot1, pRot2, t);
 }
 
 // Not a free function underneath at all: the axis rotation is LTMatrix's own
@@ -413,7 +413,7 @@ void mat_SetupRotationAboutAxis(LTMatrix* pMat, LTVector vAxis, float amount)
 // The one helper here with a body. The forward direction is the input
 // normalised into the output; the up hint, if there is one, is normalised into
 // a local first and the orthogonal up is computed from the pair; and the right
-// vector falls out of the cross product. The two calls to sub_1001149a are
+// vector falls out of the cross product. The two calls to vec_MakeUp are
 // one call in the shipped code — both arms push the last two arguments and
 // jump to a shared `push` of the forward vector — which is VC6 cross-jumping
 // the tails, not a conditional expression in the source.
@@ -433,11 +433,11 @@ void vec_AlignVectors(LTVector* pVector, LTVector* pUp, LTVector* pRight,
 		vUp = *pUp;
 		vUp.Norm();
 
-		sub_1001149a(pForward, &vUp, pUpOut);
+		vec_MakeUp(pForward, &vUp, pUpOut);
 	}
 	else
 	{
-		sub_1001149a(pForward, LTNULL, pUpOut);
+		vec_MakeUp(pForward, LTNULL, pUpOut);
 	}
 
 	*pRight = pForward->Cross(*pUpOut);
@@ -471,7 +471,7 @@ void vec_AlignVectors(LTVector* pVector, LTVector* pUp, LTVector* pRight,
 //  - the *second* dot has no copy at all: it multiplies the two vectors
 //    straight out of memory, which is VEC_DOT rather than Dot. Three uses of
 //    the member and one of the macro in one function is what shipped.
-void sub_1001149a(LTVector* pForward, LTVector* pUp, LTVector* pUpOut)
+void vec_MakeUp(LTVector* pForward, LTVector* pUp, LTVector* pUpOut)
 {
 	LTVector vDefUp;
 	float    fDot;

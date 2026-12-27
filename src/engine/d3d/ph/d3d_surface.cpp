@@ -16,23 +16,10 @@
 #include <stdio.h>
 #include "ltbasedefs.h"
 #include "../../LT2/lithshared/stdlith/dynarray.h"
+#include "consolevar.h"
+#include "pixelformat.h"
+#include "surfacedata.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
 
 // IDirect3DDevice7's BeginScene and EndScene.
 typedef struct IDirect3DDevice7 CD3DDevice;	// g_pD3DDevice's real type, for its link name
@@ -76,25 +63,6 @@ extern uint32					g_ScreenScaleY;         // 0x1005d8c0
 #define RSWAP_BLIT			2
 #define RSWAP_DIRTYRECTS	4
 
-
-// The render data behind a CSurface.
-struct D3DRenderData
-{
-	LPDIRECTDRAWSURFACE7	m_pSurface;                 // +0x00
-	DDSURFACEDESC2			m_Desc;                     // +0x04
-	uint32					m_ColorKey;                 // +0x80
-	void*					m_pOptimized;               // +0x84
-	uint32					m_88;                       // +0x88
-};
-
-struct RenderBlitRequest
-{
-	D3DRenderData*	m_pSurface;                         // +0x00
-	uint32			m_BlitOptions;                      // +0x04
-	uint32			m_TransparentColor;                 // +0x08
-	LTRect*			m_pSrcRect;                         // +0x0c
-	LTRect*			m_pDestRect;                        // +0x10
-};
 
 #define BLIT_TRANSPARENT	1
 
@@ -379,10 +347,10 @@ void d3d_BlitToScreen(RenderBlitRequest *pRequest)
 
 	if (g_pBackBuffer && pRequest && (pData = pRequest->m_pSurface) != LTNULL)
 	{
-		if (g_bInOptimized2D && g_bIn3D && !pData->m_pOptimized)
+		if (g_bInOptimized2D && g_bIn3D && !((void *)pData->m_pOptimized))
 			d3d_OptimizeSurface(pData, pRequest->m_TransparentColor);
 
-		if (pData->m_pOptimized && g_bInOptimized2D && g_bIn3D)
+		if (((void *)pData->m_pOptimized) && g_bInOptimized2D && g_bIn3D)
 			d3d_BlitOptimized(pRequest);
 		else
 			d3d_BlitToScreen_NonOptimized(pRequest);
@@ -398,7 +366,7 @@ LTBOOL d3d_WarpToScreen(RenderBlitRequest *pRequest)
 	D3DRenderData *pData;
 
 	if (g_pBackBuffer && pRequest && (pData = pRequest->m_pSurface) != LTNULL &&
-		pData->m_pOptimized && g_bInOptimized2D && g_bIn3D)
+		((void *)pData->m_pOptimized) && g_bInOptimized2D && g_bIn3D)
 	{
 		d3d_WarpOptimized(pRequest);
 		return LTTRUE;
@@ -413,53 +381,6 @@ LTBOOL d3d_WarpToScreen(RenderBlitRequest *pRequest)
 //  the screen's format is common_init.cpp's g_ScreenFormat.  0x1001eac2
 //  is PFormat's (compiler-made) assignment operator.
 // ---------------------------------------------------------------------- //
-enum BPPIdent
-{
-	BPP_8P=0,
-	BPP_8,
-	BPP_16,
-	BPP_32
-};
-
-class PFormat
-{
-public:
-	virtual void	Init(BPPIdent Type, uint32 aMask, uint32 rMask, uint32 gMask, uint32 bMask);
-
-	BPPIdent	m_eType;                                // +0x04
-	uint32		m_Masks[4];                             // +0x08
-	uint32		m_nBits[4];                             // +0x18
-	uint32		m_FirstBits[4];                         // +0x28
-};
-
-class FMConvertRequest
-{
-public:
-					FMConvertRequest();             // 0x10037511
-
-	PFormat			*m_pSrcFormat;
-	uint8			*m_pSrc;
-	long			m_SrcPitch;
-	void			*m_pSrcPalette;
-
-	PFormat			*m_pDestFormat;
-	uint8			*m_pDest;
-	long			m_DestPitch;
-
-	uint32			m_Width;
-	uint32			m_Height;
-
-	uint32			m_Flags;
-
-	PFormat			m_DefaultSrcFormat;
-	PFormat			m_DefaultDestFormat;
-};
-
-class FormatMgr
-{
-public:
-	LTRESULT		ConvertPixels(FMConvertRequest *pRequest);  // 0x1003764c
-};
 
 extern PFormat		g_ScreenFormat;                     // 0x1005d260
 extern FormatMgr	g_FormatMgr;                        // 0x100661a8 (d3d_texture.cpp)

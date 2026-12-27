@@ -24,7 +24,7 @@
 #include "ltbasedefs.h"
 
 
-class CClientMgrView;
+class CClientMgr;
 
 // clientmgr.h's m_nServerID: the id the server knows the object by, 0xffff
 // for a client-only object.
@@ -35,15 +35,7 @@ public:
 	uint16  m_nServerID;                          // 0x0b8
 };
 
-// The client manager as slot 2 reads it: the string module's record, at
-// +0x61c in AvP2 and Primal Hunt (Primal Hunt 0x004193c2; NOLF's +0x618,
-// csvis.cpp's CClientMgrQ414's m_pStringModule618).
-class CClientMgrMsgQ414
-{
-public:
-	uint8 m_pad_000[0x61c];
-	void* m_pStringModule618;                     // 0x61c
-};
+#include "clientmgrlayout.h"
 
 
 class CClientMsgWriteView
@@ -70,25 +62,25 @@ public:
 class CClientMsgObjectHelper
 {
 public:
-	CClientMsgObjectHelper(CClientMgrView* pClientMgr);         // 0x00415560
+	CClientMsgObjectHelper(CClientMgr* pClientMgr);         // 0x00415560
 
 	virtual LTRESULT ReadObjectID(CClientMsgWriteView* pMsg,
 	                              CClientObjIDView** ppObject);     // 0
 	virtual LTRESULT WriteObjectID(CClientMsgWriteView* pMsg,
 	                               CClientObjIDView* pObject);      // 1
 
-	CClientMgrView* m_pClientMgr;                 // 0x04
+	CClientMgr* m_pClientMgr;                 // 0x04
 };
 
 // clienttexmgr.cpp's tbl_GetObject: the object in one of the manager's id
 // slots, or null.  (Declared on this file's view of the manager; the real
-// first parameter is clienttexmgr.cpp's CClientMgrTexBankView.)
-void* tbl_GetObject(CClientMgrView* pClientMgr, uint16 nID);    // 0x00420520
+// first parameter is clienttexmgr.cpp's CClientMgr.)
+void* tbl_GetObject(CClientMgr* pClientMgr, uint16 nID);    // 0x00420520
 
 // 0x00415560 — the constructor clientmgr3.cpp's factory calls for
 // CClientMgr+0x4bc (`call 0x00415560` at 0x00410d94): the vptr 0x004a1dcc,
 // then the manager, `this` back in eax, `ret $0x4`.
-CClientMsgObjectHelper::CClientMsgObjectHelper(CClientMgrView* pClientMgr)
+CClientMsgObjectHelper::CClientMsgObjectHelper(CClientMgr* pClientMgr)
 {
 	m_pClientMgr = pClientMgr;
 }
@@ -182,7 +174,7 @@ public:
 	                              va_list* pMarker);           // 0x004155f0
 
 	void*           m_pVtable;                                 // 0x00
-	CClientMgrMsgQ414* m_pClientMgr;                              // 0x04
+	CClientMgr* m_pClientMgr;                              // 0x04
 };
 
 // 0x004155f0 -- the server twin's body word for word, down to the length
@@ -193,7 +185,7 @@ LTRESULT CMessageObjectHelperQ414::WriteFormattedString(IMessageWriteQ414* pMsg,
                                                         va_list* pMarker)
 {
 	void* pRaw = str_FormatMessageQ414(
-		clm_GetRecordModuleQ414(m_pClientMgr->m_pStringModule618),
+		clm_GetRecordModuleQ414(m_pClientMgr->m_hShellModule),
 		messageCode, pMarker, (uint32*)&pMarker);
 
 	if (pRaw)

@@ -16,107 +16,24 @@
 #include <string.h>
 #include "ltbasedefs.h"
 #include "../../LT2/lithshared/stdlith/struct_bank.h"
+#include "colors.h"
+#include "consolevar.h"
+#include "countadder.h"
+#include "lmdrawdesc.h"
+#include "ltobject.h"
+#include "rendertexture.h"
+#include "scenedesc.h"
+#include "sharedtexture.h"
+#include "texpair.h"
+#include "tlvertex.h"
+#include "viewparams.h"
+#include "worldpoly.h"
+#include "renderstatelist.h"
+#include "stateset.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
 
 extern LPDIRECT3DDEVICE7	g_pD3DDevice;               // 0x100638c8
 
-
-// A polygon vertex as the world stores it, and the TL vertex drawn.
-struct SPolyVertex
-{
-	LTVector*	m_pVec;                                 // +0x00
-	float		m_U;                                    // +0x04
-	float		m_V;                                    // +0x08
-	uint8		m_pad_0c[0x14 - 0x0c];
-	uint8		m_Color[3];                             // +0x14 (b, g, r)
-	uint8		m_pad_17;
-};
-
-struct TLVertex
-{
-	void		SetUV(float u, float v)	{ m_TU = u; m_TV = v; }
-
-	LTVector	m_Vec;                                  // +0x00
-	float		m_RHW;                                  // +0x0c
-	uint8		m_Color[4];                             // +0x10 (b, g, r, a)
-	uint32		m_Specular;                             // +0x14
-	float		m_TU;                                   // +0x18
-	float		m_TV;                                   // +0x1c
-};
-
-struct RenderPoly;
-
-// A polygon queued for a later pass (d3d_draw.cpp's queue, 0x10007ddb).
-struct QueuedPoly
-{
-	RenderPoly*	m_pPoly;                                // +0x00
-	uint32		m_iFirstVert;                           // +0x04
-	uint32		m_nVerts;                               // +0x08
-	uint32		m_ClipFlags;                            // +0x0c
-	QueuedPoly*	m_pNext;                                // +0x10
-	uint32		m_Type;                                 // +0x14
-};
-
-// The gouraud queue: one bucket of polygons per texture.
-struct GouraudBucket
-{
-	struct SharedTexture*	m_pTexture;                 // +0x00
-	QueuedPoly*		m_pPolies;                          // +0x04
-	GouraudBucket*	m_pNext;                            // +0x08
-};
-
-struct SharedTexture
-{
-	uint8			m_pad_00[0x20];
-	GouraudBucket*	m_pGouraudBucket;                   // +0x20
-	uint8			m_pad_24[0x28 - 0x24];
-	SharedTexture*	m_pDetailTexture;                   // +0x28
-	SharedTexture*	m_pEnvMap;                          // +0x2c
-	uint8			m_pad_30[0x34 - 0x30];
-	class CRenderStateList*	m_pStateList;               // +0x34
-};
-
-struct Surface
-{
-	uint8			m_pad_00[0x2c];
-	SharedTexture*	m_pTexture;                         // +0x2c
-};
-
-struct LMDynamicLight;
-
-struct RenderPoly
-{
-	uint8			m_pad_00[0x14];
-	uint16			m_PageFlags;                        // +0x14
-	uint8			m_pad_16[0x28 - 0x16];
-	LTVector*		m_pNormal;                          // +0x28
-	Surface*		m_pSurface;                         // +0x2c
-	LMDynamicLight*	m_pLights;                          // +0x30
-	uint8			m_pad_34[0x4c - 0x34];
-	uint8			m_LMWidth;                          // +0x4c
-	uint8			m_LMHeight;                         // +0x4d
-	uint8			m_pad_4e[0x50 - 0x4e];
-	SPolyVertex*	m_pTJuncVerts;                      // +0x50
-	uint16			m_nVerts;                           // +0x54
-	uint16			m_nTJuncVerts;                      // +0x56
-	SPolyVertex		m_Verts[1];                         // +0x58
-};
 
 extern uint8	g_GammaTableR[256];                     // 0x1005f79c
 extern uint8	g_GammaTableG[256];                     // 0x1005f89c
@@ -127,32 +44,13 @@ extern uint8	g_LightTableB[256];                     // 0x1005fc9c
 extern uint8	g_VertexAlpha;                          // 0x1005d20c
 extern void		(__fastcall *g_pfnCalcFog)(const LTVector* pPos, uint32* pSpecular);  // 0x1005e1c4 (d3d_draw.cpp)
 extern uint32	g_ClipFlags;                            // 0x1005bd0c
-struct TexPair
-{
-	float	u, v;
-};
 
 extern TexPair	g_TexelSize[];                          // 0x100672a8 (d3d_texture.cpp)
-extern GouraudBucket*	g_GouraudPolyList;              // 0x1005e728
+extern TexQueue*	g_GouraudPolyList;              // 0x1005e728
 
 extern QueuedPoly*	d3d_QueuePoly(void* pPoly, void* pList, uint32 nType);  // 0x10007ddb
 
 
-struct ViewParams;
-class RTexture
-{
-public:
-	virtual void	Slot00();
-	virtual void	Slot04();
-	virtual LTBOOL	IsTranslucent();                    // +0x08
-};
-
-class CRenderStateList
-{
-public:
-	void		Restore();                              // 0x10022a86
-	void		Apply(CRenderStateList *pList, uint32 iStage);  // 0x10022a97
-};
 
 #define MAX_GOURAUD_VERTS	128
 #define FVF_TLVERTEX		(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1)
@@ -161,8 +59,7 @@ extern ViewParams		g_ViewParams;                   // 0x1005b790
 extern CRenderStateList	g_SavedStates;                  // 0x10069728
 extern StructBank		g_DeferredPolyBank;             // 0x1005e1f0
 extern StructBank		g_ClipPointBank;                // 0x1005e730
-struct LMBucket;
-extern LMBucket*		g_LightmapPolyList;             // 0x1005fda0 (drawlightmaps.cpp)
+extern TexQueue*		g_LightmapPolyList;             // 0x1005fda0 (drawlightmaps.cpp)
 extern uint32			g_nTLVertsUsed;                 // 0x1005e27c
 extern uint32			g_nDrawPrimCalls;               // 0x1005c144
 extern LTBOOL			g_100638c4;                     // 0x100638c4 (d3d_init.cpp): env maps work
@@ -177,32 +74,28 @@ extern CD3DConVar		g_CV_FixSparkleys;              // 0x10055458
 extern CD3DConVar		g_CV_LMFullBright;              // 0x100554b8
 extern CD3DConVar		g_CV_LMDynamic;                 // 0x1007c220
 
-struct FogColor
-{
-	uint8	m_Color[3];                                 // r, g, b
-};
 extern FogColor			g_FogColor;                     // 0x1005dad8
 
 extern void			dd_ConsolePrint(const char* pMsg, ...);                    // 0x10013ade
 extern uint32		d3d_GammaRGB(uint8 r, uint8 g, uint8 b);                   // 0x10014340
-extern LTBOOL		d3d_DrawPolyFlat(RenderPoly* pPoly);                       // 0x10014b80
+extern LTBOOL		d3d_DrawPolyFlat(WorldPoly* pPoly);                       // 0x10014b80
 extern uint32		d3d_GetWorldFlags();                                       // 0x10009963
 extern TLVertex*	d3d_GetTLVerts(uint32 nVerts);                             // 0x1000a0e4
 extern void			d3d_DisableTexture(uint32 iStage);                         // 0x1000a22b
 extern void			d3d_FlushWorldPieces();                                    // 0x1000ac2b
 extern void			d3d_DrawTLPolyTris(TLVertex* pVerts, int nVerts, ViewParams* pParams, uint32 fvf);  // 0x1000acf8
 extern LTBOOL		d3d_ClipTLVerts(TLVertex** ppVerts, int* pnVerts, ViewParams* pParams, uint32 flags);  // 0x1000aec6
-extern void			d3d_LightSkyPoly(RenderPoly* pPoly, TLVertex* pVerts, uint32 nVerts);  // 0x1001a533 (d3d_draw.cpp)
+extern void			d3d_LightSkyPoly(WorldPoly* pPoly, TLVertex* pVerts, uint32 nVerts);  // 0x1001a533 (d3d_draw.cpp)
 extern int			d3d_SetTexture(SharedTexture* pTexture, uint32 iStage, uint32 flags);  // 0x100079e4
 
 void d3d_SetupGouraudVerts(TLVertex* pOut, SPolyVertex* pIn, int nVerts);
 void d3d_SetupLightmapVerts(TLVertex* pOut, SPolyVertex* pIn, int nVerts);
 void d3d_ScaleTexCoords(TLVertex* pVerts, uint32 nVerts);
-void d3d_DrawPolyLights(RenderPoly* pPoly, TLVertex* pVerts, int nVerts);     // 0x10023c66
+void d3d_DrawPolyLights(WorldPoly* pPoly, TLVertex* pVerts, int nVerts);     // 0x10023c66
 
 // A polygon's vertices: its T-junction-fixed set when FixTJunc is on (the
 // shape of d3d_draw.cpp's 0x10015230).
-inline void d3d_GetPolyVerts(RenderPoly* pPoly, SPolyVertex** ppVerts, int* pnVerts)
+inline void d3d_GetPolyVerts(WorldPoly* pPoly, SPolyVertex** ppVerts, int* pnVerts)
 {
 	if (g_CV_FixTJunc)
 	{
@@ -215,26 +108,6 @@ inline void d3d_GetPolyVerts(RenderPoly* pPoly, SPolyVertex** ppVerts, int* pnVe
 		*pnVerts = pPoly->m_nVerts;
 	}
 }
-
-// Save a render state, set it, and put it back when the scope closes.
-class StateSet
-{
-public:
-	StateSet(D3DRENDERSTATETYPE state, uint32 val)
-	{
-		m_State = state;
-		g_pD3DDevice->GetRenderState(state, (unsigned long *)&m_OldVal);
-		g_pD3DDevice->SetRenderState(state, val);
-	}
-
-	~StateSet()
-	{
-		g_pD3DDevice->SetRenderState(m_State, m_OldVal);
-	}
-
-	D3DRENDERSTATETYPE	m_State;
-	uint32				m_OldVal;
-};
 
 
 // ---------------------------------------------------------------------- //
@@ -266,7 +139,7 @@ struct GouraudVertBuffer
 	TLVertex	m_Verts[MAX_GOURAUD_VERTS * 2];
 };
 
-void d3d_DrawMultipassGouraud(RenderPoly* pPoly, LTBOOL bLightmap)
+void d3d_DrawMultipassGouraud(WorldPoly* pPoly, LTBOOL bLightmap)
 {
 	static GouraudVertBuffer s_Buffer;
 	SPolyVertex* pPolyVerts;
@@ -279,7 +152,7 @@ void d3d_DrawMultipassGouraud(RenderPoly* pPoly, LTBOOL bLightmap)
 	uint32 fogColor;
 
 	bProject = TRUE;
-	if (pPoly->m_pSurface->m_pTexture->m_pEnvMap && g_CV_EnvMapWorld.m_nValue && g_100638c4)
+	if (pPoly->m_pSurface->m_pTexture->m_LinkType && g_CV_EnvMapWorld.m_nValue && g_100638c4)
 		bEnvMap = TRUE;
 	else
 		bEnvMap = FALSE;
@@ -396,142 +269,23 @@ void d3d_DrawMultipassGouraud(RenderPoly* pPoly, LTBOOL bLightmap)
 // ---------------------------------------------------------------------- //
 
 // The profiling counters (TU14: 0x10013fb7, 0x10013fd5, 0x10013fe0).
-#define CSTART_NONE			0
 
-class CounterFinal
-{
-public:
-					CounterFinal(unsigned long startMode=CSTART_NONE);
-	unsigned long	m_Data[2];
-};
-
-typedef CounterFinal Counter;
-
-void			cnt_StartCounterFinal(CounterFinal &cCounter);
-unsigned long	cnt_EndCounterFinal(CounterFinal &cCounter);
-
-inline void cnt_StartCounter(Counter &cCounter) { cnt_StartCounterFinal(cCounter); }
-inline unsigned long cnt_EndCounter(Counter &cCounter) { return cnt_EndCounterFinal(cCounter); }
-
-class CountAdder
-{
-	public:
-		CountAdder(uint32 *pNum)
-		{
-			m_pNum = pNum;
-			cnt_StartCounter(m_Counter);
-		}
-		~CountAdder()
-		{
-			*m_pNum += cnt_EndCounter(m_Counter);
-		}
-		Counter m_Counter;
-		uint32 *m_pNum;
-};
-
-struct SceneDesc
-{
-	uint8		m_pad_00[0x18];
-	uint32*		m_pLightTicks;                          // +0x18
-};
 
 extern SceneDesc*	g_pSceneDesc;                   // 0x1005c14c (common_draw.cpp)
 
-// Save a texture stage state, set it, and put it back when the scope closes
-// (drawworld.cpp's, 0x1000a48c and 0x1000a4d1, out of line).
-class StageStateSet
-{
-public:
-	StageStateSet(uint32 stage, D3DTEXTURESTAGESTATETYPE state, uint32 val);
-	~StageStateSet();
-
-	uint32						m_Stage;
-	D3DTEXTURESTAGESTATETYPE	m_State;
-	uint32						m_OldVal;
-};
-
-struct ViewParams
-{
-	uint8		m_pad_000[0x1dc];
-	LTMatrix	m_mFullTransform;                       // +0x1dc
-};
-
-// ph/pixelformat.cpp's PFormat, for its size and vtable.
-enum BPPIdent
-{
-	BPP_8P=0,
-	BPP_8,
-	BPP_16,
-	BPP_32
-};
-
-class PFormat
-{
-public:
-	virtual void	Init(BPPIdent Type, uint32 aMask, uint32 rMask, uint32 gMask, uint32 bMask);
-
-	BPPIdent	m_eType;
-	uint32		m_Masks[4];
-	uint32		m_nBits[4];
-	uint32		m_FirstBits[4];
-};
-
 // lmsurfaces.cpp and lmdynamic.cpp's.
-struct WorldPoly;
 struct LMPoly;
 struct LMTextureList;
-
-struct LMDrawDesc
-{
-	LTBOOL		Begin(WorldPoly *pPoly, LTBOOL bCopy, uint32 width, uint32 height);   // 0x100358b3
-	LTBOOL		End(LTBOOL bChanged);                   // 0x10035a3f
-
-	void		*m_pData;                               // +0x00
-	uint32		m_Pitch;                                // +0x04
-	uint32		m_iSize;                                // +0x08
-	PFormat		m_Format;                               // +0x0c
-	uint32		m_Width;                                // +0x44
-	uint32		m_Height;                               // +0x48
-	LMTextureList	*m_pList;                           // +0x4c
-	RTexture	*m_pScratch;                            // +0x50
-};
-
-class LMLightObject
-{
-public:
-	virtual void	Slot00();
-	virtual void	Slot04();
-	virtual void	Slot08();
-	virtual void	Slot0c();
-	virtual void	Slot10();
-	virtual void	Slot14();
-	virtual void	Slot18();
-	virtual void	Slot1c();
-	virtual void	Slot20();
-	virtual void	Slot24();
-	virtual void	Slot28();
-	virtual void	Slot2c();
-	virtual void	Slot30();
-	virtual void	Slot34();
-	virtual float	GetRadius(LMLightObject *pObj);
-};
-
-struct LMDynamicLight
-{
-	LMDynamicLight	*m_pNext;
-	LMLightObject	*m_pObject;                         // +0x04
-	LTVector		m_Pos;                              // +0x08
-};
 
 extern CD3DConVar	g_CV_LMDynamicScale;                // 0x1007c200
 extern CD3DConVar	g_CV_LMDynamicSize;                 // 0x1007c640
 
 void	d3d_GetLMAxes(int iBasis, LTVector *pNormal, LTVector *pRight, LTVector *pUp);  // 0x10035860
-LTBOOL	d3d_DrawDynamicLM(LMDrawDesc *pDesc, LMPoly *pPoly, LMDynamicLight *pLight, float fScale);  // 0x100333c0
+LTBOOL	d3d_DrawDynamicLM(LMDrawDesc *pDesc, LMPoly *pPoly, LightLink *pLight, float fScale);  // 0x100333c0
 
-void d3d_DrawPolyLights(RenderPoly* pPoly, TLVertex* pVerts, int nVerts)
+void d3d_DrawPolyLights(WorldPoly* pPoly, TLVertex* pVerts, int nVerts)
 {
-	LMDynamicLight *pLight;
+	LightLink *pLight;
 	TLVertex *pVert;
 	LTVector right, up, vWorld, vDelta;
 	float fInvSize;
@@ -546,7 +300,7 @@ void d3d_DrawPolyLights(RenderPoly* pPoly, TLVertex* pVerts, int nVerts)
 	pPoly->m_LMWidth = (uint8)g_CV_LMDynamicSize.m_nValue;
 	pPoly->m_LMHeight = (uint8)g_CV_LMDynamicSize.m_nValue;
 
-	d3d_GetLMAxes((pPoly->m_PageFlags >> 11) & 7, pPoly->m_pNormal, &right, &up);
+	d3d_GetLMAxes((pPoly->m_PageFlags >> 11) & 7, ((LTVector *)pPoly->m_pPlane), &right, &up);
 
 	StateSet alphaBlendState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
 	StateSet srcBlendState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ONE);
@@ -568,16 +322,16 @@ void d3d_DrawPolyLights(RenderPoly* pPoly, TLVertex* pVerts, int nVerts)
 		if (!desc.End(bDrawn) || !bDrawn)
 			continue;
 
-		fInvSize = 1.0f / (pLight->m_pObject->GetRadius(pLight->m_pObject) * g_CV_LMDynamicScale.m_fValue);
+		fInvSize = 1.0f / (pLight->m_pLight->GetRadius(pLight->m_pLight) * g_CV_LMDynamicScale.m_fValue);
 
 		pVert = pVerts;
 		for (i = nVerts; i; i--)
 		{
 			mInvTransform.Apply4x4(pVert->m_Vec, vWorld);
-			vDelta = vWorld - pLight->m_Pos;
+			vDelta = vWorld - pLight->m_vPos;
 
-			pVert->m_TU = right.Dot(vDelta) * fInvSize + 0.5f;
-			pVert->m_TV = up.Dot(vDelta) * fInvSize + 0.5f;
+			pVert->tu = right.Dot(vDelta) * fInvSize + 0.5f;
+			pVert->tv = up.Dot(vDelta) * fInvSize + 0.5f;
 			pVert++;
 		}
 
@@ -607,8 +361,8 @@ void d3d_SetupGouraudVerts(TLVertex* pOut, SPolyVertex* pIn, int nVerts)
 		pOut->m_Color[1] = g_GammaTableG[pIn->m_Color[1]];
 		pOut->m_Color[0] = g_GammaTableB[pIn->m_Color[0]];
 		pOut->m_Color[3] = g_VertexAlpha;
-		g_pfnCalcFog(&pOut->m_Vec, &pOut->m_Specular);
-		pOut->SetUV(pIn->m_U, pIn->m_V);
+		g_pfnCalcFog(&pOut->m_Vec, &pOut->specular);
+		pOut->SetTCoords(pIn->m_U, pIn->m_V);
 		pIn++;
 		pOut++;
 	}
@@ -627,8 +381,8 @@ void d3d_SetupLightmapVerts(TLVertex* pOut, SPolyVertex* pIn, int nVerts)
 		pOut->m_Color[1] = g_LightTableG[pIn->m_Color[1]];
 		pOut->m_Color[0] = g_LightTableB[pIn->m_Color[0]];
 		pOut->m_Color[3] = g_VertexAlpha;
-		g_pfnCalcFog(&pOut->m_Vec, &pOut->m_Specular);
-		pOut->SetUV(pIn->m_U, pIn->m_V);
+		g_pfnCalcFog(&pOut->m_Vec, &pOut->specular);
+		pOut->SetTCoords(pIn->m_U, pIn->m_V);
 		pIn++;
 		pOut++;
 	}
@@ -640,7 +394,7 @@ void d3d_SetupLightmapVerts(TLVertex* pOut, SPolyVertex* pIn, int nVerts)
 //  texture will not bind; a translucent texture gets a second, additive
 //  pass when the world is fogged.
 // ---------------------------------------------------------------------- //
-void d3d_DrawGouraudPoly(RenderPoly* pPoly)
+void d3d_DrawGouraudPoly(WorldPoly* pPoly)
 {
 	TLVertex verts[MAX_GOURAUD_VERTS];
 	TLVertex* pVerts;
@@ -729,9 +483,9 @@ void d3d_ScaleTexCoords(TLVertex* pVerts, uint32 nVerts)
 
 	while (nVerts--)
 	{
-		tu = pVerts->m_TU;
-		tv = pVerts->m_TV;
-		pVerts->SetUV(tu * g_TexelSize[0].u, tv * g_TexelSize[0].v);
+		tu = pVerts->tu;
+		tv = pVerts->tv;
+		pVerts->SetTCoords(tu * g_TexelSize[0].u, tv * g_TexelSize[0].v);
 		pVerts++;
 	}
 }
@@ -757,13 +511,13 @@ static void d3d_DrawGouraudList(QueuedPoly* pList);
 
 void d3d_FlushGouraudPolies()
 {
-	GouraudBucket *pCur, *pNext;
+	TexQueue *pCur, *pNext;
 
 	for (pCur = g_GouraudPolyList; pCur; pCur = pNext)
 	{
 		pNext = pCur->m_pNext;
-		d3d_DrawGouraudList(pCur->m_pPolies);
-		pCur->m_pTexture->m_pGouraudBucket = LTNULL;
+		d3d_DrawGouraudList(pCur->m_pPolys);
+		pCur->m_pTexture->m_Queues[1] = LTNULL;
 		sb_Free(&g_ClipPointBank, pCur);
 	}
 
@@ -774,8 +528,8 @@ void d3d_FlushGouraudPolies()
 // ---------------------------------------------------------------------- //
 //  0x1002430a
 // ---------------------------------------------------------------------- //
-void d3d_DrawGouraudEnvMap(RenderPoly* pPoly);
-void d3d_DrawGouraudDetail(RenderPoly* pPoly);
+void d3d_DrawGouraudEnvMap(WorldPoly* pPoly);
+void d3d_DrawGouraudDetail(WorldPoly* pPoly);
 
 static void d3d_DrawGouraudList(QueuedPoly* pList)
 {
@@ -794,9 +548,9 @@ static void d3d_DrawGouraudList(QueuedPoly* pList)
 		else
 		{
 			pTexture = pCur->m_pPoly->m_pSurface->m_pTexture;
-			if (g_100638c4 && pTexture && pTexture->m_pDetailTexture)
+			if (g_100638c4 && pTexture && pTexture->m_pLinkedTexture)
 			{
-				if (pTexture->m_pEnvMap)
+				if (pTexture->m_LinkType)
 					d3d_DrawGouraudEnvMap(pCur->m_pPoly);
 				else
 					d3d_DrawGouraudDetail(pCur->m_pPoly);
@@ -815,7 +569,7 @@ static void d3d_DrawGouraudList(QueuedPoly* pList)
 // ---------------------------------------------------------------------- //
 //  0x1002438e -- queue the polygon's vertices for the world pieces' pass.
 // ---------------------------------------------------------------------- //
-void d3d_DrawGouraudEnvMap(RenderPoly* pPoly)
+void d3d_DrawGouraudEnvMap(WorldPoly* pPoly)
 {
 	SPolyVertex* pPolyVerts;
 	TLVertex* pVerts;
@@ -856,7 +610,7 @@ void d3d_DrawGouraudEnvMap(RenderPoly* pPoly)
 // ---------------------------------------------------------------------- //
 //  0x10024443 -- the same, clipped here first.
 // ---------------------------------------------------------------------- //
-void d3d_DrawGouraudDetail(RenderPoly* pPoly)
+void d3d_DrawGouraudDetail(WorldPoly* pPoly)
 {
 	TLVertex verts[MAX_GOURAUD_VERTS];
 	TLVertex* pVerts;

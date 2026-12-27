@@ -3,7 +3,7 @@
 //  MODULE:   MODELLOADSTATE (.CPP)   (file name ours)
 //
 //  The model loader's load state: CModelLoadState's constructor and its
-//  size estimate (sub_1001cec1), and the counts record's Clear and Read
+//  size estimate (CalcAllocSize), and the counts record's Clear and Read
 //  (AvP2 1.0.9.6 server.dll 0x1001cdd5 ..).  Their own translation unit in
 //  both of Primal Hunt's images, between two <string> guard pairs:
 //  lithtech.exe 0x0045e060 .. 0x0045e2c3 (guards 0x0045e030, 0x0045e2d0),
@@ -147,7 +147,7 @@ LTBOOL CModelFileCounts::Read(ILTStream* pStream)
 // once AvP2's +1000 is in: size- and mnemonic-exact, the one swapped pair
 // being `m_n[4] * m_n[2] * 28` (shipped `mov 0x10; imul 0x8` at
 // 0x0045e1ef), and both spellings of it canonicalise to ours.
-LTBOOL CModelLoadState::sub_1001cec1(uint32* pnBytes)
+LTBOOL CModelLoadState::CalcAllocSize(uint32* pnBytes)
 {
 	if (m_Counts.m_n[8] < 1)
 		return LTFALSE;

@@ -40,56 +40,56 @@
 //        0x004459c0  0x1001674d  ModelAnim::ModelAnim(Model*)
 //        0x00445a20  0x10016798  ModelAnim scalar-deleting dtor
 //        0x00445a40  0x100167b4  ModelAnim::~ModelAnim
-//        0x00445a90  0x100167e1  ModelAnim::sub_100167e1    <- row (WRITTEN)
+//        0x00445a90  0x100167e1  ModelAnim::Term    <- row (WRITTEN)
 //        0x00445b00  0x1001682b  ModelAnim::Init(Model*)
 //        0x00445b30  0x10016856  ModelAnim::Create
-//        0x00445b60  0x10016874  ModelAnim::sub_10016874
+//        0x00445b60  0x10016874  ModelAnim::ResetRootNode
 //        0x00445ba0  0x10016897  thunk into the next one
-//        0x00445bb0  0x100168a3  ModelAnim::sub_100168a3    <- row (commonmodel.cpp has it)
+//        0x00445bb0  0x100168a3  ModelAnim::BuildNodeArray    <- row (commonmodel.cpp has it)
 //        0x00445c30  0x1001690b  ModelAnim::GetLength
-//        0x00445c80  0x1001694e  CModelSub20C::CModelSub20C()
-//        0x00445ce0  0x10016990  CModelSub20C::CModelSub20C(Model*)
-//        0x00445d10  0x100169b8  CModelSub20C::~CModelSub20C
-//        0x00445d60  0x100169dd  CModelSub20C::sub_100169dd
-//        0x00445dd0  0x10016a00  CModelSub20C::sub_10016a00
-//        0x00445e80  0x10016a37  CModelSub20C::Create
-//        0x00445eb0  0x10016a58  CModelSub20C::SetModel
-//        0x00445f00  0x10016a9b  CModelSub20C::sub_10016a9b
-//        0x00445f30  0x10016ac3  CModelSub20C::sub_10016ac3 <- row
-//        0x00445f90  0x10016b11  CModelSub20C::sub_10016b11 <- row
+//        0x00445c80  0x1001694e  CModelNode::CModelNode()
+//        0x00445ce0  0x10016990  CModelNode::CModelNode(Model*)
+//        0x00445d10  0x100169b8  CModelNode::~CModelNode
+//        0x00445d60  0x100169dd  CModelNode::Term
+//        0x00445dd0  0x10016a00  CModelNode::Clear
+//        0x00445e80  0x10016a37  CModelNode::Create
+//        0x00445eb0  0x10016a58  CModelNode::SetModel
+//        0x00445f00  0x10016a9b  CModelNode::CountNodes
+//        0x00445f30  0x10016ac3  CModelNode::SetupNodeIndices <- row
+//        0x00445f90  0x10016b11  CModelNode::SetupParentIndices <- row
 //        0x00445fd0  0x10016b3e  ModelPieceData::ctor(Model*)<- row
 //        0x00446030  0x10016b5f  ModelPieceData::ctor()
 //        0x00446090  0x10016b7c  ModelPieceData::SetModel
 //        0x004460a0  0x10016b86  ModelPieceData::~
 //        0x00446140  0x10016bdb  ModelPiece::ModelPiece(Model*) <- row
 //        0x00446180  0x10016c14  ModelPiece::~ModelPiece    <- row
-//        0x004461e0  0x10016c3a  ModelPiece::sub_10016c3a   <- row
+//        0x004461e0  0x10016c3a  ModelPiece::Term   <- row
 //        0x00446240  0x10016c4e  ModelWeightSet::ctor(Model*)<- row
 //        0x004462c0  0x10016c69  ModelWeightSet::~          <- row
 //        0x00446330  0x10016c95  ModelSocket::ModelSocket
 //        0x00446360  0x10016cc5  Model::Model
 //        0x00446660  0x10016f26  Model::~Model
-//        0x004467c0  0x10017016  Model::sub_10017016        <- row (WRITTEN)
-//        0x00446970  0x100170f2  Model::sub_100170f2
-//        0x00446a00  0x10017145  Model::sub_10017145        <- row
-//        0x00446ad0  0x100171f4  Model::sub_100171f4
-//        0x00446b80  0x1001728c  Model::sub_1001728c        <- row (WRITTEN)
-//        0x00446c30  0x100172e3  Model::sub_100172e3        <- row (WRITTEN)
+//        0x004467c0  0x10017016  Model::Term        <- row (WRITTEN)
+//        0x00446970  0x100170f2  Model::TermAnims
+//        0x00446a00  0x10017145  Model::TermChildModels        <- row
+//        0x00446ad0  0x100171f4  Model::SetupTables
+//        0x00446b80  0x1001728c  Model::SetupNodeTransforms        <- row (WRITTEN)
+//        0x00446c30  0x100172e3  Model::SetupNodes        <- row (WRITTEN)
 //        0x00446d10  0x1001737b  Model::FindPiece
 //        0x00446d60  0x100173bc  Model::FindWeightSet
-//        0x00446db0  0x100173fa  Model::sub_100173fa
+//        0x00446db0  0x100173fa  Model::AddString
 //        0x00446dd0  0x1001740c  Model::FindNode
 //        0x00446e30  0x10017452  Model::FindAnim
 //        0x00446eb0  0x100174b9  Model::FindAnimInModel
-//        0x00446f20  0x10017517  Model::sub_10017517        <- row
+//        0x00446f20  0x10017517  Model::CalcNodeOffsets        <- row
 //        0x00446fc0  0x10011d32  Mat_InverseTransformation
 //        0x00447080  (none)      AnimTimeRef::Init          <- row
-//        0x004470c0  0x1001761d  Model::sub_1001761d        <- row
-//        0x00447110  0x10017660  Model::sub_10017660
+//        0x004470c0  0x1001761d  Model::CountPieceEntries        <- row
+//        0x00447110  0x10017660  Model::CountPieceLODEntries
 //        0x00447130  0x1001767a  Model::GetTotalAnimCount
-//        0x00447180  0x100176b7  Model::sub_100176b7
-//        0x004471b0  0x100176dc  Model::sub_100176dc  (ltnew2.cpp has it)
-//        0x00447800  0x10017b8a  Model::sub_10017b8a        <- row
+//        0x00447180  0x100176b7  Model::CountOwnAnims
+//        0x004471b0  0x100176dc  Model::ParseCommandString  (ltnew2.cpp has it)
+//        0x00447800  0x10017b8a  Model::SetChildModel        <- row
 //        0x00447860  0x10017bcd  Model::FindSocket
 //        0x004478c0  0x10017c17  Model::EvalSocket          <- row (commonmodel.cpp has it)
 //        0x00447980  0x10018124  CMoArray<..>::GenGetNext   <- row (WRITTEN)
@@ -114,7 +114,7 @@
 //
 //  WHERE THIS BELONGS.  Everything below is a member of a class that
 //  src/engine/server/commonmodel.h already declares (Model, ModelPiece,
-//  ModelWeightSet, ModelSocket, Model::CModelSub20C) or should
+//  ModelWeightSet, ModelSocket, Model::CModelNode) or should
 //  (ModelAnim's node, the piece's data base).  The bodies are spelled here
 //  against Q444 stand-ins so that this file can be compiled on its own;
 //  moving them into commonmodel.cpp against the real classes is free
@@ -150,7 +150,7 @@
 
 class ModelQ444;
 class ModelAnimQ444;
-class CModelSub20CQ444;
+class CModelNodeQ444;
 class ModelPieceQ444;
 
 
@@ -271,11 +271,11 @@ public:
 
 	// 0x004458f0 -- walk this subtree into the animation's flat node array,
 	// taking the next slot from the caller's counter.
-	LTBOOL sub_1001668aQ444(uint32* pnIndex);
+	LTBOOL FillNodeArrayQ444(uint32* pnIndex);
 
 	// 0x004 -- the model node this animation node is bound to; filled by
 	// Bind (0x00445968 `mov %ebx,0x4(%edi)`, reconstructed in ltnew1.cpp).
-	CModelSub20CQ444* m_pModelNode;                     // 0x004
+	CModelNodeQ444* m_pModelNode;                       // 0x004
 	// 0x008 -- one transform per keyframe (vtable 0x004a2708 stored at
 	// 0x00445592, `lea 0x8(%edi),%esi` at 0x0044558c).
 	CMoArray<CModelXform, NoCache> m_Xforms;            // 0x008 .. 0x018
@@ -316,23 +316,23 @@ public:
 
 
 // ----------------------------------------------------------------------- //
-// One model node.  0xb4 bytes; this is commonmodel.h's Model::CModelSub20C
+// One model node.  0xb4 bytes; this is commonmodel.h's Model::CModelNode
 // and ModelNode, which are the same class.
 // ----------------------------------------------------------------------- //
-class CModelSub20CQ444
+class CModelNodeQ444
 {
 public:
 	// vtable 0x004a2774, four slots: 0x00445cc0, 0x004132e0, 0x00445e80,
 	// 0x00445eb0.
-	virtual ~CModelSub20CQ444();
+	virtual ~CModelNodeQ444();
 	virtual void _v04Q444(uint32 a, uint32 b, uint32 c);
-	virtual CModelSub20CQ444* CreateQ444(ModelQ444* pModel);
+	virtual CModelNodeQ444* CreateQ444(ModelQ444* pModel);
 	virtual void SetModelQ444(ModelQ444* pModel);
 
 	// 0x00445f30 -- this subtree into the model's node array.
-	LTBOOL sub_10016ac3Q444(uint32* pnIndex);
+	LTBOOL SetupNodeIndicesQ444(uint32* pnIndex);
 	// 0x00445f90 -- this subtree's parent index, recursively.
-	void   sub_10016b11Q444(uint32 iParent);
+	void   SetupParentIndicesQ444(uint32 iParent);
 
 	float    m_fRelX;                                   // 0x004
 	float    m_fRelY;                                   // 0x008
@@ -340,7 +340,7 @@ public:
 	uint16   m_iSelf;                                   // 0x010
 	uint8    m_b012;                                    // 0x012
 	uint8    m_pad_013[0x018 - 0x013];
-	CMoArray<CModelSub20CQ444*, NoCache> m_Children;    // 0x018 .. 0x028
+	CMoArray<CModelNodeQ444*, NoCache> m_Children;      // 0x018 .. 0x028
 	uint32   m_iParent;                                 // 0x028
 	LTMatrix m_Mat2c;                                   // 0x02c
 	LTMatrix m_Mat6c;                                   // 0x06c
@@ -386,7 +386,7 @@ class ModelPieceQ444 : public ModelPieceDataQ444
 public:
 	ModelPieceQ444(ModelQ444* pModel);                  // 0x00446140
 	~ModelPieceQ444();                                  // 0x00446180
-	void sub_10016c3aQ444();                            // 0x004461e0
+	void TermQ444();                            // 0x004461e0
 
 	// IN CLASS, and that is load-bearing: both builds are /Ob1, and this
 	// body is EXPANDED into 0x004470c0 (and into its server twin
@@ -405,17 +405,17 @@ public:
 		// i - 1 once (0x10017638 `lea -1`) and scale that register for the
 		// subscript; `i - 1` written twice folded the -1 into the address.
 		i--;
-		if (i < m_Array34.m_nElements)
-			return &m_Array34[i];
+		if (i < m_PieceData.m_nElements)
+			return &m_PieceData[i];
 
 		return LTNULL;
 	}
 
-	uint32   m_Unknown024;                              // 0x024
+	uint32   m_iTexture;                               // 0x024
 	uint32   m_nOffset;                                 // 0x028
-	float    m_f02c;                                    // 0x02c
-	float    m_f030;                                    // 0x030
-	CMoArray<ModelPieceDataQ444, NoCache> m_Array34;    // 0x034 .. 0x044
+	float    m_fSpecularPower;                         // 0x02c
+	float    m_fSpecularScale;                         // 0x030
+	CMoArray<ModelPieceDataQ444, NoCache> m_PieceData;  // 0x034 .. 0x044
 	float    m_f044;                                    // 0x044
 	char     m_Name[0x068 - 0x048];                     // 0x048
 	ModelQ444* m_pModel;                                // 0x068
@@ -438,29 +438,14 @@ public:
 
 
 // ----------------------------------------------------------------------- //
-// One socket.  0x34 bytes; the layout is commonmodel.h's, confirmed here by
-// 0x004478ef (m_iNode at 0x2c) and 0x00447918 (the rotation at 0x0c).
-// ----------------------------------------------------------------------- //
-class ModelSocketQ444
-{
-public:
-	LTVector   m_vPos;                                  // 0x000
-	LTRotation m_rRot;                                  // 0x00c
-	char       m_Name[0x2c - 0x1c];                     // 0x01c
-	uint32     m_iNode;                                 // 0x02c
-	uint32     m_Unknown030;                            // 0x030
-};
-
-
-// ----------------------------------------------------------------------- //
 // One child-model record.  0x30 bytes (commonmodel.h: 0x1d4 + 0x30 lands on
 // m_nFileVersion).  Only the four fields 0x00447800 writes are named.
 // ----------------------------------------------------------------------- //
-class CModelSub1D4Q444
+class CChildModelRecQ444
 {
 public:
-	~CModelSub1D4Q444();                                // 0x004454c0
-	void sub_10016501Q444();                            // 0x00445510
+	~CChildModelRecQ444();                              // 0x004454c0
+	void TermQ444();                            // 0x00445510
 
 	uint8    m_pad_000[0x018];
 	uint32   m_Unknown018;                              // 0x018
@@ -487,21 +472,6 @@ public:
 
 
 // ----------------------------------------------------------------------- //
-// The model's string store at +0x84 (commonmodel.h's CMoDataRef): a head
-// link and the allocator.  Only the lookup 0x00446db0 forwards to is named.
-// ----------------------------------------------------------------------- //
-class CMoDataRefQ444
-{
-public:
-	// 0x00445280 (server 0x1001638c), thiscall, one argument.
-	char* sub_1001638cQ444(char* pName);
-
-	void*        m_pLinks;                              // 0x00
-	class LAlloc* m_pAlloc;                             // 0x04
-};
-
-
-// ----------------------------------------------------------------------- //
 // The model.
 // ----------------------------------------------------------------------- //
 class ModelQ444
@@ -515,33 +485,33 @@ public:
 	// (0x00445a9f, 0x0044626a, 0x004462ca).
 	class LAlloc* GetAllocQ444() { return (class LAlloc*)m_pDataBlock; }
 
-	void   sub_10017517Q444();                          // 0x00446f20
-	char*  sub_100173faQ444(char* pName);               // 0x00446db0
-	uint32 sub_1001761dQ444(uint32 iLOD);               // 0x004470c0
-	uint32 sub_10017660Q444();                          // 0x00447110
-	LTBOOL sub_10017b8aQ444(uint32 iSlot, CModelSub1D4Q444* pRec,
+	void   CalcNodeOffsetsQ444();                          // 0x00446f20
+	char*  AddStringQ444(char* pName);               // 0x00446db0
+	uint32 CountPieceEntriesQ444(uint32 iLOD);               // 0x004470c0
+	uint32 CountPieceLODEntriesQ444();                          // 0x00447110
+	LTBOOL SetChildModelQ444(uint32 iSlot, CChildModelRecQ444* pRec,
 	                        ModelQ444* pModel, char* pName);  // 0x00447800
 
 	uint8  m_pad_004[0x024 - 0x004];
-	CMoArray<CModelSub20CQ444*, NoCache>  m_Nodes;          // 0x024
+	CMoArray<CModelNodeQ444*, NoCache>  m_Nodes;            // 0x024
 	CMoArray<ModelPieceQ444*, NoCache>    m_Pieces;         // 0x034
 	CMoArray<ModelWeightSetQ444*, NoCache> m_WeightSets;    // 0x044
 	uint8  m_pad_054[0x070 - 0x054];
 	CMoArray<LTMatrix, NoCache>           m_NodeTransforms; // 0x070
 	uint8  m_pad_080[0x084 - 0x080];
-	CMoDataRefQ444 m_Names;                                 // 0x084 (0x00446db4)
+	CMoDataRef m_Names;                                 // 0x084 (0x00446db4)
 	uint8  m_pad_08c[0x154 - 0x08c];
-	CMoArray<ModelSocketQ444*, NoCache>   m_Sockets;        // 0x154
+	CMoArray<ModelSocket*, NoCache>   m_Sockets;        // 0x154
 	uint8  m_pad_164[0x174 - 0x164];
 	void*  m_pDataBlock;                                    // 0x174
 	uint8  m_pad_178[0x194 - 0x178];
-	CModelSub1D4Q444* m_pChildModels[16];                   // 0x194
+	CChildModelRecQ444* m_pChildModels[16];                 // 0x194
 	uint32 m_nChildModels;                                  // 0x1d4
 	uint8  m_Sub1d4[0x208 - 0x1d8];                         // 0x1d4
 	uint32 m_nFileVersion;                                  // 0x208
 	uint32 m_CacheCount;                                    // 0x20c
 	uint8  m_pad_210[0x2c4 - 0x210];
-	CModelSub20CQ444* m_pSub20c;                            // 0x2c4
+	CModelNodeQ444* m_pSub20c;                              // 0x2c4
 };
 
 
@@ -573,11 +543,12 @@ ModelQ444* CAnimNodeQ444::GetModelQ444()
 	return m_pAnim->m_pModel;
 }
 
-// NOT BUILT: commonmodel.cpp's CUnknownD974::sub_1001668a is this function
+// NOT BUILT: commonmodel.cpp's CAnimNode::FillNodeArray is this function
 // (lithtech.exe 0x00452870, server.dll 0x1001c255, both identical), and it
 // is the one Model's node setup calls; nothing calls this copy.
 #if 0
-LTBOOL CAnimNodeQ444::sub_1001668aQ444(uint32* pnIndex)
+// 0x1001668a
+LTBOOL CAnimNodeQ444::FillNodeArrayQ444(uint32* pnIndex)
 {
 	uint32 i;
 
@@ -595,7 +566,7 @@ LTBOOL CAnimNodeQ444::sub_1001668aQ444(uint32* pnIndex)
 			// recursive call could have changed them.
 			for (i = 0; i < m_Children.m_nElements; i++)
 			{
-				if (!m_Children[i]->sub_1001668aQ444(pnIndex))
+				if (!m_Children[i]->FillNodeArrayQ444(pnIndex))
 					return LTFALSE;
 			}
 
@@ -608,12 +579,12 @@ LTBOOL CAnimNodeQ444::sub_1001668aQ444(uint32* pnIndex)
 #endif
 
 
-// 0x00445bb0 -- ModelAnim::sub_100168a3 -- is written in commonmodel.cpp as
-// CUnknownD9E4::sub_100168a3, identical on both images.
+// 0x00445bb0 -- ModelAnim::BuildNodeArray -- is written in commonmodel.cpp as
+// CModelAnim::BuildNodeArray, identical on both images.
 
 
 // ======================================================================= //
-//  0x00445f30, 94 bytes -- CModelSub20C::sub_10016ac3
+//  0x00445f30, 94 bytes -- CModelNode::SetupNodeIndices
 //  server.dll twin 0x10016ac3 (78 bytes).  thiscall, one argument, LTBOOL.
 //
 //  An EARLY refusal, not a trailing LTFALSE: the bound test is `jb` over
@@ -626,7 +597,8 @@ LTBOOL CAnimNodeQ444::sub_1001668aQ444(uint32* pnIndex)
 //  0x00445f5f), which is what says it is written out at each use.
 // ======================================================================= //
 
-LTBOOL CModelSub20CQ444::sub_10016ac3Q444(uint32* pnIndex)
+// 0x10016ac3
+LTBOOL CModelNodeQ444::SetupNodeIndicesQ444(uint32* pnIndex)
 {
 	uint32 i;
 
@@ -640,7 +612,7 @@ LTBOOL CModelSub20CQ444::sub_10016ac3Q444(uint32* pnIndex)
 
 	for (i = 0; i < m_Children.m_nElements; i++)
 	{
-		if (!m_Children[i]->sub_10016ac3Q444(pnIndex))
+		if (!m_Children[i]->SetupNodeIndicesQ444(pnIndex))
 			return LTFALSE;
 	}
 
@@ -649,7 +621,7 @@ LTBOOL CModelSub20CQ444::sub_10016ac3Q444(uint32* pnIndex)
 
 
 // ======================================================================= //
-//  0x00445f90, 51 bytes -- CModelSub20C::sub_10016b11
+//  0x00445f90, 51 bytes -- CModelNode::SetupParentIndices
 //  server.dll twin 0x10016b11 (43 bytes).  thiscall, one uint32, void.
 //
 //  The recursion's argument is this node's own 16-bit index widened
@@ -663,14 +635,15 @@ LTBOOL CModelSub20CQ444::sub_10016ac3Q444(uint32* pnIndex)
 //  shipped order at 0x10016b1b.  lithtech is identical either way.
 // ======================================================================= //
 
-void CModelSub20CQ444::sub_10016b11Q444(uint32 iParent)
+// 0x10016b11
+void CModelNodeQ444::SetupParentIndicesQ444(uint32 iParent)
 {
 	uint32 i;
 
 	m_iParent = iParent;
 
 	for (i = 0; i < m_Children.GetSize(); i++)
-		m_Children[i]->sub_10016b11Q444(m_iSelf);
+		m_Children[i]->SetupParentIndicesQ444(m_iSelf);
 }
 
 
@@ -707,15 +680,15 @@ void ModelPieceDataQ444::SetModelQ444(ModelQ444* pModel)
 //  server.dll twin 0x10016bdb (57 bytes).
 //
 //  The base constructor is a CALL in both images (0x00446184 / 0x10016be4)
-//  because it is defined out of line above.  The m_Array34 constructor is
+//  because it is defined out of line above.  The m_PieceData constructor is
 //  expanded down to vptr + two zero stores at /O2 (0x0044614c..0x0044615a)
 //  and is a call at /O1 (0x10016bec) -- the /Ot-versus-/Os split, not a
 //  source difference.
 //
 //  STATEMENT ORDER is taken from /O1, which schedules least: 0x10016bf1
-//  m_Name[0], 0x10016bf5 m_Unknown024, then `fld1` hoisted above
-//  0x10016bfb m_pModel and 0x10016bfe m_f02c, then the two 1.0f stores.
-//  (Coin flip: /O2 sinks the 5.0f store to last, so `m_f02c = 5.0f` could
+//  m_Name[0], 0x10016bf5 m_iTexture, then `fld1` hoisted above
+//  0x10016bfb m_pModel and 0x10016bfe m_fSpecularPower, then the two 1.0f stores.
+//  (Coin flip: /O2 sinks the 5.0f store to last, so `m_fSpecularPower = 5.0f` could
 //  equally be written after the two 1.0f assignments.  /O1 is the tie
 //  breaker and this is the spelling that reproduces it exactly.)
 // ======================================================================= //
@@ -724,25 +697,26 @@ ModelPieceQ444::ModelPieceQ444(ModelQ444* pModel)
 	: ModelPieceDataQ444(pModel)
 {
 	m_Name[0] = 0;
-	m_Unknown024 = 0;
+	m_iTexture = 0;
 	m_pModel = pModel;
-	m_f02c = 5.0f;                       // 0x00446171, 0x40a00000
-	m_f030 = 1.0f;                       // 0x0044616b
+	m_fSpecularPower = 5.0f;            // 0x00446171, 0x40a00000
+	m_fSpecularScale = 1.0f;            // 0x0044616b
 	m_f044 = 1.0f;                       // 0x0044616e
 }
 
 
 // ======================================================================= //
-//  0x004461e0, 88 bytes -- ModelPiece::sub_10016c3a
-//  server.dll twin 0x10016c3a (20 bytes): `m_Array34.Term(alloc)` and
+//  0x004461e0, 88 bytes -- ModelPiece::Term
+//  server.dll twin 0x10016c3a (20 bytes): `m_PieceData.Term(alloc)` and
 //  nothing else, with Term's SetSize2 a call (0x10019b76).  At /O2 the
 //  whole of SetSize2(0, pAlloc) is expanded, including BaseDelete's
 //  destroy loop (0x00446206, stride 0x24) and its allocator release.
 // ======================================================================= //
 
-void ModelPieceQ444::sub_10016c3aQ444()
+// 0x10016c3a
+void ModelPieceQ444::TermQ444()
 {
-	m_Array34.Term(m_pModel->GetAllocQ444());
+	m_PieceData.Term(m_pModel->GetAllocQ444());
 }
 
 
@@ -751,14 +725,14 @@ void ModelPieceQ444::sub_10016c3aQ444()
 //  server.dll twin 0x10016c14 (38 bytes).
 //
 //  The body is one call (0x00446184).  Everything after it is the
-//  compiler's: the m_Array34 member destructor -- its vtable restored at
+//  compiler's: the m_PieceData member destructor -- its vtable restored at
 //  0x0044618c and Term() run with the DEFAULT allocator, expanded -- and
 //  then the base destructor (0x004461d3), in that order.
 // ======================================================================= //
 
 ModelPieceQ444::~ModelPieceQ444()
 {
-	sub_10016c3aQ444();
+	TermQ444();
 }
 
 
@@ -794,27 +768,28 @@ ModelWeightSetQ444::~ModelWeightSetQ444()
 
 
 // ======================================================================= //
-//  0x00446a00, 207 bytes -- Model::sub_10017145: commonmodel.cpp's, which
+//  0x00446a00, 207 bytes -- Model::TermChildModels: commonmodel.cpp's, which
 //  now carries this file's spelling and matches both images.
 // ======================================================================= //
 
 
 // ======================================================================= //
-//  0x00446db0, 19 bytes -- Model::sub_100173fa
+//  0x00446db0, 19 bytes -- Model::AddString
 //  server.dll twin 0x100173fa (18 bytes).  thiscall, one argument.
 //
 //  Re-home a name onto the model: a straight forward into the string
 //  store at +0x84 (0x00446db4), whose lookup is 0x00445280 / 0x1001638c.
 // ======================================================================= //
 
-char* ModelQ444::sub_100173faQ444(char* pName)
+// 0x100173fa
+char* ModelQ444::AddStringQ444(char* pName)
 {
-	return m_Names.sub_1001638cQ444(pName);
+	return m_Names.AddString(pName);
 }
 
 
 // ======================================================================= //
-//  0x00446f20, 157 bytes -- Model::sub_10017517
+//  0x00446f20, 157 bytes -- Model::CalcNodeOffsets
 //  server.dll twin 0x10017517 (159 bytes).  thiscall, no arguments, void.
 //
 //  Every node's offset from its parent: the parent's transform inverted,
@@ -835,18 +810,19 @@ char* ModelQ444::sub_100173faQ444(char* pName)
 //  read is the bound the parent index is tested against (0x00446f44).
 // ======================================================================= //
 
-// NOT BUILT: commonmodel.cpp's Model::sub_10017517 is this function
+// NOT BUILT: commonmodel.cpp's Model::CalcNodeOffsets is this function
 // (lithtech.exe 0x00454270, identical in all four images), and it is the
 // one Model's load calls; nothing calls this copy.
 #if 0
-void ModelQ444::sub_10017517Q444()
+// 0x10017517
+void ModelQ444::CalcNodeOffsetsQ444()
 {
 	uint32 i;
 	LTMatrix m;
 
 	for (i = 0; i < m_NodeTransforms.m_nElements; i++)
 	{
-		CModelSub20CQ444* pNode = m_Nodes[i];
+		CModelNodeQ444* pNode = m_Nodes[i];
 
 		if (pNode->m_iParent < m_NodeTransforms.m_nElements)
 		{
@@ -891,13 +867,6 @@ void ModelQ444::sub_10017517Q444()
 //  real tree it should stay exactly where it is, in ltanimtracker.h.
 // ======================================================================= //
 
-class FrameLocatorQ444
-{
-public:
-	uint16 m_iAnim;                                     // 0x00
-	uint16 m_iFrame;                                    // 0x02
-	uint32 m_Time;                                      // 0x04
-};
 
 class AnimTimeRefQ444
 {
@@ -908,8 +877,8 @@ public:
 	          float percent);
 
 	ModelQ444*       m_pModel;                          // 0x00
-	FrameLocatorQ444 m_Prev;                            // 0x04
-	FrameLocatorQ444 m_Cur;                             // 0x0c
+	FrameLocator m_Prev;                            // 0x04
+	FrameLocator m_Cur;                             // 0x0c
 	float            m_Percent;                         // 0x14
 	uint32           m_iWeightSet;                      // 0x18
 };
@@ -939,10 +908,10 @@ void AnimTimeRefQ444::Init(ModelQ444* pModel,
 
 
 // ======================================================================= //
-//  0x004470c0, 67 bytes -- Model::sub_1001761d
+//  0x004470c0, 67 bytes -- Model::CountPieceEntries
 //  server.dll twin 0x1001761d (67 bytes).  thiscall, one uint32, uint32.
 //
-//  One of the two totals sub_100171f4 caches at +0x64/+0x68; its sibling
+//  One of the two totals SetupTables caches at +0x64/+0x68; its sibling
 //  0x00447110 (server 0x10017660) is the same walk with the level fixed at
 //  zero.  The per-piece record selector is expanded from
 //  ModelPiece::GetPieceDataQ444 above.
@@ -953,7 +922,8 @@ void AnimTimeRefQ444::Init(ModelQ444* pModel,
 //  source shape; nothing in the body can change the count.
 // ======================================================================= //
 
-uint32 ModelQ444::sub_1001761dQ444(uint32 iLOD)
+// 0x1001761d
+uint32 ModelQ444::CountPieceEntriesQ444(uint32 iLOD)
 {
 	uint32 i, total;
 	ModelPieceDataQ444* pData;
@@ -973,14 +943,15 @@ uint32 ModelQ444::sub_1001761dQ444(uint32 iLOD)
 
 
 // ======================================================================= //
-//  0x00447110, 30 bytes -- Model::sub_10017660
+//  0x00447110, 30 bytes -- Model::CountPieceLODEntries
 //  server.dll twin 0x10017660 (26 bytes).  thiscall, no arguments, uint32.
 //
-//  The other total sub_100171f4 caches: every piece's own embedded record's
+//  The other total SetupTables caches: every piece's own embedded record's
 //  first list count (+0x08, 0x00447123 / 0x10017672), summed.
 // ======================================================================= //
 
-uint32 ModelQ444::sub_10017660Q444()
+// 0x10017660
+uint32 ModelQ444::CountPieceLODEntriesQ444()
 {
 	uint32 i, total;
 
@@ -994,7 +965,7 @@ uint32 ModelQ444::sub_10017660Q444()
 
 
 // ======================================================================= //
-//  0x00447800, 83 bytes -- Model::sub_10017b8a
+//  0x00447800, 83 bytes -- Model::SetChildModel
 //  server.dll twin 0x10017b8a (67 bytes).  thiscall, four arguments,
 //  LTBOOL.
 //
@@ -1008,7 +979,8 @@ uint32 ModelQ444::sub_10017660Q444()
 //  first too.
 // ======================================================================= //
 
-LTBOOL ModelQ444::sub_10017b8aQ444(uint32 iSlot, CModelSub1D4Q444* pRec,
+// 0x10017b8a
+LTBOOL ModelQ444::SetChildModelQ444(uint32 iSlot, CChildModelRecQ444* pRec,
                                    ModelQ444* pModel, char* pName)
 {
 	if (iSlot >= 16)
@@ -1106,7 +1078,7 @@ void mn_ForceInstantiationXformAvP2Srv(uint32 nCacheSize, CMoArray<CModelXform, 
 //  /O2-shape work in existing files and reproducing them here would only
 //  duplicate the wrong bytes.  What each one is:
 //
-//   * 0x00445a90 / 101  commonmodel.obj ?sub_100167e1@CUnknownD9E4@@QAEXXZ,
+//   * 0x00445a90 / 101  commonmodel.obj ?Term@CModelAnim@@QAEXXZ,
 //     ours 94.  The gap is the node-array release: the shipped body calls
 //     BaseDelete and MATERIALISES the element count into a dead stack slot
 //     (0x00445bdf-style; here 0x00445aa5/0x00445aa8), where
@@ -1116,10 +1088,10 @@ void mn_ForceInstantiationXformAvP2Srv(uint32 nCacheSize, CMoArray<CModelXform, 
 //     m_pModel->m_NodeTransforms.m_nElements)` -- i.e. the same statement
 //     0x00445bb0 above uses -- and the seven bytes come back.
 //
-//   * 0x004467c0 / 418  commonmodel.obj ?sub_10017016@Model@@QAEXI@Z,
+//   * 0x004467c0 / 418  commonmodel.obj ?Term@Model@@QAEXI@Z,
 //     ours 426.
-//   * 0x00446b80 / 166  ?sub_1001728c@Model@@QAEII@Z, ours 195.
-//   * 0x00446c30 / 224  ?sub_100172e3@Model@@QAEII@Z, ours 228.
+//   * 0x00446b80 / 166  ?SetupNodeTransforms@Model@@QAEII@Z, ours 195.
+//   * 0x00446c30 / 224  ?SetupNodes@Model@@QAEII@Z, ours 228.
 //     All three are call-site inlining work (which call site expands which
 //     collection helper) rather than semantics -- each already matches at
 //     /O1 in server.dll.  0x00446c30 is the closest (four bytes over) and
@@ -1136,7 +1108,7 @@ void mn_ForceInstantiationXformAvP2Srv(uint32 nCacheSize, CMoArray<CModelXform, 
 //
 //  ---- THE ONE THING I COULD NOT SETTLE ---------------------------------
 //  ModelPiece's destroy loops (0x004461a4 in ~ModelPiece and 0x00446206 in
-//  sub_10016c3a) reach the element destructor as `push $0x0; call
+//  Term) reach the element destructor as `push $0x0; call
 //  0x0044ccb0`, and 0x0044ccb0 is a scalar-deleting-destructor shape:
 //  it calls 0x004460a0 (the release) and then tests bit 0 of its argument
 //  before handing the object to operator delete.  server.dll compiles the

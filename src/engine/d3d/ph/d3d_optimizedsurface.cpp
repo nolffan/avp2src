@@ -32,77 +32,16 @@
 
 #include "ltbasedefs.h"
 #include "ltpvalue.h"
+#include "d3dcaps.h"
+#include "pixelformat.h"
+#include "textureformat.h"
+#include "tlvertex.h"
+#include "surfacedata.h"
 
 
 // ------------------------------------------------------------------------------ //
 // Declarations.
 // ------------------------------------------------------------------------------ //
-
-enum BPPIdent
-{
-	BPP_8P=0,
-	BPP_8,
-	BPP_16,
-	BPP_32
-};
-
-class PFormat
-{
-public:
-	virtual void	Init(BPPIdent Type, uint32 aMask, uint32 rMask, uint32 gMask, uint32 bMask);
-
-	uint32			GetBPPShift();                      // 0x100374c1
-	uint32			GetBytesPerPixel();                 // 0x10037506
-
-	BPPIdent	m_eType;
-	uint32		m_Masks[4];
-	uint32		m_nBits[4];
-	uint32		m_FirstBits[4];
-};
-
-class FMConvertRequest
-{
-public:
-					FMConvertRequest();             // 0x10037511
-
-	PFormat			*m_pSrcFormat;
-	uint8			*m_pSrc;
-	long			m_SrcPitch;
-	void			*m_pSrcPalette;
-
-	PFormat			*m_pDestFormat;
-	uint8			*m_pDest;
-	long			m_DestPitch;
-
-	uint32			m_Width;
-	uint32			m_Height;
-
-	uint32			m_Flags;
-
-	PFormat			m_DefaultSrcFormat;
-	PFormat			m_DefaultDestFormat;
-};
-
-union GenericColor
-{
-	uint32	dwVal;
-	uint16	wVal;
-	uint8	bVal;
-};
-
-class FormatMgr
-{
-public:
-	LTRESULT		ConvertPixels(FMConvertRequest *pRequest);  // 0x1003764c
-	LTRESULT		PValueToFormatColor(PFormat *pFormat, PValue in, GenericColor &out);  // 0x10037780
-};
-
-// One texture format the device offers (d3d_texture.cpp).
-struct D3DTextureFormat
-{
-	LTLink			m_Link;                             // +0x00
-	DDPIXELFORMAT	m_PF;                               // +0x0c
-};
 
 // One 64x64 piece of an optimised surface.
 struct OptimizedTile
@@ -120,16 +59,6 @@ struct OptimizedSurface
 	OptimizedTile	m_Tiles[1];                         // +0x08, x across, then y
 };
 
-// The render data behind a CSurface.
-struct D3DRenderData
-{
-	LPDIRECTDRAWSURFACE7	m_pSurface;                 // +0x00
-	DDSURFACEDESC2			m_Desc;                     // +0x04
-	uint32					m_ColorKey;                 // +0x80
-	OptimizedSurface*		m_pOptimized;               // +0x84
-	LTBOOL					m_bTransparent;             // +0x88
-};
-
 #define OPTIMIZED_TILE_SIZE		64
 #define NUM_TILE_SIZES			6
 
@@ -143,13 +72,6 @@ extern LTBOOL					g_bInOptimized2D;       // 0x100638dc
 extern int32					g_CV_OptimizeSurfaces;  // 0x1005d750
 extern int32					g_CV_FilterOptimized;   // 0x1005dbb0
 extern int32					g_CV_Bilinear;          // 0x1005d2c4
-// The device's capabilities (d3d_init.cpp's g_D3DCaps), as far as they
-// are read here: the triangle caps (D3DPTEXTURECAPS_ in dwTextureCaps).
-struct D3DCaps
-{
-	uint8					m_pad_000[0x124];
-	D3DPRIMCAPS				m_TriCaps;              // +0x124
-};
 
 extern D3DCaps					g_D3DCaps;              // 0x100622d8 (d3d_init.cpp)
 extern D3DTextureFormat*		g_TextureFormats[];     // 0x100682c8 (d3d_texture.cpp)
@@ -675,36 +597,6 @@ LTBOOL d3d_GetOptimized2DColor(uint32 *pColor)
 // ------------------------------------------------------------------------------ //
 // The blits of an optimised surface: one textured quad per tile.
 // ------------------------------------------------------------------------------ //
-struct RenderBlitRequest
-{
-	D3DRenderData*	m_pSurface;                         // +0x00
-	uint32			m_BlitOptions;                      // +0x04
-	uint32			m_TransparentColor;                 // +0x08
-	LTRect*			m_pSrcRect;                         // +0x0c
-	LTRect*			m_pDestRect;                        // +0x10
-	float			m_Alpha;                            // +0x14
-	LTWarpPt*		m_pWarpPts;                         // +0x18
-	int				m_nWarpPts;                         // +0x1c
-};
-
-struct TLVertex
-{
-	LTVector	m_Vec;                                  // +0x00
-	float		rhw;                                    // +0x0c
-	union
-	{
-		uint32	color;                                  // +0x10
-		struct { uint8 b, g, r, a; } rgb;
-	};
-	uint32		specular;                               // +0x14
-	float		tu, tv;                                 // +0x18
-
-	void		SetTCoords(float u, float v)
-	{
-		tu = u;
-		tv = v;
-	}
-};
 
 void	InvalidateRect(LTRect *pRect);                  // 0x10022e31 (dirtyrect.cpp)
 

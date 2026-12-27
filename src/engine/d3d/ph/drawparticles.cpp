@@ -9,126 +9,22 @@
 // *********************************************************************** //
 
 #include "ltbasedefs.h"
+#include "consolevar.h"
+#include "ltobject.h"
+#include "viewparams.h"
+#define OBJECTSET_ADD_OUT_OF_LINE
+#include "d3ddevice7.h"
+#include "objectdrawlist.h"
+#include "stateset.h"
+#include "visibleset.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
 
 
 // IDirect3DDevice7, the two slots used here (index 20 and 21).
 typedef struct IDirect3DDevice7 CD3DDevice;	// g_pD3DDevice's real type, for its link name
-struct IDirect3DDevice7
-{
-public:
-	virtual long __stdcall QueryInterface(void*, void**) = 0;
-	virtual uint32  __stdcall AddRef() = 0;
-	virtual uint32  __stdcall Release() = 0;
-	virtual long __stdcall GetCaps(void*) = 0;
-	virtual long __stdcall EnumTextureFormats(void*, void*) = 0;
-	virtual long __stdcall BeginScene() = 0;
-	virtual long __stdcall EndScene() = 0;
-	virtual long __stdcall GetDirect3D(void**) = 0;
-	virtual long __stdcall SetRenderTarget(void*, uint32) = 0;
-	virtual long __stdcall GetRenderTarget(void**) = 0;
-	virtual long __stdcall Clear(uint32, void*, uint32, uint32, float, uint32) = 0;
-	virtual long __stdcall SetTransform(uint32, void*) = 0;
-	virtual long __stdcall GetTransform(uint32, void*) = 0;
-	virtual long __stdcall SetViewport(void*) = 0;
-	virtual long __stdcall MultiplyTransform(uint32, void*) = 0;
-	virtual long __stdcall GetViewport(void*) = 0;
-	virtual long __stdcall SetMaterial(void*) = 0;
-	virtual long __stdcall GetMaterial(void*) = 0;
-	virtual long __stdcall SetLight(uint32, void*) = 0;
-	virtual long __stdcall GetLight(uint32, void*) = 0;
-	virtual long __stdcall SetRenderState(uint32 state, uint32 value) = 0;
-	virtual long __stdcall GetRenderState(uint32 state, uint32* pValue) = 0;
-};
 
 extern CD3DDevice*	g_pD3DDevice;                       // 0x100638c8
 
-#define D3DRS_SRCBLEND		19
-#define D3DRS_DESTBLEND		20
-#define D3DRS_FOGENABLE		28
-#define D3DRS_FOGCOLOR		34
-
-// Sets a render state for its lifetime, restoring the old value after.
-class StateSet
-{
-public:
-	StateSet(uint32 state, uint32 val)
-	{
-		m_State = state;
-		g_pD3DDevice->GetRenderState(state, &m_OldVal);
-		g_pD3DDevice->SetRenderState(state, val);
-	}
-
-	~StateSet()
-	{
-		g_pD3DDevice->SetRenderState(m_State, m_OldVal);
-	}
-
-	uint32	m_State;
-	uint32	m_OldVal;
-};
-
-
-// The parts of LTObject drawn from here.
-struct LTObject
-{
-	uint8		m_pad_000[0x88];
-	uint32		m_Flags;                                // +0x088
-	uint32		m_Flags2;                               // +0x08c
-	uint8		m_pad_090[0xac - 0x90];
-	LTVector	m_Scale;                                // +0x0ac
-	uint8		m_pad_0b8[0x210 - 0xb8];
-	LTVector	m_SystemCenter;                         // +0x210
-	float		m_SystemRadius;                         // +0x21c
-};
-
-// The view (common_draw.cpp's), as far as it is read here: its frustum
-// planes, and the really-close (the player-view) ones.
-struct ViewParams
-{
-	uint8		m_pad_000[0x3d0];
-	LTPlane		m_ClipPlanes[6];                        // +0x3d0 (0x1005bb60)
-	LTPlane		m_ReallyClosePlanes[6];                 // +0x430 (0x1005bbc0)
-};
-
-struct VisibleSet;
-
-class BaseObjectSet
-{
-public:
-	void	Add(LTObject* pObject);                                 // 0x10023797
-	void	Draw(ViewParams* pContext,
-		         void (*pDrawFn)(ViewParams* pContext, LTObject* pObject)); // 0x100397e0
-};
-
-struct VisibleSet
-{
-	uint8		m_pad_000[0x2c4];
-	BaseObjectSet	m_ParticleSystems;                      // +0x2c4
-};
-
-class ObjectDrawList
-{
-public:
-	void	Add(LTObject* pObject,
-		        void (*pDrawFn)(ViewParams* pContext, LTObject* pObject)); // 0x10029980
-};
 
 extern ObjectDrawList*	g_pObjectDrawList;           // 0x100713cc
 extern ViewParams			g_ViewParams;             // 0x1005b790
@@ -210,8 +106,8 @@ static void d3d_DrawParticleSystem(ViewParams* pContext, LTObject* pSystem)
 	uint32 visOut;
 	uint32 srcBlend, destBlend, fogEnable, fogColor;
 
-	fRadius = MAX(pSystem->m_Scale.x, MAX(pSystem->m_Scale.y, pSystem->m_Scale.z)) * pSystem->m_SystemRadius;
-	if (!d3d_ClipSphere(&pSystem->m_SystemCenter, fRadius,
+	fRadius = MAX(pSystem->m_Scale.x, MAX(pSystem->m_Scale.y, pSystem->m_Scale.z)) * ((ParticleSystem*)pSystem)->m_SystemRadius;
+	if (!d3d_ClipSphere(&((ParticleSystem*)pSystem)->m_SystemCenter, fRadius,
 		(pSystem->m_Flags & FLAG_REALLYCLOSE) ? g_ViewParams.m_ReallyClosePlanes : g_ViewParams.m_ClipPlanes, &visOut))
 		return;
 

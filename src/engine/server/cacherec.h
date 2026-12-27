@@ -18,7 +18,7 @@ public:
 
 	LTLink m_Link;                           // +0x00
 	void*  m_hFile;                          // +0x0c
-	float  m_f10;                            // +0x10
+	float  m_fDuration;                      // +0x10
 	uint32 m_n14;                            // +0x14
 	uint32 m_bWanted;                        // +0x18
 };

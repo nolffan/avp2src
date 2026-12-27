@@ -35,91 +35,25 @@
 
 // clientmgr.h's CClientFileRef: three fields, 0xc bytes, zeroed by its
 // inline constructor.
-class CFileIdentQ474
-{
-public:
-	CFileIdentQ474() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
+#include "clientfileref.h"
 
-	uint32 m_nFileType;                       // 0x00
-	char*  m_pFilename;                       // 0x04
-	uint16 m_nLocalID;                        // 0x08
-};
+class CClientMgr;
 
-class CClientMgrQ474;
-
-class ILTStreamQ474
-{
-public:
-	virtual void _v00() = 0;
-	virtual void Release() = 0;                                // slot 0x04
-	// ltbasedefs.h's ILTStream order: Read at 0x08 and ErrorStatus at 0x10.
-	virtual LTRESULT Read(void* pData, uint32 size) = 0;       // slot 0x08
-	virtual LTRESULT ReadString(char* pStr, uint32 max) = 0;   // slot 0x0c
-	virtual LTRESULT ErrorStatus() = 0;                        // slot 0x10
-};
+#include "spritetypes.h"
 
 // The loader's layout (0x00483a88..0x00483aaa, 0x00483b4d..0x00483b96).
-class CSpriteAnimQ474
-{
-public:
-	char   m_sName[32];                                        // 0x00
-	void** m_Frames;                                           // 0x20
-	uint32 m_nFrames;                                          // 0x24
-	uint32 m_MsAnimLength;                                     // 0x28
-	uint32 m_MsFrameRate;                                      // 0x2c
-	uint32 m_bKeyed;                                           // 0x30
-	uint32 m_ColourKey;                                        // 0x34
-	uint32 m_bTranslucent;                                     // 0x38
-};
-
-class CSpriteQ474
-{
-public:
-	LTLink           m_Link;                                   // 0x00  m_pData
-	                                                           //       points at
-	                                                           //       the sprite
-	CSpriteAnimQ474* m_Anims;                                  // 0x0c
-	uint32           m_nAnims;                                 // 0x10
-};
 
 // 0x0041ff90 -- lttexmod.cpp: resolve one CClientFileRef to a SharedTexture.
-void* cm_FindSharedTextureQ474(CClientMgrQ474* pMgr, CFileIdentQ474* pIdent);
+void* cm_FindSharedTextureQ474(CClientMgr* pMgr, CClientFileRef* pIdent);
 
 
 // ---- csvis.cpp's views, for the tracker --------------------------------- //
 
 // A sprite frame: the texture it shows first.
-class CSpriteFrameQ414
-{
-public:
-	uint32 m_pTexture;                                         // 0x00
-};
 
 // One animation, at the offsets 0x00483d00 reads.
-class CSpriteAnimQ414
-{
-public:
-	uint8             m_pad_00[0x20];
-	CSpriteFrameQ414* m_Frames;                                // 0x20
-	uint32            m_nFrames;                               // 0x24
-	uint32            m_MsAnimLength;                          // 0x28
-	uint32            m_MsFrameRate;                           // 0x2c
-	uint8             m_pad_30[0x3c - 0x30];   // 0x3c records: 0x00483c91
-};
 
 // The sprite tracker, 20 bytes.  (names ours)
-#define SC_PLAYQ414  1
-#define SC_LOOPQ414  2
-
-class CSpriteTrackerQ414
-{
-public:
-	void*             m_pSprite;                               // 0x00
-	CSpriteAnimQ414*  m_pCurAnim;                              // 0x04
-	CSpriteFrameQ414* m_pCurFrame;                             // 0x08
-	uint32            m_MsCurTime;                             // 0x0c
-	uint32            m_Flags;                                 // 0x10
-};
 
 
 // ======================================================================= //
@@ -134,14 +68,14 @@ public:
 //  after the call), then per animation five dwords and per frame a
 //  uint16-length texture name (refused over 1000, 0x00483bb3) resolved
 //  through 0x0041ff90.  The stream's error status decides the result;
-//  failure frees through 0x00483c60 (clientmgr2.cpp's sub_483c60).
+//  failure frees through 0x00483c60 (clientmgr2.cpp's spr_Destroy).
 // ======================================================================= //
 void* dalloc(uint32 size);                                     // 0x00428fd0
 void  spr_DestroyQ474(CSpriteQ474* pSprite);                   // 0x00483c60
 
-CSpriteQ474* spr_LoadQ474(CClientMgrQ474* pMgr, ILTStreamQ474* pStream)
+CSpriteQ474* spr_LoadQ474(CClientMgr* pMgr, ILTStreamQ474* pStream)
 {
-	CFileIdentQ474   ref;
+	CClientFileRef   ref;
 	CSpriteQ474*     pSprite;
 	CSpriteAnimQ474* pAnim;
 	uint32           i, j;
@@ -206,9 +140,9 @@ Error:
 //  spr_Destroy -- 0x00483c60, spr_InitTracker -- 0x00483cc0
 //
 //  The two sprite-module functions just ahead of spr_UpdateTracker in the
-//  image.  clientmgr2.cpp calls the first as sub_483c60 and
+//  image.  clientmgr2.cpp calls the first as spr_Destroy and
 //  clientmgr.h / cmodelload.cpp / partfm.cpp declare the second as
-//  sub_483cc0.  The sprite header is 0x14 bytes (0x00483a60 allocates it):
+//  spr_InitTracker.  The sprite header is 0x14 bytes (0x00483a60 allocates it):
 //  a list link, then the animation array (+0x0c, 0x3c-byte records) and its
 //  count (+0x10).  Every free goes to dfree (0x00429080).  (names ours,
 //  after the SDK's spr_ prefix)

@@ -18,108 +18,22 @@
 #include <d3d.h>
 
 #include "ltbasedefs.h"
+#include "colors.h"
+#include "consolevar.h"
+#include "ltobject.h"
+#include "rendertexture.h"
+#include "sharedtexture.h"
+#include "texpair.h"
+#include "viewparams.h"
+#include "clipvert.h"
+#include "objectdrawlist.h"
+#include "renderstatelist.h"
+#include "sceneworld.h"
+#include "stateset.h"
+#include "visibleset.h"
 
-
-
-struct LTObject
-{
-	uint8		m_pad_000[0x88];
-	uint32		m_Flags;                                // +0x088
-	uint32		m_Flags2;                               // +0x08c
-	uint8		m_pad_090[0x94 - 0x90];
-	uint8		m_ColorR, m_ColorG, m_ColorB, m_ColorA;     // +0x094
-	uint8		m_pad_098[0x9c - 0x98];
-	LTRotation	m_Rotation;                             // +0x09c
-	float		m_ScaleX;                               // +0x0ac
-	float		m_ScaleY;                               // +0x0b0
-	float		m_ScaleZ;                               // +0x0b4
-	uint8		m_pad_0b8[0xbc - 0xb8];
-	char		m_ObjectType;                           // +0x0bc
-	uint8		m_pad_0bd[0x194 - 0xbd];
-	LTVector	m_Pos;                                  // +0x194
-	uint8		m_pad_1a0[0x1b4 - 0x1a0];
-	void*		m_pCurAnim;                             // +0x1b4
-	struct SpriteEntry*	m_pCurFrame;                    // +0x1b8
-	uint8		m_pad_1bc[0x1c4 - 0x1bc];
-	HPOLY		m_ClipperPoly;                          // +0x1c4
-};
-
-// The clip vertex (the sprite's TL vertex as the clippers see it).
-struct ClipVert
-{
-	LTVector	m_vPos;                                 // +0x00
-	float		m_fRHW;                                 // +0x0c
-	uint32		m_Diffuse;                              // +0x10
-	uint32		m_Specular;                             // +0x14
-	float		m_fU;                                   // +0x18
-	float		m_fV;                                   // +0x1c
-};
-
-
-struct SpriteEntry
-{
-	void*		m_pTex;                                 // +0x00
-};
-
-// The view being drawn (common_draw.cpp's g_ViewParams).
-struct ViewParams
-{
-	uint8		m_pad_000[0x88];
-	float		m_NearZ;                                // +0x088
-	uint8		m_pad_08c[0x94 - 0x8c];
-	float		m_fScaleX;                              // +0x094 the view's sprite scale
-	float		m_fScaleY;                              // +0x098
-	uint8		m_pad_09c[0x15c - 0x9c];
-	LTMatrix	m_mWorldToCamera;                       // +0x15c
-	LTMatrix	m_mProjection;                          // +0x19c
-	uint8		m_pad_1dc[0x2dc - 0x1dc];
-	LTMatrix	m_mReallyCloseToCamera;                 // +0x2dc
-	uint8		m_pad_31c[0x4b4 - 0x31c];
-	LTVector	m_Pos;                                  // +0x4b4
-};
-
-typedef void (*DrawObjectFn)(ViewParams* pContext, LTObject* pObject);
 
 extern void		AddDebugMessage(int32 debugLevel, const char* pMsg, ...);  // 0x10013b13
-
-class BaseObjectSet
-{
-public:
-	void		Add(LTObject *pObject)
-	{
-		if(m_nObjects < m_nMaxObjects)
-		{
-			m_pObjects[m_nObjects] = pObject;
-			m_nObjects++;
-		}
-		else
-		{
-			AddDebugMessage(1, "Set '%s' overflowed", m_pSetName);
-		}
-	}
-
-	void		Draw(ViewParams* pContext, DrawObjectFn fn);  // 0x100397e0
-
-	LTObject	**m_pObjects;                           // +0x00
-	uint32		m_nObjects;                             // +0x04
-	LTLink		m_Link;                                 // +0x08
-	uint32		m_nMaxObjects;                          // +0x14
-	const char	*m_pSetName;                            // +0x18
-	LTObject	**m_pArray;                             // +0x1c
-};
-
-struct VisibleSet
-{
-	uint8			m_pad_000[0x1a4];
-	BaseObjectSet	m_TranslucentSprites;               // +0x1a4
-	BaseObjectSet	m_NoZSprites;                       // +0x1c4
-};
-
-class ObjectDrawList
-{
-public:
-	void	Add(LTObject* pObject, DrawObjectFn fn);    // 0x10029980
-};
 
 extern LPDIRECT3DDEVICE7	g_pD3DDevice;               // 0x100638c8
 extern uint32				g_ZBufferState;             // 0x10062438
@@ -136,49 +50,6 @@ extern void		d3d_DrawRotatableSprite(ViewParams *pContext, LTObject *pObject, LT
 					float scaleX, float scaleY, void *pTex);    // 0x1002f0d0
 
 
-// A texture in video memory, one for each stage it is bound to.
-class RTexture
-{
-public:
-	virtual			~RTexture();
-	virtual LTBOOL	IsValid();
-	virtual uint32	GetFlags();
-	virtual uint32	GetWidth();                         // +0x0c
-	virtual uint32	GetHeight();                        // +0x10
-
-	uint8					m_pad_04[0x0c - 0x04];
-	LPDIRECTDRAWSURFACE7	m_pSurface;                 // +0x0c
-	uint8					m_pad_10[0x30 - 0x10];
-	RTexture*				m_pNext;                    // +0x30
-	uint8					m_pad_34[0x44 - 0x34];
-	uint16					m_LOD;                      // +0x44
-};
-
-class CRenderStateList
-{
-public:
-	void		Restore();                              // 0x10022a86
-	void		Apply(CRenderStateList* pList, uint32 iStage);  // 0x10022a97
-};
-
-struct SharedTexture
-{
-	uint8				m_pad_00[0x0c];
-	RTexture*			m_pRenderData;                  // +0x0c
-	uint8				m_pad_10[0x30 - 0x10];
-	uint16				m_FrameCode;                    // +0x30
-	uint8				m_pad_32[0x34 - 0x32];
-	CRenderStateList*	m_pStateList;                   // +0x34
-	uint8				m_pad_38[0x3c - 0x38];
-	uint32				m_MipShift;                     // +0x3c (the first mipmap used)
-};
-
-// A colour's bytes, and a sprite's colour.
-struct ColorBytes
-{
-	uint8		b, g, r, a;
-};
-
 typedef ColorBytes SpriteColor;
 
 struct TLVertex;
@@ -193,11 +64,6 @@ extern CRenderStateList		g_SavedStates;              // 0x10069728 (d3d_savedsta
 extern uint32				g_iCurTextureStage;         // 0x100638c0
 extern uint16				g_CurTextureFrameCode;      // 0x1005d250
 extern RTexture*			g_pCurTextures[];           // 0x10067270
-// A texture stage's texel size (d3d_texture.cpp's, one per stage).
-struct TexPair
-{
-	float	u, v;
-};
 
 extern TexPair				g_TexelSize[];              // 0x100672a8 (d3d_texture.cpp)
 extern LTVector				g_vGlobalLightColor;        // 0x1005b780
@@ -207,7 +73,6 @@ extern RTexture*	d3d_CreateRenderTexture(SharedTexture* pTexture, uint32 iStage,
 extern void			d3d_SetTextureDirect(RTexture* pTexture);   // 0x10007a89
 extern RTexture*	d3d_GetStageTexture(RTexture* pTexture, uint8 iStage);  // 0x10009300
 extern void			d3d_RotationToMatrix(LTRotation* pRot, LTMatrix* pMat);   // 0x1003655d
-struct LightTable;
 extern void			d3d_GetLightGridColor(LightTable* pTable, LTVector* pPos, uint8* pColor);  // 0x1000c818 (drawmodel.cpp)
 extern void			d3d_GetDynamicLightAdd(ModelInstance* pInstance, LTVector* pAdd);  // 0x10010010 (d3d_viewparams.cpp)
 extern LTBOOL		d3d_ClipTLVerts(TLVertex** ppVerts, int* pnVerts, ViewParams* pParams, uint32 flags);  // 0x1000aec6
@@ -228,86 +93,9 @@ inline int32 RoundF(float f)
 }
 
 
-// The world polygon a sprite is clipped to.
-struct SpritePolyVert
-{
-	LTVector*	m_pVec;                                 // +0x00
-	uint8		m_pad_04[0x18 - 0x04];
-};
-
-struct SpriteWorldPoly
-{
-	uint8			m_pad_00[0x28];
-	LTPlane*		m_pPlane;                           // +0x28
-	uint8			m_pad_2c[0x54 - 0x2c];
-	uint16			m_nVerts;                           // +0x54
-	uint16			m_pad_56;
-	SpritePolyVert	m_Verts[1];                         // +0x58
-};
-
-class SpriteWorldBsp
-{
-public:
-	virtual void			Slot00();
-	virtual void			Slot04();
-	virtual void			Slot08();
-	virtual SpriteWorldPoly*	GetPolyFromHPoly(HPOLY hPoly);  // +0x0c
-};
-
-struct SpriteWorldModel
-{
-	uint8			m_pad_00[0x04];
-	SpriteWorldBsp*	m_pBsp;                             // +0x04
-};
-
-struct SceneWorld
-{
-	SpriteWorldPoly* GetPolyFromHPoly(HPOLY hPoly)
-	{
-		uint32 iWorld;
-		SpriteWorldModel* pModel;
-
-		iWorld = hPoly >> 16;
-		if (iWorld >= m_nWorldModels)
-			return LTNULL;
-
-		pModel = m_WorldModels[iWorld];
-		if (!pModel)
-			return LTNULL;
-
-		return pModel->m_pBsp->GetPolyFromHPoly(hPoly);
-	}
-
-	uint8				m_pad_000[0xfc];
-	uint8				m_LightTable[0x18c - 0xfc];     // +0x0fc (the light grid)
-	SpriteWorldModel**	m_WorldModels;                  // +0x18c
-	uint32				m_nWorldModels;                 // +0x190
-};
-
 extern SceneWorld*		g_pSceneWorld;                  // 0x1005c208
 extern uint32			g_nClipPasses;                  // 0x1005c124
 
-
-// This can be used to set a state, and it will automatically restore the
-// state's value in its destructor.
-class StateSet
-{
-public:
-	StateSet(D3DRENDERSTATETYPE state, uint32 val)
-	{
-		m_State = state;
-		g_pD3DDevice->GetRenderState(state, (unsigned long *)&m_OldVal);
-		g_pD3DDevice->SetRenderState(state, val);
-	}
-
-	~StateSet()
-	{
-		g_pD3DDevice->SetRenderState(m_State, m_OldVal);
-	}
-
-	D3DRENDERSTATETYPE	m_State;
-	uint32				m_OldVal;
-};
 
 #define PHFLAG_SPRITE_NOZ		0x10
 #define PHFLAG_ROTATABLESPRITE	0x08
@@ -385,10 +173,10 @@ void d3d_DrawSprite(ViewParams *pContext, LTObject *pObject)
 	void *pAnim;
 	uint32 srcBlend, destBlend, dwFog, dwFogColor;
 
-	pAnim = pObject->m_pCurAnim;
-	pSe = pObject->m_pCurFrame;
+	pAnim = ((SpriteInstance*)pObject)->m_pCurAnim;
+	pSe = ((SpriteInstance*)pObject)->m_pCurFrame;
 
-	if (pAnim && pSe && pSe->m_pTex)
+	if (pAnim && pSe && ((void *)pSe->m_pTex))
 	{
 		g_ClipFlags = 0x3f;
 
@@ -402,12 +190,12 @@ void d3d_DrawSprite(ViewParams *pContext, LTObject *pObject)
 		if (pObject->m_Flags & PHFLAG_ROTATABLESPRITE)
 		{
 			d3d_DrawRotatableSprite(pContext, pObject, &pObject->m_Pos,
-				pObject->m_ScaleX, pObject->m_ScaleY, pSe->m_pTex);
+				pObject->m_Scale.x, pObject->m_Scale.y, ((void *)pSe->m_pTex));
 		}
 		else
 		{
 			d3d_DrawFlatSprite(pContext, pObject, &pObject->m_Pos,
-				pObject->m_ScaleX, pObject->m_ScaleY, pSe->m_pTex);
+				pObject->m_Scale.x, pObject->m_Scale.y, ((void *)pSe->m_pTex));
 		}
 	}
 }
@@ -430,15 +218,6 @@ static const float SPRITE_MINFACTORDIST		= 10.0f;
 static const float SPRITE_MAXFACTORDIST		= 500.0f;
 static const float SPRITE_MINFACTOR			= 0.1f;
 static const float SPRITE_MAXFACTOR			= 2.0f;
-
-// The renderer's console variables (common_stuff.cpp's CD3DConVar), as
-// far as they are read here.
-class CD3DConVar
-{
-public:
-	int32		m_nValue;                               // +0x00
-	float		m_fValue;                               // +0x04
-};
 
 extern CD3DConVar		g_CV_ReallyCloseNearZ;          // 0x1005a328 (d3d_viewparams.cpp)
 extern CD3DConVar		g_CV_NearZ;                     // 0x1005b748 (d3d_viewparams.cpp)
@@ -555,8 +334,8 @@ void d3d_DrawFlatSprite(ViewParams *pContext, LTObject *pObject, LTVector *pPos,
 	vStart = g_TexelSize[0].v * 2.0f;
 	vEnd = (fHeight - 2.0f) * g_TexelSize[0].v;
 
-	fSizeX = fWidth * pContext->m_fScaleX * scaleX;
-	fSizeY = fHeight * pContext->m_fScaleY * scaleY;
+	fSizeX = fWidth * pContext->m_fFovXScale * scaleX;
+	fSizeY = fHeight * pContext->m_fFovYScale * scaleY;
 
 	if (pObject->m_Flags & PHFLAG_GLOWSPRITE)
 	{
@@ -573,7 +352,7 @@ void d3d_DrawFlatSprite(ViewParams *pContext, LTObject *pObject, LTVector *pPos,
 	color.a = pObject->m_ColorA;
 	if (!(pObject->m_Flags & PHFLAG_NOLIGHT) && g_pSceneWorld)
 	{
-		d3d_GetLightGridColor((LightTable*)g_pSceneWorld->m_LightTable, &pObject->m_Pos, (uint8*)&lightColor);
+		d3d_GetLightGridColor(&g_pSceneWorld->m_LightTable, &pObject->m_Pos, (uint8*)&lightColor);
 		d3d_GetDynamicLightAdd((ModelInstance*)pObject, &vAdd);
 
 		r = ((float)pObject->m_ColorR * g_vGlobalLightColor.x + vAdd.x) * ((float)lightColor.r * (1.0f / 255.0f));
@@ -608,32 +387,32 @@ void d3d_DrawFlatSprite(ViewParams *pContext, LTObject *pObject, LTVector *pPos,
 	verts[0].m_vPos.x = vCamPos.x - fSizeX;
 	verts[0].m_vPos.y = vCamPos.y + fSizeY;
 	verts[0].m_vPos.z = vCamPos.z;
-	verts[0].m_Diffuse = *(uint32*)&color;
-	verts[0].m_Specular = specular;
+	verts[0].m_Diffuse.m_n = *(uint32*)&color;
+	verts[0].m_Specular.m_n = specular;
 	verts[0].m_fU = uStart;
 	verts[0].m_fV = vStart;
 
 	verts[1].m_vPos.x = vCamPos.x + fSizeX;
 	verts[1].m_vPos.y = vCamPos.y + fSizeY;
 	verts[1].m_vPos.z = vCamPos.z;
-	verts[1].m_Diffuse = *(uint32*)&color;
-	verts[1].m_Specular = specular;
+	verts[1].m_Diffuse.m_n = *(uint32*)&color;
+	verts[1].m_Specular.m_n = specular;
 	verts[1].m_fU = uEnd;
 	verts[1].m_fV = vStart;
 
 	verts[2].m_vPos.x = vCamPos.x + fSizeX;
 	verts[2].m_vPos.y = vCamPos.y - fSizeY;
 	verts[2].m_vPos.z = vCamPos.z;
-	verts[2].m_Diffuse = *(uint32*)&color;
-	verts[2].m_Specular = specular;
+	verts[2].m_Diffuse.m_n = *(uint32*)&color;
+	verts[2].m_Specular.m_n = specular;
 	verts[2].m_fU = uEnd;
 	verts[2].m_fV = vEnd;
 
 	verts[3].m_vPos.x = vCamPos.x - fSizeX;
 	verts[3].m_vPos.y = vCamPos.y - fSizeY;
 	verts[3].m_vPos.z = vCamPos.z;
-	verts[3].m_Diffuse = *(uint32*)&color;
-	verts[3].m_Specular = specular;
+	verts[3].m_Diffuse.m_n = *(uint32*)&color;
+	verts[3].m_Specular.m_n = specular;
 	verts[3].m_fU = uStart;
 	verts[3].m_fV = vEnd;
 
@@ -805,19 +584,19 @@ void d3d_DrawRotatableSprite(ViewParams *pContext, LTObject *pObject, LTVector *
 
 	d3d_RotationToMatrix(&pObject->m_Rotation, &mRot);
 
-	mRot.m[0][0] *= pObject->m_ScaleX;
+	mRot.m[0][0] *= pObject->m_Scale.x;
 	mRot.m[0][3] = pObject->m_Pos.x;
 	mRot.m[1][3] = pObject->m_Pos.y;
 	mRot.m[2][3] = pObject->m_Pos.z;
-	mRot.m[1][0] *= pObject->m_ScaleX;
+	mRot.m[1][0] *= pObject->m_Scale.x;
 	vForward.Init(0.0f, 0.0f, -1.0f);
-	mRot.m[2][0] *= pObject->m_ScaleX;
-	mRot.m[0][1] *= pObject->m_ScaleY;
-	mRot.m[1][1] *= pObject->m_ScaleY;
-	mRot.m[2][1] *= pObject->m_ScaleY;
-	mRot.m[0][2] *= pObject->m_ScaleZ;
-	mRot.m[1][2] *= pObject->m_ScaleZ;
-	mRot.m[2][2] *= pObject->m_ScaleZ;
+	mRot.m[2][0] *= pObject->m_Scale.x;
+	mRot.m[0][1] *= pObject->m_Scale.y;
+	mRot.m[1][1] *= pObject->m_Scale.y;
+	mRot.m[2][1] *= pObject->m_Scale.y;
+	mRot.m[0][2] *= pObject->m_Scale.z;
+	mRot.m[1][2] *= pObject->m_Scale.z;
+	mRot.m[2][2] *= pObject->m_Scale.z;
 
 	MatVMul_3x3(&vDir, &mRot, &vForward);
 	vForward = vDir;
@@ -829,7 +608,7 @@ void d3d_DrawRotatableSprite(ViewParams *pContext, LTObject *pObject, LTVector *
 	color.a = pObject->m_ColorA;
 	if (!(pObject->m_Flags & PHFLAG_NOLIGHT) && g_pSceneWorld)
 	{
-		d3d_GetLightGridColor((LightTable*)g_pSceneWorld->m_LightTable, &pObject->m_Pos, (uint8*)&lightColor);
+		d3d_GetLightGridColor(&g_pSceneWorld->m_LightTable, &pObject->m_Pos, (uint8*)&lightColor);
 		d3d_GetDynamicLightAdd((ModelInstance*)pObject, &vAdd);
 
 		r = ((float)pObject->m_ColorR * g_vGlobalLightColor.x + vAdd.x) * ((float)lightColor.r * (1.0f / 255.0f));
@@ -865,34 +644,34 @@ void d3d_DrawRotatableSprite(ViewParams *pContext, LTObject *pObject, LTVector *
 	verts[pOrder[0]].m_vPos.Init(fWidth, fHeight, 0.0f);
 	verts[pOrder[0]].m_fU = uMin;
 	verts[pOrder[0]].m_fV = vMin;
-	verts[pOrder[0]].m_Diffuse = *(uint32*)&color;
-	verts[pOrder[0]].m_Specular = specular;
+	verts[pOrder[0]].m_Diffuse.m_n = *(uint32*)&color;
+	verts[pOrder[0]].m_Specular.m_n = specular;
 
 	verts[pOrder[1]].m_vPos.Init(-fWidth, fHeight, 0.0f);
 	verts[pOrder[1]].m_fU = uMax;
 	verts[pOrder[1]].m_fV = vMin;
-	verts[pOrder[1]].m_Diffuse = *(uint32*)&color;
-	verts[pOrder[1]].m_Specular = specular;
+	verts[pOrder[1]].m_Diffuse.m_n = *(uint32*)&color;
+	verts[pOrder[1]].m_Specular.m_n = specular;
 
 	verts[pOrder[2]].m_vPos.Init(-fWidth, -fHeight, 0.0f);
 	verts[pOrder[2]].m_fU = uMax;
 	verts[pOrder[2]].m_fV = vMax;
-	verts[pOrder[2]].m_Diffuse = *(uint32*)&color;
-	verts[pOrder[2]].m_Specular = specular;
+	verts[pOrder[2]].m_Diffuse.m_n = *(uint32*)&color;
+	verts[pOrder[2]].m_Specular.m_n = specular;
 
 	verts[pOrder[3]].m_vPos.Init(fWidth, -fHeight, 0.0f);
 	verts[pOrder[3]].m_fU = uMin;
 	verts[pOrder[3]].m_fV = vMax;
-	verts[pOrder[3]].m_Diffuse = *(uint32*)&color;
-	verts[pOrder[3]].m_Specular = specular;
+	verts[pOrder[3]].m_Diffuse.m_n = *(uint32*)&color;
+	verts[pOrder[3]].m_Specular.m_n = specular;
 
 	d3d_TransformSpriteVerts((SpriteVert*)verts, 4, &mRot);
 
 	pVerts = verts;
 	nVerts = 4;
-	if (pObject->m_ClipperPoly != INVALID_HPOLY)
+	if (((SpriteInstance*)pObject)->m_ClipperPoly != INVALID_HPOLY)
 	{
-		if (!d3d_ClipSprite(pObject, pObject->m_ClipperPoly, &pVerts, &nVerts, clippedVerts))
+		if (!d3d_ClipSprite(pObject, ((SpriteInstance*)pObject)->m_ClipperPoly, &pVerts, &nVerts, clippedVerts))
 			return;
 	}
 
@@ -992,11 +771,11 @@ inline void LerpClipVert(ClipVert* a, ClipVert* b, ClipVert* dst, float t)
 {
 	dst->m_fU = (b->m_fU - a->m_fU) * t + a->m_fU;
 	dst->m_fV = (b->m_fV - a->m_fV) * t + a->m_fV;
-	((uint8*)&dst->m_Diffuse)[2]  = (uint8)RoundF((((uint8*)&b->m_Diffuse)[2]  - ((uint8*)&a->m_Diffuse)[2])  * t + ((uint8*)&a->m_Diffuse)[2]);
-	((uint8*)&dst->m_Diffuse)[1]  = (uint8)RoundF((((uint8*)&b->m_Diffuse)[1]  - ((uint8*)&a->m_Diffuse)[1])  * t + ((uint8*)&a->m_Diffuse)[1]);
-	((uint8*)&dst->m_Diffuse)[0]  = (uint8)RoundF((((uint8*)&b->m_Diffuse)[0]  - ((uint8*)&a->m_Diffuse)[0])  * t + ((uint8*)&a->m_Diffuse)[0]);
-	((uint8*)&dst->m_Diffuse)[3]  = (uint8)RoundF((((uint8*)&b->m_Diffuse)[3]  - ((uint8*)&a->m_Diffuse)[3])  * t + ((uint8*)&a->m_Diffuse)[3]);
-	((uint8*)&dst->m_Specular)[3] = (uint8)RoundF((((uint8*)&b->m_Specular)[3] - ((uint8*)&a->m_Specular)[3]) * t + ((uint8*)&a->m_Specular)[3]);
+	((uint8*)&dst->m_Diffuse.m_n)[2]  = (uint8)RoundF((((uint8*)&b->m_Diffuse.m_n)[2]  - ((uint8*)&a->m_Diffuse.m_n)[2])  * t + ((uint8*)&a->m_Diffuse.m_n)[2]);
+	((uint8*)&dst->m_Diffuse.m_n)[1]  = (uint8)RoundF((((uint8*)&b->m_Diffuse.m_n)[1]  - ((uint8*)&a->m_Diffuse.m_n)[1])  * t + ((uint8*)&a->m_Diffuse.m_n)[1]);
+	((uint8*)&dst->m_Diffuse.m_n)[0]  = (uint8)RoundF((((uint8*)&b->m_Diffuse.m_n)[0]  - ((uint8*)&a->m_Diffuse.m_n)[0])  * t + ((uint8*)&a->m_Diffuse.m_n)[0]);
+	((uint8*)&dst->m_Diffuse.m_n)[3]  = (uint8)RoundF((((uint8*)&b->m_Diffuse.m_n)[3]  - ((uint8*)&a->m_Diffuse.m_n)[3])  * t + ((uint8*)&a->m_Diffuse.m_n)[3]);
+	((uint8*)&dst->m_Specular.m_n)[3] = (uint8)RoundF((((uint8*)&b->m_Specular.m_n)[3] - ((uint8*)&a->m_Specular.m_n)[3]) * t + ((uint8*)&a->m_Specular.m_n)[3]);
 }
 
 
@@ -1018,11 +797,11 @@ LTBOOL d3d_ClipSprite(LTObject *pInstance, uint32 hPoly, ClipVert **ppPoints, in
 {
 	LTPlane thePlane;
 	float dot, d1, d2, t;
-	SpritePolyVert *pPrevPoint, *pCurPoint, *pEndPoint;
+	SPolyVertex *pPrevPoint, *pCurPoint, *pEndPoint;
 	LTVector vecTo;
 	ClipVert *pVerts;
 	int32 nVerts;
-	SpriteWorldPoly *pPoly;
+	WorldPoly *pPoly;
 	int bInside[50], *pInside;
 	int32 nInside, iPrev, iCur;
 	ClipVert *pPrev, *pCur, *pEnd, *pOldOut;

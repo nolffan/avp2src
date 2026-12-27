@@ -31,75 +31,19 @@
 
 #include "ltbasedefs.h"
 #include "../../LT2/lithshared/stdlith/struct_bank.h"
+#include "sharedtexture.h"
+#include "texpair.h"
+#include "tlvertex.h"
+#include "viewparams.h"
+#include "worldpoly.h"
+#include "renderstatelist.h"
+#include "renderstruct.h"
+#include "sceneworld.h"
 
 
-struct SharedTexture;
-class CRenderStateList;
-
-// One texture's polygons queued for the lightmap pass.
-struct LMBucket
-{
-	SharedTexture	*m_pTexture;	// +0x00
-	struct QueuedPoly	*m_pPolies;	// +0x04
-	LMBucket		*m_pNext;		// +0x08
-};
-
-struct SharedTexture
-{
-	uint8			m_Pad[0x1c];
-	LMBucket		*m_pLMBucket;	// +0x1c
-	uint8			m_Pad20[0x34 - 0x20];
-	CRenderStateList	*m_pStateList;	// +0x34
-};
-
-struct Surface
-{
-	uint8			m_Pad[0x2c];
-	SharedTexture	*m_pTexture;	// +0x2c
-	uint32			m_Flags;		// +0x30
-};
 
 #define SURF_NOLIGHTMAP_DEFER	0x8000
 
-struct SPolyVertex;
-
-struct WorldPoly
-{
-	uint8		m_Pad[0x14];
-	uint16		m_PageFlags;	// +0x14, 0x3800: the lightmap basis
-	uint8		m_Pad16[0x28 - 0x16];
-	LTVector	*m_pNormal;		// +0x28
-	Surface		*m_pSurface;	// +0x2c
-	void		*m_pLMData;		// +0x30
-	uint8		m_Pad34[0x38 - 0x34];
-	LTVector	m_LMOrigin;		// +0x38
-	uint8		m_Pad44[0x54 - 0x44];
-	uint16		m_nVertices;	// +0x54
-	uint16		m_nExtraVertices;	// +0x56
-	SPolyVertex	*m_Vertices[1];	// +0x58 (SPolyVertex, 0x18 bytes each)
-};
-
-struct SPolyVertex
-{
-	LTVector*	m_pVec;                                 // +0x00
-	float		m_U;                                    // +0x04
-	float		m_V;                                    // +0x08
-	float		m_LMU;                                  // +0x0c
-	float		m_LMV;                                  // +0x10
-	uint8		m_Color[3];                             // +0x14 (b, g, r)
-	uint8		m_pad_17;
-};
-
-// A vertex with one set of coordinates.
-struct TLVertex
-{
-	LTVector	m_Vec;                                  // +0x00
-	float		m_RHW;                                  // +0x0c
-	uint32		m_Color;                                // +0x10
-	uint32		m_Specular;                             // +0x14
-	float		m_TU;                                   // +0x18
-	float		m_TV;                                   // +0x1c
-};
 
 // A vertex with the base texture's and the lightmap's coordinates.
 struct LMTLVertex
@@ -118,28 +62,6 @@ struct LMTLVertex
 	float		m_TV;                                   // +0x1c
 	float		m_LMU;                                  // +0x20
 	float		m_LMV;                                  // +0x24
-};
-
-struct TexPair
-{
-	float	u, v;
-};
-
-// The world being drawn, as far as it is used here.
-struct SceneWorld
-{
-	uint8		m_Pad[0xf8];
-	float		m_LMGridSize;                           // +0xf8
-};
-
-// A polygon queued for a pass (d3d_draw.cpp's DeferredPoly).
-struct QueuedPoly
-{
-	WorldPoly		*m_pPoly;                           // +0x00
-	uint32			m_Reserved04[2];
-	uint32			m_ClipFlags;                        // +0x0c
-	QueuedPoly		*m_pNext;                           // +0x10
-	uint32			m_Reserved14;
 };
 
 typedef LTBOOL (*QueuedPolyFn)(WorldPoly *pPoly);
@@ -166,24 +88,10 @@ extern uint8				g_LightTableG[256];         // 0x1005fb9c
 extern uint8				g_LightTableB[256];         // 0x1005fc9c
 extern uint8				g_VertexAlpha;              // 0x1005d20c
 
-// The current render context: its first member is the screen-space
-// texture the deferred polygons are drawn with.
-struct RenderContext
-{
-	SharedTexture	*m_pScreenTexture;                  // +0x00
-};
 extern RenderContext*		g_pRenderContext;           // 0x1005b778
 
-class CRenderStateList
-{
-public:
-	void		Restore();                              // 0x10022a86
-	void		Apply(CRenderStateList *pList, uint32 iStage);  // 0x10022a97
-};
 extern CRenderStateList		g_SavedStates;              // 0x10069728
 
-struct ViewParams;
-struct ViewParams;
 extern ViewParams			g_ViewParams;             // 0x1005b790
 
 LTBOOL	d3d_ClipTLVerts(TLVertex** ppVerts, int* pnVerts, ViewParams* pParams, uint32 flags);  // 0x1000aec6
@@ -193,18 +101,15 @@ void d3d_GetLMAxes(int iBasis, LTVector *pNormal, LTVector *pRight, LTVector *pU
 extern QueuedPoly*	d3d_QueuePoly(void* pPoly, void* pList, uint32 nType);  // 0x10007ddb
 int		d3d_SetTexture(SharedTexture* pTexture, uint32 iStage, uint32 iLOD); // 0x100079e4
 void	d3d_SetupScreenScale();                         // 0x10007930
-struct RenderPoly;
-void	d3d_LightLMPoly(RenderPoly* pPoly, ClipVert2* pVerts, uint32 nVerts);  // 0x100083ec (drawmodel_clip.cpp)
+void	d3d_LightLMPoly(WorldPoly* pPoly, ClipVert2* pVerts, uint32 nVerts);  // 0x100083ec (drawmodel_clip.cpp)
 uint32	d3d_SetLightmapTexture(WorldPoly* pPoly, uint32 iStage);  // 0x10009e55
 void	dd_ConsolePrint(const char* pMsg, ...);         // 0x10013ade
-struct RenderPoly;
-struct DeferredPoly;
-void	d3d_DeferPoly(RenderPoly* pPoly);               // 0x10014970
+void	d3d_DeferPoly(WorldPoly* pPoly);               // 0x10014970
 void	d3d_FreeDeferredPolies(DeferredPoly* pList);    // 0x10014d30
 uint32	d3d_GetTextureFlags(SharedTexture *pSharedTexture, uint32 stage);  // 0x10021eb0
 LTBOOL	d3d_DrawPolyLightmap(WorldPoly* pPoly, LTBOOL bNew);  // 0x10021cd0 (d3d_texture.cpp)
 
-LMBucket*	g_LightmapPolyList;                         // 0x1005fda0
+TexQueue*	g_LightmapPolyList;                         // 0x1005fda0
 LTBOOL		g_bLightmapModulate2X;                      // 0x10082ebc
 
 LTBOOL	d3d_DrawLightmapPoly(WorldPoly *pPoly);
@@ -223,7 +128,7 @@ LTBOOL	d3d_FlushPolyQueue(QueuedPoly *pList, QueuedPolyFn fn, LTBOOL bFree, Queu
 // deferred ones drawn with the screen texture.
 void d3d_MultiPassFlush()
 {
-	LMBucket *pCur, *pNext, *pDrawn;
+	TexQueue *pCur, *pNext, *pDrawn;
 	QueuedPoly *pDeferred;
 	unsigned long oldColorOp;
 
@@ -235,36 +140,36 @@ void d3d_MultiPassFlush()
 	{
 		pNext = pCur->m_pNext;
 
-		if(pCur->m_pPolies)
+		if(pCur->m_pPolys)
 		{
-			if(d3d_GetTextureFlags(pCur->m_pPolies->m_pPoly->m_pSurface->m_pTexture, g_iCurTextureStage))
+			if(d3d_GetTextureFlags(pCur->m_pPolys->m_pPoly->m_pSurface->m_pTexture, g_iCurTextureStage))
 			{
-				if(d3d_FlushPolyQueue(pCur->m_pPolies, d3d_DrawLightmapPoly, LTFALSE, &pDeferred))
+				if(d3d_FlushPolyQueue(pCur->m_pPolys, d3d_DrawLightmapPoly, LTFALSE, &pDeferred))
 				{
 					pCur->m_pNext = pDrawn;
 					pDrawn = pCur;
-					pCur->m_pTexture->m_pLMBucket = LTNULL;
+					pCur->m_pTexture->m_Queues[0] = LTNULL;
 					pCur = pNext;
 					continue;
 				}
 
-				d3d_FreeDeferredPolies((DeferredPoly*)pCur->m_pPolies);
+				d3d_FreeDeferredPolies((DeferredPoly*)pCur->m_pPolys);
 			}
 			else
 			{
-				d3d_FlushPolyQueue(pCur->m_pPolies, d3d_DrawLightmapPoly, LTTRUE, &pDeferred);
+				d3d_FlushPolyQueue(pCur->m_pPolys, d3d_DrawLightmapPoly, LTTRUE, &pDeferred);
 			}
 		}
 
-		pCur->m_pTexture->m_pLMBucket = LTNULL;
+		pCur->m_pTexture->m_Queues[0] = LTNULL;
 		sb_Free(&g_ClipPointBank, pCur);
 		pCur = pNext;
 	}
 
 	if(pDeferred)
 	{
-		if(g_pRenderContext && g_pRenderContext->m_pScreenTexture)
-			d3d_SetTexture(g_pRenderContext->m_pScreenTexture, g_TextureStage, 0);
+		if(g_pRenderContext && g_pRenderContext->m_pTexture)
+			d3d_SetTexture(g_pRenderContext->m_pTexture, g_TextureStage, 0);
 
 		d3d_SetupScreenScale();
 		d3d_FlushPolyQueue(pDeferred, d3d_DrawScreenLMPoly, LTTRUE, (QueuedPoly**)-1);
@@ -280,10 +185,10 @@ void d3d_MultiPassFlush()
 		{
 			pNext = pCur->m_pNext;
 
-			if(pCur->m_pPolies && pCur->m_pPolies->m_pPoly->m_pSurface->m_pTexture)
+			if(pCur->m_pPolys && pCur->m_pPolys->m_pPoly->m_pSurface->m_pTexture)
 			{
-				d3d_SetTexture(pCur->m_pPolies->m_pPoly->m_pSurface->m_pTexture, g_iCurTextureStage, 0);
-				d3d_FlushPolyQueue(pCur->m_pPolies, d3d_DrawLightmapOnly, LTTRUE, (QueuedPoly**)-1);
+				d3d_SetTexture(pCur->m_pPolys->m_pPoly->m_pSurface->m_pTexture, g_iCurTextureStage, 0);
+				d3d_FlushPolyQueue(pCur->m_pPolys, d3d_DrawLightmapOnly, LTTRUE, (QueuedPoly**)-1);
 			}
 
 			sb_Free(&g_ClipPointBank, pCur);
@@ -311,15 +216,15 @@ LTBOOL d3d_DrawLightmapPoly(WorldPoly *pPoly)
 	uint32 i;
 	int nVerts;
 
-	pIn = (SPolyVertex*)pPoly->m_Vertices;
-	if(pPoly->m_nVertices > MAX_LMPASS_VERTS)
+	pIn = (SPolyVertex*)pPoly->m_Verts;
+	if(pPoly->m_nVerts > MAX_LMPASS_VERTS)
 	{
 		dd_ConsolePrint("Error: vertex buffer overflow");
 		return LTFALSE;
 	}
 
 	pOut = verts;
-	for(i=0; i < pPoly->m_nVertices; i++)
+	for(i=0; i < pPoly->m_nVerts; i++)
 	{
 		pOut->m_Vec.x = pIn->m_pVec->x;
 		pOut->m_Vec.y = pIn->m_pVec->y;
@@ -333,28 +238,28 @@ LTBOOL d3d_DrawLightmapPoly(WorldPoly *pPoly)
 	}
 
 	pVerts = verts;
-	nVerts = pPoly->m_nVertices;
+	nVerts = pPoly->m_nVerts;
 	if(!d3d_ClipLMVerts((ClipVert2**)&pVerts, (int32*)&nVerts, &g_ViewParams, 0))
 		return LTFALSE;
 
-	if(pPoly->m_pLMData && d3d_DrawPolyLightmap(pPoly, 0))
+	if(((void *)pPoly->m_pLights) && d3d_DrawPolyLightmap(pPoly, 0))
 	{
 		if(pVerts == verts)
 		{
-			d3d_SetupLMPolyCoords(pPoly, pVerts, (SPolyVertex*)pPoly->m_Vertices, nVerts);
+			d3d_SetupLMPolyCoords(pPoly, pVerts, (SPolyVertex*)pPoly->m_Verts, nVerts);
 		}
 		else
 		{
 			pVerts = verts;
-			nVerts = pPoly->m_nVertices;
-			d3d_SetupLMPolyVerts(pPoly, verts, (SPolyVertex*)pPoly->m_Vertices, nVerts);
+			nVerts = pPoly->m_nVerts;
+			d3d_SetupLMPolyVerts(pPoly, verts, (SPolyVertex*)pPoly->m_Verts, nVerts);
 			if(!d3d_ClipLMVerts((ClipVert2**)&pVerts, (int32*)&nVerts, &g_ViewParams, 0))
 				return LTFALSE;
 		}
 	}
 	else if(!d3d_SetLightmapTexture(pPoly, g_TextureStage))
 	{
-		d3d_DeferPoly((RenderPoly*)pPoly);
+		d3d_DeferPoly((WorldPoly*)pPoly);
 		return LTFALSE;
 	}
 
@@ -387,7 +292,7 @@ void d3d_SetupLMPolyVerts(WorldPoly *pPoly, LMTLVertex *pOut, SPolyVertex *pIn, 
 	LTVector right, up, vec;
 	int i;
 
-	d3d_GetLMAxes((pPoly->m_PageFlags >> 11) & 7, pPoly->m_pNormal, &right, &up);
+	d3d_GetLMAxes((pPoly->m_PageFlags >> 11) & 7, ((LTVector *)pPoly->m_pPlane), &right, &up);
 
 	for(i=0; i < nVerts; i++)
 	{
@@ -413,7 +318,7 @@ void d3d_SetupLMPolyCoords(WorldPoly *pPoly, LMTLVertex *pOut, SPolyVertex *pIn,
 	LTVector right, up, vec;
 	int i;
 
-	d3d_GetLMAxes((pPoly->m_PageFlags >> 11) & 7, pPoly->m_pNormal, &right, &up);
+	d3d_GetLMAxes((pPoly->m_PageFlags >> 11) & 7, ((LTVector *)pPoly->m_pPlane), &right, &up);
 
 	for(i=0; i < nVerts; i++)
 	{
@@ -435,7 +340,7 @@ LTBOOL d3d_DrawLightmapOnly(WorldPoly *pPoly)
 	uint32 i;
 	int nVerts;
 
-	pIn = (SPolyVertex*)pPoly->m_Vertices;
+	pIn = (SPolyVertex*)pPoly->m_Verts;
 #ifdef AVP2SRC_MODERN
 	// The same unchecked copy as d3d_DrawScreenLMPoly's (below).
 	if(pPoly->m_nVertices > MAX_LMPOLY_VERTS)
@@ -445,20 +350,20 @@ LTBOOL d3d_DrawLightmapOnly(WorldPoly *pPoly)
 	}
 #endif
 	pOut = verts;
-	for(i=0; i < pPoly->m_nVertices; i++)
+	for(i=0; i < pPoly->m_nVerts; i++)
 	{
 		pOut->m_Vec.x = pIn->m_pVec->x;
 		pOut->m_Vec.y = pIn->m_pVec->y;
 		pOut->m_Vec.z = pIn->m_pVec->z;
-		pOut->m_TU = g_TexelSize[0].u * pIn->m_U;
-		pOut->m_TV = g_TexelSize[0].v * pIn->m_V;
-		pOut->m_Color = g_WorldColor;
+		pOut->tu = g_TexelSize[0].u * pIn->m_U;
+		pOut->tv = g_TexelSize[0].v * pIn->m_V;
+		pOut->color = g_WorldColor;
 		pIn++;
 		pOut++;
 	}
 
 	pVerts = verts;
-	nVerts = pPoly->m_nVertices;
+	nVerts = pPoly->m_nVerts;
 	if(!d3d_ClipTLVerts(&pVerts, &nVerts, (ViewParams*)&g_ViewParams, 0))
 		return LTFALSE;
 
@@ -482,7 +387,7 @@ LTBOOL d3d_DrawScreenLMPoly(WorldPoly *pPoly)
 	uint32 i;
 	int nVerts;
 
-	pIn = (SPolyVertex*)pPoly->m_Vertices;
+	pIn = (SPolyVertex*)pPoly->m_Verts;
 #ifdef AVP2SRC_MODERN
 	if(pPoly->m_nVertices > MAX_LMPOLY_VERTS)
 	{
@@ -491,7 +396,7 @@ LTBOOL d3d_DrawScreenLMPoly(WorldPoly *pPoly)
 	}
 #endif
 	pOut = verts;
-	for(i=0; i < pPoly->m_nVertices; i++)
+	for(i=0; i < pPoly->m_nVerts; i++)
 	{
 		pOut->m_Vec.x = pIn->m_pVec->x;
 		pOut->m_Vec.y = pIn->m_pVec->y;
@@ -508,8 +413,8 @@ LTBOOL d3d_DrawScreenLMPoly(WorldPoly *pPoly)
 	}
 
 	pVerts = verts;
-	nVerts = pPoly->m_nVertices;
-	d3d_LightLMPoly((RenderPoly*)pPoly, (ClipVert2*)verts, nVerts);
+	nVerts = pPoly->m_nVerts;
+	d3d_LightLMPoly((WorldPoly*)pPoly, (ClipVert2*)verts, nVerts);
 	if(!d3d_ClipLMVerts((ClipVert2**)&pVerts, (int32*)&nVerts, &g_ViewParams, 0))
 		return LTFALSE;
 
@@ -758,12 +663,6 @@ struct SegmentStack
 	SegmentStackEntry	m_Entries[MAX_SEGMENT_STACK];
 };
 
-struct ViewParams
-{
-	uint8		m_Pad[0x4b4];
-	LTVector	m_vViewPos;                             // +0x4b4
-};
-
 extern uint16	g_CurFrameCode;                         // 0x1005d238 (common_draw.cpp)
 
 #define OT_WORLDMODEL	2
@@ -820,7 +719,7 @@ void d3d_GetSegmentPolies(SegmentObject *pObject, SegmentQuery *pQuery)
 
 			if (pNode->m_pPoly->m_wFrameCode == g_CurFrameCode &&
 				pQuery->m_pList->m_nPolies < MAX_SEGMENT_POLIES &&
-				pNode->GetPlane()->DistTo(g_ViewParams.m_vViewPos) > 1.0f &&
+				pNode->GetPlane()->DistTo(g_ViewParams.m_Pos) > 1.0f &&
 				pNode->GetPlane()->m_Normal.Dot(vDir) < 0.7f &&
 				(vMid - pNode->m_pPoly->m_vCenter).Mag() < pNode->m_pPoly->m_fRadius + pQuery->m_fRadius)
 			{

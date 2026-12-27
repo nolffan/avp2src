@@ -2,7 +2,7 @@
 # ext/tools/mkvtabobj.py makes them an object linked ahead of ours). One slot
 # per line: the symbol of ours the scoreboard places at the shipped slot's target.
 
-vtable ??_7?$CWorldPolyArray@PAVCWorldPolyRec@@@@6B@ 0x10069430  # compiled with 1 slots
+vtable ??_7?$CWorldPolyArray@PAVWorldPolyOwner@@@@6B@ 0x10069430  # compiled with 1 slots
     ?GenBegin@?$CMoArray@VTCPQueryResponse_A@@VDefaultCache@@@@UBE?AVGenListPos@@XZ
     ?GenIsValid@?$CMoArray@VTCPQueryResponse_A@@VDefaultCache@@@@UBEIABVGenListPos@@@Z
     ?GenGetNext@?$CMoArray@PAXVDefaultCache@@@@UBEPAXAAVGenListPos@@@Z
@@ -34,7 +34,7 @@ vtable ??_7CAbstractIO@@6B@ 0x10069fb4  # compiled with 4 slots; 1 _purecall whe
     ?Release@CAbstractIO@@UAEXXZ
     ?Release@CFileStream@@UAEXXZ
 vtable ??_7CLTServer@@6B@ 0x1006a4b8  # compiled with 125 slots; 79 _purecall where the shipped slot is concrete
-    ?StartHMessageWrite@CLTServerWriteView@@QAEPAVILTMessage@@XZ
+    ?StartHMessageWrite@CLTServer@@QAEPAVILTMessage@@XZ
     ?WriteToMessageFloat@ILTCSBase@@UAEKPAVILTMessage@@M@Z  # the compiled slot, kept over ?WriteToMessageFloat@CLTServer@@QAEKPAVIMessageWrite@@M@Z placed there
     ?WriteToMessageByte@ILTCSBase@@UAEKPAVILTMessage@@E@Z  # the compiled slot, kept over ?WriteToMessageByte@CLTServer@@QAEKPAVIMessageWrite@@E@Z placed there
     ?WriteToMessageWord@ILTCSBase@@UAEKPAVILTMessage@@G@Z  # the compiled slot, kept over ?WriteToMessageWord@CLTServer@@QAEKPAVIMessageWrite@@G@Z placed there
@@ -162,7 +162,7 @@ vtable ??_7CLTServer@@6B@ 0x1006a4b8  # compiled with 125 slots; 79 _purecall wh
 vtable ??_7CObjContainer@@6B@ 0x1006a2f8  # compiled with 14 slots
     ??_GCObjContainer@@UAEPAXI@Z  # the compiled slot, kept over ??_GCObjSprite@@UAEPAXI@Z placed there
     ?WantsTreeQ458@CObjWorldModelQ458@@QAEIPAVCWorldTreeQ458@@@Z  # the class's own, placed here, over the inherited ?_v04@CObjBase@@UAEIPAVCObjVisitor@@@Z
-    ?sub_10024d41@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
+    ?TermLinks@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
     ?GetDims@CObjBase@@UAEXPAV?$_CVector@M@@0@Z
     ?ForwardToWorldBsp@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v10@CObjBase@@UAEIXZ
     ?GetLink@CObjWorldModel@@QAEPAVLTLink@@K@Z  # the class's own, placed here, over the inherited ?_v14@CObjBase@@UAEPAXK@Z
@@ -178,7 +178,7 @@ vtable ??_7CObjContainer@@6B@ 0x1006a2f8  # compiled with 14 slots
 vtable ??_7CObjWorldModel@@6B@ 0x1006a0bc  # compiled with 14 slots
     ??_GCObjWorldModel@@UAEPAXI@Z  # the compiled slot, kept over ??_GCStreamFields@@UAEPAXI@Z placed there
     ?WantsTreeQ458@CObjWorldModelQ458@@QAEIPAVCWorldTreeQ458@@@Z  # the class's own, placed here, over the inherited ?_v04@CObjBase@@UAEIPAVCObjVisitor@@@Z
-    ?sub_10024d41@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
+    ?TermLinks@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
     ?GetDims@CObjBase@@UAEXPAV?$_CVector@M@@0@Z
     ?ForwardToWorldBsp@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v10@CObjBase@@UAEIXZ
     ?GetLink@CObjWorldModel@@QAEPAVLTLink@@K@Z  # the class's own, placed here, over the inherited ?_v14@CObjBase@@UAEPAXK@Z
@@ -207,44 +207,6 @@ vtable ??_7CObjectMoverQ47C@@6B@ 0x1006aa34  # compiled with 13 slots
     ?_v30@CObjectMoverQ47C@@UAEKXZ  # the compiled slot, kept over ?GetUnknown928Value@CObjectMover@@UAEKXZ placed there
     ?_v34@CObjectMoverQ47C@@UAEKPAVLTObject@@PAV?$_CVector@M@@@Z
 vtable ??_7CSaveLoadMessage@@6B@ 0x100696f8  # compiled with 1 slots
-    ?WantsExtraLink@CWTObj_D@@UAEIXZ  # placed by shape
-    ?WantsExtraLink@CWTObj_D@@UAEIXZ  # placed by shape
-    ?ReadByteFL@LMessageImpl@@QAEKAAE@Z
-    ?ReadWordFL@LMessageImpl@@QAEKAAG@Z
-    ?ReadFloatFL@LMessageImpl@@QAEKAAM@Z
-    ?ReadFloatFL@LMessageImpl@@QAEKAAM@Z
-    ?ReadStringFL@LMessageImpl@@QAEKPADK@Z
-    ?ReadHStringFL@LMessageImpl@@QAEKAAPAUHSTRING_t@@@Z
-    ?ReadHStringAsStringFL@LMessageImpl@@QAEKPADK@Z
-    ?ReadChecked@CSaveIO@@QAEKPAXK@Z
-    ?ReadVectorFL@LMessageImpl@@QAEKAAV?$_CVector@M@@@Z
-    ?ReadCompVectorFL@LMessageImpl@@QAEKAAV?$_CVector@M@@@Z
-    ?ReadCompPosFL@LMessageImpl@@QAEKAAV?$_CVector@M@@@Z
-    ?ReadRotationFL@LMessageImpl@@QAEKAAVLTRotation@@@Z
-    ?ReadCompRotationFL@LMessageImpl@@QAEKAAVLTRotation@@@Z
-    ?ReadMessageFL@LMessageImpl@@QAEKAAPAV1@@Z
-    ?ReadObjectFL@LMessageImpl@@QAEKAAPAVLTObject@@@Z
-    ?WriteByte@LMessageImpl@@QAEKE@Z
-    ?WriteWord@LMessageImpl@@QAEKG@Z
-    ?WriteFloat@LMessageImpl@@QAEKM@Z
-    ?WriteFloat@LMessageImpl@@QAEKM@Z
-    ?WriteString@LMessageImpl@@QAEKPAD@Z
-    ?WriteVector@LMessageImpl@@QAEKAAV?$_CVector@M@@@Z
-    ?WriteCompVector@LMessageImpl@@QAEKAAV?$_CVector@M@@@Z
-    ?WriteCompPos@LMessageImpl@@QAEKAAV?$_CVector@M@@@Z
-    ?WriteRotation@LMessageImpl@@QAEKAAVLTRotation@@@Z
-    ?WriteCompRotation@LMessageImpl@@QAEKAAVLTRotation@@@Z
-    ?WriteChecked@CSaveIO@@QAEKPAXK@Z
-    ?WriteMessage@LMessageImpl@@QAEKPAVIMessageWrite@@@Z
-    ?WriteHString@LMessageImpl@@QAEKPAUHSTRING_t@@@Z
-    ?WriteHStringFormatted@LMessageImpl@@QAAKHZZ
-    ?WriteHStringArgList@LMessageImpl@@QAEKHPAPAD@Z
-    ?WriteStringAsHString@LMessageImpl@@QAEKPAD@Z
-    ?WriteObject@LMessageImpl@@QAEKPAVLTObject@@@Z
-    ?WantsExtraLink@CWTObj_D@@UAEIXZ  # placed by shape
-    ?GetNothing@CSaveIO@@QAEKPAK@Z
-    ?Flush@CRezFileDirectoryEmulation@@UAEHXZ  # the same code as what is placed there
-vtable ??_7CSaveLoadMessageQ4S@@6B@ 0x100696f8  # compiled with 1 slots
     ?WantsExtraLink@CWTObj_D@@UAEIXZ  # placed by shape
     ?WantsExtraLink@CWTObj_D@@UAEIXZ  # placed by shape
     ?ReadByteFL@LMessageImpl@@QAEKAAE@Z
@@ -342,7 +304,7 @@ vtable ??_7CWorldTable@@6B@ 0x1006963c  # compiled with 1 slots
     ?GenFindElement@?$CMoArray@PAXVDefaultCache@@@@UBEIABQAXAAVGenListPos@@@Z
     ?SetCacheSize@?$CMoArray@VTCPQueryResponse_A@@VDefaultCache@@@@QAEXK@Z
 vtable ??_7CWorldTree_E@@6B@ 0x1006ab98  # compiled with 7 slots; 3 _purecall where the shipped slot is concrete
-    ?FindNodeFromPath@CWorldTree_E@@UAEPAVCWTNode_E@@PAUWTPath_E@@@Z
+    ?FindNodeFromPath@CWorldTree_E@@UAEPAVCWTNode_D@@PAUWTPath_E@@@Z
     ?IntersectSegment@CWorldTree_E@@UAEKPAV?$_CVector@M@@0PAX1K@Z
     ?DoSegQuery@CWorldTree_E@@UAEKPAUWTSegQuery_E@@@Z
     ?FindObjectsOnPoint@CWorldTree_F@@UAEXPAV?$_CVector@M@@P6AXPAVCWTObj_F@@PAX@Z2K@Z

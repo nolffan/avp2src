@@ -11,113 +11,20 @@
 
 #include "ltbasedefs.h"
 #include "../../LT2/lithshared/stdlith/dynarray.h"
+#include "consolevar.h"
+#include "countadder.h"
+#include "ltobject.h"
+#include "objecthandler.h"
+#include "scenedesc.h"
+#include "viewparams.h"
+#include "renderstruct.h"
+#include "visibleset.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	uint8		m_pad_08[0x20 - 0x08];
-};
 
 
 // The profiling counters (TU14: 0x10013fb7, 0x10013fd5, 0x10013fe0).
-#define CSTART_NONE			0
-
-class CounterFinal
-{
-public:
-					CounterFinal(unsigned long startMode=CSTART_NONE);
-	unsigned long	m_Data[2];
-};
-
-typedef CounterFinal Counter;
-
-void			cnt_StartCounterFinal(CounterFinal &cCounter);
-unsigned long	cnt_EndCounterFinal(CounterFinal &cCounter);
-
-inline void cnt_StartCounter(Counter &cCounter) { cnt_StartCounterFinal(cCounter); }
-inline unsigned long cnt_EndCounter(Counter &cCounter) { return cnt_EndCounterFinal(cCounter); }
-
-class CountAdder
-{
-	public:
-		CountAdder(uint32 *pNum)
-		{
-			m_pNum = pNum;
-			cnt_StartCounter(m_Counter);
-		}
-		~CountAdder()
-		{
-			*m_pNum += cnt_EndCounter(m_Counter);
-		}
-		Counter m_Counter;
-		uint32 *m_pNum;
-};
 
 
-struct LTObject
-{
-	uint8		m_pad_000[0x88];
-	uint32		m_Flags;                                // +0x088
-	uint32		m_Flags2;                               // +0x08c
-	uint8		m_pad_090[0x194 - 0x90];
-	LTVector	m_Pos;                                  // +0x194
-};
-
-struct ViewParams
-{
-	uint8		m_pad_000[0x4b4];
-	LTVector	m_Pos;                                  // +0x4b4
-	uint8		m_pad_4c0[0x4d4 - 0x4c0];
-	uint32		m_bDrawHidden;                          // +0x4d4
-};
-
-typedef void (*DrawObjectFn)(ViewParams* pContext, LTObject* pObject);
-
-// The renderer's view of the engine's RenderStruct.
-struct RenderStruct
-{
-	uint8		m_pad_00[0x24];
-	void		(*m_pfnPoll)();                         // +0x24
-	uint8		m_pad_28[0x60 - 0x28];
-	uint32		m_SortedTicks;                          // +0x60
-	uint32		m_ObjectTicks;                          // +0x64
-	uint32		m_FlushTicks;                           // +0x68
-};
-
-struct SceneDesc
-{
-	uint8		m_pad_00[0x10];
-	uint32*		m_pVisTicks;                            // +0x10
-};
-
-struct BaseObjectSet
-{
-	LTObject	**m_pObjects;                           // +0x00
-	uint32		m_nObjects;                             // +0x04
-	uint8		m_pad_08[0x20 - 0x08];
-};
-
-struct VisibleSet
-{
-	uint8			m_pad_000[0x164];
-	BaseObjectSet	m_Set164;                           // +0x164
-	uint8			m_pad_184[0x1a4 - 0x184];
-	BaseObjectSet	m_Set1a4;                           // +0x1a4
-	uint8			m_pad_1c4[0x204 - 0x1c4];
-	BaseObjectSet	m_Set204;                           // +0x204
-	uint8			m_pad_224[0x284 - 0x224];
-	BaseObjectSet	m_Set284;                           // +0x284
-	BaseObjectSet	m_Set2a4;                           // +0x2a4
-	BaseObjectSet	m_Set2c4;                           // +0x2c4
-	uint8			m_pad_2e4[0x304 - 0x2e4];
-	BaseObjectSet	m_Set304;                           // +0x304
-};
 
 extern RenderStruct*	g_pStruct;                      // 0x1005df08
 extern SceneDesc*	g_pSceneDesc;                   // 0x1005c14c (common_draw.cpp)
@@ -150,20 +57,6 @@ extern void		d3d_UnsetTranslucentObjectStates(LTBOOL bZWrite);
 //  The object handler table.
 // ---------------------------------------------------------------------- //
 #define NUM_OBJECTTYPES		11
-
-struct ObjectHandler
-{
-	// One-time module init and term.
-	void		(*m_ModuleInit)();
-	void		(*m_ModuleTerm)();
-	uint32		m_bModuleInitted;
-
-	// This is called before each frame.
-	void		(*m_PreFrameFn)();
-
-	// This is called as objects are tagged visible.
-	void		(*m_ProcessObjectFn)(LTObject *pObject);
-};
 
 extern void d3d_InitModels();                           // 0x1000b722 (drawmodel.cpp)
 extern void d3d_TermModels();                           // 0x1000b75a (drawmodel.cpp)
@@ -354,13 +247,13 @@ void d3d_FlushObjectQueues()
 
 		static ObjectDrawList s_DrawList;
 
-		uint32 nObjects = d3d_GetVisibleSet()->m_Set304.m_nObjects +
-		                  d3d_GetVisibleSet()->m_Set2c4.m_nObjects +
-		                  d3d_GetVisibleSet()->m_Set2a4.m_nObjects +
-		                  d3d_GetVisibleSet()->m_Set284.m_nObjects +
-		                  d3d_GetVisibleSet()->m_Set204.m_nObjects +
-		                  d3d_GetVisibleSet()->m_Set1a4.m_nObjects +
-		                  d3d_GetVisibleSet()->m_Set164.m_nObjects;
+		uint32 nObjects = d3d_GetVisibleSet()->m_TranslucentCanvases.m_nObjects +
+		                  d3d_GetVisibleSet()->m_ParticleSystems.m_nObjects +
+		                  d3d_GetVisibleSet()->m_LineSystems.m_nObjects +
+		                  d3d_GetVisibleSet()->m_TranslucentPolyGrids.m_nObjects +
+		                  d3d_GetVisibleSet()->m_TranslucentWorldModels.m_nObjects +
+		                  d3d_GetVisibleSet()->m_TranslucentSprites.m_nObjects +
+		                  d3d_GetVisibleSet()->m_TranslucentModels.m_nObjects;
 		if (nObjects > s_DrawList.GetSize())
 			s_DrawList.SetSize(nObjects);
 

@@ -38,25 +38,17 @@
 #include <math.h>
 #include <stdio.h>
 #include "ltbasedefs.h"
+#include "colors.h"
+#include "consolevar.h"
+#include "d3dcaps.h"
+#include "d3ddeviceinfo.h"
+#include "pixelformat.h"
+#include "renderworld.h"
+#include "renderstruct.h"
+#include "renderstructinit.h"
 
 
 // A console variable (common_stuff.cpp).
-typedef void* HLTPARAM;
-
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32       m_nValue;                                   // +0x00
-	float       m_fValue;                                   // +0x04
-	float       m_fDefault;                                 // +0x08
-	int32*      m_pnValue;                                  // +0x0c
-	float*      m_pfValue;                                  // +0x10
-	const char* m_pName;                                    // +0x14
-	HLTPARAM    m_hParam;                                   // +0x18
-	CD3DConVar* m_pNext;                                    // +0x1c
-};
 
 
 // The console variables this file reads (common_stuff.cpp).
@@ -84,14 +76,6 @@ extern uint32               g_1005d2c0;                     // 0x1005d2c0 (commo
 // g_bInOptimized2D (0x100638dc): this file's, below.
 extern uint32               g_ScreenWidth;                  // 0x1005d8cc (common_init.cpp)
 extern uint32               g_ScreenHeight;                 // 0x1005d9c0
-
-// The screen's pixel format (pixelformat.cpp's PFormat).
-class PFormat
-{
-public:
-	void*       m_pVTable;
-	uint32      m_eType;                                    // +0x04
-};
 
 #define BPP_16  2
 
@@ -132,36 +116,10 @@ public:
 
 CLMAllocator* d3d_GetLMAllocator();                         // 0x100331d1 (lmdynamic.cpp)
 
-// The world the engine hands the renderer.
-struct RenderWorld
-{
-	uint8       m_Reserved00[0x08];
-	void*       m_pWorldData;                               // +0x08
-	uint16      m_wFlags;                                   // +0x0c
-	uint16      m_Pad0e;
-};
-
 
 // The engine's RenderStruct, as far as this file reaches into it.
-typedef void* HLTPARAM;
-
-struct RenderStruct
-{
-	uint8       m_Reserved00[0x14];
-	void      (*ConsolePrint)(char* pMsg, ...);             // +0x14
-	HLTPARAM  (*GetParameter)(char* pName);                 // +0x18
-	float     (*GetParameterValueFloat)(HLTPARAM hParam);   // +0x1c
-	char*     (*GetParameterValueString)(HLTPARAM hParam);  // +0x20
-};
 
 extern RenderStruct* g_pStruct;                             // 0x1005df08 (common_stuff.cpp)
-
-struct RenderStructInit
-{
-	int         m_RendererVersion;                          // +0x000
-	RMode       m_Mode;                                     // +0x004
-	void*       m_hWnd;                                     // +0x218
-};
 
 void    d3d_FreeDevice();                                   // 0x10011800 (common_init.cpp)
 
@@ -188,27 +146,6 @@ DDPIXELFORMAT       g_ZBufferFormat;                        // 0x10062868
 uint32*             g_pnZFormats;                           // 0x10062434
 DDPIXELFORMAT*      g_pZFormats;                            // 0x100638bc
 
-// What the device can do, read when it is created (d3d_InitDevice).
-struct D3DCaps
-{
-	LTBOOL          m_bSrcBlendSrcColor;                    // +0x000 0x100622d8
-	LTBOOL          m_bDestBlendSrcAlpha;                   // +0x004
-	LTBOOL          m_bTBlendAdd;                           // +0x008
-	LTBOOL          m_bTBlendModulate;                      // +0x00c
-	LTBOOL          m_bDither;                              // +0x010
-	LTBOOL          m_bDrawPrim;                            // +0x014
-	LTBOOL          m_bVidMemTextures;                      // +0x018
-	LTBOOL          m_bSysMemTextures;                      // +0x01c
-	LTBOOL          m_bAGPTextures;                         // +0x020
-	int32           m_nZBufferBits;                         // +0x024
-	int32           m_nDeviceBits;                          // +0x028
-	uint32          m_dwTextureMem;                         // +0x02c
-	uint32          m_dwVideoMem;                           // +0x030
-	LTBOOL          m_bSurfacesLargerThanScreen;            // +0x034
-	D3DDEVICEDESC7  m_Desc;                                 // +0x038
-	D3DPRIMCAPS     m_TriCaps;                              // +0x124
-};
-
 D3DCaps             g_D3DCaps;                              // 0x100622d8
 uint32              g_ZBufferState;                         // 0x10062438
 
@@ -228,10 +165,6 @@ extern int32    g_LastTableFog;                             // 0x1005dd78
 extern int32    g_LastDither;                               // 0x1005d970
 extern int32    g_LastBilinear;                             // 0x1005d484
 
-struct FogColor
-{
-	uint8   r, g, b;
-};
 extern FogColor g_FogColor;                                 // 0x1005dad8
 extern float    g_FogColorR, g_FogColorG, g_FogColorB;      // 0x1005d478..
 
@@ -764,13 +697,6 @@ LTBOOL d3d_CreateZBufferAndDevice(RenderStructInit* pInit, GUID guid)
 }
 
 
-// The rest of the device start-up (the other files').
-struct D3DDeviceInfo
-{
-	uint8       m_Reserved00[0x20];
-	GUID*       m_pDriverGUID;                              // +0x20
-};
-
 extern LTBOOL               g_bRunWindowed;                 // 0x1005d538 (common_init.cpp)
 extern int32                g_1005d4a8;                     // 0x1005d4a8 (common_stuff.cpp: blit, not flip)
 extern IDirectDrawSurface7* g_pFrontBuffer;                 // 0x1005d2ac (common_init.cpp)
@@ -1153,8 +1079,8 @@ void* d3d_CreateWorld(void** pWorldData)
 	if (!pWorld)
 		return LTNULL;
 
-	pWorld->m_pWorldData = *pWorldData;
-	pWorld->m_wFlags = 0xFFFF;
+	pWorld->m_pSceneWorld = (SceneWorld*)*pWorldData;
+	pWorld->m_FrameCode = 0xFFFF;
 
 	if (g_CV_NoLMPages)
 	{

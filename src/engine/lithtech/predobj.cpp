@@ -38,7 +38,7 @@
 //                      section C.  It RETURNS AN LTVector BY VALUE: seven
 //                      pushed dwords, six real arguments plus the hidden
 //                      buffer.
-//   0x00462fd0   286   ALREADY WRITTEN.  It is sm_Unknown26755 and
+//   0x00462fd0   286   ALREADY WRITTEN.  It is sm_SendLightAnimChanges and
 //                      src/engine/server/serverlightanim.cpp line 404 has
 //                      the body; servermgr.h declares it and smgr.cpp calls
 //                      it.  NOT rewritten here -- see the note at the foot
@@ -280,21 +280,7 @@ public:
 };
 
 
-// ----------------------------------------------------------------------- //
-//  CClientMgr, as far as this run reaches it: the interface table at +0x4c0
-//  (clientmgr2.cpp / ccline.cpp) and the game's shell at +0x61c
-//  (clientmgr.h line 157).
-// ----------------------------------------------------------------------- //
-class CClientMgrQ460
-{
-public:
-	uint8             m_pad_000[0x4c0];
-	ICltQ460*         m_pClientDE;                           // 0x4c0
-	// AVP2: the shell pointer is at 0x620 (PH 0x00474253, AvP2 1.0.9.6
-	// 0x0046e133).
-	uint8             m_pad_4c4[0x620 - 0x4c4];
-	IClientShellQ460* m_pClientShell;                        // 0x620
-};
+#include "clientmgrlayout.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -314,7 +300,7 @@ public:
 	LTLink           m_PosPredictList;                       // 0x044
 	LTLink           m_RotPredictList;                       // 0x050
 	uint8            m_pad_05c[0x78 - 0x5c];
-	CClientMgrQ460*  m_pClientMgr;                           // 0x078
+	CClientMgr*  m_pClientMgr;                           // 0x078
 };
 
 
@@ -411,9 +397,9 @@ float g_fPredictSlackQ460 = 1.1f;                            // 0x004acef8
 //  lines 237 and 543 already declare both with these prototypes; restated
 //  here so this TU stands alone.
 // ----------------------------------------------------------------------- //
-void sub_4207a0Q460(CClientMgrQ460* pClientMgr, LTObjectQ460* hObj, LTVector* pPos,
+void cm_SetObjectPosQ460(CClientMgr* pClientMgr, LTObjectQ460* hObj, LTVector* pPos,
                     int nUnknown);                           // 0x004207a0
-void sub_420880Q460(CClientMgrQ460* pClientMgr, LTObjectQ460* hObj,
+void cm_SetObjectRotationQ460(CClientMgr* pClientMgr, LTObjectQ460* hObj,
                     LTRotation* pRotation);                  // 0x00420880
 
 
@@ -458,10 +444,10 @@ void sub_420880Q460(CClientMgrQ460* pClientMgr, LTObjectQ460* hObj,
 //  shipped stores the `xor`'s zero and evaluates its own `||` (0x0047430a..
 //  0x0047431b).
 // ======================================================================= //
-void sub_461120Q460(CClientShellQ460* pShell, LTObjectQ460* pObj,
+void pred_OnRotationQ460(CClientShellQ460* pShell, LTObjectQ460* pObj,
                     LTRotation* pRot, LTBOOL bTeleport, LTBOOL bStopped)
 {
-	IClientShellQ460* pShellIface = pShell->m_pClientMgr->m_pClientShell;
+	IClientShellQ460* pShellIface = (IClientShellQ460*)pShell->m_pClientMgr->m_pClientShell;
 
 	// AVP2: the window is twice the time since the last rotation arrived,
 	// not the shell's scale (PH lithtech.exe 0x00474240, 300 bytes; AvP2
@@ -490,12 +476,12 @@ void sub_461120Q460(CClientShellQ460* pShell, LTObjectQ460* pObj,
 		pObj->m_fRotPredictTime = 0.0f;
 
 		pShellIface->OnObjectRotate(pObj, bTeleport || bStopped, pRot);
-		sub_420880Q460(pShell->m_pClientMgr, pObj, pRot);
+		cm_SetObjectRotationQ460(pShell->m_pClientMgr, pObj, pRot);
 		return;
 	}
 
 	pShellIface->OnObjectRotate(pObj, bTeleport || bStopped, pRot);
-	sub_420880Q460(pShell->m_pClientMgr, pObj, pRot);
+	cm_SetObjectRotationQ460(pShell->m_pClientMgr, pObj, pRot);
 }
 
 
@@ -563,7 +549,7 @@ inline void pred_MoveTailQ460(IClientShellQ460* pShellIface, CClientShellQ460* p
                               LTBOOL bTeleport, LTBOOL bStopped)
 {
 	pShellIface->OnObjectMove(pObj, bTeleport || bStopped, pPos);
-	sub_4207a0Q460(pShell->m_pClientMgr, pObj, pPos, 1);
+	cm_SetObjectPosQ460(pShell->m_pClientMgr, pObj, pPos, 1);
 }
 
 // AVP2: Primal Hunt's 0x00473f40 (768 bytes; AvP2 1.0.9.6 has the same
@@ -582,7 +568,8 @@ inline void pred_MoveTailQ460(IClientShellQ460* pShellIface, CClientShellQ460* p
 // shipped `flds (%edi); fcomps 0x130(%esi)` and loads in each arm), plus a
 // few loads scheduled one instruction apart. `(*pPos).x` and declaring the
 // shell pointer first do not move it.
-void sub_460db0Q460(CClientShellQ460* pShell, LTObjectQ460* pObj,
+// 0x00460db0
+void pred_OnPositionQ460(CClientShellQ460* pShell, LTObjectQ460* pObj,
                     LTVector* pPos, LTVector* pVel,
                     LTBOOL bTeleport, LTBOOL bStopped)
 {
@@ -590,7 +577,7 @@ void sub_460db0Q460(CClientShellQ460* pShell, LTObjectQ460* pObj,
 	float             fVelMagSqr;
 
 	fVelMagSqr  = pVel->MagSqr();
-	pShellIface = pShell->m_pClientMgr->m_pClientShell;
+	pShellIface = (IClientShellQ460*)pShell->m_pClientMgr->m_pClientShell;
 
 	if ((LTDIFF(pPos->x, pObj->m_vPredictPos.x) <= 0.1f &&
 	     LTDIFF(pPos->y, pObj->m_vPredictPos.y) <= 0.1f &&
@@ -733,7 +720,7 @@ public:
 // GlobalForceControl (commonphysics.h), section F's class.  0x004619a0
 // constructs one on the stack -- the constructor expanded, the Set() inside
 // it CALLED (0x00461a8d -> 0x00410e20, the one-level constructor rule) and
-// its m_Unknown30 store dead under the 1.0f written after -- and then
+// its m_fGroundSlope store dead under the 1.0f written after -- and then
 // EXPANDS an explicit Set(pForce), whose else arm's m_Dir.Init() is the
 // declined call at 0x00461b52.
 class GlobalForceControlQ460
@@ -745,7 +732,7 @@ public:
 
 		Set(&vForce);
 
-		m_Unknown30 = -0.70709997f;
+		m_fGroundSlope = -0.70709997f;
 	}
 
 	void Set(LTVector* pVec);                                // 0x00410e20
@@ -758,7 +745,7 @@ public:
 	LTVector      m_Force;                                   // +0x14
 	LTVector      m_Dir;                                     // +0x20
 	float         m_fMag;                                    // +0x2c
-	float         m_Unknown30;                               // +0x30
+	float         m_fGroundSlope;                            // +0x30
 	LTVector      m_vFrameMove;                              // +0x34
 };
 
@@ -784,7 +771,8 @@ inline void GlobalForceControlQ460::Set(LTVector* pVec)
 void pm_UpdateMovementQ460(GlobalForceControlQ460* pMove);   // 0x004500d0
 
 
-LTVector sub_4619a0Q460(LTObjectQ460* pObj, SPredictRecQ460* pRec,
+// 0x004619a0
+LTVector pred_CalcPositionQ460(LTObjectQ460* pObj, SPredictRecQ460* pRec,
                         LTVector* pForce, float fTime, float fMaxTime,
                         int bUsePhysics)
 {
@@ -817,7 +805,7 @@ LTVector sub_4619a0Q460(LTObjectQ460* pObj, SPredictRecQ460* pRec,
 		move.m_nObjFlags     = pObj->m_Flags;
 		move.m_pVelocity     = &pObj->m_Velocity;
 		move.m_pAcceleration = &pObj->m_Acceleration;
-		move.m_Unknown30     = 1.0f;
+		move.m_fGroundSlope     = 1.0f;
 
 		move.Set(pForce);
 
@@ -859,7 +847,7 @@ LTVector sub_4619a0Q460(LTObjectQ460* pObj, SPredictRecQ460* pRec,
 //  D2. 0x00460d30 (65 bytes) -- free a client poly grid's two buffers
 //
 //  __cdecl, one argument, void.  Its only caller is the grid's (re)build
-//  0x00460bf0 (clientmgr.h's sub_460bf0), whose first act is this call
+//  0x00460bf0 (clientmgr.h's pg_SetupGrid), whose first act is this call
 //  (0x00460bfb) and which then dalloc()s +0x1a8 (the height bytes,
 //  0x00460c3d) and +0x1ac (the index buffer, 0x00460c6f).  Each member is
 //  tested, dfree()d (0x00429080) and nulled.  Its real home is the
@@ -890,7 +878,7 @@ void  pg_FreeDataQ460(CPolyGridQ460* pGrid);                 // 0x00460d30
 
 
 // ======================================================================= //
-//  D1. 0x00460bf0 (320 bytes) -- clientmgr.h's sub_460bf0, the poly grid's
+//  D1. 0x00460bf0 (320 bytes) -- clientmgr.h's pg_SetupGrid, the poly grid's
 //  (re)build, called by ci_SetupPolyGrid.  Frees the old buffers
 //  (0x00460bfb), refuses a dimension under 2 or more than 65000 samples
 //  (0x00460c22 `cmp $0xfde8`), allocates the zeroed height bytes

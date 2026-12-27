@@ -137,17 +137,17 @@
 //  layout order.  The names are ours — a 1.0f-initialised leading float in
 //  an array that is itself a member of a per-something record is most
 //  likely a weight or a scale, but nothing in the image says so.
-class CElem08Q428
+class CGraphSampleQ428
 {
 public:
-	CElem08Q428()
+	CGraphSampleQ428()
 	{
-		m_f00 = 1.0f;
-		m_n04 = 0;
+		m_fValue = 1.0f;
+		m_Color = 0;
 	}
 
-	float  m_f00;                            // +0x00  = 1.0f
-	uint32 m_n04;                            // +0x04  = 0
+	float  m_fValue;                         // +0x00  = 1.0f
+	uint32 m_Color;                          // +0x04  = 0
 };
 
 
@@ -184,7 +184,7 @@ public:
 //    0042b5fe..0042b620  if(m_pArray)   ]   SetSize(0), inlined
 //                        _DeleteAndDestroyArray; m_nElements = 0
 //
-//  so the body is exactly one statement, `m_Array08.Init(0, 0x400)`, and
+//  so the body is exactly one statement, `m_Samples.Init(0, 0x400)`, and
 //  0x400 is read straight off 0x0042b5f7.  The SAME tail, instruction for
 //  instruction, is expanded inside BaseNew<T1C> at 0x0042bc19..0x0042bca8
 //  with the two leading stores zeroed instead of copied, which is the
@@ -196,44 +196,44 @@ public:
 //  NOTE the store order in both: the two scalars go down BEFORE the
 //  member's vptr (0x0042b592, 0x0042bc19).  That is SOURCE order, not
 //  scheduling: they are mem-initialisers, and m_n00/m_n04 are declared
-//  ahead of m_Array08, so they run before its constructor.  Written as
+//  ahead of m_Samples, so they run before its constructor.  Written as
 //  body assignments /O2 kept them after the member construction (both
 //  functions near, same size).  The default constructor must also be
 //  INLINE: out of line, BaseNew<T1C> called it and was 67 bytes.
-class CElem1CQ428
+class CGraphSlotQ428
 {
 public:
 #ifdef PRIMAL_HUNT
-	CElem1CQ428();                           // inlined; see BaseNew 0x0042bbd0
+	CGraphSlotQ428();                        // inlined; see BaseNew 0x0042bbd0
 #else
 	// AVP2: ONE constructor with defaulted arguments, as clientmgr3.cpp's
-	// CCmgElem1C (the same element) has it: AvP2 1.0.9.6's lithtech.exe
+	// CCmgGraphSlot (the same element) has it: AvP2 1.0.9.6's lithtech.exe
 	// expands it in BaseNew<T1C> (0x004327d0) and calls it out of line, with
 	// two zeros pushed, from InternalNiceSetSize's placement new
 	// (0x00432137 -> 0x00432230). Primal Hunt's has no out-of-line copy: the
 	// two-argument form has no caller there, and its default one is inline.
-	CElem1CQ428(uint32 n00 = 0, uint32 n04 = 0)
-		: m_n00(n00), m_n04(n04)
+	CGraphSlotQ428(uint32 n00 = 0, uint32 n04 = 0)
+		: m_n00(n00), m_pItem(n04)
 	{
-		m_Array08.Init(0, 0x400);
+		m_Samples.Init(0, 0x400);
 	}
 #endif
 
 	uint32 m_n00;                            // +0x00
-	uint32 m_n04;                            // +0x04
-	CMoArray<CElem08Q428, DefaultCache> m_Array08;   // +0x08 .. +0x1c
+	uint32 m_pItem;                          // +0x04
+	CMoArray<CGraphSampleQ428, DefaultCache> m_Samples; // +0x08 .. +0x1c
 };
 
-// 0x0042b580.  `m_Array08` is default-constructed by the implicit member
+// 0x0042b580.  `m_Samples` is default-constructed by the implicit member
 // initialisation first — that is the 0x0042b59c..0x0042b5de block — and the
 // one statement of the body is the re-Init with the 0x400 cache.
 // (AvP2's is in the class.)
 #ifdef PRIMAL_HUNT
 // Expanded inside BaseNew<T1C> (0x0042bbd0) and nowhere else in the image.
-inline CElem1CQ428::CElem1CQ428()
-	: m_n00(0), m_n04(0)
+inline CGraphSlotQ428::CGraphSlotQ428()
+	: m_n00(0), m_pItem(0)
 {
-	m_Array08.Init(0, 0x400);
+	m_Samples.Init(0, 0x400);
 }
 #endif
 
@@ -248,17 +248,17 @@ inline CElem1CQ428::CElem1CQ428()
 //  the documented cost of asking for the vtable at all.
 
 //  AvP2 1.0.9.6's build holds none of those wrappers: its arrays come from
-//  their users alone (the surface cache below, and CElem1CQ428, whose
+//  their users alone (the surface cache below, and CGraphSlotQ428, whose
 //  constructors emit both vtables), as collection.cpp's do there.
 #ifdef PRIMAL_HUNT
-template class CMoArray<CElem08Q428, DefaultCache>;
-template class CMoArray<CElem1CQ428, DefaultCache>;
+template class CMoArray<CGraphSampleQ428, DefaultCache>;
+template class CMoArray<CGraphSlotQ428, DefaultCache>;
 #else
 // The cache's own array of 0x1c elements is constructed outside this file,
 // so its vtable is asked for here.  (name ours)
 void surf_ForceInstantiationAvP2()
 {
-	CMoArray<CElem1CQ428, DefaultCache> aCells;
+	CMoArray<CGraphSlotQ428, DefaultCache> aCells;
 }
 #endif
 
@@ -266,13 +266,13 @@ void surf_ForceInstantiationAvP2()
 // construction loop named the element.  0x0042bbd0 (238) is the 0x1c
 // element's, and it is large because each element's CMoArray member has to
 // be Clear()ed, Init()ed and re-Init()ed with the 0x400 cache in the loop.
-template CElem08Q428* BaseNew(LAlloc*, CElem08Q428*, uint32);
-template CElem1CQ428* BaseNew(LAlloc*, CElem1CQ428*, uint32);
+template CGraphSampleQ428* BaseNew(LAlloc*, CGraphSampleQ428*, uint32);
+template CGraphSlotQ428* BaseNew(LAlloc*, CGraphSlotQ428*, uint32);
 
 // 0x0042bb60 (102 bytes) — the 0x1c element's releaser.  The 8-byte
 // element has no destructor, so its BaseDelete folds into every caller and
 // there is no separate symbol for it in the image.
-template void BaseDelete(LAlloc*, CElem1CQ428*, uint32);
+template void BaseDelete(LAlloc*, CGraphSlotQ428*, uint32);
 
 
 // ======================================================================= //
@@ -286,8 +286,8 @@ template void BaseDelete(LAlloc*, CElem1CQ428*, uint32);
 //  names elsewhere and are only DECLARED here:
 //      0x00429a20 item SetRect, 0x00429fd0 GetCellRect, 0x0042a050,
 //      0x0042a100                             cmgsurf.cpp PART C
-//  The layouts are cmgsurf.cpp's CSub11F0ItemQ428 / CSub11F0Q428.  The
-//  0x1c element's +0x04 dword (CElem1CQ428::m_n04) is the item pointer:
+//  The layouts are cmgsurf.cpp's CGraphItemQ428 / CGraphDisplayQ428.  The
+//  0x1c element's +0x04 dword (CGraphSlotQ428::m_n04) is the item pointer:
 //  0x00429d6a loads it and 0x00429dcc calls SetRect on it.
 
 class CSurfItemM5
@@ -297,7 +297,7 @@ public:
 
 	LTRESULT IsReady();                      // 0x00429820
 	LTRESULT Free();                         // 0x00429830
-	LTRESULT Plot(CElem08Q428* pSample, LTBOOL bNoScroll);   // 0x00429860 (name ours)
+	LTRESULT Plot(CGraphSampleQ428* pSample, LTBOOL bNoScroll); // 0x00429860 (name ours)
 	LTRESULT Draw();                         // 0x00429980
 	LTRESULT SetRect(LTRect* pRect);         // 0x00429a20
 
@@ -327,7 +327,7 @@ public:
 public:
 	CLTClient*                          m_pClientDE;      // 0x00
 	CMoArray<uint32, DefaultCache>      m_Array04;        // 0x04  vptr 0x004a2190
-	CMoArray<CElem1CQ428, DefaultCache> m_Array18;        // 0x18  vptr 0x004a2160
+	CMoArray<CGraphSlotQ428, DefaultCache> m_Slots;       // 0x18  vptr 0x004a2160
 	uint32   m_Unknown2c;                                 // 0x2c
 	uint32   m_Unknown30;                                 // 0x30
 	uint32   m_Unknown34;                                 // 0x34
@@ -382,9 +382,9 @@ LTRESULT CSurfItemM5::Free()
 // rect (2,1)-(w,h-1) to (1,1)) and clear the right-hand column (FillRect,
 // slot 0x1cc, colour 0); then fill the column from the sample's height
 // fraction (+0x00, `fmuls (%ecx)` then _ftol) down, in its colour (+0x04).
-// The 8-byte sample is the CElem08Q428 of each 0x1c slot's inner array
+// The 8-byte sample is the CGraphSampleQ428 of each 0x1c slot's inner array
 // (0x00429ec8 passes &m_pArray[j], and `j != 0` as bNoScroll).
-LTRESULT CSurfItemM5::Plot(CElem08Q428* pSample, LTBOOL bNoScroll)
+LTRESULT CSurfItemM5::Plot(CGraphSampleQ428* pSample, LTBOOL bNoScroll)
 {
 	LTRESULT dResult;
 	LTRect rcSrc;
@@ -419,11 +419,11 @@ LTRESULT CSurfItemM5::Plot(CElem08Q428* pSample, LTBOOL bNoScroll)
 
 	// Written through m_rcRect, not a height local: a shared height local
 	// swaps %ebx/%ebp against 0x00429924..0x00429961.
-	nBar = (int)((float)(m_rcRect.bottom - m_rcRect.top) * pSample->m_f00);
+	nBar = (int)((float)(m_rcRect.bottom - m_rcRect.top) * pSample->m_fValue);
 	rcBar.top    = m_rcRect.bottom - nBar - m_rcRect.top - 2;
 	rcBar.bottom = m_rcRect.bottom - m_rcRect.top - 1;
 
-	return m_pClientDE->FillRect(m_hSurface, &rcBar, pSample->m_n04);
+	return m_pClientDE->FillRect(m_hSurface, &rcBar, pSample->m_Color);
 }
 
 
@@ -491,7 +491,7 @@ LTRESULT CSurfCacheM5::Init(CLTClient* pClientDE, LTRect* pRect)
 		Term();
 
 	m_Array04.Init(0, 0);
-	m_Array18.Init(0, 0);
+	m_Slots.Init(0, 0);
 
 	m_pClientDE = pClientDE;
 
@@ -523,7 +523,7 @@ LTRESULT CSurfCacheM5::Term()
 	RemoveAll();
 
 	m_Array04.Term();
-	m_Array18.Term();
+	m_Slots.Term();
 
 	m_pClientDE = LTNULL;
 
@@ -557,22 +557,22 @@ void CSurfCacheM5::Remove(uint32 iIndex)
 
 	m_Array04.Remove(iIndex);
 
-	pItem = (CSurfItemM5*)m_Array18[iIndex].m_n04;
+	pItem = (CSurfItemM5*)m_Slots[iIndex].m_pItem;
 	delete pItem;
 
-	m_Array18.Remove(iIndex);
+	m_Slots.Remove(iIndex);
 
 	if (iIndex <= m_Unknown34)
 		ResetScroll();
 
 	LTRect rcCell;
 
-	for (; iIndex < m_Array18.GetSize(); iIndex++)
+	for (; iIndex < m_Slots.GetSize(); iIndex++)
 	{
 		if (!GetCellRect(&rcCell, iIndex))
 			return;
 
-		if (!((CSurfItemM5*)m_Array18[iIndex].m_n04)->SetRect(&rcCell))
+		if (!((CSurfItemM5*)m_Slots[iIndex].m_pItem)->SetRect(&rcCell))
 		{
 			Remove(iIndex);
 			return;
@@ -586,8 +586,8 @@ void CSurfCacheM5::Remove(uint32 iIndex)
 // slot 2, zero pointer and cache, then the count).
 void CSurfCacheM5::RemoveAll()
 {
-	while (m_Array18.GetSize())
-		Remove(m_Array18.GetSize() - 1);
+	while (m_Slots.GetSize())
+		Remove(m_Slots.GetSize() - 1);
 
 	m_Array04.Term();
 }
@@ -595,7 +595,7 @@ void CSurfCacheM5::RemoveAll()
 
 // 0x00429e60, 365 bytes (the enumeration's "0x00429e7a gap" is this body past
 // the entry guard; 0x00429e60's own row says 26).  Called once per frame
-// from CClientMgr::FlipScreen (clientblit.cpp's CSub11F0::Update view).
+// from CClientMgr::FlipScreen (clientblit.cpp's CGraphDisplay::Update view).
 // For every slot: plot the samples queued in its inner array into the
 // item (the first one scrolls), empty the queue with NiceSetSize(0) --
 // its whole reallocation arm is expanded at 0x00429ef9 although newSize
@@ -604,25 +604,25 @@ void CSurfCacheM5::RemoveAll()
 LTRESULT CSurfCacheM5::Update()
 {
 	LTRESULT dResult;
-	CElem1CQ428* pElem;
+	CGraphSlotQ428* pElem;
 	CSurfItemM5* pItem;
 	uint32 i, j;
 
-	if (!m_Array18.GetSize())
+	if (!m_Slots.GetSize())
 		return LT_OK;
 
 	dResult = LT_OK;
-	for (i = 0; i < m_Array18.GetSize() && dResult == LT_OK; i++)
+	for (i = 0; i < m_Slots.GetSize() && dResult == LT_OK; i++)
 	{
-		pElem = &m_Array18[i];
-		pItem = (CSurfItemM5*)pElem->m_n04;
+		pElem = &m_Slots[i];
+		pItem = (CSurfItemM5*)pElem->m_pItem;
 
-		if (pElem->m_Array08.GetSize())
+		if (pElem->m_Samples.GetSize())
 		{
-			for (j = 0; j < pElem->m_Array08.GetSize(); j++)
-				pItem->Plot(&pElem->m_Array08[j], j != 0);
+			for (j = 0; j < pElem->m_Samples.GetSize(); j++)
+				pItem->Plot(&pElem->m_Samples[j], j != 0);
 
-			pElem->m_Array08.NiceSetSize(0);
+			pElem->m_Samples.NiceSetSize(0);
 		}
 
 		dResult = pItem->Draw();
@@ -633,7 +633,7 @@ LTRESULT CSurfCacheM5::Update()
 
 
 // 0x0042a050, 175 bytes (declared in cmgsurf.cpp PART C as
-// CSub11F0Q428::SetCellSize, not written there).  Positive guards with the
+// CGraphDisplayQ428::SetCellSize, not written there).  Positive guards with the
 // one LT_ERROR tail at 0x0042a0f3: the cell must be at least 0x20 x 0x10
 // (`jb`) and, with the gutter, fit the area (`ja`).  Then RemoveAll, store
 // the size, and tile: columns/rows by (cell + spacing), the leftovers from
@@ -756,43 +756,15 @@ LTRESULT CSurfCacheM5::SetCellSize(uint32 nWidth, uint32 nHeight)
 //  The last five are NOT separate globals: 0x004b43b0..0x004b43c0 is
 //  g_RenderStruct (0x004b4358) +0x58..+0x68, clientrender.cpp's
 //  m_nTagVisibleLeaves .. m_nTranslucent, which the renderer counts into.
-//  The view below carries only those five; its name is the real class's so
-//  the reference is to the one g_RenderStruct.
 uint32 g_nCntFOpenQ428, g_nCntMallocQ428, g_nCntFreeQ428;
 uint32 g_nCntMusicQ428, g_nCntSoundQ428, g_nCntInputQ428;
 uint32 g_nCntClientShellQ428, g_nCntRenderQ428;
 uint32 g_nCntNetQ428, g_nCntServerQ428, g_nCntProcessPacketsQ428;
 uint32 g_nCntGameClientShellQ428;
 
-class RenderStruct
-{
-public:
-	uint8  m_pad_000[0x58];
-	uint32 m_nTagVisibleLeaves;              // 0x058
-	uint32 m_nFlushObjectQueues;             // 0x05c
-	uint32 m_nModels;                        // 0x060
-	uint32 m_nWorldModels;                   // 0x064
-	uint32 m_nTranslucent;                   // 0x068
-};
+#include "renderstruct.h"
 
-extern RenderStruct g_RenderStruct;          // 0x004b4358
-
-class CCounterEntryQ428
-{
-public:
-	CCounterEntryQ428(uint32* pCounter, const char* pName)
-	{
-		m_pCounter = pCounter;
-		m_pName    = pName;
-		m_nMin     = (uint32)-1;
-		m_nMax     = 0;
-	}
-
-	uint32*     m_pCounter;                  // +0x00
-	const char* m_pName;                     // +0x04
-	uint32      m_nMin;                      // +0x08
-	uint32      m_nMax;                      // +0x0c
-};
+#include "countertypes.h"
 
 // 0x004b3098 .. 0x004b31a7.
 CCounterEntryQ428 g_CounterTableQ428[] =

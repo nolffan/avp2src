@@ -16,6 +16,7 @@
 #include "servermsg.h"
 #include "packet.h"
 #include "de_error.h"
+#include "../lithtech/modellink.h"
 
 // 0x10058778 — the net trace's timestamp counter, started at load (mode 1).
 // Its dynamic initialiser is server.dll 0x10021179 (the zero-displacement
@@ -65,15 +66,8 @@ LTRESULT CNetMgr::Init()
 // connection's name is the empty string, not the trace name buffer.
 // servermgr.h is shared, so the call goes through this view of the same
 // table (name ours).
-class CNetHandlerQ556
-{
-public:
-	virtual void _v00()=0;
-	virtual void _v04()=0;
-	virtual void _v08()=0;
-	virtual void _v0c()=0;
-	virtual void Notify(int nEvent, char* pName)=0;                 // 0x10
-};
+#include "netevents.h"
+
 
 // 0x100213ee — the manager handed back. Term() is the whole body; the five
 // sub-objects are the compiler's, expanded in reverse declaration order
@@ -90,7 +84,7 @@ void CNetMgr::Term()
 
 	m_Name[0] = 0;
 	m_pHandler = LTNULL;
-	m_UnknownD8 = 0;
+	m_nQueuedBytes = 0;
 
 	TermQueue((LMessageList*)&m_QueueB8);
 	TermConnections();
@@ -104,18 +98,18 @@ LTBOOL CNetMgr::SetNetName(char* pName)
 	// size first (0x10029303).
 	char* pDst = m_Name;
 
-	m_UnknownD8 = 0;
+	m_nQueuedBytes = 0;
 	pDst[0] = 0;
-	m_PacketBank.m_Bank.m_Unknown08 = 0x100;
-	m_UnknownDC = 0;
+	m_PacketBank.m_Bank.m_nCacheSize = 0x100;
+	m_nPacketsDropped = 0;
 	m_pTraceName = g_NetNameBuf;
 
 	strncpy(pDst, pName, 100);
 #else
-	m_UnknownD8 = 0;
+	m_nQueuedBytes = 0;
 	m_Name[0] = 0;
-	m_PacketBank.m_Bank.m_Unknown08 = 0x100;
-	m_UnknownDC = 0;
+	m_PacketBank.m_Bank.m_nCacheSize = 0x100;
+	m_nPacketsDropped = 0;
 	m_pTraceName = g_NetNameBuf;
 
 	strncpy(m_Name, pName, 100);
@@ -235,8 +229,8 @@ void CNetMgr::Update(char* pTraceName, float fCurTime, int bAllowTimeout)
 		{
 			{
 				ServerMessage* pMsg = msg.m_pMsg;
-				pMsg->m_Unknown38 = 1;
-				pMsg->m_Unknown34 = 1;
+				pMsg->m_Pos = 1;
+				pMsg->m_DataLen = 1;
 			}
 			msg.m_pMsg->m_pData[0] = 1;
 			msg.m_pMsg->WriteByte(1);
@@ -262,7 +256,7 @@ void CNetMgr::Update(char* pTraceName, float fCurTime, int bAllowTimeout)
 			pRec->m_ResendTimer += fDelta;
 			if (pRec->m_ResendTimer >= g_NetResendTime)
 			{
-				SendPacketData(pRec->m_Data0C, pConn);
+				SendPacketData(pRec->m_Data, pConn);
 				((LMessageList*)&pConn->m_SentList)->Remove((LThreadMessage*)pRec);
 				m_PacketBank.Free(pRec);
 			}
@@ -273,9 +267,9 @@ void CNetMgr::Update(char* pTraceName, float fCurTime, int bAllowTimeout)
 		pConn->m_RecvPPS.Update(fDelta);
 		pConn->m_RecvBPS.Update(fDelta);
 
-		pConn->m_Unknown98 += fDelta;
+		pConn->m_fTimeSinceAck += fDelta;
 		pConn->m_AckTimer += fDelta;
-		pConn->m_UnknownB4 -= fDelta;
+		pConn->m_fPingTimer -= fDelta;
 		pConn->m_RecvWait += fDelta;
 
 		if (!(pConn->m_Flags & 1))
@@ -312,7 +306,7 @@ void CNetMgr::Update(char* pTraceName, float fCurTime, int bAllowTimeout)
 		}
 	}
 
-	m_RateE0.Update(fDelta);
+	m_SendBPS.Update(fDelta);
 
 	if (g_NetShowStats)
 	{
@@ -366,7 +360,7 @@ void CNetMgr::EndGettingPackets()
 //   reassigned) stays live across the loop and gets spilled (+9 bytes).
 // * The memcpy destination is read through `uint8** ppData = &pMsg->m_pData`.
 //   Taking the field's address stops VC6 hoisting the m_pData load above the
-//   m_Unknown34 store. /O1 does not care, but /O2 (lithtech 0x004579d6) keeps
+//   m_DataLen store. /O1 does not care, but /O2 (lithtech 0x004579d6) keeps
 //   the store first and loads src, then dest. Same fix as WriteAckPacket below.
 // AVP2: the trace writes into its caller's buffer and is handed the
 // direction byte GetPacket was given (server.dll 0x1002c280: push the second
@@ -389,8 +383,8 @@ LTBOOL CNetMgr::GetPacket(ServerMessage* pMsg, uint32 nUnused)
 		pDriver = m_Drivers.m_pArray[i];
 		while (pDriver->ReceivePacket(pMsg))
 		{
-			AddRecvBytes(pMsg->m_pConnection, pDriver->GetRecvSize() + pMsg->m_Unknown34);
-			pMsg->m_Unknown38 = 1;
+			AddRecvBytes(pMsg->m_pConnection, pDriver->GetRecvSize() + pMsg->m_DataLen);
+			pMsg->m_Pos = 1;
 
 #ifdef LT_SERVER_BUILD
 			// The packet trace is server.dll's alone: Primal Hunt's
@@ -403,8 +397,8 @@ LTBOOL CNetMgr::GetPacket(ServerMessage* pMsg, uint32 nUnused)
 			// dsi_ServerError (0x10012297) only if none of them dropped it.
 			if (g_NetLogPackets)
 			{
-				net_LogPacket(pMsg, pMsg->m_Unknown34, 1, szTrace, (uint8)nUnused);
-				pMsg->m_Unknown38 = 1;
+				net_LogPacket(pMsg, pMsg->m_DataLen, 1, szTrace, (uint8)nUnused);
+				pMsg->m_Pos = 1;
 
 				bPrint = LTTRUE;
 
@@ -440,8 +434,8 @@ LTBOOL CNetMgr::GetPacket(ServerMessage* pMsg, uint32 nUnused)
 				LTNULL : pCur->m_pNext;
 
 			memcpy(pMsg->m_pData, pRec->m_pData, pRec->m_Len);
-			pMsg->m_Unknown34 = (uint16)pRec->m_Len;
-			pMsg->m_Unknown38 = 1;
+			pMsg->m_DataLen = (uint16)pRec->m_Len;
+			pMsg->m_Pos = 1;
 			pMsg->m_pConnection = pConn;
 
 			pConn->m_RecvList.Remove((LThreadMessage*)pRec);
@@ -462,7 +456,7 @@ LTBOOL CNetMgr::GetPacket(ServerMessage* pMsg, uint32 nUnused)
 
 			pMsg->m_pConnection = pConn;
 			uint16 nLen = (uint16)pRec->m_Len;
-			pMsg->m_Unknown34 = nLen;
+			pMsg->m_DataLen = nLen;
 #ifdef PRIMAL_HUNT
 			uint8** ppData = &pMsg->m_pData;
 			memcpy(*ppData, pRec->m_pData, nLen);
@@ -473,7 +467,7 @@ LTBOOL CNetMgr::GetPacket(ServerMessage* pMsg, uint32 nUnused)
 #endif
 
 			DebugPrint(pConn, 1, "Resolving guaranteed packet %d", pConn->m_PacketID);
-			pMsg->m_Unknown38 = 1;
+			pMsg->m_Pos = 1;
 
 			bDone = TranslatePacket(pMsg, pConn, 0);
 			if (bDone)
@@ -546,7 +540,7 @@ public:
 CRateTracker::CRateTracker()
 {
 	m_Time = 0.0001f;
-	m_Unknown08 = 2.0f;
+	m_fWindow = 2.0f;
 	m_Value = 0.0f;
 }
 
@@ -805,8 +799,8 @@ public:
 	uint32 m_Flags;                          // 0x70
 	uint32 m_nSent;                          // 0x74
 	uint32 m_nResent;                        // 0x78
-	uint32 m_Unknown7C;                      // 0x7c  (m_PacketID)
-	uint32 m_Unknown80;                      // 0x80
+	uint32 m_PacketID;                       // 0x7c  (m_PacketID)
+	uint32 m_nRemotePacketID;                // 0x80
 	float  m_RecvWait;                       // 0x84
 	float  m_SendWait;                       // 0x88
 	uint32 m_nPacketsRecv;                   // 0x8c  bumped once per packet
@@ -814,14 +808,14 @@ public:
 	                                         //       "Got packet %d"
 	uint8  m_pad_90[0x94 - 0x90];
 	float  m_AckTimer;                       // 0x94
-	float  m_Unknown98;                      // 0x98
+	float  m_fTimeSinceAck;                  // 0x98
 	float  m_Ping;                           // 0x9c
-	float  m_UnknownA0[3];                   // 0xa0
+	float  m_PingSamples[3];                 // 0xa0
 	uint8  m_pad_ac[0xb4 - 0xac];            //       the connection's counter
-	float  m_UnknownB4;                      // 0xb4  counts down; when it goes
+	float  m_fPingTimer;                     // 0xb4  counts down; when it goes
 	                                         //       negative WriteAckPacket
 	                                         //       asks for a ping
-	uint16 m_UnknownB8;                      // 0xb8  the ping sequence number,
+	uint16 m_nPingID;                        // 0xb8  the ping sequence number,
 	                                         //       one past servermgr.h's
 	                                         //       last modelled field
 };
@@ -850,7 +844,7 @@ public:
 		ServerMessage* pMsg = (ServerMessage*)this;
 		int            nLeft;
 
-		nLeft = pMsg->m_MaxDataLen - pMsg->m_Unknown38 - 7;
+		nLeft = pMsg->m_MaxDataLen - pMsg->m_Pos - 7;
 
 		if (nLeft < 0)
 			nLeft = 0;
@@ -908,8 +902,8 @@ public:
 	{
 		if (m_pMsg)
 		{
-			m_pMsg->m_Unknown34 = (uint16)m_nLen;
-			m_pMsg->m_Unknown38 = (uint16)m_nPos;
+			m_pMsg->m_DataLen = (uint16)m_nLen;
+			m_pMsg->m_Pos = (uint16)m_nPos;
 		}
 	}
 
@@ -1022,10 +1016,10 @@ LTBOOL NetConnection::CheckAckTimeout()
 	if (m_Flags & 1)
 		return LTFALSE;
 
-	if (m_Unknown98 > g_AckTimeout)
+	if (m_fTimeSinceAck > g_AckTimeout)
 	{
 		if (g_NetShowTimeouts > 0)
-			dsi_ServerError("Ack timeout (%.3f)", m_Unknown98);
+			dsi_ServerError("Ack timeout (%.3f)", m_fTimeSinceAck);
 
 		return LTTRUE;
 	}
@@ -1166,7 +1160,7 @@ void CNetMgr::TermQueue(LMessageList* pQueue)
 		if (pRec->m_pData)
 		{
 			::operator delete(pRec->m_pData);
-			m_UnknownD8 -= pRec->m_nAlloced;
+			m_nQueuedBytes -= pRec->m_nAlloced;
 		}
 
 		::operator delete(pRec);
@@ -1201,11 +1195,7 @@ void CNetMgr::SetGuid(LTGUID* pGuid)
 // pushes nothing, and the target is five bytes of `jmp`. Named by its
 // address; the forward is a masked relocation either way, so only the
 // shipped disassembly separates the two.
-class CBaseCounterReadView : public CBaseCounter
-{
-public:
-	uint32 sub_10005fab();
-};
+#include "counterread.h"
 
 // The "(%d)" in the trace line is the net counter's elapsed time in
 // server.dll only. Both lithtech.exe copies (0x459bb0 CNetMgr::DebugPrint,
@@ -1215,7 +1205,7 @@ public:
 // configured that out.
 // AVP2: lithtech.exe reads the counter as server.dll does (PH 0x0046b0c9,
 // `mov $0x4f5770,%ecx; call 0x004260f0`, the forwarder's jmp).
-#define NET_TRACE_TIME() (((CBaseCounterReadView*)&g_NetCounter)->sub_10005fab())
+#define NET_TRACE_TIME() (((CBaseCounterReadView*)&g_NetCounter)->GetElapsed())
 
 
 // 0x100263e7 — age the window by one frame. A tracker with no window length
@@ -1225,7 +1215,7 @@ void CRateTracker::Update(float fDelta)
 {
 	m_Time += fDelta;
 
-	if (m_Unknown08 != 0.0f && m_Time > m_Unknown08)
+	if (m_fWindow != 0.0f && m_Time > m_fWindow)
 		Rollover();
 }
 
@@ -1368,8 +1358,8 @@ void CNetMgr::RemoveConnection(NetConnection* pConn)
 // The record CNetBank hands out is 0x70 bytes, and the 0x64 after its three
 // header dwords are a whole ServerMessage: 0x0c + 0x64 = 0x70 exactly, and
 // every offset the send path touches lines up — the record's 0x40, 0x44 and
-// 0x60 are the packet's m_Unknown34, m_Unknown38 and m_pData. servermgr.h's
-// CNetSentPacket keeps that tail as an opaque byte run (m_Data0C); this is
+// 0x60 are the packet's m_DataLen, m_Pos and m_pData. servermgr.h's
+// CNetSentPacket keeps that tail as an opaque byte run (m_Data); this is
 // the same record with the packet named. What confirms it beyond arithmetic
 // is CNetBank::Allocate (0x10024162), which runs ServerMessage's constructor
 // (0x1002417f) on exactly this+0xc after the struct bank hands the record
@@ -1438,7 +1428,7 @@ public:
 	//   0x10023b1f(pList, pRec) — insert a receive record into the
 	//       guaranteed queue in id order; LTFALSE means it did not take it.
 	int    sub_10023a8c(NetConnection* pConn, class ServerMessage* pMsg);
-	int    sub_100235e8(NetConnection* pConn, class ServerMessage* pMsg);
+	int    HandleInternalPacket(NetConnection* pConn, class ServerMessage* pMsg);
 
 	// The five more the internal-packet handler reaches, none of them named
 	// by anything at the call sites. What the bytes say:
@@ -1459,14 +1449,14 @@ public:
 	// same class, so the signature here is load-bearing across TUs.
 	LTBOOL SendToConnection(class ServerMessage* pMsg, NetConnection* pConn,
 	                        int nFlags);
-	void   sub_1002294f(NetConnection* pConn);
-	void   sub_10023ad7(LMessageList* pList, uint32 nID);
-	class CNetFragRec* sub_100233ad(uint32 nID, NetConnection* pConn);
-	class CNetFragRec* sub_10023495();
-	LTBOOL sub_100233e3(class ServerMessage* pMsg, uint8 nIndex,
+	void   ResendQueue(NetConnection* pConn);
+	void   FreePacketsAbove(LMessageList* pList, uint32 nID);
+	class CNetFragRec* FindFragRec(uint32 nID, NetConnection* pConn);
+	class CNetFragRec* AllocFragRec();
+	LTBOOL StoreFrag(class ServerMessage* pMsg, uint8 nIndex,
 	                    class CNetFragRec* pRec);
-	int    sub_10023474(class CNetFragRec* pRec);
-	void   sub_10022ac2(NetConnection* pConn);
+	int    IsFragComplete(class CNetFragRec* pRec);
+	void   OnPacketInOrder(NetConnection* pConn);
 
 	// 0x10023a91 — release every record queued out of order whose id has
 	// now been overtaken: walk the list from its tail, and for each record
@@ -1476,9 +1466,9 @@ public:
 	// first record with a higher id, because the queue is kept in id
 	// order. `ret 8` and the manager spilled to a frame slot say member,
 	// two arguments (name ours).
-	void   sub_10023a91(LMessageList* pList, uint32 nID);
-	CNetRecvPacket* sub_10023c4d(int nLen);
-	LTBOOL sub_10023b1f(LMessageList* pList, CNetRecvPacket* pRec);
+	void   FreePacketsUpTo(LMessageList* pList, uint32 nID);
+	CNetRecvPacket* AllocRecvPacket(int nLen);
+	LTBOOL QueuePacketByID(LMessageList* pList, CNetRecvPacket* pRec);
 
 	// Four more, on the send side. Again nothing at the call sites names
 	// them:
@@ -1489,10 +1479,10 @@ public:
 	//   0x10022c2f(pData, nLen, nSpare, pConn) — the local-connection send,
 	//       taking exactly what the driver's slot 0x60 takes and returning
 	//       the same thing.
-	void   sub_10023d16(CMessageRef* pRef);
-	void   sub_10023d5b(class ServerMessage* pDst, class ServerMessage* pSrc);
-	void   sub_10023d73(class ServerMessage* pMsg, void* pData, uint32 nLen);
-	LTBOOL sub_10022c2f(void* pData, uint32 nLen, uint32 nSpare, NetConnection* pConn);
+	void   StartSubPacketStream(CMessageRef* pRef);
+	void   WriteMessageSubPacket(class ServerMessage* pDst, class ServerMessage* pSrc);
+	void   WriteSubPacket(class ServerMessage* pMsg, void* pData, uint32 nLen);
+	LTBOOL SendData(void* pData, uint32 nLen, uint32 nSpare, NetConnection* pConn);
 };
 
 // 0x10024162 — one sent-packet record out of the bank, constructed in
@@ -1542,12 +1532,12 @@ CNetSentPacketView* CNetBankAllocView::Allocate()
 // the call touches ecx, so VC6 leaves the incoming `this` in place. The
 // null test on the connection is the function's own — its caller has
 // already dereferenced pConn several times.
-void CNetMgrSendView::sub_10022ac2(NetConnection* pConn)
+void CNetMgrSendView::OnPacketInOrder(NetConnection* pConn)
 {
 	if (!pConn)
 		return;
 
-	sub_10023a91(&pConn->m_GuaranteedQueue, pConn->m_PacketID);
+	FreePacketsUpTo(&pConn->m_GuaranteedQueue, pConn->m_PacketID);
 
 	pConn->m_PacketID++;
 }
@@ -1621,34 +1611,7 @@ public:
 // pointer that carries the template argument is what every call site pushes
 // as a literal zero. Declared here as ordinary members so this file can emit
 // the calls without pulling packet.h in (names ours).
-class ServerMessageTypeView
-{
-public:
-	uint16 ReadWord(uint16* pDummy);         // 0x1000ebd0
-	uint32 ReadDWord(uint32* pDummy);        // 0x100240f8
-	// 0x100260d9 again, with a *uint16* length. servermsg.h types it uint32
-	// because that is what LMessageImpl::ReadRawFL hands it, and a uint32
-	// variable pushes the same dword either way; the sub-type-3 call site
-	// here is the one that separates them — it pushes the raw dword its
-	// uint16 local sits in without zero-extending, which a uint32
-	// parameter would have forced.
-	void   ReadData(void* pData, uint16 nBytes);
-	// 0x1002616a with the same narrowing, and the same evidence: the
-	// fragment replay computes its length with a 16-bit `dec %cx` and
-	// pushes the dword it sits in.
-	void   WriteData(void* pData, uint16 nBytes);
-	// STAND-IN (name ours): WriteData through one inline level. See
-	// sub_10023d73 for why the level is measured.
-	void   WriteDataInline(void* pData, uint16 nBytes) { WriteData(pData, nBytes); }
-	// STAND-IN (name ours): ReadData through the same one inline level, for
-	// net_LogPacket's sub-packet copies, whose destination is loaded into a
-	// register and pushed (server.dll 0x1002b773 `mov 0x54(%eax),%eax ; push
-	// %eax`) where a direct call pushes the field.
-	void   ReadDataInline(void* pData, uint16 nBytes) { ReadData(pData, nBytes); }
-	void   WriteByte(uint8 nValue);          // 0x1001393e
-	void   WriteWord(uint16 nValue);         // 0x1000ec3d
-	void   WriteDWord(uint32 nValue);        // 0x1000ecd6
-};
+#include "messageviews.h"
 
 
 // 0x10022a7b — the send-side counterpart of CNetMgr::AddRecvBytes, with one
@@ -1685,7 +1648,7 @@ void CNetMgrSendView::AddSentBytes(NetConnection* pConn, uint32 nBytes)
 	pConn->m_SendBPS.m_Value += nBytes;
 
 	if (!(pConn->m_Flags & 1))
-		m_RateE0.m_Value += nBytes;
+		m_SendBPS.m_Value += nBytes;
 }
 
 
@@ -1877,19 +1840,19 @@ LTBOOL CNetMgrSendView::AddConnection(NetConnection* pConn)
 	if (!m_pHandler)
 		return LTFALSE;
 
-	((NetConnectionResetView*)pConn)->m_Unknown80 = 0;
-	((NetConnectionResetView*)pConn)->m_Unknown7C = 0;
+	((NetConnectionResetView*)pConn)->m_nRemotePacketID = 0;
+	((NetConnectionResetView*)pConn)->m_PacketID = 0;
 	((NetConnectionResetView*)pConn)->m_nSent = 0;
 	((NetConnectionResetView*)pConn)->m_SendWait = 0.0f;
 	((NetConnectionResetView*)pConn)->m_RecvWait = 0.0f;
 	((NetConnectionResetView*)pConn)->m_Unknown6C = 0;
-	((NetConnectionResetView*)pConn)->m_UnknownB4 = 0.0f;
+	((NetConnectionResetView*)pConn)->m_fPingTimer = 0.0f;
 	((NetConnectionResetView*)pConn)->m_Ping = 0.0f;
 
 	for (i = 0; i < 3; i++)
-		((NetConnectionResetView*)pConn)->m_UnknownA0[i] = 0.0f;
+		((NetConnectionResetView*)pConn)->m_PingSamples[i] = 0.0f;
 
-	((NetConnectionResetView*)pConn)->m_Unknown98 = 0.0f;
+	((NetConnectionResetView*)pConn)->m_fTimeSinceAck = 0.0f;
 	((NetConnectionResetView*)pConn)->m_AckTimer = 0.0f;
 	((NetConnectionResetView*)pConn)->m_nResent = 0;
 
@@ -1972,10 +1935,10 @@ LTBOOL CNetMgrSendView::AddConnection(NetConnection* pConn)
 // 0x0042fa50, 0x004303c0). Spelled WriteType, all eight are candidates and
 // /O2 spends its budget on the first seven (1512 bytes). server.dll calls
 // every one, so both spellings reach the same COMDATs there.
-// (2) The second loop is `if (nCount < 8) { while (nID < m_Unknown80) ... }`.
+// (2) The second loop is `if (nCount < 8) { while (nID < m_nRemotePacketID) ... }`.
 // With the old `while (nCount < 8) { if (nID >= ...) break; ... }`, /O2
 // jumped back to the top test. Shipped rotates the loop and re-tests
-// m_Unknown80 at the bottom (0x00455fb2), and this spelling does the same.
+// m_nRemotePacketID at the bottom (0x00455fb2), and this spelling does the same.
 // server.dll is identical either way.
 void CNetMgr::WriteAckPacket(NetConnection* pConn, ServerMessage* pMsg)
 {
@@ -1984,8 +1947,8 @@ void CNetMgr::WriteAckPacket(NetConnection* pConn, ServerMessage* pMsg)
 	uint32          nID;
 	uint32          nCount;
 
-	pMsg->m_Unknown38 = 1;
-	pMsg->m_Unknown34 = 1;
+	pMsg->m_Pos = 1;
+	pMsg->m_DataLen = 1;
 #ifdef PRIMAL_HUNT
 	uint8** ppData = &pMsg->m_pData;
 	(*ppData)[0] = 0x41;
@@ -1998,17 +1961,17 @@ void CNetMgr::WriteAckPacket(NetConnection* pConn, ServerMessage* pMsg)
 
 	pMsg->WriteByte(0);
 
-	if (((NetConnectionResetView*)pConn)->m_UnknownB4 < 0.0f)
+	if (((NetConnectionResetView*)pConn)->m_fPingTimer < 0.0f)
 	{
-		((NetConnectionResetView*)pConn)->m_UnknownB8++;
+		((NetConnectionResetView*)pConn)->m_nPingID++;
 
 		pConn->m_Counter.Start();
 
-		((NetConnectionResetView*)pConn)->m_UnknownB4 =
+		((NetConnectionResetView*)pConn)->m_fPingTimer =
 			((float)rand() / 32767.0f) * 3.0f;
 
 		pMsg->WriteByte(1);
-		pMsg->WriteWord(((NetConnectionResetView*)pConn)->m_UnknownB8);
+		pMsg->WriteWord(((NetConnectionResetView*)pConn)->m_nPingID);
 	}
 	else
 	{
@@ -2053,7 +2016,7 @@ void CNetMgr::WriteAckPacket(NetConnection* pConn, ServerMessage* pMsg)
 
 	if (nCount < 8)
 	{
-		while (nID < ((NetConnectionResetView*)pConn)->m_Unknown80)
+		while (nID < ((NetConnectionResetView*)pConn)->m_nRemotePacketID)
 		{
 			((CPacket*)pMsg)->WriteType(nID);
 
@@ -2128,11 +2091,11 @@ void CNetMgr::WriteAckPacket(NetConnection* pConn, ServerMessage* pMsg)
 // computed ONCE before the loop, which is what makes four pieces enough: the
 // clamp to nLen only ever shortens the last one.
 //
-// Each fragment reuses one message: m_Unknown38 and m_Unknown34 are both
+// Each fragment reuses one message: m_Pos and m_DataLen are both
 // rewound to 1 (past the header byte m_pData[0] = 1 written before the loop),
 // then the sub-id 4, the fragment number ORed with 0x30, the original packet
 // id and the slice. The driver gets the message's own buffer with its spare
-// computed as m_DataSize - m_Unknown34, exactly as SendPacketData does.
+// computed as m_DataSize - m_DataLen, exactly as SendPacketData does.
 //
 // The nEnd == nOffset arm cannot fire on the first pass (the piece size is at
 // least 1) and reports through the connectionless DebugPrint, which is what
@@ -2162,7 +2125,7 @@ void CNetMgr::WriteAckPacket(NetConnection* pConn, ServerMessage* pMsg)
 //    0x10022c92 precedes the stack cleanup) and `m_pData[0] = 1` above
 //    bResult, which is what keeps /O2 from reusing bResult's 1 in cl for the
 //    byte store (`movb $0x1,(%edx)` at 0x00458207).
-LTBOOL CNetMgrSendView::sub_10022c2f(void* pData, uint32 nLen, uint32 nSpare,
+LTBOOL CNetMgrSendView::SendData(void* pData, uint32 nLen, uint32 nSpare,
                                      NetConnection* pConn)
 {
 	uint8*         pBytes;
@@ -2216,8 +2179,8 @@ LTBOOL CNetMgrSendView::sub_10022c2f(void* pData, uint32 nLen, uint32 nSpare,
 			// for WriteByte's `this`.
 			ServerMessage* pM = msg.m_pMsg;
 
-			pM->m_Unknown38 = 1;
-			pM->m_Unknown34 = 1;
+			pM->m_Pos = 1;
+			pM->m_DataLen = 1;
 		}
 
 		msg.m_pMsg->WriteByte(4);
@@ -2229,7 +2192,7 @@ LTBOOL CNetMgrSendView::sub_10022c2f(void* pData, uint32 nLen, uint32 nSpare,
 		pOut  = msg.m_pMsg->m_pData;
 
 		if (!((CBaseDriverSendView*)pConn->m_pDriver)->SendData(
-			pOut, msg.m_pMsg->m_Unknown34, nRoom - msg.m_pMsg->m_Unknown34, pConn))
+			pOut, msg.m_pMsg->m_DataLen, nRoom - msg.m_pMsg->m_DataLen, pConn))
 		{
 			bResult = LTFALSE;
 			break;
@@ -2251,7 +2214,7 @@ LTBOOL CNetMgrSendView::sub_10022c2f(void* pData, uint32 nLen, uint32 nSpare,
 // the message (-0x18) between the other two (0x10022da7).
 //
 // The two sends take the buffer and the size through the named locals pOut
-// and nRoom, m_DataSize FIRST -- sub_10022c2f's own spelling of the same
+// and nRoom, m_DataSize FIRST -- SendData's own spelling of the same
 // send (0x10023014/0x1002302b load 0x58 before 0x54 and 0x34, and the
 // driver path keeps m_pData in a frame slot across the vtable load).
 // Spelled inline it was 781 of 787 with three blocks.
@@ -2281,9 +2244,9 @@ LTBOOL CNetMgrSendView::SendPacketData(ServerMessage* pMsg, NetConnection* pConn
 
 	if (pMsg->m_pData[0] & 0x80)
 	{
-		save.m_nLen = pMsg->m_Unknown34;
+		save.m_nLen = pMsg->m_DataLen;
 		save.m_pMsg = pMsg;
-		save.m_nPos = pMsg->m_Unknown38;
+		save.m_nPos = pMsg->m_Pos;
 
 		((ServerMessageWriteView*)pMsg)->WriteDWord(
 			((NetConnectionResetView*)pConn)->m_nSent);
@@ -2308,11 +2271,11 @@ LTBOOL CNetMgrSendView::SendPacketData(ServerMessage* pMsg, NetConnection* pConn
 	{
 		if (!(pConn->m_Flags & 1))
 		{
-			pRec = (CNetRecvPacketSendView*)sub_10023c4d(pMsg->m_Unknown34);
+			pRec = (CNetRecvPacketSendView*)AllocRecvPacket(pMsg->m_DataLen);
 
-			memcpy(pRec->m_pData, pMsg->m_pData, pMsg->m_Unknown34);
+			memcpy(pRec->m_pData, pMsg->m_pData, pMsg->m_DataLen);
 
-			pRec->m_Len = pMsg->m_Unknown34;
+			pRec->m_Len = pMsg->m_DataLen;
 			pRec->m_ID = ((NetConnectionResetView*)pConn)->m_nSent;
 
 			((LMessageList*)&pConn->m_SendQueue)->Prepend((LThreadMessage*)pRec);
@@ -2330,7 +2293,7 @@ LTBOOL CNetMgrSendView::SendPacketData(ServerMessage* pMsg, NetConnection* pConn
 	{
 		CNetMgr::DebugPrint(pConn, 5, "Sent packet %d to connection %p (packet ID %d (%d), length %d).",
 			((NetConnectionResetView*)pConn)->m_nSent, pConn,
-			pMsg->m_pData[0] & 0x3f, pMsg->m_pData[0], pMsg->m_Unknown34);
+			pMsg->m_pData[0] & 0x3f, pMsg->m_pData[0], pMsg->m_DataLen);
 
 		if (pMsg->m_MsgFlags & 0x10)
 		{
@@ -2350,17 +2313,17 @@ LTBOOL CNetMgrSendView::SendPacketData(ServerMessage* pMsg, NetConnection* pConn
 					{
 						if (!net_CanAppend(pMsg))
 						{
-							sub_10023d16(&refSpill);
-							sub_10023d5b(refSpill.m_pMsg, pMsg);
+							StartSubPacketStream(&refSpill);
+							WriteMessageSubPacket(refSpill.m_pMsg, pMsg);
 
 							pMsg = refSpill.m_pMsg;
 						}
 
-						sub_10023d73(pMsg, pRec->m_pData, pRec->m_Len);
+						WriteSubPacket(pMsg, pRec->m_pData, pRec->m_Len);
 					}
 					else
 					{
-						sub_10022c2f(pRec->m_pData, nLen, pRec->m_nAlloced - nLen, pConn);
+						SendData(pRec->m_pData, nLen, pRec->m_nAlloced - nLen, pConn);
 					}
 
 					// Either way it is no longer pending: both arms reach
@@ -2384,13 +2347,13 @@ LTBOOL CNetMgrSendView::SendPacketData(ServerMessage* pMsg, NetConnection* pConn
 
 			if (net_CanAppend(pMsg))
 			{
-				sub_10023d5b(pMsg, refAck.m_pMsg);
+				WriteMessageSubPacket(pMsg, refAck.m_pMsg);
 			}
 			else
 			{
-				sub_10023d16(&refSpill);
-				sub_10023d5b(refSpill.m_pMsg, pMsg);
-				sub_10023d5b(refSpill.m_pMsg, refAck.m_pMsg);
+				StartSubPacketStream(&refSpill);
+				WriteMessageSubPacket(refSpill.m_pMsg, pMsg);
+				WriteMessageSubPacket(refSpill.m_pMsg, refAck.m_pMsg);
 
 				pMsg = refSpill.m_pMsg;
 			}
@@ -2401,8 +2364,8 @@ LTBOOL CNetMgrSendView::SendPacketData(ServerMessage* pMsg, NetConnection* pConn
 			nRoom = pMsg->m_DataSize;
 			pOut  = pMsg->m_pData;
 
-			return sub_10022c2f(pOut, pMsg->m_Unknown34,
-				nRoom - pMsg->m_Unknown34, pConn);
+			return SendData(pOut, pMsg->m_DataLen,
+				nRoom - pMsg->m_DataLen, pConn);
 		}
 		else
 		{
@@ -2410,8 +2373,8 @@ LTBOOL CNetMgrSendView::SendPacketData(ServerMessage* pMsg, NetConnection* pConn
 			pOut  = pMsg->m_pData;
 
 			return ((CBaseDriverSendView*)pConn->m_pDriver)->SendData(
-				pOut, pMsg->m_Unknown34,
-				nRoom - pMsg->m_Unknown34, pConn);
+				pOut, pMsg->m_DataLen,
+				nRoom - pMsg->m_DataLen, pConn);
 		}
 	}
 }
@@ -2444,11 +2407,11 @@ LTBOOL CNetMgrSendView::SendPacket(ServerMessage* pMsg, NetConnection* pConn, ui
 	{
 		CNetSentPacketView* pRec = ((CNetBankAllocView*)&m_PacketBank)->Allocate();
 
-		pRec->m_Packet.Init(pMsg->m_Unknown34 + 0x32, 0x44c);
+		pRec->m_Packet.Init(pMsg->m_DataLen + 0x32, 0x44c);
 
-		memcpy(pRec->m_Packet.m_pData, pMsg->m_pData, pMsg->m_Unknown34);
-		pRec->m_Packet.m_Unknown34 = pMsg->m_Unknown34;
-		pRec->m_Packet.m_Unknown38 = pMsg->m_Unknown38;
+		memcpy(pRec->m_Packet.m_pData, pMsg->m_pData, pMsg->m_DataLen);
+		pRec->m_Packet.m_DataLen = pMsg->m_DataLen;
+		pRec->m_Packet.m_Pos = pMsg->m_Pos;
 
 		((LMessageList*)&pConn->m_SentList)->Prepend((LThreadMessage*)pRec);
 
@@ -2461,7 +2424,7 @@ LTBOOL CNetMgrSendView::SendPacket(ServerMessage* pMsg, NetConnection* pConn, ui
 
 	bSent = SendPacketData(pMsg, pConn);
 	if (bSent)
-		AddSentBytes(pConn, pConn->m_pDriver->GetRecvSize() + pMsg->m_Unknown34);
+		AddSentBytes(pConn, pConn->m_pDriver->GetRecvSize() + pMsg->m_DataLen);
 
 	*pMsg->m_pData = (uint8)n;
 
@@ -2509,7 +2472,7 @@ LTBOOL CNetMgrSendView::SendPacket(ServerMessage* pMsg, NetConnection* pConn, ui
 //     With a uint8 local /O2 put it in %al and spilled it across the flag
 //     test; shipped keeps it in %dl (0x4588ad) and reuses %edi for nID.
 //
-// PH: an empty CMessageRef opens the frame, as in sub_10023d73: server.dll
+// PH: an empty CMessageRef opens the frame, as in WriteSubPacket: server.dll
 // 0x1002cbdd zeroes -0x14(%ebp) and enters EH state 0, the unwind at
 // 0x100713bc being `lea -0x14(%ebp),%ecx; jmp 0x10012b8b` (~CMessageRef).
 // The packet's first byte is a uint8 local after the internal handler
@@ -2544,12 +2507,12 @@ int CNetMgr::TranslatePacket(ServerMessage* pMsg, NetConnection* pConn, int bRaw
 		{
 			uint32 nDropID;
 
-			m_UnknownDC++;
+			m_nPacketsDropped++;
 
 			nDropID = (uint32)-1;
 
 			if (pMsg->m_pData[0] & 0x80)
-				nDropID = *(uint32*)&pMsg->m_pData[pMsg->m_Unknown34 - 4];
+				nDropID = *(uint32*)&pMsg->m_pData[pMsg->m_DataLen - 4];
 
 			DebugPrint(pConn, 1, "Dropping packet %lu", nDropID);
 
@@ -2567,7 +2530,7 @@ int CNetMgr::TranslatePacket(ServerMessage* pMsg, NetConnection* pConn, int bRaw
 
 		DebugPrint(pConn, 4, "Got packet %d from connection %p (packet ID %d, length %d).",
 			((NetConnectionResetView*)pConn)->m_nPacketsRecv, pConn,
-			pMsg->m_pData[0] & 0x3f, pMsg->m_Unknown34);
+			pMsg->m_pData[0] & 0x3f, pMsg->m_DataLen);
 
 		// lithtech.exe 0x458801/0x458812: both refusals `jne` to ONE return-0
 		// block, the one the final strip check (0x458aa5) ends in; with two
@@ -2582,23 +2545,23 @@ int CNetMgr::TranslatePacket(ServerMessage* pMsg, NetConnection* pConn, int bRaw
 		if (((CNetMgrSendView*)this)->sub_10023a8c(pConn, pMsg))
 			return 0;
 
-		if (((CNetMgrSendView*)this)->sub_100235e8(pConn, pMsg))
+		if (((CNetMgrSendView*)this)->HandleInternalPacket(pConn, pMsg))
 			return 0;
 #else
 		if (((CNetMgrSendView*)this)->sub_10023a8c(pConn, pMsg) ||
-			((CNetMgrSendView*)this)->sub_100235e8(pConn, pMsg))
+			((CNetMgrSendView*)this)->HandleInternalPacket(pConn, pMsg))
 			return 0;
 #endif
 
 		if (pMsg->m_pData[0] & 0x80)
-			pMsg->m_Unknown34 -= 4;
+			pMsg->m_DataLen -= 4;
 
 		return 1;
 	}
 
 	if (nFlags & 2)
 	{
-		uint16 nLen = pMsg->m_Unknown34;
+		uint16 nLen = pMsg->m_DataLen;
 		uint16 nCRC;
 
 		if (nLen < 2)
@@ -2615,7 +2578,7 @@ int CNetMgr::TranslatePacket(ServerMessage* pMsg, NetConnection* pConn, int bRaw
 		}
 	}
 
-	if (((CNetMgrSendView*)this)->sub_100235e8(pConn, pMsg))
+	if (((CNetMgrSendView*)this)->HandleInternalPacket(pConn, pMsg))
 		return 0;
 
 	nType = pMsg->m_pData[0];
@@ -2627,16 +2590,16 @@ int CNetMgr::TranslatePacket(ServerMessage* pMsg, NetConnection* pConn, int bRaw
 		if (pConn->m_Flags & 2)
 			nTail = 6;
 
-		if (pMsg->m_Unknown34 < nTail)
+		if (pMsg->m_DataLen < nTail)
 			return 0;
 
-		nID = *(uint32*)&pMsg->m_pData[pMsg->m_Unknown34 - nTail];
+		nID = *(uint32*)&pMsg->m_pData[pMsg->m_DataLen - nTail];
 
 		if (nID == pConn->m_PacketID)
 		{
 			DebugPrint(pConn, 2, "Received guaranteed packet %d", nID);
 
-			((CNetMgrSendView*)this)->sub_10022ac2(pConn);
+			((CNetMgrSendView*)this)->OnPacketInOrder(pConn);
 		}
 		else if (nID < pConn->m_PacketID)
 		{
@@ -2660,14 +2623,14 @@ int CNetMgr::TranslatePacket(ServerMessage* pMsg, NetConnection* pConn, int bRaw
 
 			DebugPrint(pConn, 2, "Received out of order packet %d", nID);
 
-			pRec = ((CNetMgrSendView*)this)->sub_10023c4d(pMsg->m_Unknown34);
-			pRec->m_Len = pMsg->m_Unknown34;
+			pRec = ((CNetMgrSendView*)this)->AllocRecvPacket(pMsg->m_DataLen);
+			pRec->m_Len = pMsg->m_DataLen;
 
-			memcpy(pRec->m_pData, pMsg->m_pData, pMsg->m_Unknown34);
+			memcpy(pRec->m_pData, pMsg->m_pData, pMsg->m_DataLen);
 
 			pRec->m_ID = nID;
 
-			if (!((CNetMgrSendView*)this)->sub_10023b1f(&pConn->m_GuaranteedQueue, pRec))
+			if (!((CNetMgrSendView*)this)->QueuePacketByID(&pConn->m_GuaranteedQueue, pRec))
 				FreeRecvPacket(pRec);
 
 			pConn->m_AckTimer += g_NetAckTime * 0.5f;
@@ -2677,7 +2640,7 @@ int CNetMgr::TranslatePacket(ServerMessage* pMsg, NetConnection* pConn, int bRaw
 
 		DebugPrint(pConn, 4, "Got packet %d from %p (packet ID %d (%d), length %d).",
 			pConn->m_PacketID, pConn, pMsg->m_pData[0] & 0x3f,
-			pMsg->m_pData[0], pMsg->m_Unknown34);
+			pMsg->m_pData[0], pMsg->m_DataLen);
 
 		if (((CNetMgrSendView*)this)->sub_10023a8c(pConn, pMsg))
 			return 0;
@@ -2687,24 +2650,24 @@ int CNetMgr::TranslatePacket(ServerMessage* pMsg, NetConnection* pConn, int bRaw
 		if (pConn->m_Flags & 2)
 			nStrip = 6;
 
-		if (pMsg->m_Unknown34 < nStrip)
+		if (pMsg->m_DataLen < nStrip)
 			return 0;
 	}
 	else
 	{
 		DebugPrint(pConn, 4, "Got packet from %p (packet ID %d, length %d).",
-			pConn, nType & 0x3f, pMsg->m_Unknown34);
+			pConn, nType & 0x3f, pMsg->m_DataLen);
 
 		nStrip = 0;
 
 		if (pConn->m_Flags & 2)
 			nStrip = 2;
 
-		if (pMsg->m_Unknown34 < nStrip)
+		if (pMsg->m_DataLen < nStrip)
 			return 0;
 	}
 
-	pMsg->m_Unknown34 -= nStrip;
+	pMsg->m_DataLen -= nStrip;
 
 	((NetConnectionResetView*)pConn)->m_nPacketsRecv++;
 
@@ -2722,18 +2685,18 @@ int CNetMgr::TranslatePacket(ServerMessage* pMsg, NetConnection* pConn, int bRaw
 // exactly, and it is Remove2 that lithtech.exe expands whole into
 // CNetMgr::RemoveDriver at 0x004561e0.
 
-// 0x10058780 — the list every CUnknown390 links itself into (objtypes.cpp's
-// un390_Init / un390_Term reach it by extern). A file-scope DECLARE_LTLINK:
+// 0x10058780 — the list every CObjectMgr links itself into (objtypes.cpp's
+// objmgr_Init / objmgr_Term reach it by extern). A file-scope DECLARE_LTLINK:
 // its dynamic initialiser is server.dll 0x10024486 (the _$E head, a
 // zero-displacement jmp) and 0x1002448b (the body, ltlink.h's TieOff
 // expanded on a constant `this`: m_pNext stored before m_pPrev, as the
 // chained assignment gives). Both sit directly in front of 0x1002449b below,
 // which is what places the definition here.
-DECLARE_LTLINK(g_Un390List)
+DECLARE_LTLINK(g_ObjMgrList)
 
 // ---- 0x1002449b, RECONSTRUCTED (385 of 385, byte-identical) ------------- //
 //
-// servermgr.h's CUnknown390 (the manager's +0x390) constructor. It was never
+// servermgr.h's CObjectMgr (the manager's +0x390) constructor. It was never
 // a codegen problem, it was a layout one, and the layout it needed was
 // already in src/engine/server/objbank.cpp -- CObjMgrView, the same view
 // whose destructor (0x1002ca7c) that file matches exactly. The constructor
@@ -2777,7 +2740,7 @@ DECLARE_LTLINK(g_Un390List)
 // no derived table is shorter than its base's. The destructor decides it: a
 // polymorphic class restores its own vftable at the top of its destructor,
 // and 0x1002ca7c has no store to (%esi) anywhere. So offset zero is plain
-// data written by hand, exactly as servermgr.h's CUnknown8FC already does,
+// data written by hand, exactly as servermgr.h's CObjectMap already does,
 // and the only trick is that the FIRST store has to precede eleven member
 // constructors -- which a one-member base class with an inline constructor
 // puts there and a body statement never could.
@@ -2791,8 +2754,7 @@ DECLARE_LTLINK(g_Un390List)
 // sub-object constructors) and at +0x28 of the object whose vtable is
 // 0x1004d344 — and that second call site passes its own `this` as the owner,
 // which is what says the constructor's zero is a default and not the only
-// value the field ever takes. Named for the offset it occupies in Model, the
-// way worldbsp.h names CWorldTreeSub28.
+// value the field ever takes.
 //
 // Only the constructor is reconstructed here; the initialiser is declared and
 // never defined, which is all the per-object verification needs. It also has
@@ -2812,26 +2774,16 @@ DECLARE_LTLINK(g_Un390List)
 //               carries a function pointer at +0x00 and its own next at
 //               +0x04, and every function is called cdecl with
 //               (this, pNode, arg1, arg2). Returns 0.
-class CModelSub14
-{
-public:
-	CModelSub14();                           // 0x100243f6
-	LTBOOL Init(void* pOwner);               // 0x10024409
-	void   sub_10024419();                   // 0x10024419
-	LTBOOL Walk(void* pArg1, void* pArg2);   // 0x10024431 (netobj.cpp's WalkQ458)
 
-	void*  m_pHead;                          // 0x00
-	void*  m_pOwner;                         // 0x04
-};
 
-CModelSub14::CModelSub14()
+CNotifierList::CNotifierList()
 {
 	Init(LTNULL);
 }
 
 // 0x10024409 — the initialiser the constructor calls: an empty chain and the
 // owner the caller named, and it answers LTTRUE unconditionally.
-LTBOOL CModelSub14::Init(void* pOwner)
+LTBOOL CNotifierList::Init(void* pOwner)
 {
 	m_pHead  = LTNULL;
 	m_pOwner = pOwner;
@@ -2844,8 +2796,8 @@ LTBOOL CModelSub14::Init(void* pOwner)
 // argument and the address of a stack `1` as the second — `movl $1,-4(%ebp)`
 // then `lea -4(%ebp),%eax ; push %eax ; push $0`. The walk's answer is
 // dropped. The walk itself is 0x10024431, reconstructed in netobj.cpp's
-// holding pen as CModelSub14Q458::WalkQ458.
-void CModelSub14::sub_10024419()
+// holding pen as CNotifierListQ458::WalkQ458.
+void CNotifierList::UnlinkAll()
 {
 	uint32 nOne = 1;
 
@@ -2872,7 +2824,7 @@ int net_CanAppend(ServerMessage* pMsg)
 
 // 0x10023474 — nonzero once all four fragments of a split packet have
 // arrived. `this` is never read; the record is the only argument.
-int CNetMgrSendView::sub_10023474(CNetFragRec* pRec)
+int CNetMgrSendView::IsFragComplete(CNetFragRec* pRec)
 {
 	uint32 i;
 
@@ -2890,8 +2842,8 @@ int CNetMgrSendView::sub_10023474(CNetFragRec* pRec)
 // peeling the head test and duplicating it into the back edge — where the
 // shipped build keeps one shared test that both the entry and the two `jne`
 // back edges reach. Same class as CNetMgr::FindQueuedPacket and
-// sub_10023c4d below, and the rule behind all three is in the note on
-// sub_10023a91: cl 8447 rotates a loop whose back edge is *conditional* and
+// AllocRecvPacket below, and the rule behind all three is in the note on
+// FreePacketsUpTo: cl 8447 rotates a loop whose back edge is *conditional* and
 // leaves one whose back edge is an unconditional `jmp` alone.
 //
 // 0x100233ad — find the record collecting a given packet id for a given
@@ -2899,7 +2851,7 @@ int CNetMgrSendView::sub_10023474(CNetFragRec* pRec)
 // cursor alias, and a record has to match on both the id and the connection:
 // two ids can be in flight at once and two connections can be sending the
 // same id.
-CNetFragRec* CNetMgrSendView::sub_100233ad(uint32 nID, NetConnection* pConn)
+CNetFragRec* CNetMgrSendView::FindFragRec(uint32 nID, NetConnection* pConn)
 {
 	CNetFragRec* pTail = (CNetFragRec*)m_QueueC4.m_pTail;
 	// RE-READ THE MEMBER, do not copy pTail. Written `pCur = pTail;`
@@ -2943,7 +2895,7 @@ CNetFragRec* CNetMgrSendView::sub_100233ad(uint32 nID, NetConnection* pConn)
 // 0x10071450 being `lea -0x10(%ebp),%ecx; jmp 0x10012b8b`, ~CMessageRef) and
 // lithtech.exe 0x0046aef0 (the null at 0x8(%esp), state byte 0 before the
 // expanded write's Insert2 call).
-void CNetMgrSendView::sub_10023d73(ServerMessage* pMsg, void* pData, uint32 nLen)
+void CNetMgrSendView::WriteSubPacket(ServerMessage* pMsg, void* pData, uint32 nLen)
 {
 	CMessageRef cUnused;
 
@@ -2957,9 +2909,9 @@ void CNetMgrSendView::sub_10023d73(ServerMessage* pMsg, void* pData, uint32 nLen
 // payload: everything written into pSrc so far goes onto pDst as one sub-
 // packet. `this` survives in ecx across the call because nothing in between
 // touches it.
-void CNetMgrSendView::sub_10023d5b(ServerMessage* pDst, ServerMessage* pSrc)
+void CNetMgrSendView::WriteMessageSubPacket(ServerMessage* pDst, ServerMessage* pSrc)
 {
-	sub_10023d73(pDst, pSrc->m_pData, pSrc->m_Unknown34);
+	WriteSubPacket(pDst, pSrc->m_pData, pSrc->m_DataLen);
 }
 
 
@@ -2986,7 +2938,7 @@ inline void NetStartPacket(CMessageRef* pRef, uint8 nID, uint8 nSubType)
 // message off the packet allocator, its first payload byte set to the
 // internal packet id (1), and the sub-type written straight after it (3, the
 // appendable sub-packet stream).
-void CNetMgrSendView::sub_10023d16(CMessageRef* pRef)
+void CNetMgrSendView::StartSubPacketStream(CMessageRef* pRef)
 {
 	pRef->Init(msg_AllocPacket(0x44c, 0x44c));
 
@@ -3070,7 +3022,7 @@ LTBOOL CNetMgrSendView::SendToConnection(ServerMessage* pMsg, NetConnection* pCo
 // written into it and the capacity it was given, and the pipe takes the
 // length and the slack separately. The records are not taken off the queue
 // here: the walk is the cursor alias and the list is left as it was.
-void CNetMgrSendView::sub_1002294f(NetConnection* pConn)
+void CNetMgrSendView::ResendQueue(NetConnection* pConn)
 {
 	CNetRecvPacket* pCur;
 	CNetRecvPacket* pRec;
@@ -3086,14 +3038,14 @@ void CNetMgrSendView::sub_1002294f(NetConnection* pConn)
 		pCur = (pCur->m_pNext == (CNetRecvPacket*)pConn->m_SendQueue.m_pTail) ?
 		           LTNULL : pCur->m_pNext;
 
-		sub_10022c2f(pRec->m_pData, pRec->m_Len,
+		SendData(pRec->m_pData, pRec->m_Len,
 		             pRec->m_nAlloced - pRec->m_Len, pConn);
 	}
 }
 
 
 // lithtech.exe has no standalone copy of the constructor or of Clear:
-// sub_10023495's /O2 twin (0x00458c00) expands both, and the slot release
+// AllocFragRec's /O2 twin (0x00458c00) expands both, and the slot release
 // inside Clear with them (0x00458c7a / 0x00458cc8: `mov (%edi),%ecx ; test ;
 // call *0x8(%eax) ; movl $0,(%edi)`, the cursor Init with a null argument).
 // server.dll calls 0x10023505 and 0x1002351c out of line, and Clear calls
@@ -3167,7 +3119,7 @@ void CNetMgr::ReleaseQueued(CNetPending* pRec)
 // GenListPos with qualified GenBegin/GenGetNext (114), an in-class
 // CountFrags (declined at /Ob1; 106 forced). lithtech used to get the reload
 // from a stand-in inline helper; this one body is identical on both images.
-CNetFragRec* CNetMgrSendView::sub_10023495()
+CNetFragRec* CNetMgrSendView::AllocFragRec()
 {
 	CNetFragRec*     pRec;
 	CNetFragRec*     pCur;
@@ -3269,7 +3221,7 @@ CNetFragRec* CNetMgrSendView::sub_10023495()
 // declarations reordered; `pRec->m_pFrags + nIndex`; `!nIndex`;
 // `&m_pData[...]`; the source message through a copy, or its data pointer
 // through a local; the length passed without the (uint16) cast.
-LTBOOL CNetMgrSendView::sub_100233e3(ServerMessage* pMsg, uint8 nIndex,
+LTBOOL CNetMgrSendView::StoreFrag(ServerMessage* pMsg, uint8 nIndex,
                                      CNetFragRec* pRec)
 {
 	CNetFragSlot*  pSlot = &pRec->m_pFrags[nIndex];
@@ -3290,12 +3242,12 @@ LTBOOL CNetMgrSendView::sub_100233e3(ServerMessage* pMsg, uint8 nIndex,
 
 	pDst = pSlot->m_pMsg;
 
-	pDst->m_Unknown38 = 1;
-	pDst->m_Unknown34 = 1;
+	pDst->m_Pos = 1;
+	pDst->m_DataLen = 1;
 
 	((ServerMessageTypeView*)pSlot->m_pMsg)->WriteData(
-		pMsg->m_pData + pMsg->m_Unknown38,
-		(uint16)(pMsg->m_Unknown34 - pMsg->m_Unknown38));
+		pMsg->m_pData + pMsg->m_Pos,
+		(uint16)(pMsg->m_DataLen - pMsg->m_Pos));
 
 	return LTTRUE;
 }
@@ -3458,7 +3410,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 
 			if (nLen < 1)
 				goto bad;
-			if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 1)
+			if (pMsg->m_DataLen - pMsg->m_Pos < 1)
 				goto bad;
 
 			nLen--;
@@ -3470,7 +3422,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 
 					if (nLen < 1)
 						goto bad;
-					if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 1)
+					if (pMsg->m_DataLen - pMsg->m_Pos < 1)
 						goto bad;
 
 					nLen--;
@@ -3480,7 +3432,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 
 					if (nLen < 8)
 						goto bad;
-					if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 8)
+					if (pMsg->m_DataLen - pMsg->m_Pos < 8)
 						goto bad;
 
 					nLen -= 8;
@@ -3489,7 +3441,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 					((CPacket*)pMsg)->ReadType((uint32*)0);
 					((CPacket*)pMsg)->ReadType((uint32*)0);
 
-					while (pMsg->m_Unknown34 - pMsg->m_Unknown38 > 4)
+					while (pMsg->m_DataLen - pMsg->m_Pos > 4)
 					{
 						if (nLen <= 4)
 							break;
@@ -3522,7 +3474,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 
 					while (nLen >= 2)
 					{
-						if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 2)
+						if (pMsg->m_DataLen - pMsg->m_Pos < 2)
 							break;
 
 						nLen -= 2;
@@ -3539,7 +3491,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 								break;
 							}
 
-							if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < (int)nSubLen)
+							if (pMsg->m_DataLen - pMsg->m_Pos < (int)nSubLen)
 							{
 								strcat(pStr, "BAD ");
 								break;
@@ -3556,8 +3508,8 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 								((ServerMessageTypeView*)pMsg)->ReadDataInline(
 									ref.m_pMsg->m_pData, nSubWord);
 
-								ref.m_pMsg->m_Unknown34 = nSubWord;
-								ref.m_pMsg->m_Unknown38 = 1;
+								ref.m_pMsg->m_DataLen = nSubWord;
+								ref.m_pMsg->m_Pos = 1;
 
 								net_LogPacket(ref.m_pMsg, nSubLen, 0, pStr, nDir);
 							}
@@ -3596,7 +3548,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 
 			while (nLen)
 			{
-				if (pMsg->m_Unknown34 - pMsg->m_Unknown38 == 0)
+				if (pMsg->m_DataLen - pMsg->m_Pos == 0)
 					break;
 
 				nLen--;
@@ -3614,7 +3566,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 					break;
 				}
 
-				if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < (int)nSubLen)
+				if (pMsg->m_DataLen - pMsg->m_Pos < (int)nSubLen)
 				{
 					strcat(pStr, "BAD ");
 					break;
@@ -3634,14 +3586,14 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 					((ServerMessageTypeView*)pMsg)->ReadDataInline(
 						ref.m_pMsg->m_pData, nSubWord);
 
-					ref.m_pMsg->m_Unknown34 = nSubWord;
-					ref.m_pMsg->m_Unknown38 = 1;
+					ref.m_pMsg->m_DataLen = nSubWord;
+					ref.m_pMsg->m_Pos = 1;
 
 					net_LogPacket(ref.m_pMsg, nSubLen, 0, pStr, nDir);
 				}
 			}
 
-			while (pMsg->m_Unknown34 - pMsg->m_Unknown38 > 0 && nLen > 0)
+			while (pMsg->m_DataLen - pMsg->m_Pos > 0 && nLen > 0)
 			{
 				nLen--;
 
@@ -3651,7 +3603,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 				{
 					if (nLen < 1)
 						goto bad;
-					if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 1)
+					if (pMsg->m_DataLen - pMsg->m_Pos < 1)
 						goto bad;
 
 					nLen--;
@@ -3663,7 +3615,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 				{
 					if (nLen < 2)
 						goto bad;
-					if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 2)
+					if (pMsg->m_DataLen - pMsg->m_Pos < 2)
 						goto bad;
 
 					nLen -= 2;
@@ -3691,7 +3643,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 
 						if (nLen < 8)
 							goto bad;
-						if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 8)
+						if (pMsg->m_DataLen - pMsg->m_Pos < 8)
 							goto bad;
 
 						nLen -= 10;
@@ -3746,7 +3698,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 				{
 					if (nLen < 1)
 						goto bad;
-					if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 1)
+					if (pMsg->m_DataLen - pMsg->m_Pos < 1)
 						goto bad;
 
 					nLen--;
@@ -3783,7 +3735,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 
 			while (nLen)
 			{
-				if (pMsg->m_Unknown34 - pMsg->m_Unknown38 == 0)
+				if (pMsg->m_DataLen - pMsg->m_Pos == 0)
 					break;
 
 				nLen--;
@@ -3801,7 +3753,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 					break;
 				}
 
-				if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < (int)nSubLen)
+				if (pMsg->m_DataLen - pMsg->m_Pos < (int)nSubLen)
 				{
 					strcat(pStr, "BAD ");
 					break;
@@ -3821,8 +3773,8 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 					((ServerMessageTypeView*)pMsg)->ReadDataInline(
 						ref.m_pMsg->m_pData, nSubWord);
 
-					ref.m_pMsg->m_Unknown34 = nSubWord;
-					ref.m_pMsg->m_Unknown38 = 1;
+					ref.m_pMsg->m_DataLen = nSubWord;
+					ref.m_pMsg->m_Pos = 1;
 
 					net_LogPacket(ref.m_pMsg, nSubLen, 0, pStr, nDir);
 				}
@@ -3842,7 +3794,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 
 			if (nLen < 1)
 				goto bad;
-			if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 1)
+			if (pMsg->m_DataLen - pMsg->m_Pos < 1)
 				goto bad;
 
 			nLen--;
@@ -3857,7 +3809,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 
 					if (nLen < 2)
 						goto bad;
-					if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 2)
+					if (pMsg->m_DataLen - pMsg->m_Pos < 2)
 						goto bad;
 
 					nFlags = ((CPacket*)pMsg)->ReadType((uint16*)0);
@@ -3880,7 +3832,7 @@ void net_LogPacket(ServerMessage* pMsg, uint32 nLen, uint8 bOut, char* pStr,
 
 					if (nLen < 1)
 						goto bad;
-					if (pMsg->m_Unknown34 - pMsg->m_Unknown38 < 1)
+					if (pMsg->m_DataLen - pMsg->m_Pos < 1)
 						goto bad;
 
 					switch (((CPacket*)pMsg)->ReadType((uint8*)0))
@@ -4093,14 +4045,14 @@ int CNetMgrSendView::sub_10023a8c(NetConnection* pConn, ServerMessage* pMsg)
 // The ping sum reads the ring through a named `float* pSamples` indexed by
 // i. The evidence is 0x10023880 (`flds 0x9c(%esi) ; fadds (%edi)`) in server.dll
 // and 0x00459142 (`flds (%ecx) ; fadds 0x9c(%esi)`) in lithtech.exe. The bare
-// `m_UnknownA0[i]` gets lithtech right and server.dll commuted. A walking
+// `m_PingSamples[i]` gets lithtech right and server.dll commuted. A walking
 // `*pSample++` gets server.dll right and lithtech commuted. Only the indexed
 // pointer gets both. Using the same pointer for the shift loop above it is
 // worse on both images.
 //
 // Everything else that was off has been closed and is worth recording,
 // because each was a real source fact: the two length tests are *unsigned*
-// (`(uint32)m_Unknown34 - (uint32)m_Unknown38`, giving `jb`/`jae` where an
+// (`(uint32)m_DataLen - (uint32)m_Pos`, giving `jb`/`jae` where an
 // int difference gives `jl`/`jge`); the fragment-count byte is read once
 // into a local and masked with `~0x0f`, not `0xf0`, and not read twice; the
 // sub-type-3 length and the fragment replay length are both passed to
@@ -4112,7 +4064,7 @@ int CNetMgrSendView::sub_10023a8c(NetConnection* pConn, ServerMessage* pMsg)
 // zero *after* the sample shift, or the zero VC6 is already holding in edi
 // gets spilled to a frame slot and reloaded. All four revisions (8168,
 // 8447, 8804, 8966) emit the same five bytes.
-int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
+int CNetMgrSendView::HandleInternalPacket(NetConnection* pConn, ServerMessage* pMsg)
 {
 	CMessageRef ref;
 #ifdef PRIMAL_HUNT
@@ -4135,7 +4087,7 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 
 	if (nSubType == 0)
 	{
-		((NetConnectionResetView*)pConn)->m_Unknown98 = 0.0f;
+		((NetConnectionResetView*)pConn)->m_fTimeSinceAck = 0.0f;
 
 		if (pMsg->ReadByte(0))
 		{
@@ -4145,8 +4097,8 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 
 			ServerMessage* pNew = ref.m_pMsg;
 
-			pNew->m_Unknown38 = 1;
-			pNew->m_Unknown34 = 1;
+			pNew->m_Pos = 1;
+			pNew->m_DataLen = 1;
 
 			ref.m_pMsg->m_pData[0] = 1;
 
@@ -4158,15 +4110,15 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 
 		nAckID = ((ServerMessageTypeView*)pMsg)->ReadDWord(0);
 
-		((NetConnectionResetView*)pConn)->m_Unknown80 =
+		((NetConnectionResetView*)pConn)->m_nRemotePacketID =
 			((ServerMessageTypeView*)pMsg)->ReadDWord(0);
 
-		sub_10023ad7(&pConn->m_GuaranteedQueue,
-		             ((NetConnectionResetView*)pConn)->m_Unknown80);
+		FreePacketsAbove(&pConn->m_GuaranteedQueue,
+		             ((NetConnectionResetView*)pConn)->m_nRemotePacketID);
 
 		nCount = 0;
 
-		while ((uint32)pMsg->m_Unknown34 - (uint32)pMsg->m_Unknown38 >= 4)
+		while ((uint32)pMsg->m_DataLen - (uint32)pMsg->m_Pos >= 4)
 		{
 			nAcks[nCount] = ((ServerMessageTypeView*)pMsg)->ReadDWord(0);
 
@@ -4178,10 +4130,10 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 
 		if (nAckID != (uint32)-1)
 		{
-			sub_10023a91(&pConn->m_SendQueue, nAckID);
+			FreePacketsUpTo(&pConn->m_SendQueue, nAckID);
 
 			CNetMgr::DebugPrint(pConn, 2, "Got an ack on local %d, remote %d",
-				nAckID, ((NetConnectionResetView*)pConn)->m_Unknown80);
+				nAckID, ((NetConnectionResetView*)pConn)->m_nRemotePacketID);
 		}
 
 		for (i = 0; i < nCount; i++)
@@ -4191,15 +4143,15 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 
 			if (pRec)
 			{
-				if ((pRec->m_Unknown14 + i) % 5 == 0)
+				if ((pRec->m_nTimesRequested + i) % 5 == 0)
 				{
 					CNetMgr::DebugPrint(pConn, 1, "Resending frame %d", nAcks[i]);
 
-					sub_10022c2f(pRec->m_pData, pRec->m_Len,
+					SendData(pRec->m_pData, pRec->m_Len,
 					             pRec->m_nAlloced - pRec->m_Len, pConn);
 				}
 
-				pRec->m_Unknown14++;
+				pRec->m_nTimesRequested++;
 			}
 			else
 			{
@@ -4221,20 +4173,20 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 	else if (nSubType == 2)
 	{
 		if (((ServerMessageTypeView*)pMsg)->ReadWord(0) ==
-		        ((NetConnectionResetView*)pConn)->m_UnknownB8)
+		        ((NetConnectionResetView*)pConn)->m_nPingID)
 		{
 			uint32 nValid;
 
 			for (i = 0; i < 2; i++)
-				((NetConnectionResetView*)pConn)->m_UnknownA0[i] =
-					((NetConnectionResetView*)pConn)->m_UnknownA0[i + 1];
+				((NetConnectionResetView*)pConn)->m_PingSamples[i] =
+					((NetConnectionResetView*)pConn)->m_PingSamples[i + 1];
 
-			((NetConnectionResetView*)pConn)->m_UnknownA0[2] =
+			((NetConnectionResetView*)pConn)->m_PingSamples[2] =
 				pConn->m_Counter.Read() * 0.001f;
 
 			nValid = 0;
 
-			float* pSamples = ((NetConnectionResetView*)pConn)->m_UnknownA0;
+			float* pSamples = ((NetConnectionResetView*)pConn)->m_PingSamples;
 
 			for (i = 0; i < 3; i++)
 			{
@@ -4250,13 +4202,13 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 	}
 	else if (nSubType == 3)
 	{
-		while ((uint32)pMsg->m_Unknown34 - (uint32)pMsg->m_Unknown38 >= 2)
+		while ((uint32)pMsg->m_DataLen - (uint32)pMsg->m_Pos >= 2)
 		{
 			uint16 nSubLen = ((ServerMessageTypeView*)pMsg)->ReadWord(0);
 
-			if (nSubLen <= pMsg->m_Unknown34 - pMsg->m_Unknown38)
+			if (nSubLen <= pMsg->m_DataLen - pMsg->m_Pos)
 			{
-				CNetRecvPacket* pRec = sub_10023c4d(nSubLen);
+				CNetRecvPacket* pRec = AllocRecvPacket(nSubLen);
 
 				((ServerMessageTypeView*)pMsg)->ReadData(pRec->m_pData, nSubLen);
 
@@ -4306,11 +4258,11 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 		// diff is register allocation that follows from this.
 		nFragID = ((CPacket*)pMsg)->ReadType((uint32*)0);
 
-		pRec = sub_100233ad(nFragID, pConn);
+		pRec = FindFragRec(nFragID, pConn);
 
 		if (!pRec)
 		{
-			pRec = sub_10023495();
+			pRec = AllocFragRec();
 
 #ifdef AVP2SRC_MODERN
 			// No record: the fragment is dropped, like any packet the
@@ -4323,15 +4275,15 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 			pRec->m_pConn = pConn;
 		}
 
-		sub_100233e3(pMsg, nIndex, pRec);
+		StoreFrag(pMsg, nIndex, pRec);
 
-		if (sub_10023474(pRec))
+		if (IsFragComplete(pRec))
 		{
 			CNetMgr::DebugPrint(pConn, 2, "Completed fragmented packet %d",
 				pRec->m_ID);
 
-			pMsg->m_Unknown38 = 1;
-			pMsg->m_Unknown34 = 1;
+			pMsg->m_Pos = 1;
+			pMsg->m_DataLen = 1;
 
 #ifdef PRIMAL_HUNT
 			// PH: through the field's address, as WriteAckPacket: the
@@ -4346,11 +4298,11 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 			for (i = 0; i < 4; i++)
 				((ServerMessageTypeView*)pMsg)->WriteData(
 					pRec->m_pFrags[i].m_pMsg->m_pData + 1,
-					pRec->m_pFrags[i].m_pMsg->m_Unknown34 - 1);
+					pRec->m_pFrags[i].m_pMsg->m_DataLen - 1);
 
 			((CPacket*)pMsg)->WriteType(nFragID);
 
-			pMsg->m_Unknown38 = 1;
+			pMsg->m_Pos = 1;
 
 			ReleaseQueued((CNetPending*)pRec);
 
@@ -4372,7 +4324,7 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 // unconditional `jmp`, and rotates the loop (peeling the head test and
 // duplicating it at the bottom) when the back edge is conditional. Both of
 // these have an unconditional back edge and both match; FindQueuedPacket,
-// sub_100233ad and sub_10023c4d end their bodies with a conditional
+// FindFragRec and AllocRecvPacket end their bodies with a conditional
 // break/continue, rotate, and are four-to-six-byte nears for it. No source
 // shape moves them (while/continue, `for(;;)` with the test as a `break` or
 // an early return, and a literal backward `goto` all give the rotated code),
@@ -4387,7 +4339,7 @@ int CNetMgrSendView::sub_100235e8(NetConnection* pConn, ServerMessage* pMsg)
 // and re-reads the list's tail to decide whether it has come back round.
 // The loop's back edge jumps to the `while` test rather than to the body,
 // which is what says the test is shared and not duplicated.
-void CNetMgrSendView::sub_10023a91(LMessageList* pList, uint32 nID)
+void CNetMgrSendView::FreePacketsUpTo(LMessageList* pList, uint32 nID)
 {
 	CNetRecvPacket* pCur = (CNetRecvPacket*)pList->m_pTail;
 	CNetRecvPacket* pRec;
@@ -4413,7 +4365,7 @@ void CNetMgrSendView::sub_10023a91(LMessageList* pList, uint32 nID)
 // the list rather than stopping. Because nothing breaks out of it, VC6
 // rotates the loop (the test moves to the bottom) and shrink-wraps ebx into
 // the body, which is the whole structural difference between the two.
-void CNetMgrSendView::sub_10023ad7(LMessageList* pList, uint32 nID)
+void CNetMgrSendView::FreePacketsAbove(LMessageList* pList, uint32 nID)
 {
 	CNetRecvPacket* pCur = (CNetRecvPacket*)pList->m_pTail;
 	CNetRecvPacket* pRec;
@@ -4463,7 +4415,7 @@ void CNetMgrSendView::sub_10023ad7(LMessageList* pList, uint32 nID)
 // and the whole slot layout; past that, all four revisions (8168, 8447,
 // 8804, 8966) emit our order. Callee-saved rotation plus a store-order
 // tie-break.
-LTBOOL CNetMgrSendView::sub_10023b1f(LMessageList* pList, CNetRecvPacket* pRec)
+LTBOOL CNetMgrSendView::QueuePacketByID(LMessageList* pList, CNetRecvPacket* pRec)
 {
 	int             nCount;
 	LThreadMessage* pTail;
@@ -4606,7 +4558,7 @@ void* CNetMgr::FindQueuedPacket(LMessageList* pList, uint32 nID)
 // calls' cleanups all batch into one `add $0x14,%esp`, so all three have
 // fixed prototypes.
 //
-// The cursor re-reads the member instead of copying pTail, as sub_100233ad
+// The cursor re-reads the member instead of copying pTail, as FindFragRec
 // and tcp_FindConnection do. With `pCur = pTail`, VC6 tested the tail
 // register, peeled that test off the loop and copied it to the back edge
 // (117 bytes). The shipped code copies first and tests the copy
@@ -4618,7 +4570,7 @@ void* CNetMgr::FindQueuedPacket(LMessageList* pList, uint32 nID)
 // is re-read. The lithtech twin (0x4597a0, 179 bytes) is byte-identical as
 // well. It clears the record with an inline `rep stos` (0x4597e7): the same
 // memset, expanded by /O2's /Oi, where server.dll's /O1 calls 0x1003e280.
-CNetRecvPacket* CNetMgrSendView::sub_10023c4d(int nLen)
+CNetRecvPacket* CNetMgrSendView::AllocRecvPacket(int nLen)
 {
 	CNetRecvPacketSendView* pRec;
 	LThreadMessage*         pTail = m_QueueB8.m_pTail;
@@ -4635,7 +4587,7 @@ CNetRecvPacket* CNetMgrSendView::sub_10023c4d(int nLen)
 		{
 			((LMessageList*)&m_QueueB8)->Remove((LThreadMessage*)pRec);
 
-			pRec->m_Unknown14 = 0;
+			pRec->m_nTimesRequested = 0;
 			pRec->m_bPending  = 0;
 
 			return pRec;
@@ -4649,7 +4601,7 @@ CNetRecvPacket* CNetMgrSendView::sub_10023c4d(int nLen)
 	pRec->m_pData    = (uint8*)::operator new(nLen);
 	pRec->m_nAlloced = nLen;
 
-	m_UnknownD8 += nLen;
+	m_nQueuedBytes += nLen;
 
 	return pRec;
 }

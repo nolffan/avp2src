@@ -91,10 +91,7 @@ typedef long DMHRESULT;
 #define DM_STREAM_SEEK_CUR  1
 #define DM_STREAM_SEEK_END  2
 
-struct DMGUID { uint32 m_Data[4]; };
-
-// 24 bytes, the size the loader reserves between 0x0c and 0x24.
-struct DMCRITICAL_SECTION { uint8 m_Data[24]; };
+#include "musictypes.h"
 
 struct DMLARGE_INTEGER  { uint32 LowPart; int32 HighPart; };
 struct DMULARGE_INTEGER { uint32 LowPart; int32 HighPart; };
@@ -385,14 +382,6 @@ void dm_CheckPlatform();
 // copies at most 0x103 wide characters into 0x18 after clearing 0x82 words -
 // 0x208 bytes - which puts MAX_PATH wide characters at 0x18 and nothing
 // after them (name ours).
-class CDMSearchDir
-{
-public:
-	CDMSearchDir* m_pNext;                   // 0x000
-	CDMSearchDir* m_pPrev;                   // 0x004
-	DMGUID        m_guidClass;               // 0x008
-	uint16        m_wzPath[0x104];           // 0x018
-};
 
 // AVP2: what the two lists derive from (name ours). Primal Hunt's engine is
 // /GX, and its ~CDMLoader (0x00450060) CALLS both list destructors
@@ -1251,9 +1240,7 @@ DMHRESULT CDMLoader::EnumObject(const DMGUID& rguidClass, uint32 dwIndex,
 // clientmusic.h's view of the loader it hands dm_SetSearchDirectory: only
 // ever a pointer, so deriving it from the interface this file declares is
 // enough to keep the declaration's (struct) mangling and reach slot 0x14.
-struct IDirectMusicLoader8 : public IDirectMusicLoader
-{
-};
+#include "musicloader.h"
 
 // 0x00443ff0: widen a path into a MAX_PATH frame buffer (`sub $0x208`),
 // refusing one of MAX_PATH characters or more with E_FAIL before anything is
@@ -1814,7 +1801,7 @@ void dm_CheckPlatform()
 
 // NOLF's, not Talon's: neither engine has a `mov 0xa0/0xa4/0xa8(%ecx),%eax; ret`
 // anywhere. Primal Hunt and AvP2 moved the three to 0xb0..0xb8, and those are
-// dmextra.cpp's CDMMgrGettersQ522 (0x0044eba0..0x0044ebc0).
+// dmextra.cpp's CLTDirectMusicMgr (0x0044eba0..0x0044ebc0).
 #if 0
 // --------------------------------------------------------------------- //
 // The three CLTDirectMusicMgr slots that only read a number out of the

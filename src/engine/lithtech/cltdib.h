@@ -26,22 +26,7 @@
 // The format member IS lttexmod.cpp's PFormat, so it carries that name and
 // its calls (Init 0x0045f0e0, InitPValue 0x0045f1b0, GetBytesPerPixel
 // 0x0045f230) link to lttexmod.cpp's definitions.
-class PFormat
-{
-public:
-	virtual void Init(uint32 nBitDepth, uint32 aMask, uint32 rMask,
-	                  uint32 gMask, uint32 bMask);          // +0x00 0x0045f0e0
-
-public:
-	uint32 m_nBitDepth;                      // 0x04
-	uint32 m_Masks[4];                       // 0x08
-	uint32 m_nBits[4];                       // 0x18
-	uint32 m_nShifts[4];                     // 0x28
-
-	// Both called out of line by dib_LoadQ41C.
-	void   InitPValue();                                    // 0x0045f1b0
-	uint32 GetBytesPerPixel();                              // 0x0045f230
-};
+#include "pixelformat.h"
 
 // One palette entry: a pad byte, then red, green, blue (0x0043e114..).
 struct CDibColorQ41C
@@ -65,9 +50,9 @@ public:
 	// constructor stores 0x004a1ab4 exactly once.
 	PFormat     m_Format;                    // +0x000
 	CDibColorQ41C m_Palette[256];            // +0x038
-	uint32 m_Unknown438;                     // +0x438
-	uint32 m_Unknown43c;                     // +0x43c
-	uint32 m_Unknown440;                     // +0x440
+	uint32 m_nWidth;                         // +0x438
+	uint32 m_nHeight;                        // +0x43c
+	uint32 m_nPitch;                         // +0x440
 	CMoArray<uint8> m_Data;                  // +0x444
 };
 

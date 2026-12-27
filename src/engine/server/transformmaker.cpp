@@ -24,14 +24,14 @@
 // 0x10038674 .. 0x10038e1e is the model TRANSFORM MAKER: the walker that
 // evaluates a model's node transforms from up to eight blended animation
 // references. commonmodel.h calls the class ModelWalker (0x248 bytes, built
-// by 0x100175b6) and declares two of its members, sub_100386c6 and
+// by 0x100175b6) and declares two of its members, SetupTransforms and
 // Evaluate; the client twin is src/engine/lithtech/transform.cpp's
 // CTransformMakerK (0x00489a60 .. 0x0048a4ab), whose layout is re-used
 // here verbatim. The class is written here as a _C-suffixed view with every
 // member it needs; once consolidated these are ModelWalker's own members
 // (commonmodel.h would need the declarations — a header edit, not made).
 //   0x10038674 IsValid                    (client 0x00489a60)
-//   0x100386c6 SetupTransforms            (client 0x00489ac0) = ModelWalker::sub_100386c6
+//   0x100386c6 SetupTransforms            (client 0x00489ac0) = ModelWalker::SetupTransforms
 //   0x100386f7 SetupTransformsForNode     (client 0x00489b00) = ModelWalker::Evaluate
 //   0x10038781 Prepare                    (client 0x00489bc0), 227 bytes
 //   0x10038864 GetNodeTransform           (client 0x00489ce0)
@@ -112,7 +112,7 @@ public:
 	float*  m_pWeights;                      // 0x14
 };
 
-// commonmodel.h's CModelSub20C / ModelNode.
+// commonmodel.h's CModelNode / ModelNode.
 class CModelNode_C
 {
 public:

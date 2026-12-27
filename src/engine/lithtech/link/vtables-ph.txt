@@ -2,7 +2,7 @@
 # ext/tools/mkvtabobj.py makes them an object linked ahead of ours). One slot
 # per line: the symbol of ours the scoreboard places at the shipped slot's target.
 
-vtable ??_7?$CWorldPolyArray@PAVCWorldPolyRec@@@@6B@ 0x004d4cd4  # compiled with 1 slots
+vtable ??_7?$CWorldPolyArray@PAVWorldPolyOwner@@@@6B@ 0x004d4cd4  # compiled with 1 slots
     ?GenBegin@?$CMoArray@VCWorldSimple@@VDefaultCache@@@@UBE?AVGenListPos@@XZ
     ?GenIsValid@?$CMoArray@VCWorldSimple@@VDefaultCache@@@@UBEIABVGenListPos@@@Z
     ?GenGetNext@?$CMoArray@PAXVDefaultCache@@@@UBEPAXAAVGenListPos@@@Z
@@ -41,7 +41,7 @@ vtable ??_7CBaseMgrView@@6B@ 0x004d4dec  # compiled with 1 slots
     ?_Destroy@?$vector@PADV?$allocator@PAD@std@@@std@@IAEXPAPAD0@Z
 vtable ??_7CClass4A38A4@@6B@ 0x004d6b68  # compiled with 10 slots; 8 _purecall where the shipped slot is concrete
     ??_GCClass4A38A4@@UAEPAXI@Z  # the compiled slot, kept over ??_GCNetBank@@UAEPAXI@Z placed there
-    ?_v04@CUnknown4A147C@@UAEXXZ  # the compiled slot, kept over ?Release@BinkVideoInstK@@UAEXXZ placed there
+    ?_v04@CVideoInstBase@@UAEXXZ  # the compiled slot, kept over ?Release@BinkVideoInstK@@UAEXXZ placed there
     ?Restore@SmackVideoInstQ428@@UAEXXZ
     ?FreeSurfaces@SmackVideoInstQ428@@UAEXXZ
     ?Slot04@CClass4A38A4@@QAEKXZ
@@ -83,8 +83,8 @@ vtable ??_7CCmgCSBase@@6B@ 0x004d4bac  # compiled with 1 slots
     ?Close@CRezFileSingleFile@@UAEHXZ  # placed by shape
     ?SelectService@TCPDriver@@UAEHPAUHNETSERVICE_t@@@Z  # placed by shape
     ?GetSideName@CClientCSBase@@UAEPBDPAX@Z  # placed by shape
-    ?GetUnknown4c0_0c@CClientCSBase@@UAEKXZ
-    ?GetUnknown4dc@CClientCSBase@@UAEKPAXPAV?$_CVector@M@@@Z
+    ?GetPhysicsLT@CClientCSBase@@UAEKXZ
+    ?GetGlobalForce@CClientCSBase@@UAEKPAXPAV?$_CVector@M@@@Z
 vtable ??_7CCmgMusicMgr@@6B@ 0x004d56a4  # compiled with 1 slots
     ?Init@CLTDirectMusicMgr@@UAEKXZ
     ?Term@CLTDirectMusicMgr@@UAEKXZ
@@ -100,13 +100,13 @@ vtable ??_7CCmgMusicMgr@@6B@ 0x004d56a4  # compiled with 1 slots
     ?StopSecondary@CLTDirectMusicMgr@@UAEKPBDW4LTDMEnactTypes@@@Z
     ?PlayMotif@CLTDirectMusicMgr@@UAEKPBD0W4LTDMEnactTypes@@@Z
     ?StopMotif@CLTDirectMusicMgr@@UAEKPBD0W4LTDMEnactTypes@@@Z
-    ?GetCurIntensity@CDMMgrGettersQ522@@QAEHXZ
+    ?GetCurIntensity@CLTDirectMusicMgr@@UAEHXZ
     ?StringToEnactType@CLTDirectMusicMgr@@UAE?AW4LTDMEnactTypes@@PBD@Z
     ?EnactTypeToString@CLTDirectMusicMgr@@UAEXW4LTDMEnactTypes@@PAD@Z
-    ?GetNumIntensities@CDMMgrGettersQ522@@QAEHXZ
-    ?GetInitialIntensity@CDMMgrGettersQ522@@QAEHXZ
-    ?GetInitialVolume@CDMMgrGettersQ522@@QAEHXZ
-    ?GetVolumeOffset@CDMMgrGettersQ522@@QAEHXZ
+    ?GetNumIntensities@CLTDirectMusicMgr@@UAEHXZ
+    ?GetInitialIntensity@CLTDirectMusicMgr@@UAEHXZ
+    ?GetInitialVolume@CLTDirectMusicMgr@@UAEHXZ
+    ?GetVolumeOffset@CLTDirectMusicMgr@@UAEHXZ
     ?PlayMotif@CLTDirectMusicMgr@@UAEKPBDW4LTDMEnactTypes@@@Z
     ?StopMotif@CLTDirectMusicMgr@@UAEKPBDW4LTDMEnactTypes@@@Z
 vtable ??_7CCmgSoundMgr@@6B@ 0x004d6844  # compiled with 28 slots
@@ -291,7 +291,7 @@ vtable ??_7CLTClientQ404@@6B@ 0x004d452c  # compiled with 2 slots
     ?SetCommandToggle@CLTClientModern@@QAEKHI@Z
 %endif
 vtable ??_7CLTServer@@6B@ 0x004d6150  # compiled with 128 slots; 82 _purecall where the shipped slot is concrete
-    ?StartHMessageWrite@CLTServerWriteView@@QAEPAVILTMessage@@XZ
+    ?StartHMessageWrite@CLTServer@@QAEPAVILTMessage@@XZ
     ?WriteToMessageFloat@ILTCSBase@@UAEKPAVILTMessage@@M@Z  # the compiled slot, kept over ?WriteToMessageFloat@CLTServer@@QAEKPAVIMessageWrite@@M@Z placed there
     ?WriteToMessageByte@ILTCSBase@@UAEKPAVILTMessage@@E@Z  # the compiled slot, kept over ?WriteToMessageByte@CLTServer@@QAEKPAVIMessageWrite@@E@Z placed there
     ?WriteToMessageWord@ILTCSBase@@UAEKPAVILTMessage@@G@Z  # the compiled slot, kept over ?WriteToMessageWord@CLTServer@@QAEKPAVIMessageWrite@@G@Z placed there
@@ -422,7 +422,7 @@ vtable ??_7CLTServer@@6B@ 0x004d6150  # compiled with 128 slots; 82 _purecall wh
 vtable ??_7CObjContainer@@6B@ 0x004d60ac  # compiled with 14 slots
     ??_GCObjContainer@@UAEPAXI@Z  # the compiled slot, kept over ??_GCWorldLight@@UAEPAXI@Z placed there
     ?WantsTreeQ458@CObjWorldModelQ458@@QAEIPAVCWorldTreeQ458@@@Z  # the class's own, placed here, over the inherited ?_v04@CObjBase@@UAEIPAVCObjVisitor@@@Z
-    ?sub_10024d41@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
+    ?TermLinks@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
     ?GetDims@CObjBase@@UAEXPAV?$_CVector@M@@0@Z
     ?ForwardToWorldBsp@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v10@CObjBase@@UAEIXZ
     ?GetLink@CObjWorldModel@@QAEPAVLTLink@@K@Z  # the class's own, placed here, over the inherited ?_v14@CObjBase@@UAEPAXK@Z
@@ -438,7 +438,7 @@ vtable ??_7CObjContainer@@6B@ 0x004d60ac  # compiled with 14 slots
 vtable ??_7CObjWorldModel@@6B@ 0x004d5e40  # compiled with 14 slots
     ??_GCObjWorldModel@@UAEPAXI@Z  # the compiled slot, kept over ??_GCLTClientQ404@@UAEPAXI@Z placed there
     ?WantsTreeQ458@CObjWorldModelQ458@@QAEIPAVCWorldTreeQ458@@@Z  # the class's own, placed here, over the inherited ?_v04@CObjBase@@UAEIPAVCObjVisitor@@@Z
-    ?sub_10024d41@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
+    ?TermLinks@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v08@CObjBase@@UAEXXZ
     ?GetDims@CObjBase@@UAEXPAV?$_CVector@M@@0@Z
     ?ForwardToWorldBsp@CObjWorldModel@@QAEXXZ  # the class's own, placed here, over the inherited ?_v10@CObjBase@@UAEIXZ
     ?GetLink@CObjWorldModel@@QAEPAVLTLink@@K@Z  # the class's own, placed here, over the inherited ?_v14@CObjBase@@UAEPAXK@Z
@@ -585,7 +585,7 @@ vtable ??_7CSoundInstance1@@6B@ 0x004d6780  # compiled with 23 slots; 8 _purecal
     ?SetFilter@CSoundInstanceView@@UAEKPBD@Z
     ?SetFilterParam@CSoundInstanceView@@UAEKPBDM@Z
     ?GetFilterParam@CSoundInstanceView@@UAEKPBDPAM@Z
-    ?sub_47d3b0@CSoundInstanceView@@UAEIXZ
+    ?HasFilter@CSoundInstanceView@@UAEIXZ
     ?Play@CSoundInstanceView@@UAEKXZ
     ?ApplyFilter@CSoundInstanceQ47C@@UAEKXZ
 vtable ??_7CSoundInstance2@@6B@ 0x004d67e0  # compiled with 23 slots; 4 _purecall where the shipped slot is concrete
@@ -609,7 +609,7 @@ vtable ??_7CSoundInstance2@@6B@ 0x004d67e0  # compiled with 23 slots; 4 _purecal
     ?SetFilter@CSoundInstanceView@@UAEKPBD@Z
     ?SetFilterParam@CSoundInstanceView@@UAEKPBDM@Z
     ?GetFilterParam@CSoundInstanceView@@UAEKPBDPAM@Z
-    ?sub_47d3b0@CSoundInstanceView@@UAEIXZ
+    ?HasFilter@CSoundInstanceView@@UAEIXZ
     ?Play@CSoundInstanceView@@UAEKXZ
     ?ApplyFilter@CSoundInstanceQ47C@@UAEKXZ
 vtable ??_7CSoundInstanceLocalL10@@6B@ 0x004d6988  # compiled with 1 slots
@@ -633,7 +633,7 @@ vtable ??_7CSoundInstanceLocalL10@@6B@ 0x004d6988  # compiled with 1 slots
     ?SetFilter@CSoundInstanceView@@UAEKPBD@Z
     ?SetFilterParam@CSoundInstanceView@@UAEKPBDM@Z
     ?GetFilterParam@CSoundInstanceView@@UAEKPBDPAM@Z
-    ?sub_47d3b0@CSoundInstanceView@@UAEIXZ
+    ?HasFilter@CSoundInstanceView@@UAEIXZ
     ?Play@CSoundInstanceView@@UAEKXZ
     ?ApplyFilter@CSoundInstanceQ47C@@UAEKXZ
 vtable ??_7CSoundInstanceLocalRef@@6B@ 0x004d6988  # compiled with 10 slots
@@ -657,7 +657,7 @@ vtable ??_7CSoundInstanceLocalRef@@6B@ 0x004d6988  # compiled with 10 slots
     ?SetFilter@CSoundInstanceView@@UAEKPBD@Z
     ?SetFilterParam@CSoundInstanceView@@UAEKPBDM@Z
     ?GetFilterParam@CSoundInstanceView@@UAEKPBDPAM@Z
-    ?sub_47d3b0@CSoundInstanceView@@UAEIXZ
+    ?HasFilter@CSoundInstanceView@@UAEIXZ
     ?Play@CSoundInstanceView@@UAEKXZ
     ?ApplyFilter@CSoundInstanceQ47C@@UAEKXZ
 vtable ??_7CSoundInstanceView@@6B@ 0x004d6724  # compiled with 23 slots; 6 _purecall where the shipped slot is concrete
@@ -681,7 +681,7 @@ vtable ??_7CSoundInstanceView@@6B@ 0x004d6724  # compiled with 23 slots; 6 _pure
     ?SetFilter@CSoundInstanceView@@UAEKPBD@Z
     ?SetFilterParam@CSoundInstanceView@@UAEKPBDM@Z
     ?GetFilterParam@CSoundInstanceView@@UAEKPBDPAM@Z
-    ?sub_47d3b0@CSoundInstanceView@@UAEIXZ
+    ?HasFilter@CSoundInstanceView@@UAEIXZ
     ?Play@CSoundInstanceView@@UAEKXZ
     ?ApplyFilter@CSoundInstanceQ47C@@UAEKXZ
 vtable ??_7CTCPDriverBase@@6B@ 0x004d538c  # compiled with 27 slots; 19 _purecall where the shipped slot is concrete
@@ -712,7 +712,7 @@ vtable ??_7CTCPDriverBase@@6B@ 0x004d538c  # compiled with 27 slots; 19 _purecal
     __purecall
     __purecall
     __purecall
-vtable ??_7CUnknown3b8Q404@@6B@ 0x004d46f0  # compiled with 1 slots
+vtable ??_7LTCursorQ404@@6B@ 0x004d46f0  # compiled with 1 slots
     ?SetCursorMode@CClientCursorProxy@@QAEKW4CursorMode@@@Z
     ?GetCursorMode@CClientCursorProxy@@QAEKAAW4CursorMode@@@Z
     ?IsCursorModeAvailable@CClientCursorProxy@@QAEKW4CursorMode@@@Z
@@ -721,12 +721,12 @@ vtable ??_7CUnknown3b8Q404@@6B@ 0x004d46f0  # compiled with 1 slots
     ?SetCursor@CClientCursorProxy@@QAEKPAVILTCursorInst@@@Z
     ?IsValidCursor@CClientCursorProxy@@QAEKPAVILTCursorInst@@@Z
     ?RefreshCursor@CClientCursorProxy@@QAEKXZ
-vtable ??_7CUnknown48CCE0@@6B@ 0x004d6bbc  # compiled with 1 slots; 1 _purecall where the shipped slot is concrete
+vtable ??_7CWorldTreeBase@@6B@ 0x004d6bbc  # compiled with 1 slots; 1 _purecall where the shipped slot is concrete
     ?FindNodeFromPath@CWorldTreeN48C@@QAEPAVCWTNodeN48C@@PAUWTPathN48C@@@Z
     ?FindObjectsInBoxQ@CWorldTreeN48D@@UAEKPAV?$_CVector@M@@0PAX1K@Z
     ?Slot10@CClass4A38D8Slot10@@QAEXPAX@Z
     ?Slot11@CClass4A38D8@@UAEKPAX000@Z
-    ?FindObjectsOnSegment@CWorldTreeN48D@@UAEKPAVCWTVecN48D@@0P6AKPAVCWTObjectN48D@@PAX@Z2K@Z
+    ?FindObjectsOnSegment@CWorldTreeN48D@@UAEKPAVCWTVecN48D@@0P6AKPAVCWTObjN48C@@PAX@Z2K@Z
     ?FindObjectsInBox@CWorldTreeN48D@@UAEXPAVCWTBoxInfoN48D@@@Z
     ?_Destroy@?$vector@PADV?$allocator@PAD@std@@@std@@IAEXPAPAD0@Z
 vtable ??_7CWorldTable@@6B@ 0x004d4ca4  # compiled with 1 slots
@@ -790,7 +790,7 @@ vtable ??_7ClientModelLTQ404@@6B@ 0x004d4744  # compiled with 1 slots
     ?ReadTracker@CommonModelLT@@UAEKPAVLTAnimTracker@@PAVILTMessage@@@Z
     ?WriteTracker@CommonModelLT@@UAEKPAVLTAnimTracker@@PAVILTMessage@@@Z
     ?GetCurAnim@CommonModelLT@@UAEKPAVLTAnimTracker@@AAK@Z
-    ?SetCurAnim@ClientModelLTV@@UAEHPAVLTAnimTrackerV@@K@Z
+    ?SetCurAnim@ClientModelLTV@@UAEKPAVLTAnimTrackerV@@K@Z
     ?ResetAnim@CommonModelLT@@UAEKPAVLTAnimTracker@@@Z
     ?GetLooping@CommonModelLT@@UAEKPAVLTAnimTracker@@@Z
     ?SetLooping@CommonModelLT@@UAEKPAVLTAnimTracker@@I@Z
@@ -1014,8 +1014,8 @@ vtable ??_7LMessageImpl@@6B@ 0x004d5d64  # compiled with 1 slots
     ?Close@CRezFileSingleFile@@UAEHXZ  # placed by shape
 vtable ??_7LVideoMgrQ404@@6B@ 0x004d47d8  # compiled with 1 slots
     ?_v00@LVideoMgrQ404@@UAEXXZ  # the compiled slot, kept over ?StartOnScreenVideo@LVideoMgrV@@UAEHPADKAAPAVVideoInstV@@@Z placed there
-    ?StartTextureVideo@LVideoMgrV@@UAEHPADKAAPAVVideoInstV@@@Z
-    ?UpdateVideo@LVideoMgrV@@UAEHPAVVideoInstV@@@Z
-    ?GetVideoStatus@LVideoMgrV@@UAEHPAVVideoInstV@@@Z
-    ?StopVideo@LVideoMgrV@@UAEHPAVVideoInstV@@@Z
-    ?BindTextureVideoToPoly@LVideoMgrV@@UAEHPAVVideoInstV@@K@Z
+    ?StartTextureVideo@LVideoMgrV@@UAEKPADKAAPAVVideoInstV@@@Z
+    ?UpdateVideo@LVideoMgrV@@UAEKPAVVideoInstV@@@Z
+    ?GetVideoStatus@LVideoMgrV@@UAEKPAVVideoInstV@@@Z
+    ?StopVideo@LVideoMgrV@@UAEKPAVVideoInstV@@@Z
+    ?BindTextureVideoToPoly@LVideoMgrV@@UAEKPAVVideoInstV@@K@Z

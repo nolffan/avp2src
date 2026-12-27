@@ -47,7 +47,7 @@
 //  which is what fixes the signature of all the "gap" rows below without
 //  having to guess at one: the first argument is the CClientShell
 //  (src/engine/lithtech/clientshell.cpp already has its layout: m_nConnID
-//  0x34, m_Unknown38 0x38, m_bLocal 0x3c, m_Unknown6c 0x6c, m_pClientMgr
+//  0x34, m_ClientID 0x38, m_bLocal 0x3c, m_ClientObjectID 0x6c, m_pClientMgr
 //  0x78) and the second is the CPacket being read.
 //  The STORE ORDER in 0x00477fe0 is source order and is 12, 6, 5, 8, 10, 13,
 //  14, 15, 16, 17, 26, 18, 7, 19, 21, 4, 23, 24, 25 — recorded here because
@@ -103,7 +103,7 @@ void con_Print(char* pFormat, ...);
 #define PACKETTRACE_COLOR 0x006464fa
 
 
-class CClientMgrQ478;
+class CClientMgr;
 class CFileMgrQ478;
 class CWorldNodeQ478;
 class CModelQ478;
@@ -176,20 +176,22 @@ public:
 class CClientShellQ478
 {
 public:
-	uint8   m_pad_0000[0x34];
+	uint8   m_pad_00[0x18 - 0x00];
+	float   m_fGameTime;                     // 0x18
+	uint8   m_pad_1c[0x34 - 0x1c];
 	uint32  m_nConnID;                       // 0x034  (clientmgr2.cpp)
 	// 0xffff at birth (clientshell.cpp); the server stamps the client's own
 	// id into it here, which is what clientmgr.h calls m_nLocalID and what
 	// ci_GetLocalClientID hands back.
-	uint16  m_Unknown38;                     // 0x038
+	uint16  m_ClientID;                      // 0x038
 	uint8   m_pad_003a[0x3c - 0x3a];
 	LTBOOL  m_bLocal;                        // 0x03c  (clientshell.cpp)
 	uint8   m_pad_0040[0x6c - 0x40];
-	uint16  m_Unknown6c;                     // 0x06c  (clientmgr2.cpp)
+	uint16  m_ClientObjectID;                // 0x06c  (clientmgr2.cpp)
 	uint8   m_pad_006e[0x78 - 0x6e];
-	CClientMgrQ478* m_pClientMgr;            // 0x078  (clientmgr2.cpp)
+	CClientMgr* m_pClientMgr;            // 0x078  (clientmgr2.cpp)
 	uint8   m_pad_007c[0x88 - 0x7c];
-	// 0x088 -- clientshell.cpp's m_Unknown88: an object whose +0x18c
+	// 0x088 -- clientshell.cpp's m_Flags: an object whose +0x18c
 	// (LTObject::m_Pos) 0x0047a08d copies out.  (name ours)
 	class CShellObjQ478* m_pClientObject;    // 0x088
 
@@ -197,7 +199,7 @@ public:
 	// it: "four bytes: the back pointer, straight out", __thiscall, no
 	// arguments.  It matters that it is a real call and not the field: block
 	// 8 uses BOTH in one function.
-	CClientMgrQ478* GetClientMgr();                             // 0x00414b10
+	CClientMgr* GetClientMgr();                             // 0x00414b10
 
 	// 0x00414a50 -- csvis.cpp's CClientShellObjMapQ414::GetObjRecord: the
 	// shell's per-id record (found in, or added to, the +0x8c hash).
@@ -248,14 +250,15 @@ public:
 //  differently in a client TU than it did in the server one.
 // ======================================================================= //
 
-LTRESULT sub_4780b0(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x004780b0
+LTRESULT OnIDPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
-	pShell->m_Unknown38 = pPacket->ReadType((uint16*)0);
+	pShell->m_ClientID = pPacket->ReadType((uint16*)0);
 	pShell->m_bLocal    = pPacket->ReadType((uint8*)0);
 
 	// 0x004ae4b0
 	con_PrintColored(PACKETTRACE_COLOR, 1, "Got ID packet (%d)",
-	                 pShell->m_Unknown38);
+	                 pShell->m_ClientID);
 
 	return LT_OK;
 }
@@ -275,11 +278,11 @@ LTRESULT sub_4780b0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 // device clientshell.cpp uses for ILTMessageView.
 //
 // WriteType below is packet.h's, report helper included.  Its one user is
-// sub_4781d0, which with the helper is byte-identical: Insert2 is then
+// OnLoadWorldPacket, which with the helper is byte-identical: Insert2 is then
 // called as shipped, and this object's BaseNew/_DeleteAndDestroyArray
 // COMDATs (0x0040c060/0x00413050, identical from other objects) give way to
 // Insert2's own (0x00412f50).
-// CMoArray<uint8>::Init as sub_478320's reset reaches it: Term's SetSize2
+// CMoArray<uint8>::Init as OnMessageGroupPacket's reset reaches it: Term's SetSize2
 // (0x0040bfe0), _InitArray (0x00433570) and SetSize2 again are all CALLS
 // there (0x004783d9 / 0x004783f3 / 0x00478400), where collection.h's real
 // template lets /O2 expand the 21-byte _InitArray (measured: 497 bytes
@@ -468,72 +471,7 @@ public:
 	virtual void OnMessage(uint8 messageID, void* hMessage);   // +0x1c
 };
 
-class CClientMgrQ478
-{
-public:
-	uint8       m_pad_0000[0x6c];
-	CWorldTreeQ478 m_WorldTree;              // 0x06c
-	uint8       m_pad_0070[0x18c - 0x70];
-	// 0x0047ae29: `mov 0x18c(%ebp),%ecx ; mov (%ecx,%edi,4),%edi` with the
-	// index bounds-checked against 0x190 first.  A pointer array and its
-	// count.  (names ours)
-	CWorldNodeQ478** m_pWorldNodes;          // 0x18c
-	uint32      m_nWorldNodes;               // 0x190
-	// AVP2: (the offsets below are NOLF's) AvP2's and Primal Hunt's manager
-	// is four bytes longer from here to the client shell (m_pClientDE at
-	// +0x4c4, 0x00496bb4; the shell at +0x620, 0x0049668b) and 0x110 longer
-	// from there on (the sky ids at +0x1270, 0x00496ae1; the console state at
-	// +0x1378, 0x004969df; the file manager at +0x1644, 0x004978cc).
-	uint8       m_pad_0194[0x4c4 - 0x194];
-	// 0x4c0 -- clientmgr.h's m_pClientDE, the client interface (0x0047a984).
-	ILTClient*  m_pClientDE;                 // 0x4c0
-	uint8       m_pad_04c4[0x508 - 0x4c4];
-	// 0x508 -- clientmgr.h's m_pUnknown508, the WMMoveState's second
-	// pointer (0x0042071a).
-	void*       m_pUnknown508;               // 0x508
-	CNetMgrQ478 m_NetMgr;                    // 0x50c
-	uint8       m_pad_0510[0x61c - 0x510];
-	// clientmgr2.cpp's m_pClientShell (lt2new1.cpp's 0x0047ac40 too).
-	CClientShellIfQ478* m_pClientShell;      // 0x61c
-	uint8       m_pad_0620[0x1270 - 0x624];
-	// Thirty sixteen-bit ids.  The count comes from TWO independent places:
-	// `mov $0xf,%ecx ; rep stos` fills sixty bytes, and the packet is
-	// rejected when its count exceeds 0x1e.  Filled with 0xffff, which is
-	// this engine's "no object" id everywhere else.  (name ours)
-	uint16      m_SkyObjects[30];            // 0x1160
-	// 0x119c — thirty uint16 end here (0x1160 + 0x3c), but OnSkyDef's
-	// `mov 0x78(%edi),%eax ; add $0x11a0,%eax` at 0x0047a7e3 puts the next
-	// member four bytes further on, so a dword sits in between.  Nothing in
-	// this run reads it.  (name ours)
-	uint32      m_Unknown119C;               // 0x119c
-	// 0x30 bytes read straight off the packet, before anything else in
-	// OnSkyDef.  Nothing in this run looks inside it.  (name ours)
-	uint8       m_SkyDef[0x30];              // 0x11a0
-	uint8       m_pad_11d0[0x1268 - 0x11d0];
-	// The client's ConsoleState: 0x0047a7af `add $0x1268,%ecx` is the
-	// first argument of con_SetVar.  (name ours)
-	uint8       m_ConsoleState[0x04];        // 0x1268
-	uint8       m_pad_126c[0x150c - 0x126c];
-	// clientmgr.h's m_pConnection; 0x004206f8 only tests it for null.
-	void*       m_pConnection;               // 0x150c
-	uint8       m_pad_1510[0x1534 - 0x1510];
-	// clientmgr3.cpp / clientwin.cpp already reach CClientMgr+0x1534 as the
-	// file manager every 0x00404680 lookup is made on.
-	CFileMgrQ478* m_pFileMgr;                // 0x1534
-
-	// 0x00411440 -- `mov 0x4bc(%ecx),%eax ; mov 0x4(%esp),%ecx ;
-	// mov %eax,0xc(%ecx) ; ret $0x4` (lt2new1.cpp's sub_411440).
-	void sub_411440(CPacketQ478* pPacket);                   // 0x00411440
-
-	// AVP2: Primal Hunt 0x00411000 (AvP2 1.0.9.6 has its twin), __thiscall
-	// with the packet: id 27's whole body (name ours).
-	void sub_411000Q517(CPacketQ478* pPacket);               // 0x00411000
-
-	// __cdecl varargs member (clientrender.cpp / clientshell.cpp): the
-	// shipped sites push `this` LAST and clean up themselves, and
-	// 0x0041fc60 formats into `this + 0x620` with a 0x12c cap.
-	LTRESULT SetupError(LTRESULT dResult, ...);              // 0x0041fc60
-};
+#include "clientmgrlayout.h"
 
 // 0x00413d30 — __thiscall on CClientShell, two dword arguments (`ret $0x8`
 // at 0x00413f1c): startload.cpp's DoLoadWorld, the world/level bring-up the
@@ -583,7 +521,7 @@ void cs_TermWorld(CClientShellQ478* pShell);
 //  BYTE-IDENTICAL on NOLF, 298 bytes, and on Primal Hunt (0x00493bf0, 364
 //  bytes, below).  The message is HELD, not kept as the returned CMsgRef: 0x0047820e..0x0047822a takes m_pMsg out of the
 //  temporary (AddRef), then releases the temporary, which lives in the
-//  dead packet-argument slot -- sub_478320's CMsgHoldQ478 exactly.  Kept as
+//  dead packet-argument slot -- OnMessageGroupPacket's CMsgHoldQ478 exactly.  Kept as
 //  the CMsgRef it was 489 bytes with a 0x14 frame.
 // ======================================================================= //
 
@@ -595,9 +533,10 @@ void cs_TermWorld(CClientShellQ478* pShell);
 //  answer is LT_OK (name ours).
 // ======================================================================= //
 
-LTRESULT sub_493bd0Q517(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x00493bd0
+LTRESULT OnPeerAuthPacketQ517(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
-	pShell->m_pClientMgr->sub_411000Q517(pPacket);
+	pShell->m_pClientMgr->OnPeerAuthPacketQ517(pPacket);
 
 	return LT_OK;
 }
@@ -638,12 +577,13 @@ public:
 // refusal path runs its (null) release too, 0x00493c35 -> 0x00493d34 --
 // and the message is 0x44c bytes, not 0x1000 (0x00493c3b; AvP2 1.0.9.6
 // 0x0048aa9a).
-LTRESULT sub_4781d0(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x004781d0
+LTRESULT OnLoadWorldPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	CMsgHolderQ517 cMsg;
 	LTRESULT dResult;
 
-	pShell->m_Unknown6c = 0xffff;
+	pShell->m_ClientObjectID = 0xffff;
 
 	dResult = pShell->DoLoadWorld(pPacket, 0);
 
@@ -654,7 +594,7 @@ LTRESULT sub_4781d0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 		cMsg.m_pMsg->m_Data.m_pArray[0] = 9;
 		cMsg.m_pMsg->WriteType((uint8)0);
 
-		pShell->m_pClientMgr->m_NetMgr.SendTo(cMsg.m_pMsg, pShell->m_nConnID,
+		((CNetMgrQ478*)pShell->m_pClientMgr->m_NetMgr)->SendTo(cMsg.m_pMsg, pShell->m_nConnID,
 		                                      0x80);
 	}
 
@@ -681,9 +621,10 @@ LTRESULT sub_4781d0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //  CONFIDENCE in byte identity: HIGH.
 // ======================================================================= //
 
-LTRESULT sub_478300(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x00478300
+LTRESULT OnUnloadWorldPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
-	pShell->m_Unknown6c = 0xffff;
+	pShell->m_ClientObjectID = 0xffff;
 
 	cs_TermWorld(pShell);
 
@@ -714,20 +655,20 @@ LTRESULT sub_478300(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //  the reset is ONE inline (CMsgQ478::Init, servermsg.h's ServerMessage::
 //  Init shape) whose array Init goes through the CMsgDataViewQ478 stand-in
 //  (all four CMoArray calls are calls); the id goes through a pointer to
-//  its uint8 local (clientshell.cpp Sub47bab0's device: the shipped
+//  its uint8 local (clientshell.cpp ProcessPackets's device: the shipped
 //  `mov %cl,0x14(%esp) ; mov 0x14(%esp),%edx ; and $0xff,%edx` and the
 //  8-byte frame); and it is read as `m_Data[0]` -- `m_Data.m_pArray[0]`
 //  lets VC6 hoist the m_pArray load above the two stores before it.
 // ======================================================================= //
 
 // clientshell.cpp's dispatch table (0x004b48d0).  The one object is
-// cmodelload.cpp's g_Table4b48d0Q474 (cm_InitTable4b48d0Q474 zeroes and
+// cmodelload.cpp's g_ClientPacketHandlersQ474 (cm_InitPacketHandlersQ474 zeroes and
 // fills it), an ARRAY of void*, so its spelling is used and the entry cast
 // on the way out, as clientshell.cpp does.
 class CClientShell;
 class ILTMessageView;
 typedef LTRESULT (*ClientPacketHandlerFn)(CClientShell* pShell, ILTMessageView* pMsg);
-extern void* g_Table4b48d0Q474[0x100];                         // 0x004b48d0
+extern void* g_ClientPacketHandlersQ474[0x100];                // 0x004b48d0
 
 // AVP2: Primal Hunt 0x00493d80 (592 bytes, id 14): the holder at the top
 // and assigned, 0x44c-byte messages (0x00493da2, 0x00493e78). NEAR there,
@@ -735,7 +676,8 @@ extern void* g_Table4b48d0Q474[0x100];                         // 0x004b48d0
 // in %ebp and the length (and later the handler's answer) in %edi, ours the
 // other way round. Unmoved by the holder declared last and by cMsg.m_pMsg
 // written out in place of pSub.
-LTRESULT sub_478320(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x00478320
+LTRESULT OnMessageGroupPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	CMsgHolderQ517        cMsg;
 	CMsgQ478*             pSub;
@@ -773,7 +715,7 @@ LTRESULT sub_478320(CClientShellQ478* pShell, CPacketQ478* pPacket)
 			*pID = pSub->m_Data[0] & 0x3f;
 		}
 
-		pHandler = (ClientPacketHandlerFn)g_Table4b48d0Q474[nID];
+		pHandler = (ClientPacketHandlerFn)g_ClientPacketHandlersQ474[nID];
 		if (pHandler)
 		{
 			dResult = pHandler((CClientShell*)pShell, (ILTMessageView*)pSub);
@@ -811,16 +753,16 @@ public:
 // `mov 0x8(%esp),%eax ; and $0xffff,%eax`, and the caller at 0x0047a177
 // pushes the whole register with a stale upper half, which is only correct
 // if the declared parameter is sixteen bits wide.  (name ours)
-CObjRecQ478* obj_GetRecord(CClientMgrQ478* pClientMgr, uint16 nID);
+CObjRecQ478* obj_GetRecord(CClientMgr* pClientMgr, uint16 nID);
 
 // 0x00411bf0 — cdecl, the manager first and the object second (the callee
 // takes `mov 0xc(%esp),%esi` for the object before it ever reaches
 // `mov 0x18(%esp),%edi` for the manager).  Nothing names it.
-void sub_411bf0(CClientMgrQ478* pClientMgr, void* pObject);
+void cm_RemoveObject(CClientMgr* pClientMgr, void* pObject);
 
 // CSoundInstance, as this one call site reaches it.  Everything here is
 // already in src/engine/lithtech/clientsoundinst.cpp: m_StateFlags at 0x40
-// with bit 0x40, and sub_47d690 a NON-virtual member ("give the client
+// with bit 0x40, and ReleaseObjectID a NON-virtual member ("give the client
 // manager's table slot back") reached by direct call.
 //
 // AVP2: (NOLF's were at +0x40, tested for 0x40) AvP2's and Primal Hunt's
@@ -832,7 +774,7 @@ class CSoundInstQ478
 public:
 	uint8    m_pad_00[0x48];
 	uint32   m_StateFlags;                   // 0x48
-	LTRESULT sub_47d690();                   // 0x0047d690
+	LTRESULT ReleaseObjectID();                   // 0x0047d690
 };
 
 // src/engine/lithtech/clientsoundmgr.cpp:290 already declares this slot.
@@ -889,9 +831,10 @@ CSoundMgrQ478* ci_GetSoundMgr();
 //  either way, so the bytes should not care, but that is an assumption.
 // ======================================================================= //
 
-LTRESULT sub_47a0d0(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047a0d0
+LTRESULT OnObjectRemovePacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
-	CClientMgrQ478* pClientMgr = pShell->m_pClientMgr;
+	CClientMgr* pClientMgr = pShell->m_pClientMgr;
 
 	while (pPacket->m_DataLen - pPacket->m_Pos > 0)
 	{
@@ -907,12 +850,12 @@ LTRESULT sub_47a0d0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 		{
 			if (pRec->m_Type == 1)
 			{
-				sub_411bf0(pClientMgr, pRec->m_pObject);
+				cm_RemoveObject(pClientMgr, pRec->m_pObject);
 			}
 			else if (((CSoundInstQ478*)pRec->m_pObject)->m_StateFlags & SOUNDINST_KEEPFLAGS)
 
 			{
-				((CSoundInstQ478*)pRec->m_pObject)->sub_47d690();
+				((CSoundInstQ478*)pRec->m_pObject)->ReleaseObjectID();
 			}
 			else
 			{
@@ -944,12 +887,13 @@ LTRESULT sub_47a0d0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //  and the pop written in place instead of PopByteQ478.
 // ======================================================================= //
 
-LTRESULT sub_47a480(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047a480
+LTRESULT OnMessagePacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	uint8 nMsgID = pPacket->PopByteQ478();
 
-	pShell->m_pClientMgr->sub_411440(pPacket);
-	pShell->m_pClientMgr->m_pClientShell->OnMessage(nMsgID,
+	pShell->m_pClientMgr->SetPacketHelper((CPacketHelperView*)pPacket);
+	((CClientShellIfQ478*)pShell->m_pClientMgr->m_pClientShell)->OnMessage(nMsgID,
 		(uint8*)pPacket + 8);
 
 	return LT_OK;
@@ -969,12 +913,13 @@ void con_SetVar(void* pState, char* pName, char* pVal);
 //  predicted exactly this body.
 // ======================================================================= //
 
-LTRESULT sub_47a790(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047a790
+LTRESULT OnConsoleVarPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	char* pName = pPacket->ReadStringQ478();
 	char* pVal  = pPacket->ReadStringQ478();
 
-	con_SetVar(pShell->m_pClientMgr->m_ConsoleState, pName, pVal);
+	con_SetVar(pShell->m_pClientMgr->m_ServerConsoleState, pName, pVal);
 
 	return LT_OK;
 }
@@ -1025,12 +970,13 @@ LTRESULT sub_47a790(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //  whether the fill is a memset call or an array loop VC6 rewrote.
 // ======================================================================= //
 
-LTRESULT sub_47a7d0(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047a7d0
+LTRESULT OnSkyDef(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	uint16 nCount;
 	uint16 i;
 
-	pPacket->ReadData(pShell->m_pClientMgr->m_SkyDef, 0x30);
+	pPacket->ReadData((uint8*)&pShell->m_pClientMgr->m_SkyDef, 0x30);
 
 	nCount = pPacket->ReadType((uint16*)0);
 
@@ -1077,7 +1023,7 @@ LTRESULT sub_47a7d0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //     `fsts 0x14`, `fstps 0x18`): `z = y = x = read`.  The other chaining
 //     order stores z first.
 // ======================================================================= //
-LTRESULT sub_47a970(CClientShellQ478* pShell, CPacketQ478* pPacket)
+LTRESULT OnGlobalLightPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	ILTClient* pClientDE = pShell->m_pClientMgr->m_pClientDE;
 	LTVector   vVec;
@@ -1101,25 +1047,8 @@ LTRESULT sub_47a970(CClientShellQ478* pShell, CPacketQ478* pPacket)
 
 // ---- what the two thread-load handlers need ---------------------------- //
 
-// src/engine/lithtech/clientmgr.h's CClientFileRef, repeated here as a view.
-// The default constructor is the whole reason it is a class and not a plain
-// struct: the two handlers below open with THREE stores of zero -- dword,
-// dword, then a sixteen-bit store -- in exactly this order and before
-// anything else in the function, which is a constructor running on a local.
-class CClientFileRefQ478
-{
-public:
-	CClientFileRefQ478()
-	{
-		m_nFileType = 0;
-		m_pFilename = LTNULL;
-		m_nLocalID  = 0;
-	}
-
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
+#define CLIENTCREATE_CONSTRUCTOR
+#include "clientcreate.h"
 
 // The file-type selector.  src/engine/lithtech/clientwin.cpp's
 // reconstruction of 0x00404680 says it in as many words: "an int type at
@@ -1161,13 +1090,13 @@ public:
 // 0x00404680 — clientwin.cpp reconstructed it as clu_fm_GetFileRec(pMgr,
 // pIdent, nFlag) with the flag a BYTE whose 0xff is a wildcard; both sites
 // here pass 1.  cdecl.
-CFileRecQ478* fm_GetFileRec(CFileMgrQ478* pMgr, CClientFileRefQ478* pRef,
+CFileRecQ478* fm_GetFileRec(CFileMgrQ478* pMgr, CClientFileRef* pRef,
                             uint8 nFlag);
 
 // 0x00477830 — cdecl(manager, model, record).  It walks the manager's list
 // at +0x420 and drops every object whose CClientModel::m_pModel (+0x1dc)
-// is this model, so argument two really is the model.  (name by address)
-void sub_477830(CClientMgrQ478* pClientMgr, CModelQ478* pModel,
+// is this model, so argument two really is the model.
+void cm_UnloadModel(CClientMgr* pClientMgr, CModelQ478* pModel,
                 CFileRecQ478* pRec);
 
 // 0x004770e0 — cdecl, six arguments, 0x0047b4b7's callee.  Its body is
@@ -1176,14 +1105,14 @@ void sub_477830(CClientMgrQ478* pClientMgr, CModelQ478* pModel,
 //   if ((*ppRec)->m_pModel) { *ppModel = (*ppRec)->m_pModel; return LT_OK; }
 //   if (!a5) return 0x54;
 //   return sub_477020(pClientMgr, *ppRec, ppModel, a6);
-// which is what types arguments three and four.  (name by address)
-LTRESULT sub_4770e0(CClientMgrQ478* pClientMgr, CClientFileRefQ478* pRef,
+// which is what types arguments three and four.
+LTRESULT cm_LoadModel2(CClientMgr* pClientMgr, CClientFileRef* pRef,
                     CModelQ478** ppModel, CFileRecQ478** ppRec,
                     int bLoad, int nFlags);
 
 // 0x0041ff90 — cdecl, two arguments, and it forwards both plus the address
-// of its own second argument slot to 0x0041ff50.  (name by address)
-void sub_41ff90(CClientMgrQ478* pClientMgr, CClientFileRefQ478* pRef);
+// of its own second argument slot to 0x0041ff50.
+void cm_AddSharedTexture(CClientMgr* pClientMgr, CClientFileRef* pRef);
 
 // 0x00462900 — clientmgr2.cpp already names it and warns it is NOT dfree.
 void tex_FreeTextureData(void* pTexture);
@@ -1227,9 +1156,10 @@ void tex_FreeTextureData(void* pTexture);
 //  0x004770e0's result are not decidable from this function alone.
 // ======================================================================= //
 
-LTRESULT sub_47b380(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047b380
+LTRESULT OnThreadLoadPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
-	CClientFileRefQ478 cRef;
+	CClientFileRef cRef;
 	CModelQ478*        pModel;
 	CFileRecQ478*      pRec;
 	uint8              nType;
@@ -1241,14 +1171,14 @@ LTRESULT sub_47b380(CClientShellQ478* pShell, CPacketQ478* pPacket)
 
 	if (nType == 0)
 	{
-		sub_4770e0(pShell->m_pClientMgr, &cRef, &pModel, &pRec, 1, 0);
+		cm_LoadModel2(pShell->m_pClientMgr, &cRef, &pModel, &pRec, 1, 0);
 
 		return LT_OK;
 	}
 
 	if (nType == 2)
 	{
-		sub_41ff90(pShell->m_pClientMgr, &cRef);
+		cm_AddSharedTexture(pShell->m_pClientMgr, &cRef);
 
 		return LT_OK;
 	}
@@ -1284,9 +1214,10 @@ LTRESULT sub_47b380(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //  IDENTICAL on lithtech.exe (468/468).
 // ======================================================================= //
 
-LTRESULT sub_47b520(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047b520
+LTRESULT OnThreadUnloadPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
-	CClientFileRefQ478 cRef;
+	CClientFileRef cRef;
 	CFileRecQ478*      pRec;
 	uint8              nType;
 
@@ -1297,12 +1228,12 @@ LTRESULT sub_47b520(CClientShellQ478* pShell, CPacketQ478* pPacket)
 
 	if (nType == 0)
 	{
-		pRec = fm_GetFileRec(pShell->m_pClientMgr->m_pFileMgr, &cRef, 1);
+		pRec = fm_GetFileRec((CFileMgrQ478*)pShell->m_pClientMgr->m_pFileMgr, &cRef, 1);
 
 		// IDENTICAL.  One `&&` on the record and its +0x00 field, THEN the
 		// field copied into a local inside the body.  The copy CSEs with
 		// the tested load (shipped keeps the model, not pRec, in %esi and
-		// never reloads it after sub_477830), but VC6 does not carry the
+		// never reloads it after cm_UnloadModel), but VC6 does not carry the
 		// non-null fact from the memory test to the local, so `delete`
 		// keeps its own null test at 0x0047b663 -- the four bytes a
 		// nested `if (pModel)` around the delete removed.
@@ -1310,7 +1241,7 @@ LTRESULT sub_47b520(CClientShellQ478* pShell, CPacketQ478* pPacket)
 		{
 			CModelQ478* pModel = pRec->m_pModel;
 
-			sub_477830(pShell->m_pClientMgr, pModel, pRec);
+			cm_UnloadModel(pShell->m_pClientMgr, pModel, pRec);
 
 			delete pModel;
 		}
@@ -1320,7 +1251,7 @@ LTRESULT sub_47b520(CClientShellQ478* pShell, CPacketQ478* pPacket)
 
 	if (nType == 2)
 	{
-		pRec = fm_GetFileRec(pShell->m_pClientMgr->m_pFileMgr, &cRef, 1);
+		pRec = fm_GetFileRec((CFileMgrQ478*)pShell->m_pClientMgr->m_pFileMgr, &cRef, 1);
 
 		if (pRec && pRec->m_pModel)
 			tex_FreeTextureData(pRec->m_pModel);
@@ -1361,7 +1292,8 @@ LTRESULT sub_47b520(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //  CONFIDENCE in byte identity: MEDIUM-HIGH.
 // ======================================================================= //
 
-LTRESULT sub_47b2b0(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047b2b0
+LTRESULT OnNetProtocolVersionPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	uint32 nVersion = pPacket->ReadType((uint32*)0);
 
@@ -1447,18 +1379,19 @@ public:
 //  to the stack and gave 508 B.
 // ======================================================================= //
 
-LTRESULT sub_47ad20(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047ad20
+LTRESULT OnPortalFlagsPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
-	CClientMgrQ478* pClientMgr = pShell->GetClientMgr();
+	CClientMgr* pClientMgr = pShell->GetClientMgr();
 	uint32          nNode;                   // uint32, not uint16 -- see above
 	uint32          nRec;
 
 	nNode = pPacket->ReadType((uint16*)0);
 	nRec  = pPacket->ReadType((uint16*)0);
 
-	if (nNode < pClientMgr->m_nWorldNodes)
+	if (nNode < pClientMgr->m_nWorldModels)
 	{
-		CWorldNodeQ478* pNode = pClientMgr->m_pWorldNodes[nNode];
+		CWorldNodeQ478* pNode = ((CWorldNodeQ478**)pClientMgr->m_pWorldModels)[nNode];
 
 		if (nRec < pNode->m_pData->m_nPortalRecs)
 		{
@@ -1481,10 +1414,10 @@ LTRESULT sub_47ad20(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //
 //  WRITTEN ABOVE (nine bodies, eight of them from the enumerated rows):
 //
-//    0x004780b0  283 B  id 12  sub_4780b0        MEDIUM-HIGH
-//    0x004781d0  298 B  id  6  sub_4781d0        IDENTICAL
-//    0x00478300   22 B  id  5  sub_478300        HIGH        (bonus)
-//    0x0047a0d0  274 B         sub_47a0d0        MEDIUM
+//    0x004780b0  283 B  id 12  OnIDPacket        MEDIUM-HIGH
+//    0x004781d0  298 B  id  6  OnLoadWorldPacket        IDENTICAL
+//    0x00478300   22 B  id  5  OnUnloadWorldPacket        HIGH        (bonus)
+//    0x0047a0d0  274 B         OnObjectRemovePacket        MEDIUM
 //    0x0047a7d0  403 B  id 17  OnSkyDef          MEDIUM
 //    0x0047ad20  500 B  id 19  OnPortalFlagsPacket   MEDIUM
 //    0x0047b2b0  199 B  id  4  OnNetProtocolVersionPacket  MEDIUM-HIGH (bonus)
@@ -1651,7 +1584,7 @@ LTRESULT sub_47ad20(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //      top loaded pPacket in the prologue (shipped loads it at 0x00478b67),
 //      and a function-level pool pointer took a spill slot. The free-list
 //      walk alone holds the pool in a local (ecx, 0x00478e0c);
-//    * sub_45be40's fourth argument is the dword read in the attachment loop
+//    * am_CreateAttachment's fourth argument is the dword read in the attachment loop
 //      (VC6 puts it in arg5's dead home, [esp+0x80]), not arg5 -- with arg5
 //      passed the read was dead and its load vanished.
 //  The pre-U5 notes follow. Three things got the first build of 2220 down to
@@ -1721,11 +1654,11 @@ public:
 
 // The animation tracker (LTAnimTracker), as 0x004789d0 / 0x00478a50 /
 // 0x00420690 reach it.  (moved up so the object view can embed it)
-class CUpdRecQ478
+class LTAnimTrackerQ478
 {
 public:
 	uint8        m_pad_00[0x04];
-	CUpdRecQ478* m_pNext;                    // 0x04
+	LTAnimTrackerQ478* m_pNext;              // 0x04
 	uint8        m_pad_08[0x18 - 0x08];
 	// 0x18..0x28 read by 0x00478a50: LTAnimTracker's m_Flags (a WORD --
 	// `andw $0xfffd,0x18(%esi)`), m_TimeRef.m_pModel and m_Cur.m_iAnim.
@@ -1737,16 +1670,16 @@ public:
 	// +0x1c, +0x20 and +0x24 and one of its two first dwords at +0x34
 	// (0x00494b45..0x00494b7a).  (names ours)
 	uint8        m_pad_1a[0x1c - 0x1a];
-	uint32       m_Unknown1c;                // 0x1c
-	uint32       m_Unknown20;                // 0x20
-	uint32       m_Unknown24;                // 0x24
+	uint32       m_TimeScaleDenom;           // 0x1c
+	uint32       m_TimeScaleNum;             // 0x20
+	uint32       m_bAllowInterpolation;      // 0x24
 	class CAnimModelQ478* m_pModel;          // 0x28
 	uint16       m_iPrevAnim;                // 0x2c  m_TimeRef.m_Prev.m_iAnim
 	uint8        m_pad_2e[0x34 - 0x2e];
-	uint32       m_Unknown34b;               // 0x34
+	uint32       m_iPrevWeightSet;           // 0x34
 	uint16       m_iCurAnim;                 // 0x38
 	uint8        m_pad_3a[0x40 - 0x3a];
-	uint32       m_Unknown34;                // 0x40
+	uint32       m_iCurWeightSet;            // 0x40
 };
 
 // The object-change record, arg3. Every offset is a shipped displacement read
@@ -1757,9 +1690,9 @@ public:
 	uint8   m_pad_0000[0x88];
 	// 0x00478bbf replaces only the LOW WORD, masking with 0xffff0000 — and
 	// 0x00478ce8 then tests bit 0x100 of it to pick the position encoding.
-	uint32  m_Unknown88;                     // 0x088
-	uint32  m_Unknown8C;                     // 0x08c
-	uint32  m_Unknown90;                     // 0x090
+	uint32  m_Flags;                         // 0x088
+	uint32  m_Flags2;                        // 0x08c
+	uint32  m_UserFlags;                     // 0x090
 	uint8   m_Color[4];                      // 0x094  four consecutive bytes
 	class CAttachRecQ478* m_pAttachments;    // 0x098
 	LTRotation m_Rotation;                   // 0x09c  (0x00420930)
@@ -1774,14 +1707,14 @@ public:
 	uint8   m_pad_be[0x124 - 0xbe];
 	// AVP2: the client object's change flags (Primal Hunt 0x00495014, AvP2
 	// 1.0.9.6 0x0048b744); the attachment header's byte sets or clears 0x400.
-	uint32  m_ChangeFlags124;                // 0x124
+	uint32  m_ChangeFlags;                   // 0x124
 	uint8   m_pad_128[0x188 - 0x128];
 	// 0x180 -- the flag word 0x0042069a tests bit 4 of.
-	uint32  m_Flags180;                      // 0x188
+	uint32  m_Flags3;                        // 0x188
 	uint8   m_pad_18c[0x1b0 - 0x18c];
 	float   m_Float1A8;                      // 0x1b0
 	uint8   m_pad_1b4[0x1c4 - 0x1b4];
-	uint32  m_Unknown1BC;                    // 0x1c4
+	uint32  m_ClipperPoly;                   // 0x1c4
 	// AVP2: the main tracker is at +0x1d4 (Primal Hunt 0x00428f65 reads its
 	// model at +0x1fc, 0x00428f7b/0x00428f8c its two animations at +0x20c
 	// and +0x200), the tracker list at +0x224 (0x00494b17).
@@ -1793,9 +1726,9 @@ public:
 #else
 	uint8   m_pad_1c8[0x1d0 - 0x1c8];
 #endif
-	CUpdRecQ478 m_AnimTracker;               // 0x1d4  (the first of m_pUpdRecs; AvP2 0x1d0)
+	LTAnimTrackerQ478 m_AnimTracker;         // 0x1d4  (the first of m_pAnimTrackers; AvP2 0x1d0)
 	uint8   m_pad_218[0x224 - 0x218];
-	class CUpdRecQ478* m_pUpdRecs;           // 0x224  (NOLF 0x004789dc: 0x200; AvP2 0x220)
+	class LTAnimTrackerQ478* m_pAnimTrackers; // 0x224  (NOLF 0x004789dc: 0x200; AvP2 0x220)
 #ifndef PRIMAL_HUNT
 	uint8   m_pad_224[4];
 #endif
@@ -1807,7 +1740,7 @@ public:
 #else
 	uint8   m_pad_228[0x24c - 0x228];
 #endif
-	uint32  m_Unknown204;                    // 0x260  type 1 only (AvP2 0x24c)
+	uint32  m_HiddenPieces;                  // 0x260  type 1 only (AvP2 0x24c)
 
 	// predobj.cpp's LTObject::SetPos: __thiscall, the vector BY VALUE
 	// (0x00420930 builds the twelve-byte copy with `mov %esp,%ecx`).
@@ -1828,7 +1761,7 @@ public:
 
 // The attachment pool at CClientMgr+0x1ec (AVP2: +0x1f0, Primal Hunt
 // 0x00495033 / AvP2 0x0048b763). Reached by offset rather than as a member so
-// CClientMgrQ478's layout above does not move. Its record bank is at +0x4c
+// CClientMgr's layout above does not move. Its record bank is at +0x4c
 // (`lea 0x4c(%ecx)`), whose free list is NOLF's +0x64: AvP2's records go back
 // through servermgr.h's sb_Free, with its two null tests.
 class CAttachListQ478
@@ -1867,20 +1800,20 @@ public:
 
 // The callees, each cited by the address it is called at.
 void    cc_TraceChangeFlags(CObjChangeInfoQ478* pInfo, uint32 nFlags);   // 0x00479160
-LTRESULT sub_479280(void* pShell, CObjChangeInfoQ478* pInfo, CPacket* pPacket,
+LTRESULT ReadObjectTrackers(void* pShell, CObjChangeInfoQ478* pInfo, CPacket* pPacket,
                     int bNotNew, int nOne, void* pArg5);                 // 0x00479280
-void    sub_420670(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo);     // 0x00420670
-void    sub_420580(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo,
+void    cm_ResetObjectPos(CClientMgr* pMgr, CObjChangeInfoQ478* pInfo);     // 0x00420670
+void    cm_SetObjectScale(CClientMgr* pMgr, CObjChangeInfoQ478* pInfo,
                    LTVector* pScale);                                    // 0x00420580
 // 0x004359c0 is server/servermsg.cpp's lmsg_ReadCompPos (pMsg, pVec, pRef);
 // the third argument is the manager's CPosRef, 0x144/0x150 its min/max.
-void    sub_4359c0(LMessageReadViewQ478* pMsg, LTVector* pPos,
-                   CClientMgrQ478* pMgr);                                // 0x004359c0
-void    sub_460db0(void* pShell, CObjChangeInfoQ478* pInfo, LTVector* pPos,
+void    lmsg_ReadCompPos(LMessageReadViewQ478* pMsg, LTVector* pPos,
+                   CClientMgr* pMgr);                                // 0x004359c0
+void    pred_OnPosition(void* pShell, CObjChangeInfoQ478* pInfo, LTVector* pPos,
                    LTVector* pRead, uint32 nNew, uint32 nForce);         // 0x00460db0
-void    sub_461120(void* pShell, CObjChangeInfoQ478* pInfo, LTRotation* pRot,
+void    pred_OnRotation(void* pShell, CObjChangeInfoQ478* pInfo, LTRotation* pRot,
                    uint32 nNew, uint32 nForce);                          // 0x00461120
-void    sub_45be40(CAttachListQ478* pList, CObjChangeInfoQ478* pInfo, uint16 nID,
+void    am_CreateAttachment(CAttachListQ478* pList, CObjChangeInfoQ478* pInfo, uint16 nID,
                    void* pArg5, LTVector* pOffset, LTRotation* pRot, int nZero);
                                                                          // 0x0045be40
 void    lmsg_ReadCompRotation(LMessageReadViewQ478* pMsg, LTRotation* pRot);
@@ -1929,7 +1862,7 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 			// 0x00478b7a..0x00478b90.  Note the third argument:
 			// `mov dl,bl ; not dl ; and edx,1` is the LOGICAL NEGATION of
 			// CF_NEWOBJECT, not a mask.
-			LTRESULT dResult = sub_479280(pShell, pInfo, pPacket,
+			LTRESULT dResult = ReadObjectTrackers(pShell, pInfo, pPacket,
 				!(nChangeFlags & CF_NEWOBJECT), 1, pArg5);
 
 			// 0x00478b98 `test eax,eax ; je` with its OWN epilogue at
@@ -1940,7 +1873,7 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 		}
 		else if (pInfo->m_Type == 3)                     // 0x00478ba3
 		{
-			pInfo->m_Unknown1BC = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint32*)0);  // 0x00478bab
+			pInfo->m_ClipperPoly = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint32*)0); // 0x00478bab
 		}
 	}
 
@@ -1952,14 +1885,14 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 		// AVP2: a whole dword over the low eighteen bits but 0x40000
 		// (`and $0xfffb0000`, PH 0x00494d52), +0x8c a word; and the client's
 		// own object (its id the shell's +0x6c) gets 0x8000 (0x00494d8c).
-		pInfo->m_Unknown88 = (pInfo->m_Unknown88 & 0xfffb0000) |
+		pInfo->m_Flags = (pInfo->m_Flags & 0xfffb0000) |
 			((CPacketQ478*)pPacket)->ReadTypeOOL((uint32*)0);
 
-		pInfo->m_Unknown8C = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint16*)0);   // 0x00494d62
-		pInfo->m_Unknown90 = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint32*)0);   // 0x00494d76
+		pInfo->m_Flags2 = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint16*)0);      // 0x00494d62
+		pInfo->m_UserFlags = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint32*)0);   // 0x00494d76
 
-		if (pInfo->m_ObjectID == ((CClientShellQ478*)pShell)->m_Unknown6c)
-			pInfo->m_Unknown88 |= 0x8000;
+		if (pInfo->m_ObjectID == ((CClientShellQ478*)pShell)->m_ClientObjectID)
+			pInfo->m_Flags |= 0x8000;
 	}
 
 	if (nChangeFlags & CF_COLORINFO)                     // 0x00478c00, 0x40
@@ -1979,7 +1912,7 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 				(float)(uint32)((CPacketQ478*)pPacket)->ReadTypeOOL((uint16*)0);
 
 			if (!(nChangeFlags & CF_SCALE))              // 0x00478c62
-				sub_420670(((CClientShellQ478*)pShell)->m_pClientMgr, pInfo);
+				cm_ResetObjectPos(((CClientShellQ478*)pShell)->m_pClientMgr, pInfo);
 		}
 	}
 
@@ -1996,14 +1929,14 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 		else
 			vScale.z = ((CPacketQ478*)pPacket)->ReadTypeOOL((float*)0);     // 0x00478cbb
 
-		sub_420580(((CClientShellQ478*)pShell)->m_pClientMgr, pInfo, &vScale);
+		cm_SetObjectScale(((CClientShellQ478*)pShell)->m_pClientMgr, pInfo, &vScale);
 	}                                                    // 0x00478cce
 
 	if (nChangeFlags & (CF_POSITION | CF_POSITION_FORCE_Q478))   // 0x00478cd6
 	{
 		// 0x00478ce8 `test ah,1` on +0x88 -- bit 0x100 of the flag word the
 		// CF_FLAGS branch above filled in.
-		if (pInfo->m_Unknown88 & 0x100)
+		if (pInfo->m_Flags & 0x100)
 		{
 			vPos.x = ((CPacketQ478*)pPacket)->ReadTypeOOL((float*)0);       // 0x00478cf1
 			vPos.y = ((CPacketQ478*)pPacket)->ReadTypeOOL((float*)0);       // 0x00478cfe
@@ -2017,7 +1950,7 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 		{
 			// 0x00478d4b -- the compressed form, which needs the client
 			// manager; then slot +0x28 for the same read-back.
-			sub_4359c0(PWRITE_Q478, &vPos,
+			lmsg_ReadCompPos(PWRITE_Q478, &vPos,
 				((CClientShellQ478*)pShell)->GetClientMgr());
 
 			vRead = PWRITE_Q478->ReadV28();
@@ -2026,21 +1959,21 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 		// 0x00478d77..0x00478d9b.  Six cdecl arguments; the last two are
 		// MASKS, not booleans -- `and eax,1` and `and ecx,0x200` off the
 		// zero-extended flag word.
-		sub_460db0(pShell, pInfo, &vPos, &vRead,
+		pred_OnPosition(pShell, pInfo, &vPos, &vRead,
 			nChangeFlags & CF_NEWOBJECT,
 			nChangeFlags & CF_POSITION_FORCE_Q478);
 	}
 
 	if (nChangeFlags & (CF_ROTATION | CF_ROTATION_FORCE_Q478))   // 0x00478da3
 	{
-		if (pInfo->m_Unknown88 & 0x100)                  // 0x00478db1
+		if (pInfo->m_Flags & 0x100)                  // 0x00478db1
 			PWRITE_Q478->_v30(&rRot);                // 0x00478dc1, slot +0x30
 		else
 			lmsg_ReadCompRotation(PWRITE_Q478, &rRot);  // 0x00478dcf
 
 		// 0x00478dd7..0x00478df2, five arguments, same mask shape as above
 		// but with 0x600 -- BOTH forced bits.
-		sub_461120(pShell, pInfo, &rRot,
+		pred_OnRotation(pShell, pInfo, &rRot,
 			nChangeFlags & CF_NEWOBJECT,
 			nChangeFlags & (CF_POSITION_FORCE_Q478 | CF_ROTATION_FORCE_Q478));
 	}
@@ -2052,12 +1985,12 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 		// AVP2: a byte first, setting or clearing 0x400 of the object's
 		// change flags (PH 0x00494fa3..0x00495024).
 		if (pPacket->ReadType((uint8*)0))
-			pInfo->m_ChangeFlags124 |= 0x400;
+			pInfo->m_ChangeFlags |= 0x400;
 		else
-			pInfo->m_ChangeFlags124 &= ~0x400;
+			pInfo->m_ChangeFlags &= ~0x400;
 
 		// 0x00478e0c — the attachment pool at CClientMgr+0x1ec. Reached by
-		// offset rather than declared as a member, so CClientMgrQ478's
+		// offset rather than declared as a member, so CClientMgr's
 		// layout above does not move for this one function.
 
 		// 0x00478e16..0x00478e25 -- the object's existing attachment records
@@ -2102,7 +2035,7 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 
 			// AVP2: the offset is uncompressed only when +0x88 has 0x100, as
 			// the position above (PH 0x0049514b..0x004952f9).
-			if (pInfo->m_Unknown88 & 0x100)
+			if (pInfo->m_Flags & 0x100)
 			{
 				vOffset.x  = pPacket->ReadType((float*)0);   // 0x00478f19
 				vOffset.y  = pPacket->ReadType((float*)0);   // 0x00478f85
@@ -2117,13 +2050,13 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 				lmsg_ReadCompRotation(PWRITE_Q478, &rOffset);   // 0x0047907e
 			}
 
-			sub_45be40(ATTACHLIST_Q478(pShell), pInfo, nID, (void*)nData,
+			am_CreateAttachment(ATTACHLIST_Q478(pShell), pInfo, nID, (void*)nData,
 				&vOffset, &rOffset, 0);                  // 0x004790aa
 		}
 
 		// 0x004790b7 -- only a type-1 object carries the trailing dword.
 		if (pInfo->m_Type == 1)
-			pInfo->m_Unknown204 = pPacket->ReadType((uint32*)0);   // 0x004790c4
+			pInfo->m_HiddenPieces = pPacket->ReadType((uint32*)0); // 0x004790c4
 	}
 
 	return LT_OK;                                        // 0x004790ff / 0x0047914e
@@ -2150,31 +2083,32 @@ LTRESULT cc_ReadObjectPacketQ478(void* pShell, uint16 nChangeFlags,
 // at +0x300 and the walk steps `add $0x18` at 0x00494bb6): two dwords, the
 // two words at +0x08 / +0x0a and a byte at +0x0c that picks which dword goes
 // to the tracker's +0x34 (0x00494b6a).  (names ours)
-struct CUpdEntryQ478
+struct CTrackerStateQ478
 {
-	uint32 m_Unknown00;                      // +0x00
-	uint32 m_Unknown0;                       // +0x04
-	uint16 m_Word4;                          // +0x08
-	uint16 m_Word6;                          // +0x0a
-	uint8  m_bUnknown0c;                     // +0x0c
+	uint32 m_iPrevWeightSet;                  // +0x00
+	uint32 m_iCurWeightSet;                   // +0x04
+	uint16 m_nAnimWord;                      // +0x08
+	uint16 m_nTimeFrac;                      // +0x0a
+	uint8  m_bAllowInterpolation;           // +0x0c
 	uint8  m_pad_0d[0x10 - 0x0d];
-	uint32 m_Unknown10;                      // +0x10  (0x0049589a)
-	uint32 m_Unknown14;                      // +0x14  (0x0049589d)
+	uint32 m_TimeScaleNum;                   // +0x10  (0x0049589a)
+	uint32 m_TimeScaleDenom;                 // +0x14  (0x0049589d)
 };
 
-struct CUpdListQ478
+struct CTrackerStateListQ478
 {
-	CUpdEntryQ478 m_Entries[32];             // 0x000
+	CTrackerStateQ478 m_Entries[32];         // 0x000
 	uint32        m_nEntries;                // 0x100
 };
 
-LTRESULT sub_478a50(void* pShell, CObjChangeInfoQ478* pInfo, CUpdRecQ478* pRec,
-                    uint32 nWord4, uint32 nWord6, int bNotNew, int nOne); // 0x00478a50
+LTRESULT ApplyTrackerState(void* pShell, CObjChangeInfoQ478* pInfo, LTAnimTrackerQ478* pRec,
+                    uint32 nAnimWord, uint32 nTimeFrac, int bNotNew, int nOne); // 0x00478a50
 
-LTRESULT sub_4789d0(void* pShell, CObjChangeInfoQ478* pInfo, int bNotNew,
-                    int nOne, CUpdListQ478* pList)
+// 0x004789d0
+LTRESULT ApplyTrackerList(void* pShell, CObjChangeInfoQ478* pInfo, int bNotNew,
+                    int nOne, CTrackerStateListQ478* pList)
 {
-	CUpdRecQ478* pRec = pInfo->m_pUpdRecs;
+	LTAnimTrackerQ478* pRec = pInfo->m_pAnimTrackers;
 	uint32       i;
 
 	for (i = 0; i < pList->m_nEntries; i++)
@@ -2188,31 +2122,31 @@ LTRESULT sub_4789d0(void* pShell, CObjChangeInfoQ478* pInfo, int bNotNew,
 		// goes to +0x40 (Primal Hunt 0x00494b41..0x00494b84). Primal Hunt's
 		// 0x00494b10 (188 bytes) is BYTE-IDENTICAL: the two dwords in locals
 		// read after the byte's store, with their if-form defaults.
-		pRec->m_Unknown24 = pList->m_Entries[i].m_bUnknown0c;
+		pRec->m_bAllowInterpolation = pList->m_Entries[i].m_bAllowInterpolation;
 
-		uint32 n20 = pList->m_Entries[i].m_Unknown10;
-		uint32 n1c = pList->m_Entries[i].m_Unknown14;
+		uint32 n20 = pList->m_Entries[i].m_TimeScaleNum;
+		uint32 n1c = pList->m_Entries[i].m_TimeScaleDenom;
 
 		if (!n20)
 			n20 = 1;
-		pRec->m_Unknown20 = n20;
+		pRec->m_TimeScaleNum = n20;
 
 		if (!n1c)
 			n1c = 1;
-		pRec->m_Unknown1c = n1c;
+		pRec->m_TimeScaleDenom = n1c;
 
 		if (nOne)
 		{
-			if (pList->m_Entries[i].m_bUnknown0c == 0)
-				pRec->m_Unknown34b = pList->m_Entries[i].m_Unknown0;
+			if (pList->m_Entries[i].m_bAllowInterpolation == 0)
+				pRec->m_iPrevWeightSet = pList->m_Entries[i].m_iCurWeightSet;
 			else
-				pRec->m_Unknown34b = pList->m_Entries[i].m_Unknown00;
+				pRec->m_iPrevWeightSet = pList->m_Entries[i].m_iPrevWeightSet;
 		}
 
-		pRec->m_Unknown34 = pList->m_Entries[i].m_Unknown0;
+		pRec->m_iCurWeightSet = pList->m_Entries[i].m_iCurWeightSet;
 
-		LTRESULT dResult = sub_478a50(pShell, pInfo, pRec,
-			pList->m_Entries[i].m_Word4, pList->m_Entries[i].m_Word6,
+		LTRESULT dResult = ApplyTrackerState(pShell, pInfo, pRec,
+			pList->m_Entries[i].m_nAnimWord, pList->m_Entries[i].m_nTimeFrac,
 			bNotNew, nOne);
 		if (dResult != LT_OK)
 			return dResult;
@@ -2228,30 +2162,31 @@ LTRESULT sub_4789d0(void* pShell, CObjChangeInfoQ478* pInfo, int bNotNew,
 //  0x00478a50 -- 240 bytes, cdecl, seven arguments; sole caller 0x00478a13.
 //  The record is really an LTAnimTracker (m_pNext at +4 is its link, +0x18
 //  its flag word, +0x1c the model, +0x28 the current animation index).
-//  The word nWord4 carries the animation index in its low 14 bits (`and
+//  The word nAnimWord carries the animation index in its low 14 bits (`and
 //  $0x3f,%ah` == `& ~0xc000`), bit 15 -> tracker flag 2 and bit 14 ->
-//  tracker flag 1; nWord6 is a 0..255 fraction of the animation length
+//  tracker flag 1; nTimeFrac is a 0..255 fraction of the animation length
 //  (the 0x80808081 multiply is `/ 255`).  Calls, by address:
 //  0x004011c0 at_SetAnim, 0x00420690 (manager, object), 0x00445c30
 //  ModelAnim::GetLength, 0x00401160 at_SetTime, 0x00401280.
 // ======================================================================= //
 
-LTBOOL at_SetAnimQ478(CUpdRecQ478* pTracker, uint32 iAnim, LTBOOL bInterp);  // 0x004011c0
-void   at_SetTimeQ478(CUpdRecQ478* pTracker, uint32 nTime, LTBOOL bInterp);  // 0x00401160
-void   sub_401280(CUpdRecQ478* pTracker, uint32 nTime);                      // 0x00401280
-void   sub_420690(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo);          // 0x00420690
+LTBOOL at_SetAnimQ478(LTAnimTrackerQ478* pTracker, uint32 iAnim, LTBOOL bInterp); // 0x004011c0
+void   at_SetTimeQ478(LTAnimTrackerQ478* pTracker, uint32 nTime, LTBOOL bInterp); // 0x00401160
+void   at_UpdateStringKeys(LTAnimTrackerQ478* pTracker, uint32 nTime);                // 0x00401280
+void   cm_UpdateModelDims(CClientMgr* pMgr, CObjChangeInfoQ478* pInfo);          // 0x00420690
 
-LTRESULT sub_478a50(void* pShell, CObjChangeInfoQ478* pInfo, CUpdRecQ478* pRec,
-                    uint32 nWord4, uint32 nWord6, int bNotNew, int nOne)
+// 0x00478a50
+LTRESULT ApplyTrackerState(void* pShell, CObjChangeInfoQ478* pInfo, LTAnimTrackerQ478* pRec,
+                    uint32 nAnimWord, uint32 nTimeFrac, int bNotNew, int nOne)
 {
 	LTBOOL bInterp;
 
-	if ((pInfo->m_Unknown88 & 0x80) && bNotNew)
+	if ((pInfo->m_Flags & 0x80) && bNotNew)
 		bInterp = LTTRUE;
 	else
 		bInterp = LTFALSE;
 
-	uint32 iAnim = nWord4 & ~0xc000;
+	uint32 iAnim = nAnimWord & ~0xc000;
 
 	ModelAnimQ478* pAnim;
 	if (iAnim >= pRec->m_pModel->m_nAnims)
@@ -2259,9 +2194,9 @@ LTRESULT sub_478a50(void* pShell, CObjChangeInfoQ478* pInfo, CUpdRecQ478* pRec,
 	else
 		pAnim = pRec->m_pModel->m_pAnims[iAnim].m_pAnim;
 
-	uint32 bPlaying = (nWord4 >> 14) & 1;
+	uint32 bPlaying = (nAnimWord >> 14) & 1;
 
-	if (nWord4 & 0x8000)
+	if (nAnimWord & 0x8000)
 		pRec->m_Flags |= 2;
 	else
 		pRec->m_Flags &= ~2;
@@ -2280,12 +2215,12 @@ LTRESULT sub_478a50(void* pShell, CObjChangeInfoQ478* pInfo, CUpdRecQ478* pRec,
 
 
 	uint32 nLength = pAnim ? pAnim->GetLength() : 1;
-	uint32 nTime = (nLength * nWord6) / 255;
+	uint32 nTime = (nLength * nTimeFrac) / 255;
 
 	if (bPlaying)
 		at_SetTimeQ478(pRec, nTime, bInterp);
 	else
-		sub_401280(pRec, nTime);
+		at_UpdateStringKeys(pRec, nTime);
 
 	return LT_OK;
 }
@@ -2347,14 +2282,15 @@ void cc_TraceChangeFlags(CObjChangeInfoQ478* pInfo, uint32 nFlags)
 
 // AVP2: the decoder takes the object as well (Primal Hunt 0x00495500, 53
 // bytes: four pushes before the call to 0x00495540, the object last).
-void sub_4792c0Q495(void* pShell, CPacket* pPacket, CUpdListQ478* pList,
+void ReadTrackerListQ495(void* pShell, CPacket* pPacket, CTrackerStateListQ478* pList,
                     CObjChangeInfoQ478* pInfo);                     // 0x00495540
 
-LTRESULT sub_479280(void* pShell, CObjChangeInfoQ478* pInfo, CPacket* pPacket,
+// 0x00479280
+LTRESULT ReadObjectTrackers(void* pShell, CObjChangeInfoQ478* pInfo, CPacket* pPacket,
                     int bNotNew, int nOne, void* pArg5)
 {
-	sub_4792c0Q495(pShell, pPacket, (CUpdListQ478*)pArg5, pInfo);
-	return sub_4789d0(pShell, pInfo, bNotNew, nOne, (CUpdListQ478*)pArg5);
+	ReadTrackerListQ495(pShell, pPacket, (CTrackerStateListQ478*)pArg5, pInfo);
+	return ApplyTrackerList(pShell, pInfo, bNotNew, nOne, (CTrackerStateListQ478*)pArg5);
 }
 
 
@@ -2371,14 +2307,15 @@ LTRESULT sub_479280(void* pShell, CObjChangeInfoQ478* pInfo, CPacket* pPacket,
 // arguments): the decoder now opens by reading the object's dims (the
 // message's slot +0x2c, by value) and, when there is an object, resizing it
 // through the simulation (wm_SetObjectDims, 0x004664f0, with a WMMoveState
-// filled as sub_420690's below); then each entry is a word, two bytes, two dwords and
+// filled as cm_UpdateModelDims's below); then each entry is a word, two bytes, two dwords and
 // two bytes, all seven kept (the entry is 0x18 bytes). BYTE-IDENTICAL, 896
 // bytes; the last two bytes are widened into dword locals at the read.
 // (name ours)
 int wm_SetObjectDims(struct WMMoveState* pState, LTVector* pDims, int bFlag,
                      int bUnknown);                                  // PH 0x004664f0
 
-void sub_4792c0Q495(void* pShell, CPacket* pPacket, CUpdListQ478* pList,
+// 0x004792c0
+void ReadTrackerListQ495(void* pShell, CPacket* pPacket, CTrackerStateListQ478* pList,
                     CObjChangeInfoQ478* pInfo)
 {
 	WMMoveState state;
@@ -2388,16 +2325,16 @@ void sub_4792c0Q495(void* pShell, CPacket* pPacket, CUpdListQ478* pList,
 
 	vDims = PWRITE_Q478->ReadV28();
 
-	CClientMgrQ478* pMgr = ((CClientShellQ478*)pShell)->m_pClientMgr;
+	CClientMgr* pMgr = ((CClientShellQ478*)pShell)->m_pClientMgr;
 	if (pMgr && pInfo)
 	{
 		// In this order: the shipped stores are +0x04, +0x00, +0x08 and
 		// +0x0c (0x004955b4..0x004955d5); field order, and the two orders
 		// tried before this one, schedule them otherwise.
-		state.m_pUnknown04 = (CUnknown6A8Obj*)pMgr->m_pUnknown508;
+		state.m_pMover = (CObjectMoverSlot*)pMgr->m_pCSBase;
 		state.m_pObj       = (LTObject*)pInfo;
-		state.m_nUnknown0C = pInfo->m_BlockingPriority;
-		state.m_pContainer = (CUnknown210*)&pMgr->m_WorldTree;
+		state.m_nPriority = pInfo->m_BlockingPriority;
+		state.m_pContainer = (CObjectTree*)(CWorldTreeQ478*)pMgr->m_WorldTree;
 		state.m_pPushList  = 0;
 		state.m_nPushCount = 0;
 
@@ -2409,25 +2346,25 @@ void sub_4792c0Q495(void* pShell, CPacket* pPacket, CUpdListQ478* pList,
 	nCount = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint8*)0);
 	for (i = 0; i < nCount; i++)
 	{
-		uint16 nWord4 = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint16*)0);
-		uint8  nWord6 = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint8*)0);
-		uint8  nByte0c = pPacket->ReadType((uint8*)0);
-		uint32 nVal10 = pPacket->ReadType((uint32*)0);
-		uint32 nVal14 = pPacket->ReadType((uint32*)0);
-		uint32 nVal00 = pPacket->ReadType((uint8*)0);
-		uint32 nVal04 = pPacket->ReadType((uint8*)0);
+		uint16 nAnimWord = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint16*)0);
+		uint8  nTimeFrac = ((CPacketQ478*)pPacket)->ReadTypeOOL((uint8*)0);
+		uint8  bAllowInterpolation = pPacket->ReadType((uint8*)0);
+		uint32 nScaleNum = pPacket->ReadType((uint32*)0);
+		uint32 nScaleDenom = pPacket->ReadType((uint32*)0);
+		uint32 iPrevSet = pPacket->ReadType((uint8*)0);
+		uint32 iCurSet = pPacket->ReadType((uint8*)0);
 
 		if (pList->m_nEntries < 32)
 		{
-			CUpdEntryQ478* pEntry = &pList->m_Entries[pList->m_nEntries];
+			CTrackerStateQ478* pEntry = &pList->m_Entries[pList->m_nEntries];
 
-			pEntry->m_Unknown00   = nVal00;
-			pEntry->m_Unknown0    = nVal04;
-			pEntry->m_Word4       = nWord4;
-			pEntry->m_Word6       = nWord6;
-			pEntry->m_bUnknown0c  = nByte0c;
-			pEntry->m_Unknown10   = nVal10;
-			pEntry->m_Unknown14   = nVal14;
+			pEntry->m_iPrevWeightSet   = iPrevSet;
+			pEntry->m_iCurWeightSet    = iCurSet;
+			pEntry->m_nAnimWord       = nAnimWord;
+			pEntry->m_nTimeFrac       = nTimeFrac;
+			pEntry->m_bAllowInterpolation  = bAllowInterpolation;
+			pEntry->m_TimeScaleNum   = nScaleNum;
+			pEntry->m_TimeScaleDenom   = nScaleDenom;
 			pList->m_nEntries++;
 		}
 	}
@@ -2442,7 +2379,7 @@ void sub_4792c0Q495(void* pShell, CPacket* pPacket, CUpdListQ478* pList,
 //  Both results are dwords; the caller ignores the (zero) return.
 //
 //  WHAT PINS IT
-//   * the setup is lt2new4.cpp's CUnknown4789A0 -- three twelve-byte file
+//   * the setup is lt2new4.cpp's CObjectSetup -- three twelve-byte file
 //     refs {type, name, uint16 id} and, at +0x24, the ObjectCreateStruct
 //     pointer (0x00478668 stores &OCS there).  Every OCS displacement is
 //     ltbasedefs.h's: m_ObjectType +0x00 (16-bit store at 0x00479895),
@@ -2467,27 +2404,8 @@ void sub_4792c0Q495(void* pShell, CPacket* pPacket, CUpdListQ478* pList,
 //  0x004958da), and the one-byte data length read out of line.
 // ======================================================================= //
 
-struct CObjSetupRefQ479
-{
-	uint32 m_nFileType;                      // 0x00
-	char*  m_pFilename;                      // 0x04
-	uint16 m_nLocalID;                       // 0x08
-};
-
-struct CObjSetupQ479
-{
-	CObjSetupRefQ479     m_Filename;                         // 0x00
-	CObjSetupRefQ479     m_SkinNames[MAX_MODEL_TEXTURES];    // 0x0c..0x30
-#ifdef PRIMAL_HUNT
-	// PH: the model's extra texture (ObjectCreateStruct's
-	// m_ExtraTextureName), read after the skins (0x00495b4f..0x00495bd3:
-	// type 2 at +0x3c, the id at +0x44).
-	CObjSetupRefQ479     m_ExtraFile;                        // 0x3c
-#endif
-	ObjectCreateStruct*  m_pStruct;                          // 0x3c, PH 0x48
-};
-
-LTRESULT sub_479500(CPacketQ478* pPacket, CObjSetupQ479* pSetup,
+// 0x00479500
+LTRESULT ReadObjectCreateInfo(CPacketQ478* pPacket, CClientCreateRequest* pSetup,
                     CPacketQ478* pData)
 {
 	uint8  nType;
@@ -2532,7 +2450,7 @@ LTRESULT sub_479500(CPacketQ478* pPacket, CObjSetupQ479* pSetup,
 		pData->m_DataLen++;
 	}
 
-	pSetup->m_Filename.m_nFileType = CFILEREF_BYID;
+	pSetup->m_ObjectFile.m_nFileType = CFILEREF_BYID;
 
 	if (nType == OT_WORLDMODEL)
 	{
@@ -2547,12 +2465,12 @@ LTRESULT sub_479500(CPacketQ478* pPacket, CObjSetupQ479* pSetup,
 	}
 	else if (nType == OT_MODEL)
 	{
-		pSetup->m_Filename.m_nFileType = CFILEREF_BYID;
-		pSetup->m_Filename.m_nLocalID  = pPacket->ReadType((uint16*)0);
+		pSetup->m_ObjectFile.m_nFileType = CFILEREF_BYID;
+		pSetup->m_ObjectFile.m_nLocalID  = pPacket->ReadType((uint16*)0);
 		for (i = 0; i < MAX_MODEL_TEXTURES; i++)
 		{
-			pSetup->m_SkinNames[i].m_nFileType = CFILEREF_BYID;
-			pSetup->m_SkinNames[i].m_nLocalID  = pPacket->ReadType((uint16*)0);
+			pSetup->m_SkinFiles[i].m_nFileType = CFILEREF_BYID;
+			pSetup->m_SkinFiles[i].m_nLocalID  = pPacket->ReadType((uint16*)0);
 		}
 #ifdef PRIMAL_HUNT
 		pSetup->m_ExtraFile.m_nFileType = CFILEREF_BYID;
@@ -2562,8 +2480,8 @@ LTRESULT sub_479500(CPacketQ478* pPacket, CObjSetupQ479* pSetup,
 	else if (nType == OT_SPRITE)
 	{
 		uint16 nID = pPacket->ReadType((uint16*)0);
-		pSetup->m_Filename.m_nFileType = CFILEREF_BYID;
-		pSetup->m_Filename.m_nLocalID  = nID;
+		pSetup->m_ObjectFile.m_nFileType = CFILEREF_BYID;
+		pSetup->m_ObjectFile.m_nLocalID  = nID;
 	}
 
 	pSetup->m_pStruct->m_ObjectType = nType;
@@ -2616,30 +2534,20 @@ public:
 // AVP2: clientsoundinst.cpp's sound-instance view, by its own name, for the
 // one member reached here (KillFade, PH 0x0049a9d0), so that both files
 // reference one symbol.
-class CSoundInstanceView
-{
-public:
-	LTRESULT KillFade(float fFadeOutTime);                           // 0x0049a9d0
-};
+#include "soundinstances.h"
 
-class CClientMgrSndQ478
-{
-public:
-	LTRESULT PlaySound(PlaySoundInfo* pInfo, CClientFileRefQ478* pFile,
-	                   float fOffset);                               // 0x00410960
-};
 
-extern CClientMgrSndQ478* g_pClientMgr;                              // 0x004b17e0
 
-LTRESULT sub_479d50(CClientShellQ478* pShell, CPacketQ478* pPacket,
-                    PlaySoundInfo* pInfo, CClientFileRefQ478* pFile,
+LTRESULT ReadSoundInfo(CClientShellQ478* pShell, CPacketQ478* pPacket,
+                    PlaySoundInfo* pInfo, CClientFileRef* pFile,
                     float* pOffset);                                 // 0x00479d50
 
-LTRESULT sub_479bf0(CClientShellQ478* pShell, CPacketQ478* pPacket,
+// 0x00479bf0
+LTRESULT ReadSoundSubPacket(CClientShellQ478* pShell, CPacketQ478* pPacket,
                     uint16 nObjectID, uint16 nChangeFlags)
 {
 	PlaySoundInfo      psi;
-	CClientFileRefQ478 fileRef;
+	CClientFileRef fileRef;
 	float              fOffset;
 	CSoundInstPosQ478* pSound = LTNULL;
 	CObjRecQ478*       pRec;
@@ -2652,14 +2560,14 @@ LTRESULT sub_479bf0(CClientShellQ478* pShell, CPacketQ478* pPacket,
 			if (pRec && pRec->m_pObject)
 			{
 				if (pRec->m_Type == 1)
-					sub_411bf0(pShell->m_pClientMgr, pRec->m_pObject);
+					cm_RemoveObject(pShell->m_pClientMgr, pRec->m_pObject);
 				else
 					ci_GetSoundMgr()->ReleaseSound(
 						(CSoundInstQ478*)pRec->m_pObject);
 			}
 		}
 
-		sub_479d50(pShell, pPacket, &psi, &fileRef, &fOffset);
+		ReadSoundInfo(pShell, pPacket, &psi, &fileRef, &fOffset);
 		psi.m_hSound = (HLTSOUND)(uint32)nObjectID;
 	}
 	else
@@ -2671,7 +2579,7 @@ LTRESULT sub_479bf0(CClientShellQ478* pShell, CPacketQ478* pPacket,
 
 	if (nChangeFlags & CF_POSITION)
 	{
-		sub_4359c0((LMessageReadViewQ478*)((uint8*)pPacket + 8),
+		lmsg_ReadCompPos((LMessageReadViewQ478*)((uint8*)pPacket + 8),
 			&psi.m_vPosition, pShell->GetClientMgr());
 		if (pSound)
 			pSound->SetPosition(&psi.m_vPosition, 0);
@@ -2753,8 +2661,9 @@ public:
 	uint8  m_nInnerRatio;                    // +0x08
 };
 
-LTRESULT sub_479d50(CClientShellQ478* pShell, CPacketQ478* pPacket,
-                    PlaySoundInfo* pInfo, CClientFileRefQ478* pFile,
+// 0x00479d50
+LTRESULT ReadSoundInfo(CClientShellQ478* pShell, CPacketQ478* pPacket,
+                    PlaySoundInfo* pInfo, CClientFileRef* pFile,
                     float* pOffset)
 {
 	CSoundRecQ478  recLocal;
@@ -2864,10 +2773,10 @@ LTRESULT sub_479d50(CClientShellQ478* pShell, CPacketQ478* pPacket,
 //  AVP2: Primal Hunt's 0x00494370 (967 bytes) is BYTE-IDENTICAL, the user sound
 //  type and user data read under their own PLAYSOUND_ flags.
 // ======================================================================= //
-LTRESULT sub_4798a0(CClientShellQ478* pShell, CPacketQ478* pPacket)
+LTRESULT ReadClientSoundSubPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	PlaySoundInfo      psi;
-	CClientFileRefQ478 fileRef;
+	CClientFileRef fileRef;
 	CSoundRecQ478      recLocal;
 	CSoundRecQ478*     pRec;
 	uint32             bClientLocal;
@@ -2918,7 +2827,7 @@ LTRESULT sub_4798a0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 	{
 		if (!bClientLocal)
 		{
-			sub_4359c0((LMessageReadViewQ478*)((uint8*)pPacket + 8),
+			lmsg_ReadCompPos((LMessageReadViewQ478*)((uint8*)pPacket + 8),
 				&psi.m_vPosition, pShell->GetClientMgr());
 		}
 		else if (pShell->m_pClientObject)
@@ -2940,7 +2849,7 @@ LTRESULT sub_4798a0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 	if (psi.m_dwFlags & PLAYSOUND_USER_DATA)
 		psi.m_UserData = pPacket->ReadType((uint32*)0);
 
-	((CClientMgrSndQ478*)pShell->m_pClientMgr)->PlaySound(&psi, &fileRef, 0.0f);
+	pShell->m_pClientMgr->PlaySound(&psi, &fileRef, 0.0f);
 
 	return LT_OK;
 }
@@ -2961,16 +2870,17 @@ LTRESULT sub_4798a0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //  the anim-tracker list through 0x00479280.  (name ours)
 // ======================================================================= //
 
-LTRESULT sub_478320(CClientShellQ478* pShell, CPacketQ478* pPacket);        // 0x00478320
-LTRESULT sub_47a3e0(CClientShellQ478* pShell, CPacketQ478* pPacket);        // 0x0047a3e0
-CObjChangeInfoQ478* sub_420520(CClientMgrQ478* pMgr, uint16 nID);           // 0x00420520
-void     sub_4362c0(CPacketQ478* pPacket, LTRotation* pRot);                // 0x004362c0
+LTRESULT OnMessageGroupPacket(CClientShellQ478* pShell, CPacketQ478* pPacket);        // 0x00478320
+LTRESULT ReadServerTime(CClientShellQ478* pShell, CPacketQ478* pPacket);        // 0x0047a3e0
+CObjChangeInfoQ478* tbl_GetObject(CClientMgr* pMgr, uint16 nID);           // 0x00420520
+void     cin_ReadYawByte(CPacketQ478* pPacket, LTRotation* pRot);                // 0x004362c0
 // AVP2: Primal Hunt 0x00495540 -- the tracker-list decoder, with the object.
-void     sub_4792c0Q495(void* pShell, CPacket* pPacket, CUpdListQ478* pList,
+void     ReadTrackerListQ495(void* pShell, CPacket* pPacket, CTrackerStateListQ478* pList,
                       CObjChangeInfoQ478* pInfo);                         // 0x00495540
 
 
-LTRESULT sub_47a1f0(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047a1f0
+LTRESULT OnUnguaranteedUpdatePacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	LTRESULT            dResult;
 	uint16              nWord;
@@ -2978,9 +2888,9 @@ LTRESULT sub_47a1f0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 	LTVector            vVel;
 	LTRotation          rRot;
 	LTVector            vPos;
-	CUpdListQ478        list;
+	CTrackerStateListQ478        list;
 
-	dResult = sub_478320(pShell, pPacket);
+	dResult = OnMessageGroupPacket(pShell, pPacket);
 	if (dResult != LT_OK)
 		return dResult;
 
@@ -2990,13 +2900,13 @@ LTRESULT sub_47a1f0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 
 		if (nWord == 0xffff)
 		{
-			dResult = sub_47a3e0(pShell, pPacket);
+			dResult = ReadServerTime(pShell, pPacket);
 			if (dResult != LT_OK)
 				return dResult;
 		}
 		else
 		{
-			pInfo = sub_420520(pShell->m_pClientMgr, nWord & 0xfff);
+			pInfo = tbl_GetObject(pShell->m_pClientMgr, nWord & 0xfff);
 
 			if (nWord & 0x4000)
 			{
@@ -3005,27 +2915,27 @@ LTRESULT sub_47a1f0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 
 				LTVector vRead;
 
-				sub_4359c0(pMsg, &vPos, pShell->GetClientMgr());
+				lmsg_ReadCompPos(pMsg, &vPos, pShell->GetClientMgr());
 
 				pMsg->_v28(&vRead);
 				vVel = vRead;
 
 				if (pInfo)
-					sub_460db0(pShell, pInfo, &vPos, &vVel, 0, 0);
+					pred_OnPosition(pShell, pInfo, &vPos, &vVel, 0, 0);
 			}
 
 			if (nWord & 0x8000)
 			{
-				sub_4362c0(pPacket, &rRot);
+				cin_ReadYawByte(pPacket, &rRot);
 				if (pInfo)
-					sub_461120(pShell, pInfo, &rRot, 0, 0);
+					pred_OnRotation(pShell, pInfo, &rRot, 0, 0);
 			}
 			else if (nWord & 0x2000)
 			{
 				lmsg_ReadCompRotation(
 					(LMessageReadViewQ478*)((uint8*)pPacket + 8), &rRot);
 				if (pInfo)
-					sub_461120(pShell, pInfo, &rRot, 0, 0);
+					pred_OnRotation(pShell, pInfo, &rRot, 0, 0);
 			}
 
 			// AVP2: (unlike NOLF) the tracker list is decoded whether or not
@@ -3033,10 +2943,10 @@ LTRESULT sub_47a1f0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 			// as a fourth argument), and only applied to a model.
 			if (nWord & 0x1000)
 			{
-				sub_4792c0Q495(pShell, pPacket, &list, pInfo);
+				ReadTrackerListQ495(pShell, pPacket, &list, pInfo);
 
 				if (pInfo && pInfo->m_Type == 1)
-					sub_4789d0(pShell, pInfo, 1, 0, &list);
+					ApplyTrackerList(pShell, pInfo, 1, 0, &list);
 			}
 		}
 	}
@@ -3057,32 +2967,14 @@ LTRESULT sub_47a1f0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //  result returned, or LT_OK when there is no such object.  (name ours)
 // ======================================================================= //
 
-// AVP2: cltapi.cpp's CClientCreateRequest: four skins, the reset flag
-// behind the struct pointer and a constructor setting both (Primal Hunt
-// 0x0049670a/0x004966fc). PH: the extra texture's ref at +0x3c (0x004966eb,
-// inline, where the skin array's constructor is the out-of-line 0x004186c0
-// in a loop).
-class CClientCreateRequestQ478
-{
-public:
-	CClientCreateRequestQ478() { m_pStruct = LTNULL; m_bResetAnimations = LTTRUE; }
+LTRESULT cm_RunCreateHook(CClientMgr* pMgr, CObjChangeInfoQ478* pInfo,
+                    CClientCreateRequest* pRequest, LTRESULT dResult);  // 0x00477d60
 
-	CClientFileRefQ478  m_ObjectFile;                        // 0x00
-	CClientFileRefQ478  m_SkinFiles[MAX_MODEL_TEXTURES];     // 0x0c
-#ifdef PRIMAL_HUNT
-	CClientFileRefQ478  m_ExtraFile;                         // 0x3c
-#endif
-	ObjectCreateStruct* m_pStruct;                           // 0x3c (PH 0x48)
-	uint32              m_bResetAnimations;                  // 0x40 (PH 0x4c)
-};
-
-LTRESULT sub_477d60(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo,
-                    CClientCreateRequestQ478* pRequest, LTRESULT dResult);  // 0x00477d60
-
-LTRESULT sub_47a4e0(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047a4e0
+LTRESULT OnObjectFilesPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	ObjectCreateStruct       ocs;
-	CClientCreateRequestQ478 req;
+	CClientCreateRequest req;
 	CObjChangeInfoQ478*      pInfo;
 	uint16                   nObjectID;
 	uint32                   i;
@@ -3111,9 +3003,9 @@ LTRESULT sub_47a4e0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 	req.m_ExtraFile.m_nFileType = 2;
 #endif
 
-	pInfo = sub_420520(pShell->m_pClientMgr, nObjectID);
+	pInfo = tbl_GetObject(pShell->m_pClientMgr, nObjectID);
 	if (pInfo)
-		return sub_477d60(pShell->m_pClientMgr, pInfo, &req, LT_OK);
+		return cm_RunCreateHook(pShell->m_pClientMgr, pInfo, &req, LT_OK);
 
 	return LT_OK;
 }
@@ -3131,9 +3023,10 @@ LTRESULT sub_47a4e0(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //  changed OT_MODEL (type byte == 1) 0x00420690(manager, object).
 // ======================================================================= //
 
-void sub_420690(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo);  // 0x00420690
+void cm_UpdateModelDims(CClientMgr* pMgr, CObjChangeInfoQ478* pInfo);  // 0x00420690
 
-void sub_420580(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo,
+// 0x00420580
+void cm_SetObjectScale(CClientMgr* pMgr, CObjChangeInfoQ478* pInfo,
                 LTVector* pScale)
 {
 	LTBOOL bChanged;
@@ -3146,10 +3039,10 @@ void sub_420580(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo,
 
 	pInfo->m_Scale = *pScale;
 
-	pMgr->m_WorldTree.AddObject(pInfo, 0);
+	((CWorldTreeQ478*)pMgr->m_WorldTree)->AddObject(pInfo, 0);
 
 	if (bChanged && pInfo->m_Type == 1)
-		sub_420690(pMgr, pInfo);
+		cm_UpdateModelDims(pMgr, pInfo);
 }
 
 
@@ -3173,7 +3066,8 @@ void sub_420580(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo,
 int wm_SetObjectDims(struct WMMoveState* pState, LTVector* pDims, int bFlag,
                      int bUnknown);                                  // 0x00453f90, PH 0x004664f0
 
-void sub_420690(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo)
+// 0x00420690
+void cm_UpdateModelDims(CClientMgr* pMgr, CObjChangeInfoQ478* pInfo)
 {
 	WMMoveState state;
 	LTVector    vDims;
@@ -3182,7 +3076,7 @@ void sub_420690(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo)
 	// LTAnimTracker::IsValid's, but with the model and the current index
 	// held in locals the body reuses (%edx, %ecx at 0x00420704..0x0042070e)
 	// -- an inline IsValid() made VC6 reload both.
-	if (pInfo->m_Flags180 & 4)
+	if (pInfo->m_Flags3 & 4)
 		return;
 
 	CAnimModelQ478* pModel = pInfo->m_AnimTracker.m_pModel;
@@ -3198,10 +3092,10 @@ void sub_420690(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo)
 
 	AnimInfoQ478* pAnimInfo = &pModel->m_pAnims[iCur];
 
-	state.m_pContainer = (CUnknown210*)&pMgr->m_WorldTree;
-	state.m_pUnknown04 = (CUnknown6A8Obj*)pMgr->m_pUnknown508;
+	state.m_pContainer = (CObjectTree*)(CWorldTreeQ478*)pMgr->m_WorldTree;
+	state.m_pMover = (CObjectMoverSlot*)pMgr->m_pCSBase;
 	state.m_pObj = (LTObject*)pInfo;
-	state.m_nUnknown0C = pInfo->m_BlockingPriority;
+	state.m_nPriority = pInfo->m_BlockingPriority;
 	state.m_pPushList = 0;
 	state.m_nPushCount = 0;
 
@@ -3226,7 +3120,8 @@ void sub_420690(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pInfo)
 
 void obj_RetransformWorldModel(CObjChangeInfoQ478* pObj);          // 0x00450c30
 
-void sub_420930(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pObj, LTVector* pPos,
+// 0x00420930
+void cm_SetObjectPosAndRotation(CClientMgr* pMgr, CObjChangeInfoQ478* pObj, LTVector* pPos,
                 LTRotation* pRotation)
 {
 	pObj->SetPos(*pPos);
@@ -3237,7 +3132,7 @@ void sub_420930(CClientMgrQ478* pMgr, CObjChangeInfoQ478* pObj, LTVector* pPos,
 		if (pObj->m_Type == 2 || pObj->m_Type == 9)
 			obj_RetransformWorldModel(pObj);
 
-		pMgr->m_WorldTree.AddObject(pObj, 0);
+		((CWorldTreeQ478*)pMgr->m_WorldTree)->AddObject(pObj, 0);
 	}
 }
 
@@ -3289,19 +3184,12 @@ public:
 	uint8 m_Opaque[0x18];
 };
 
-class LThreadMessageQ478
-{
-public:
-	LThreadMessageQ478* m_pNext;             // +0x00
-	LThreadMessageQ478* m_pPrev;             // +0x04
-	uint32              m_Data[6];           // +0x08
-};
 
 struct LThreadQueueQ478
 {
 	LCritSecQ478        m_CS;                // +0x00
 	uint8               m_pad_18[0x20 - 0x18];
-	LThreadMessageQ478* m_pTail;             // +0x20  m_MessageList.m_pTail
+	LThreadMessage* m_pTail;             // +0x20  m_MessageList.m_pTail
 	void*               m_hEvent;            // +0x24
 };
 
@@ -3336,8 +3224,8 @@ LTBOOL CServerThreadQ478::IsRequestQueued(void* pFile)
 
 	if (m_pServerMgr)
 	{
-		LThreadMessageQ478* pCur;
-		LThreadMessageQ478* pRec;
+		LThreadMessage* pCur;
+		LThreadMessage* pRec;
 
 		pCur = m_IncomingQueue.m_pTail;
 
@@ -3388,7 +3276,7 @@ LTBOOL CServerThreadQ478::IsRequestQueued(void* pFile)
 //      uint16 index, uint8 field mask, then the fields the mask names.
 //  Each record is merged into the current LAInfo (GetLightAnimInfo, slot 2
 //  of m_pClientDE->m_pLightAnimLT, 0x0047b75d) and pushed back through
-//  ltnew2.cpp's sub_00404af0 with bForce = 1 (0x0047ba75).
+//  ltnew2.cpp's cm_SetLightAnimInfo with bForce = 1 (0x0047ba75).
 //
 //  WHAT PINS IT
 //   * `sub; cmp $3; jb` / `jae` at the bottom: an UNSIGNED `>= 3` loop test.
@@ -3403,11 +3291,11 @@ LTBOOL CServerThreadQ478::IsRequestQueued(void* pFile)
 // ======================================================================= //
 #include "iltlightanim.h"
 
-class CClientMgr;
-LTRESULT sub_00404af0(CClientMgr* pClientMgr, uint32 index,
+LTRESULT cm_SetLightAnimInfo(CClientMgr* pClientMgr, uint32 index,
                       LAInfo* pInfo, int bForce);                        // 0x00404af0
 
-LTRESULT sub_47b700(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047b700
+LTRESULT OnLightAnimPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	LAInfo info;
 	uint32 hLightAnim;
@@ -3442,7 +3330,7 @@ LTRESULT sub_47b700(CClientShellQ478* pShell, CPacketQ478* pPacket)
 			info.m_fBlendPercent = (float)pPacket->ReadType((uint8*)0) * (1.0f / 255.0f);
 
 		if (nFlags & 8)
-			sub_4359c0((LMessageReadViewQ478*)((uint8*)pPacket + 8),
+			lmsg_ReadCompPos((LMessageReadViewQ478*)((uint8*)pPacket + 8),
 			           &info.m_vLightPos, pShell->GetClientMgr());
 
 		if (nFlags & 0x10)
@@ -3455,7 +3343,7 @@ LTRESULT sub_47b700(CClientShellQ478* pShell, CPacketQ478* pPacket)
 		if (nFlags & 0x20)
 			info.m_fLightRadius = pPacket->ReadType((float*)0);
 
-		sub_00404af0((CClientMgr*)pShell->m_pClientMgr, hLightAnim, &info, 1);
+		cm_SetLightAnimInfo(pShell->m_pClientMgr, hLightAnim, &info, 1);
 	}
 
 	return LT_OK;
@@ -3467,8 +3355,8 @@ LTRESULT sub_47b700(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //  0x0047af20 — OnPreloadListPacket, message id 21            909 bytes
 //
 //  Both stored in the dispatch table 0x004b48d0 (0x004b48f0 and
-//  0x004b4924); cmodelload.cpp's table fill names them sub_478510Q474 /
-//  sub_47af20Q474, aliased onto these in link/aliases.rsp.
+//  0x004b4924); cmodelload.cpp's table fill names them OnUpdatePacketQ474 /
+//  OnPreloadPacketQ474, aliased onto these in link/aliases.rsp.
 //
 //  OnUpdatePacket: the message-group prefix (0x00478320) first, then a run
 //  of sub-packets.  A leading flag byte (0x80 = a second, high flag byte
@@ -3493,14 +3381,6 @@ LTRESULT sub_47b700(CClientShellQ478* pShell, CPacketQ478* pPacket)
 //
 //  The views below are local to this block.  (names ours)
 // ======================================================================= //
-
-// CClientShell's +0x18: the server game time the update trace prints.
-class CClientShellTimeQ478
-{
-public:
-	uint8   m_pad_00[0x18];
-	float   m_fGameTime;                     // 0x18
-};
 
 // IClientShell past OnMessage: slot 10 (+0x28) is iclientshell.h's
 // SpecialEffectNotify(HLOCALOBJ, HMESSAGEREAD) (AvP2 and Primal Hunt: slot 12, +0x30).
@@ -3569,32 +3449,6 @@ CMsgQ478* CMsgHolderQ478::operator=(const CMsgRefQ478& other)
 }
 #endif
 
-// The setup record 0x00479500 fills (lt2new4.cpp's CUnknown4789A0, whose
-// constructor 0x004789a0 this reaches under its own name).
-struct CUnknown4789A0Entry
-{
-	CUnknown4789A0Entry()
-	{
-		m_nA = 0;
-		m_nB = 0;
-		m_nC = 0;
-	}
-
-	uint32 m_nA;                              // 0x00
-	uint32 m_nB;                              // 0x04
-	uint16 m_nC;                              // 0x08
-};
-
-class CUnknown4789A0
-{
-public:
-	CUnknown4789A0();                         // 0x004789a0
-
-	CUnknown4789A0Entry  m_First;             // 0x00
-	CUnknown4789A0Entry  m_Rest[2];           // 0x0c, 0x18
-	ObjectCreateStruct*  m_pStruct;           // 0x24
-};
-
 // ObjectCreateStruct as 0x00478510 reaches it: at this one site VC6
 // declined to expand either the in-class constructor or Clear(), so the
 // shipped code CALLS both -- the constructor's standalone copy at
@@ -3623,7 +3477,7 @@ CObjectCreateStructQ478::CObjectCreateStructQ478()
 // 0x0048b210 -- the create request's constructor, out of line in AvP2
 // 1.0.9.6 as the struct's is (called at 0x0048aeb8; lt2new4.cpp has the
 // shape); Primal Hunt expands it into ReadObjectSubPacket.
-class CClientCreateRequestOOLQ478 : public CClientCreateRequestQ478
+class CClientCreateRequestOOLQ478 : public CClientCreateRequest
 {
 public:
 	CClientCreateRequestOOLQ478();
@@ -3636,8 +3490,8 @@ CClientCreateRequestOOLQ478::CClientCreateRequestOOLQ478()
 
 // 0x00411a70 -- clientmgr2.cpp's object create (manager, server id,
 // request, out object, bMove, bRotate).
-LTRESULT sub_411a70Q478(CClientMgrQ478* pClientMgr, uint16 nServerID,
-                        CUnknown4789A0* pRequest,
+LTRESULT cm_CreateObjectQ478(CClientMgr* pClientMgr, uint16 nServerID,
+                        CClientCreateRequest* pRequest,
                         CObjChangeInfoQ478** ppObject,
                         int bMove, int bRotate);               // 0x00411a70
 
@@ -3655,7 +3509,7 @@ LTRESULT sub_411a70Q478(CClientMgrQ478* pClientMgr, uint16 nServerID,
 // shipped code expands less of the setup -- the skin array through the
 // vector constructor iterator (0x00494790 -> 0x00401000) and the struct's
 // m_Scale.Init(1,1,1) as a call (0x004948c7) -- where ours writes the loop
-// and the three stores out: the inline budget again (see sub_47a4e0).
+// and the three stores out: the inline budget again (see OnObjectFilesPacket).
 #ifndef PRIMAL_HUNT
 inline
 #endif
@@ -3666,19 +3520,19 @@ LTRESULT ReadObjectSubPacket(CClientShellQ478* pShell, CPacketQ478* pPacket,
 
 	// AVP2: the struct is the SDK's own (its constructor's Clear stays a
 	// call, 0x00494770, the one below is expanded) and the setup is the
-	// create request with its constructor, as sub_47a4e0's (0x00494775..
+	// create request with its constructor, as OnObjectFilesPacket's (0x00494775..
 	// 0x004947b6: the skins through the vector constructor iterator).
 	CMsgHolderQ478           cMsg;
 #ifdef PRIMAL_HUNT
 	ObjectCreateStruct       ocs;
-	CClientCreateRequestQ478 setup;
+	CClientCreateRequest     setup;
 #else
 	// AVP2: 1.0.9.6 calls both constructors out of line (0x0048aeaf ->
 	// 0x0048b190, 0x0048aeb8 -> 0x0048b210), and the Clear below.
 	CObjectCreateStructQ478     ocs;
 	CClientCreateRequestOOLQ478 setup;
 #endif
-	CUpdListQ478             list;
+	CTrackerStateListQ478             list;
 	CObjChangeInfoQ478*     pInfo;
 	CObjRecQ478*            pRec;
 
@@ -3699,7 +3553,7 @@ LTRESULT ReadObjectSubPacket(CClientShellQ478* pShell, CPacketQ478* pPacket,
 			if (pRec && pRec->m_pObject)
 			{
 				if (pRec->m_Type == 1)
-					sub_411bf0(pShell->m_pClientMgr, pRec->m_pObject);
+					cm_RemoveObject(pShell->m_pClientMgr, pRec->m_pObject);
 				else
 					ci_GetSoundMgr()->ReleaseSound((CSoundInstQ478*)pRec->m_pObject);
 			}
@@ -3710,10 +3564,10 @@ LTRESULT ReadObjectSubPacket(CClientShellQ478* pShell, CPacketQ478* pPacket,
 #else
 		ocs.ClearQ478();                            // 0x0048af56
 #endif
-		sub_479500(pPacket, (CObjSetupQ479*)&setup, (CPacketQ478*)cMsg.m_pMsg);
+		ReadObjectCreateInfo(pPacket, &setup, (CPacketQ478*)cMsg.m_pMsg);
 
-		dResult = sub_411a70Q478(pShell->m_pClientMgr, nID,
-		                         (CUnknown4789A0*)&setup, &pInfo,
+		dResult = cm_CreateObjectQ478(pShell->m_pClientMgr, nID,
+		                         &setup, &pInfo,
 		                         !(nFlags & CF_POSITION),
 		                         !(nFlags & CF_ROTATION));
 		if (dResult != LT_OK)
@@ -3721,7 +3575,7 @@ LTRESULT ReadObjectSubPacket(CClientShellQ478* pShell, CPacketQ478* pPacket,
 	}
 	else
 	{
-		pInfo = sub_420520(pShell->m_pClientMgr, nID);
+		pInfo = tbl_GetObject(pShell->m_pClientMgr, nID);
 		if (!pInfo)
 		{
 			pShell->m_pClientMgr->SetupError(LT_INVALIDSERVERPACKET);
@@ -3740,16 +3594,16 @@ LTRESULT ReadObjectSubPacket(CClientShellQ478* pShell, CPacketQ478* pPacket,
 			if (cMsg.m_pMsg->m_DataLen > 0)
 			{
 				CClientShellIfSfxQ478* pIf =
-					(CClientShellIfSfxQ478*)pShell->m_pClientMgr->m_pClientShell;
+					(CClientShellIfSfxQ478*)((CClientShellIfQ478*)pShell->m_pClientMgr->m_pClientShell);
 
 				if (pIf)
 				{
 					cMsg.m_pMsg->m_Pos = 1;
-					pShell->m_pClientMgr->sub_411440((CPacketQ478*)cMsg.m_pMsg);
+					pShell->m_pClientMgr->SetPacketHelper((CPacketHelperView*)cMsg.m_pMsg);
 					pIf->SpecialEffectNotify(pInfo, (uint8*)cMsg.m_pMsg + 8);
 
 					if (pInfo->m_Type == 1)
-						sub_4789d0(pShell, pInfo, 0, 1, &list);
+						ApplyTrackerList(pShell, pInfo, 0, 1, &list);
 				}
 			}
 		}
@@ -3758,7 +3612,8 @@ LTRESULT ReadObjectSubPacket(CClientShellQ478* pShell, CPacketQ478* pPacket,
 	return LT_OK;
 }
 
-LTRESULT sub_478510(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x00478510
+LTRESULT OnUpdatePacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
 	LTRESULT dResult;
 	uint16   nFlags;
@@ -3767,11 +3622,11 @@ LTRESULT sub_478510(CClientShellQ478* pShell, CPacketQ478* pPacket)
 	if (g_CV_DebugPackets > 3)
 	{
 		con_Print("Update packet with game time %f",
-		          ((CClientShellTimeQ478*)pShell)->m_fGameTime);
+		          ((CClientShellQ478*)pShell)->m_fGameTime);
 		con_Print("");
 	}
 
-	dResult = sub_478320(pShell, pPacket);
+	dResult = OnMessageGroupPacket(pShell, pPacket);
 	if (dResult != LT_OK)
 		return dResult;
 
@@ -3809,7 +3664,7 @@ LTRESULT sub_478510(CClientShellQ478* pShell, CPacketQ478* pPacket)
 
 			if (nType == 0)
 			{
-				dResult = sub_4798a0(pShell, pPacket);
+				dResult = ReadClientSoundSubPacket(pShell, pPacket);
 				if (dResult != LT_OK)
 					return dResult;
 			}
@@ -3823,13 +3678,13 @@ LTRESULT sub_478510(CClientShellQ478* pShell, CPacketQ478* pPacket)
 				uint16 nObject = pPacket->ReadTypeOOL((uint16*)0);
 #endif
 
-				dResult = sub_479bf0(pShell, pPacket, nObject, nChange);
+				dResult = ReadSoundSubPacket(pShell, pPacket, nObject, nChange);
 				if (dResult != LT_OK)
 					return dResult;
 			}
 			else if (nType == 3)
 			{
-				dResult = sub_47a0d0(pShell, pPacket);
+				dResult = OnObjectRemovePacket(pShell, pPacket);
 				if (dResult != LT_OK)
 					return dResult;
 			}
@@ -3873,9 +3728,8 @@ public:
 
 // AVP2: the texture manager's mark-and-sweep halves the preload end calls
 // (clienttexmgr.cpp; Primal Hunt 0x00428970 / 0x00428cc0).
-class CClientMgrTexBankView;
-void tm_MarkUsedTextures(CClientMgrTexBankView* pClientMgr);
-void tm_FreeUnmarkedTextures(CClientMgrTexBankView* pClientMgr);
+void tm_MarkUsedTextures(CClientMgr* pClientMgr);
+void tm_FreeUnmarkedTextures(CClientMgr* pClientMgr);
 
 // The write message held across the whole handler: empty at birth (Primal
 // Hunt 0x00497177, before the switch), taken from the by-value reference
@@ -3908,18 +3762,12 @@ public:
 
 // CClientMgr with its model list (+0x10f4) and FreeUnusedModels
 // (0x004114a0, clientmgr2.cpp / cltrest.cpp).
-class CClientMgrPreloadQ478 : public CClientMgrQ478
+class CClientMgrPreloadQ478 : public CClientMgr
 {
 public:
 	LTRESULT FreeUnusedModels();                                // 0x004114a0
 };
 
-class CClientMgrModelsQ478
-{
-public:
-	uint8   m_pad_0000[0x1204];              // AVP2: +0x110, as the manager
-	LTLink  m_Models;                        // 0x10f4
-};
 
 // The write message's out-of-line WriteType<uint8> (0x004159f0,
 // clientmgr3.cpp).
@@ -3934,15 +3782,15 @@ public:
 class CSoundMgrPreloadQ478 : public CSoundMgrQ478
 {
 public:
-	LTRESULT sub_481c60();                                      // 0x00481c60
-	LTRESULT sub_481ca0();                                      // 0x00481ca0
+	LTRESULT UnmarkSoundData();                                      // 0x00481c60
+	LTRESULT FreeUnusedSoundData();                                      // 0x00481ca0
 	void*    GetSoundData(CFileRecQ478* pFileRec);              // 0x00480a40
 };
 
-void     sub_4200c0Q478(CClientMgrQ478* pClientMgr);            // 0x004200c0
-CTextureFlagsQ478* sub_41ff90Q478(CClientMgrQ478* pClientMgr,
-                                  CClientFileRefQ478* pRef);    // 0x0041ff90
-LTRESULT sub_476e80Q478(CClientMgrQ478* pClientMgr, CClientFileRefQ478* pRef,
+void     tm_UnmarkTexturesQ478(CClientMgr* pClientMgr);            // 0x004200c0
+CTextureFlagsQ478* cm_AddSharedTextureQ478(CClientMgr* pClientMgr,
+                                  CClientFileRef* pRef);    // 0x0041ff90
+LTRESULT cm_LoadSpriteQ478(CClientMgr* pClientMgr, CClientFileRef* pRef,
                         void** ppSprite);                       // 0x00476e80
 
 // AVP2: Primal Hunt 0x00497150 (AvP2 1.0.9.6 0x0048dbe0..).  Every case
@@ -3951,9 +3799,10 @@ LTRESULT sub_476e80Q478(CClientMgrQ478* pClientMgr, CClientFileRefQ478* pRef,
 // FreeUnusedModels (0x00497214, 0x0049721d); a preloaded model counts its
 // preloads at +0x20c (0x004972e8); a preloaded texture's flag word keeps a
 // 15-bit count under its mark bit (0x00497341..0x0049734f).
-LTRESULT sub_47af20(CClientShellQ478* pShell, CPacketQ478* pPacket)
+// 0x0047af20
+LTRESULT OnPreloadPacket(CClientShellQ478* pShell, CPacketQ478* pPacket)
 {
-	CClientFileRefQ478 cRef;
+	CClientFileRef cRef;
 	CMsgHoldTopQ537    cMsg;
 	CModelQ478*        pModel;
 	CFileRecQ478*      pRec;
@@ -3968,30 +3817,30 @@ LTRESULT sub_47af20(CClientShellQ478* pShell, CPacketQ478* pPacket)
 	{
 		case 0:
 		{
-			LTLink* pHead = &((CClientMgrModelsQ478*)pShell->m_pClientMgr)->m_Models;
+			LTLink* pHead = &pShell->m_pClientMgr->m_Models;
 			LTLink* pCur;
 
 			for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 				((CModelFlagsQ478*)pCur->m_pData)->m_Flags &= ~1;
 
-			sub_4200c0Q478(pShell->m_pClientMgr);
-			((CSoundMgrPreloadQ478*)ci_GetSoundMgr())->sub_481c60();
+			tm_UnmarkTexturesQ478(pShell->m_pClientMgr);
+			((CSoundMgrPreloadQ478*)ci_GetSoundMgr())->UnmarkSoundData();
 			break;
 		}
 
 		case 1:
 		{
-			((CSoundMgrPreloadQ478*)ci_GetSoundMgr())->sub_481ca0();
+			((CSoundMgrPreloadQ478*)ci_GetSoundMgr())->FreeUnusedSoundData();
 			((CClientMgrPreloadQ478*)pShell->m_pClientMgr)->FreeUnusedModels();
-			tm_MarkUsedTextures((CClientMgrTexBankView*)pShell->m_pClientMgr);
-			tm_FreeUnmarkedTextures((CClientMgrTexBankView*)pShell->m_pClientMgr);
+			tm_MarkUsedTextures(pShell->m_pClientMgr);
+			tm_FreeUnmarkedTextures(pShell->m_pClientMgr);
 
 			cMsg.Set(msg_StartWrite(0x44c, 0x44c));
 
 			cMsg.m_pMsg->m_Data.m_pArray[0] = 9;
 			((CMsgWriteQ478*)cMsg.m_pMsg)->WriteTypeOOL(1);
 
-			pShell->m_pClientMgr->m_NetMgr.SendTo(cMsg.m_pMsg, pShell->m_nConnID,
+			((CNetMgrQ478*)pShell->m_pClientMgr->m_NetMgr)->SendTo(cMsg.m_pMsg, pShell->m_nConnID,
 			                                      0x80);
 			break;
 		}
@@ -4001,7 +3850,7 @@ LTRESULT sub_47af20(CClientShellQ478* pShell, CPacketQ478* pPacket)
 			{
 				cRef.m_nLocalID = pPacket->ReadTypeOOL((uint16*)0);
 
-				if (sub_4770e0(pShell->m_pClientMgr, &cRef, &pModel, &pRec,
+				if (cm_LoadModel2(pShell->m_pClientMgr, &cRef, &pModel, &pRec,
 				               1, 1) == LT_OK)
 				{
 					((CModelFlagsQ478*)pModel)->m_Flags |= 1;
@@ -4017,7 +3866,7 @@ LTRESULT sub_47af20(CClientShellQ478* pShell, CPacketQ478* pPacket)
 
 				cRef.m_nLocalID = pPacket->ReadTypeOOL((uint16*)0);
 
-				pTexture = sub_41ff90Q478(pShell->m_pClientMgr, &cRef);
+				pTexture = cm_AddSharedTextureQ478(pShell->m_pClientMgr, &cRef);
 				if (pTexture)
 				{
 					pTexture->m_nPreloads = pTexture->m_nPreloads + 1;
@@ -4031,7 +3880,7 @@ LTRESULT sub_47af20(CClientShellQ478* pShell, CPacketQ478* pPacket)
 			{
 				cRef.m_nLocalID = pPacket->ReadType((uint16*)0);
 
-				sub_476e80Q478(pShell->m_pClientMgr, &cRef, &pSprite);
+				cm_LoadSpriteQ478(pShell->m_pClientMgr, &cRef, &pSprite);
 			}
 			break;
 
@@ -4040,7 +3889,7 @@ LTRESULT sub_47af20(CClientShellQ478* pShell, CPacketQ478* pPacket)
 			{
 				cRef.m_nLocalID = pPacket->ReadType((uint16*)0);
 
-				pRec = fm_GetFileRec(pShell->m_pClientMgr->m_pFileMgr, &cRef, 4);
+				pRec = fm_GetFileRec((CFileMgrQ478*)pShell->m_pClientMgr->m_pFileMgr, &cRef, 4);
 				if (pRec)
 					((CSoundMgrPreloadQ478*)ci_GetSoundMgr())->GetSoundData(pRec);
 			}

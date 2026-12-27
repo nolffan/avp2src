@@ -83,7 +83,7 @@ ILTStream* streamsim_Open(char* pFilename, char* pAccess)
 // it around without landing on the shipped order.
 //
 // Ten spellings now, and the shape is worth writing down because it is the
-// one thing that separates these two from sub_100070b6 in filemgr.cpp, which
+// one thing that separates these two from fs_GetFilePath in filemgr.cpp, which
 // closed on exactly this question. There, two ADJACENT guarded `return 0`
 // statements put the merged block between the two tests and inverted the
 // second test's polarity; here the two identical returns have the read

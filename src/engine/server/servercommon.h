@@ -15,7 +15,7 @@
 HOBJECT sm_FindObject(CServerMgr* pServerMgr, uint16 nObjectID);
 
 // 0x10012cf3 — is this point inside the world at all? (name ours)
-LTBOOL world_IsPointInside(class CUnknown210* pWorld, LTVector* pPoint);
+LTBOOL world_IsPointInside(class CObjectTree* pWorld, LTVector* pPoint);
 
 // The record world_IsPointInside hands its callback: the point it is asking
 // about and the answer, which the callback only ever clears (names ours).
@@ -32,7 +32,7 @@ typedef void (*PointQueryFn)(class LTObject* pObj, CPointQuery* pQuery);
 void world_PointInsideCB(class LTObject* pObj, CPointQuery* pQuery);
 
 // The container at CServerMgr+0x210 is polymorphic, which servermgr.h's
-// CUnknown210 does not model; only slot 3 is reached from here, so the
+// CObjectTree does not model; only slot 3 is reached from here, so the
 // interface is declared locally and the pointer cast (names ours).
 class IPointQueryWorld
 {
@@ -144,7 +144,7 @@ LTRESULT w_RestoreObjectFileState(class LTObject* pObj, CSavedFileState* pState)
 // The files writer takes an optional message and an optional size to add
 // to (servercommon.cpp, server.dll 0x1003448c, lithtech.exe 0x0047a7e0; AvP2
 // 1.0.9.6's server.dll 0x10031aa9); the animation state's writer is
-// smgr.cpp's sub_100290d7 (0x10034528). NOLF's (0x10029087) took the
+// smgr.cpp's sm_WriteAnimInfo (0x10034528). NOLF's (0x10029087) took the
 // message alone.
 void     sm_WriteObjectFiles(class LTObject* pObj, class ServerMessage* pMsg,
                              uint32* pnSize);                                   // 0x1003448c

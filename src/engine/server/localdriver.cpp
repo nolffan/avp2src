@@ -53,10 +53,10 @@ public:
 	CLocalQueue();                           // 0x10014d94
 	~CLocalQueue();                          // 0x10014db4
 
-	uint32       m_Unknown00;                // +0x00
+	uint32       m_Flags;                    // +0x00
 	// Signed: both length compares in the free-list search are `jl`/`jle`.
 	int          m_Len;                      // +0x04  the payload's capacity
-	uint32       m_Unknown08;                // +0x08
+	uint32       m_nDataLen;                 // +0x08
 	void*        m_pData;                    // +0x0c  released by ~CLocalQueue
 	CLocalQueue* m_pRecvPrev;                // +0x10
 	CLocalQueue* m_pRecvNext;                // +0x14
@@ -66,7 +66,7 @@ public:
 CLocalQueue::CLocalQueue()
 {
 	m_pNext = LTNULL;
-	m_Unknown00 = 0;
+	m_Flags = 0;
 	m_pData = LTNULL;
 }
 
@@ -209,15 +209,15 @@ public:
 	virtual void     _p74(CLocalDriver* pPeer);  // 0x74  0x10015316
 	virtual void     _p78(void* pData, int nLen);     // 0x78  0x10015379
 
-	uint32         m_Unknown50;              // +0x50  set by the peer, cleared
+	uint32         m_bConnectPending;        // +0x50  set by the peer, cleared
 	                                         //        by the next Update
 	CLocalDriver*  m_pPeer;                  // +0x54  the other end
 	NetConnection* m_pConn;                  // +0x58
 	CLocalQueue    m_Queue5C;                // +0x5c  the received-packet list
 	CLocalQueue    m_Queue78;                // +0x78
-	uint32         m_Unknown94;              // +0x94  bytes held in m_Queue5C
-	uint32         m_Unknown98;              // +0x98
-	uint32         m_Unknown9C;              // +0x9c
+	uint32         m_nAllocedBytes;          // +0x94  bytes held in m_Queue5C
+	uint32         m_nPacketsWaiting;        // +0x98
+	uint32         m_nAllocedPackets;        // +0x9c
 };
 
 // NetConnection is 0xbc bytes, not the 0xb8 servermgr.h's declaration adds
@@ -231,7 +231,7 @@ public:
 	// constructor, which is what the shipped `new` calls.
 	CLocalNetConnection();
 
-	uint32 m_UnknownB8;                      // +0xb8
+	uint32 m_nPingID;                        // +0xb8
 };
 
 // What 0x1002126a really is. servermgr.h declares it `NetConnection::Term`,
@@ -263,19 +263,19 @@ CLocalDriver::CLocalDriver()
 	memset(&m_Queue5C, 0, sizeof(m_Queue5C));
 
 	m_Queue5C.m_pNext = &m_Queue5C;
-	m_Queue5C.m_Unknown08 = (uint32)-1;
+	m_Queue5C.m_nDataLen = (uint32)-1;
 	m_Queue5C.m_Len = -1;
-	m_Queue5C.m_Unknown00 = 2;
+	m_Queue5C.m_Flags = 2;
 
-	m_Unknown9C = 0;
-	m_Unknown98 = 0;
-	m_Unknown94 = 0;
+	m_nAllocedPackets = 0;
+	m_nPacketsWaiting = 0;
+	m_nAllocedBytes = 0;
 
 	m_pPeer = LTNULL;
 	m_pConn = LTNULL;
 
 	m_Timeout = 1000000.0f;
-	m_Unknown50 = 0;
+	m_bConnectPending = 0;
 }
 
 // 0x10014f77 — the teardown is the whole of the destructor body; the two
@@ -306,7 +306,7 @@ void CLocalDriver::Term()
 		CLocalQueue* pRec = pCur;
 		pCur = pCur->m_pNext;
 
-		m_Unknown94 -= pRec->m_Len;
+		m_nAllocedBytes -= pRec->m_Len;
 
 		delete pRec;
 	}
@@ -315,8 +315,8 @@ void CLocalDriver::Term()
 	m_Queue78.m_pRecvNext = &m_Queue78;
 	m_Queue78.m_pRecvPrev = m_Queue78.m_pRecvNext;
 
-	m_Unknown9C = 0;
-	m_Unknown98 = 0;
+	m_nAllocedPackets = 0;
+	m_nPacketsWaiting = 0;
 
 	if (m_pPeer)
 	{
@@ -342,9 +342,9 @@ extern int g_LocalNoFlag;
 // that refuses it leaves everything to the teardown below.
 void CLocalDriver::Update()
 {
-	if (m_Unknown50)
+	if (m_bConnectPending)
 	{
-		m_Unknown50 = 0;
+		m_bConnectPending = 0;
 
 		if (!g_LocalNoFlag)
 			m_pConn->m_Flags = 1;
@@ -412,7 +412,7 @@ LTBOOL CLocalDriver::ReceivePacket(ServerMessage* pMsg)
 {
 	CLocalQueue* pRec = m_Queue78.m_pRecvNext;
 
-	if (!m_pConn || pRec == &m_Queue78 || m_Unknown50)
+	if (!m_pConn || pRec == &m_Queue78 || m_bConnectPending)
 		return LTFALSE;
 
 	{
@@ -426,18 +426,18 @@ LTBOOL CLocalDriver::ReceivePacket(ServerMessage* pMsg)
 		// (0x1001c902, 0x1002bf26) off them, so server.dll keeps the member.
 		uint8* pData = pMsg->m_PacketData.GetData();
 #endif
-		memcpy(pData, pRec->m_pData, pRec->m_Unknown08);
+		memcpy(pData, pRec->m_pData, pRec->m_nDataLen);
 	}
 
-	pMsg->m_Unknown34 = (uint16)pRec->m_Unknown08;
+	pMsg->m_DataLen = (uint16)pRec->m_nDataLen;
 	pMsg->m_pConnection = m_pConn;
 
 	pRec->m_pRecvPrev->m_pRecvNext = pRec->m_pRecvNext;
 	pRec->m_pRecvNext->m_pRecvPrev = pRec->m_pRecvPrev;
 
-	pRec->m_Unknown00 &= 0xfffffffe;
+	pRec->m_Flags &= 0xfffffffe;
 
-	m_Unknown98--;
+	m_nPacketsWaiting--;
 	return LTTRUE;
 }
 
@@ -467,7 +467,7 @@ void CLocalDriver::_p74(CLocalDriver* pPeer)
 		m_pConn->m_pDriver = (CBaseDriver*)this;
 
 		m_pPeer = pPeer;
-		m_Unknown50 = 1;
+		m_bConnectPending = 1;
 	}
 }
 
@@ -507,7 +507,7 @@ void CLocalDriver::_p78(void* pData, int nLen)
 
 	while (pCur != &m_Queue5C)
 	{
-		if (!(pCur->m_Unknown00 & 3))
+		if (!(pCur->m_Flags & 3))
 		{
 			if (pCur->m_Len >= nLen)
 			{
@@ -531,8 +531,8 @@ void CLocalDriver::_p78(void* pData, int nLen)
 		// front of dalloc at 0x1000d2ef.
 		pHolder->m_pData = new uint8[nLen];
 
-		m_Unknown9C++;
-		m_Unknown94 += nLen;
+		m_nAllocedPackets++;
+		m_nAllocedBytes += nLen;
 
 		pCur = &m_Queue5C;
 		for (;;)
@@ -549,7 +549,7 @@ void CLocalDriver::_p78(void* pData, int nLen)
 	}
 
 	memcpy(pHolder->m_pData, pData, nLen);
-	pHolder->m_Unknown08 = nLen;
+	pHolder->m_nDataLen = nLen;
 
 	pTail = m_Queue78.m_pRecvPrev;
 
@@ -558,7 +558,7 @@ void CLocalDriver::_p78(void* pData, int nLen)
 	pTail->m_pRecvNext = pHolder;
 	pHolder->m_pRecvNext->m_pRecvPrev = pHolder;
 
-	pHolder->m_Unknown00 |= 1;
+	pHolder->m_Flags |= 1;
 
-	m_Unknown98++;
+	m_nPacketsWaiting++;
 }

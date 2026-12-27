@@ -9,8 +9,8 @@
 // /O2 where server.dll gets it at /O1.  That is established, not guessed:
 // matching src/engine/lithtech/Release/commonmodel.obj against
 // the retail lithtech.exe already names the two rows either side of every target
-// (0x0044ccd0 mod_FindChunk, 0x0044d2a0 AnimInfo::sub_1001bec9, 0x0044d940
-// Model::sub_1001c325, 0x0044e4e0 Model::LoadHeader, 0x0044e550 Model::Load),
+// (0x0044ccd0 mod_FindChunk, 0x0044d2a0 AnimInfo::Load, 0x0044d940
+// Model::LoadName, 0x0044e4e0 Model::LoadHeader, 0x0044e550 Model::Load),
 // and the client's function order is the SAME as server.dll's, so the
 // ordinals line up one for one with the server addresses the existing
 // commonmodel.h/.cpp already carry.
@@ -22,7 +22,7 @@
 // has exactly ONE reference in .text and each of those is a mod_FindChunk
 // call inside a different reader:
 //
-//   "AnimBindings" 0x0044d9b2  -> Model::sub_1001c36c   (0x0044d9a0, target)
+//   "AnimBindings" 0x0044d9b2  -> Model::LoadAnimBindings   (0x0044d9a0, target)
 //   "Sockets"      0x0044db3a  -> Model::LoadSockets    (0x0044db30, written)
 //   "Pieces"/"Nodes"/"ChildModels"/"SELF"/"Animation"
 //                             -> Model::LoadChildModels (0x0044ddc0, written)
@@ -109,7 +109,7 @@
 // 0x004152b0 BaseDelete is the 19-byte no-destructor one).
 //
 // THE CALLER, and why this function exists at all: 0x0044e5f0's ONLY caller
-// in the image is 0x0044ce31, inside CUnknownD974::sub_1001bb37
+// in the image is 0x0044ce31, inside CAnimNode::Load
 // (0x0044cd80).  commonmodel.cpp writes that spot as
 //
 //     if (!pChildArray->SetSize2(..., ...))
@@ -120,7 +120,7 @@
 // and the shipped build calls SetSizeInit3 with a stack local holding zero
 // instead (`mov %ebx,0x1c(%esp)` at 0x0044ce29 is the local being set to 0,
 // `lea 0x14(%esp),%eax` at 0x0044ce1b is its address being pushed).  So
-// sub_1001bb37's two statements are ONE statement in the original, and that
+// Load's two statements are ONE statement in the original, and that
 // -- not a codegen accident -- is a large part of why 0x0044cd80 is 505 bytes
 // of ours against 455 shipped.  See the note on that function at the foot of
 // this file.
@@ -159,14 +159,14 @@ class CQ44CElem;                     // a four-byte pointer's worth of element
 // in this file's types.
 // MOVED: the definition now lives in src/engine/server/collection.h beside
 // SetSize2, where both images' TUs can see it.  It had to: server.dll's
-// CUnknownD974::sub_1001bb37 calls it, commonmodel.cpp is a SERVER TU, and
+// CAnimNode::Load calls it, commonmodel.cpp is a SERVER TU, and
 // this file is not in server.dll's source list -- so the server build was
 // emitting a call to an undefined symbol where the shipped /O1 image expands
 // the body inline.  Only the forcing instantiation below stays here.
 
 // BACK AGAIN, for lithtech.exe only.  commonmodel.cpp now defines the body
 // for the SERVER build alone: whenever the definition is visible in
-// commonmodel.cpp, /O2 expands it into CUnknownD974::sub_1001bb37, and the
+// commonmodel.cpp, /O2 expands it into CAnimNode::Load, and the
 // shipped 0x0044ce31 CALLS 0x0044e5f0.  With no definition there the client
 // caller is 455 of 455 bytes (identical) and this file supplies the
 // out-of-line body.  Taking its address (not a forcing caller, which /O2
@@ -195,7 +195,7 @@ static LTBOOL (CMoArray<CQ44CElem*, NoCache>::*s_pSetSizeInit3Q44C)(uint32, CQ44
 
 
 // --------------------------------------------------------------------- //
-//  0x0044d090   526 bytes   Model::CModelSub20C::sub_1001bd54
+//  0x0044d090   526 bytes   Model::CModelNode::Load
 //                           (server.dll 0x1001bd54, 372 bytes)
 // --------------------------------------------------------------------- //
 //
@@ -210,12 +210,11 @@ static LTBOOL (CMoArray<CQ44CElem*, NoCache>::*s_pSetSizeInit3Q44C)(uint32, CQ44
 
 
 // --------------------------------------------------------------------- //
-//  0x0044d9a0   386 bytes   Model::sub_1001c36c  -- the "AnimBindings" chunk
+//  0x0044d9a0   386 bytes   Model::LoadAnimBindings  -- the "AnimBindings" chunk
 // --------------------------------------------------------------------- //
 //
-//  MOVED to src/engine/server/commonmodel.cpp, together with the two views
-//  it needs (CModelQ44C for 0x00447180 / 0x100176b7, and CAnimInfoQ44C for
-//  AnimInfo+0x14).  Same reason as 0x1001bd54 above: this file is in
+//  MOVED to src/engine/server/commonmodel.cpp, together with the view
+//  it needs (CModelQ44C for 0x00447180 / 0x100176b7).  Same reason as 0x1001bd54 above: this file is in
 //  lithtech.exe's source list ONLY, the declaration is in the shared
 //  commonmodel.h, and commonmodel.cpp (a server TU) CALLS it from
 //  LoadChildModels -- so server.dll's 0x1001c36c (271 bytes) was never
@@ -242,7 +241,7 @@ static LTBOOL (CMoArray<CQ44CElem*, NoCache>::*s_pSetSizeInit3Q44C)(uint32, CQ44
 //  eleven rows that must NOT be re-derived, with the evidence.
 // ===================================================================== //
 //
-// 0x0044cd80 / 455  ==  CUnknownD974::sub_1001bb37
+// 0x0044cd80 / 455  ==  CAnimNode::Load
 //     commonmodel.cpp already has it (the recursion at 0x0044ce95 is its own
 //     address; the sibling at 0x0044d090 above is the same shape).  Our
 //     client object compiles it at 505 bytes.
@@ -251,7 +250,7 @@ static LTBOOL (CMoArray<CQ44CElem*, NoCache>::*s_pSetSizeInit3Q44C)(uint32, CQ44
 //     The source there reads
 //
 //         if (!pChildArray->SetSize2(m_pSub20c04->m_Array18.GetSize(),
-//                                    sub_1001671c()->GetAlloc()))
+//                                    GetModel()->GetAlloc()))
 //             return LTFALSE;
 //
 //         for (j = 0; j < pChildArray->GetSize(); j++)
@@ -266,13 +265,13 @@ static LTBOOL (CMoArray<CQ44CElem*, NoCache>::*s_pSetSizeInit3Q44C)(uint32, CQ44
 //
 //     THE EDIT, in commonmodel.cpp:
 //
-//         CUnknownD974* pNull;
+//         CAnimNode* pNull;
 //         ...
 //         pNull = LTNULL;
 //         pChildArray = &m_Array1c;
 //
 //         if (!pChildArray->SetSizeInit3(m_pSub20c04->m_Array18.GetSize(),
-//                                        pNull, sub_1001671c()->GetAlloc()))
+//                                        pNull, GetModel()->GetAlloc()))
 //             return LTFALSE;
 //
 //     with the loop deleted, and SetSizeInit3's body (above) moved into
@@ -293,7 +292,7 @@ static LTBOOL (CMoArray<CQ44CElem*, NoCache>::*s_pSetSizeInit3Q44C)(uint32, CQ44
 //     images' TUs see it, and the server side is 301 again (115 of 117
 //     instructions).  Only the forcing instantiation stays here.
 //
-// 0x0044d870 / 208  ==  ModelWeightSet::sub_1001c2bc
+// 0x0044d870 / 208  ==  ModelWeightSet::Load
 //     Written, and commonmodel.cpp's note on it is right: server.dll's copy
 //     is 105 of 105 bytes and 49 of 49 instructions with a pure esi/edi
 //     rotation.  The source is proven; the client's 233-against-208 is the
@@ -305,7 +304,7 @@ static LTBOOL (CMoArray<CQ44CElem*, NoCache>::*s_pSetSizeInit3Q44C)(uint32, CQ44
 //     SUPERSEDED: identical on both images now -- the sizing is one
 //     SetSizeInit4 call (commonmodel.cpp has the note).
 //
-// 0x0044dc60 / 339  ==  Model::sub_1001c560
+// 0x0044dc60 / 339  ==  Model::LoadWeightSets
 //     Written, and it MATCHES server.dll BYTE FOR BYTE (0x1001c560, 164
 //     bytes, src/engine/server/Release/commonmodel.obj).
 //     By the usual rule that is source proven right and a client
@@ -335,11 +334,11 @@ static LTBOOL (CMoArray<CQ44CElem*, NoCache>::*s_pSetSizeInit3Q44C)(uint32, CQ44
 //     the reader writes them and the consumer is in the renderer, outside
 //     0x0044c000-0x00450000 -- so there is no evidence here for better
 //     names and guessing them would be guessing.
-//   * Model::sub_1001c36c's third parameter is pushed by its only caller
+//   * Model::LoadAnimBindings's third parameter is pushed by its only caller
 //     (as 1) and read nowhere.  `ret $0xc` is all that fixes its existence;
 //     its type is a guess constrained only to four bytes.
 //   * Model::m_Unknown054's element type is 0x14 bytes, not the `void*` the
-//     header currently declares.  Only the indexing in sub_1001bf85 says so,
+//     header currently declares.  Only the indexing in LoadLOD says so,
 //     and only that it is 0x14 -- changing the header's declaration would
 //     change the SetSize2 COMDAT that LoadChildModels (0x1001c604, not
 //     reconstructed) reaches, so the cast above is the conservative form

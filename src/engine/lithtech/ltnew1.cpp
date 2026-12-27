@@ -138,7 +138,7 @@ public:
 // `sub $0x1c,%esp; push %esi; push %edi;` then `mov 0x2c(%esp),%esi`, which
 // is arg 2, and `add $0x1c,%esp; ret`.  The dead first argument is why
 // ProcessAttachments below passes hObj as well as the attachment.
-void sub_462080(HOBJECT hObj, CClientAttachment* pAttachment);
+void rs_ProcessAttachment(HOBJECT hObj, CClientAttachment* pAttachment);
 
 // 0x00484980 / 0x004848e0 — src/engine/server/stringbank.cpp's, already
 // reconstructed there.  clientstreams.cpp names 0x004848e0 sb_CreateString
@@ -199,7 +199,7 @@ LTRESULT CLTClientView::ProcessAttachments(HOBJECT hObj)
 
 	while (pAttachment)
 	{
-		sub_462080(hObj, pAttachment);
+		rs_ProcessAttachment(hObj, pAttachment);
 
 		pAttachment = pAttachment->m_pNext;
 	}
@@ -322,22 +322,8 @@ HSTRING CLTClientView::CreateString(char* pString)
 // ======================================================================= //
 
 // CClientMgr, as far as this reaches it.
-class CClientMgrCursorView
-{
-public:
-	uint8      m_pad_00[0x1724];
-	ILTCursor* m_pCursor;                    // 0x1724  (NOLF's 0x1614)
-};
+#include "cursortypes.h"
 
-class CClientCursorProxy
-{
-public:
-	uint8                 m_pad_00[0x04];    // 0x000  the vptr
-	CClientMgrCursorView* m_pClientMgr;      // 0x004
-
-	LTRESULT SetCursorMode(CursorMode cMode);                         // 0x00405dc0
-	LTRESULT RefreshCursor();                                         // 0x00405f10
-};
 
 // 0x00405dc0, 33 bytes — slot 0.  lt2new2.cpp writes slots 1, 2, 4, 5, 6
 // and leaves this one; same shape, the argument pushed and a `call *(%eax)`
@@ -731,21 +717,22 @@ public:
 // The four wrappers are __thiscall — every call site loads %ecx first
 // (`mov %esi,%ecx` at 0x00421431, `mov 0x120(%ebx),%ecx` at 0x004214ab and
 // 0x004214c7) — and not one of the four reads `this`.  So they are members
-// of whatever object the caller keeps at +0x120, and that object is not
-// otherwise reached from here.  Name ours, by the address of the first.
-class CSub48e680Owner
+// of the object the caller keeps at +0x120.  They are the resource library's
+// CRezDir::GetNextSubDir, GetNextType, GetFirstItem and GetNextItem
+// (src/lithshared/rezmgr), in views of this file.
+class CRezDirView
 {
 public:
-	class CNode20View* GetValue20(class CNode20View* pNode);          // 0x0048e680
-	class CNode04View* GetValue04(class CNode04View* pNode);          // 0x0048e6c0
-	class CNode24View* GetValue24(class CNode24View* pNode);          // 0x0048e6e0
-	class CNode1cView* GetValue1c(class CNode1cView* pNode);          // 0x0048e700
+	class CRezSubDirView* GetNextSubDir(class CRezSubDirView* pNode); // 0x0048e680
+	class CRezTypView* GetNextType(class CRezTypView* pNode);         // 0x0048e6c0
+	class CRezTypItemsView* GetFirstItem(class CRezTypItemsView* pNode); // 0x0048e6e0
+	class CRezItmView* GetNextItem(class CRezItmView* pNode);         // 0x0048e700
 };
 
-class CNode20View { public: uint8 m_pad_00[0x20]; CRecCursor m_Cursor20; };
-class CNode04View { public: uint8 m_pad_00[0x04]; CRecCursor m_Cursor04; };
-class CNode24View { public: uint8 m_pad_00[0x24]; CRecCursor m_Cursor24; };
-class CNode1cView { public: uint8 m_pad_00[0x1c]; CRecCursor m_Cursor1c; };
+class CRezSubDirView { public: uint8 m_pad_00[0x20]; CRecCursor m_Cursor20; };
+class CRezTypView { public: uint8 m_pad_00[0x04]; CRecCursor m_Cursor04; };
+class CRezTypItemsView { public: uint8 m_pad_00[0x24]; CRecCursor m_Cursor24; };
+class CRezItmView { public: uint8 m_pad_00[0x1c]; CRecCursor m_Cursor1c; };
 
 // 0x0048e680 / 0x0048e6c0 / 0x0048e6e0 / 0x0048e700 — 25 bytes each, and
 // all four the same source over a different member and a different one of
@@ -759,53 +746,53 @@ class CNode1cView { public: uint8 m_pad_00[0x1c]; CRecCursor m_Cursor1c; };
 // whatever the cursor handed back.
 //
 // WHY THE FOUR ARE ORDERED AS THEY ARE.  0x004214c1..0x004214f5 is a nested
-// walk that reads them off: `m_124 = GetValue04(m_124)` advances the outer
-// cursor, `m_128 = GetValue24(m_124)` opens the inner one on the new outer
-// record, and 0x004214ab's `m_128 = GetValue1c(m_128)` advances the inner.
+// walk that reads them off: `m_124 = GetNextType(m_124)` advances the outer
+// cursor, `m_128 = GetFirstItem(m_124)` opens the inner one on the new outer
+// record, and 0x004214ab's `m_128 = GetNextItem(m_128)` advances the inner.
 // So 0x0048e6c0 and 0x0048e700 are "next" (both through 0x004a03d0) and
 // 0x0048e6e0 is "first" (through 0x004a0560).  0x0048e680 is a "next" on a
 // fifth member and has one call site, 0x00421602.
-CNode20View* CSub48e680Owner::GetValue20(CNode20View* pNode)
+CRezSubDirView* CRezDirView::GetNextSubDir(CRezSubDirView* pNode)
 {
 	CLinkRecView* pRec = pNode->m_Cursor20.Advance();
 
 	if (!pRec)
 		return LTNULL;
 
-	return (CNode20View*)pRec->m_pValue;
+	return (CRezSubDirView*)pRec->m_pValue;
 }
 
 
-CNode04View* CSub48e680Owner::GetValue04(CNode04View* pNode)
+CRezTypView* CRezDirView::GetNextType(CRezTypView* pNode)
 {
 	CLinkRecView* pRec = pNode->m_Cursor04.Advance();
 
 	if (!pRec)
 		return LTNULL;
 
-	return (CNode04View*)pRec->m_pValue;
+	return (CRezTypView*)pRec->m_pValue;
 }
 
 
-CNode24View* CSub48e680Owner::GetValue24(CNode24View* pNode)
+CRezTypItemsView* CRezDirView::GetFirstItem(CRezTypItemsView* pNode)
 {
 	CLinkRecView* pRec = pNode->m_Cursor24.First();
 
 	if (!pRec)
 		return LTNULL;
 
-	return (CNode24View*)pRec->m_pValue;
+	return (CRezTypItemsView*)pRec->m_pValue;
 }
 
 
-CNode1cView* CSub48e680Owner::GetValue1c(CNode1cView* pNode)
+CRezItmView* CRezDirView::GetNextItem(CRezItmView* pNode)
 {
 	CLinkRecView* pRec = pNode->m_Cursor1c.Advance();
 
 	if (!pRec)
 		return LTNULL;
 
-	return (CNode1cView*)pRec->m_pValue;
+	return (CRezItmView*)pRec->m_pValue;
 }
 
 
@@ -823,21 +810,8 @@ CNode1cView* CSub48e680Owner::GetValue1c(CNode1cView* pNode)
 // OVER A DIFFERENT LAYOUT: head at +0x00 of the list, key at +0x00 of the
 // node, next at +0x08 of the node.  Same rotated `while`, same hoisted key,
 // same shared `ret` with `xor %eax,%eax` falling into it.
-class CKeyedNodeView
-{
-public:
-	void*           m_pKey;                  // 0x000
-	uint8           m_pad_04[0x08 - 0x04];
-	CKeyedNodeView* m_pNext;                 // 0x008
-};
+#include "keyednode.h"
 
-class CKeyedListView
-{
-public:
-	CKeyedNodeView* m_pHead;                 // 0x000
-
-	CKeyedNodeView* FindByKey(void* pKey);                            // 0x0045a430
-};
 
 CKeyedNodeView* CKeyedListView::FindByKey(void* pKey)
 {
@@ -860,7 +834,7 @@ class CKeyedListOwnerView
 {
 public:
 	uint8          m_pad_00[0x14];
-	CKeyedListView m_List14;                 // 0x014
+	CKeyedListView m_CleanupList;            // 0x014
 };
 
 // 0x004a8380 — a file-scope object whose first dword is the code address
@@ -870,7 +844,7 @@ public:
 // serverengine.cpp's g_DepUnlinkRecord ({dl_UnlinkAndFree 0x0043c4b0, 0}).
 // Defined in block E below, next to its callback (name ours).
 class CDepRecord;
-extern CDepRecord g_Unknown4a8380;
+extern CDepRecord g_SoloModelDepRecord;
 
 // 0x00477810, 24 bytes.  cdecl (plain `ret`), TWO arguments, and it reads
 // only the second: `mov 0x8(%esp),%eax` with nothing pushed yet is arg 2,
@@ -884,16 +858,16 @@ extern CDepRecord g_Unknown4a8380;
 // boolean, not the node: `!= NULL` in the source, not a cast.
 //
 // The name is ours and says only what the body does.
-LTBOOL sub_477810(void* pUnused, CKeyedListOwnerView* pOwner)
+LTBOOL cm_IsModelFileUsed(void* pUnused, CKeyedListOwnerView* pOwner)
 {
-	return pOwner->m_List14.FindByKey(&g_Unknown4a8380) != LTNULL;
+	return pOwner->m_CleanupList.FindByKey(&g_SoloModelDepRecord) != LTNULL;
 }
 
 
 // 0x00445960, 26 bytes as enumerated; the real extent is
 // 0x00445960..0x004459a6, 70 bytes (the row was cut at the `je` target
 // 0x0044597a).  The body is src/engine/server/commonmodel.cpp's
-// CUnknownD974::sub_100166de, identical on both images; nothing is written
+// CAnimNode::SetModelNode, identical on both images; nothing is written
 // for it here.
 
 
@@ -935,9 +909,8 @@ LTBOOL sub_477810(void* pUnused, CKeyedListOwnerView* pOwner)
 // __purecall, so it is an abstract class's, and its slot 125 (0x0047c1a0)
 // sets the object's change flag 0x40 and CREATES a type-1 link through
 // 0x0043bdb0 — packet.cpp's sm_CreateInterObjectLink.  A create/remove
-// pair on the same link type.  Which interface it is is NOT settled here,
-// so the class and the method are named by address.
-class CSub47c1d0View
+// pair on the same link type.  It is the engine's server interface.
+class CServerInterfaceLinkView
 {
 public:
 	uint8 m_pad_00[0x04];                    // 0x000  the vptr
@@ -950,7 +923,7 @@ public:
 void sm_BreakAttachments(class CLinkMgrView* pMgr, HOBJECT pObject,
                          int nType, int bNotify);
 
-void CSub47c1d0View::RemoveAttachments(HOBJECT hObj)
+void CServerInterfaceLinkView::RemoveAttachments(HOBJECT hObj)
 {
 	sm_BreakAttachments(m_pMgr, hObj, 1, 0);
 }
@@ -977,7 +950,7 @@ void CSub47c1d0View::RemoveAttachments(HOBJECT hObj)
 extern int g_CV_LTDMConsoleOutput;           // 0x004a9fb0
 
 // 0x0041b880 — the client console's print entry (clientdsi.cpp's name).
-void sub_41b880(uint32 nColor, int nUnknown, char* pMsg);
+void con_OutputText(uint32 nColor, int nUnknown, char* pMsg);
 
 // 0x0043edb0 / 0x0043ee50, 155 bytes each — dm_Error and dm_Warning.
 // dm_Printf's body with the level fixed (1 and 2) and their own colours
@@ -997,7 +970,7 @@ void dm_Error(char* pFormat, ...)
 		if (pMsg[strlen(pMsg) - 1] == '\n')
 			pMsg[strlen(pMsg) - 1] = '\0';
 
-		sub_41b880(0xff0080, 0, pMsg);
+		con_OutputText(0xff0080, 0, pMsg);
 	}
 }
 
@@ -1017,7 +990,7 @@ void dm_Warning(char* pFormat, ...)
 		if (pMsg[strlen(pMsg) - 1] == '\n')
 			pMsg[strlen(pMsg) - 1] = '\0';
 
-		sub_41b880(0xff80, 0, pMsg);
+		con_OutputText(0xff80, 0, pMsg);
 	}
 }
 
@@ -1037,7 +1010,7 @@ void dm_Printf(int nLevel, char* pFormat, ...)
 		if (pMsg[strlen(pMsg) - 1] == '\n')
 			pMsg[strlen(pMsg) - 1] = '\0';
 
-		sub_41b880(0x80ff80, 0, pMsg);
+		con_OutputText(0x80ff80, 0, pMsg);
 	}
 }
 
@@ -1277,8 +1250,8 @@ public:
 class CDMIntensityQ7
 {
 public:
-	int m_nUnknown00;                        // 0x000
-	int m_nUnknown04;                        // 0x004
+	int m_nLoops;                            // 0x000
+	int m_nNextIntensity;                    // 0x004
 	CDMSegmentListQ7 m_Segments;             // 0x008
 
 	~CDMIntensityQ7();                                              // 0x004420b0
@@ -1554,14 +1527,7 @@ public:
 
 extern CDMPlayingBankQ440 g_PlayingBank;     // PH 0x004f55d0
 
-class CDMPlayingNode
-{
-public:
-	CDMPlayingNode* m_pNext;                 // 0x000
-	uint8  m_pad_04[0x08 - 0x04];
-	IDirectMusicSegmentState* m_pSegState;   // 0x008
-	CDMSegment* m_pSegment;                  // 0x00c
-};
+#include "musictypes.h"
 
 class CDMPlayingList
 {
@@ -1667,7 +1633,7 @@ PacketReadFnFloatLtn1 g_pPacketReadFloatLtn1 = &CPacket::ReadType;
 // helpers; clientmgr2.cpp/clientmgr3.cpp carry the neighbours).
 //
 // Reached only through a pointer: it is the first dword of the .data
-// object 0x004a8380 (g_Unknown4a8380 in block E), whose ADDRESS 0x00477810
+// object 0x004a8380 (g_SoloModelDepRecord in block E), whose ADDRESS 0x00477810
 // uses as a list key.  cdecl, three arguments, the first never read.
 // When the third is zero, the record at +0x04 of the second is handed to
 // 0x00477830 with its first dword (a loaded model — 0x00477830 compares it
@@ -1685,19 +1651,20 @@ struct CModelOwnerLtn1
 	CModelRecLtn1* m_pRec;                   // 0x004
 };
 
-extern class CClientMgrLtn1* g_pClientMgr;  // 0x004b17e0
+extern CClientMgr* g_pClientMgr;
 
 // 0x00477830 (name ours).
-void sub_477830(CClientMgrLtn1* pClientMgr, void* pModel, CModelRecLtn1* pRec);
+void cm_UnloadModel(CClientMgr* pClientMgr, void* pModel, CModelRecLtn1* pRec);
 
-int sub_411d10(void* pUnused, CModelOwnerLtn1* pOwner, int bFlag)
+// 0x00411d10
+int cm_FreeSoloModel(void* pUnused, CModelOwnerLtn1* pOwner, int bFlag)
 {
 	if (!bFlag)
 	{
 		CModelRecLtn1* pRec = pOwner->m_pRec;
 
 		if (pRec && pRec->m_pModel)
-			sub_477830(g_pClientMgr, pRec->m_pModel, pRec);
+			cm_UnloadModel(g_pClientMgr, pRec->m_pModel, pRec);
 	}
 
 	return 0;
@@ -1712,20 +1679,13 @@ int sub_411d10(void* pUnused, CModelOwnerLtn1* pOwner, int bFlag)
 // once, here; cmodelload.cpp and csvis.cpp reach it as an extern.
 class CDepLink;
 
-class CDepRecord
-{
-public:
-	LTRESULT (*m_pfnRun)(void* pArg1, class CDepLink* pLink, int nArg3);  // 0x00
-	void*  m_pUnknown04;                     // 0x04
-	uint32 m_Unknown08;                      // 0x08
-	uint32 m_Unknown0c;                      // 0x0c
-};
+#include "serverfile.h"
 
 extern CDepRecord g_DepUnlinkRecord;         // 0x004ab398
 
-CDepRecord g_Unknown4a8380 =
+CDepRecord g_SoloModelDepRecord =
 {
-	(LTRESULT (*)(void*, CDepLink*, int))sub_411d10, &g_DepUnlinkRecord
+	(LTRESULT (*)(void*, CDepLink*, int))cm_FreeSoloModel, &g_DepUnlinkRecord
 };
 
 

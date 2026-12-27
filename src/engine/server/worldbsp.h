@@ -73,8 +73,8 @@ extern uint32 g_WorldBytes;
 //   * The bodies, all of them already matched from collection.cpp:
 //     0x1000c38c and 0x1000bf58 are `Init(size, cacheSize)` (53 bytes);
 //     0x1000c470 (95), 0x1000bf8d (98) and 0x1000c0e7 (112) are `SetSize2`;
-//     0x1000d181 and 0x1000d1b5 — the old `wa138_FreeItems` and
-//     `wa138_AllocItems` — are `BaseDelete<CWorldSimple>` and
+//     0x1000d181 and 0x1000d1b5 — the old `swa_FreeItems` and
+//     `swa_AllocItems` — are `BaseDelete<CWorldSimple>` and
 //     `BaseNew<CWorldSimple>`, the free function templates LDelete_Array
 //     and LNew_Array expand to. That is why both took an allocator and a
 //     raw block rather than a `this`, and why the resize had to null the
@@ -89,7 +89,7 @@ extern uint32 g_WorldBytes;
 // A regular grid over the world: a cell size, an origin, three counts, and a
 // run of eight-byte records — one per cell — that it owns. Both world objects
 // keep one. What each record holds is not reached from here (names ours).
-class CWorldSub108
+class CWorldCellGrid
 {
 public:
 	// 0x1000a663 — worldmodels.cpp already reconstructs this body under
@@ -105,10 +105,10 @@ public:
 	// body statement can reach. What puts it there is the constructor below:
 	// written in the class, with a body of one call, VC6 expands it into each
 	// owner and the call lands in member-construction position with no
-	// CWorldSub108 constructor emitted anywhere. Nothing else in the image
+	// CWorldCellGrid constructor emitted anywhere. Nothing else in the image
 	// calls 0x1000a817, and there is no five-byte thunk beside it, which is
 	// what that predicts.
-	CWorldSub108() { Clear(); }
+	CWorldCellGrid() { Clear(); }
 
 	// IN-CLASS, and that is the whole point of it. /O2 EXPANDS this body into
 	// both owners' constructors — lithtech.exe 0x00425c82..0x00425cc4 is the
@@ -242,7 +242,7 @@ public:
 	virtual class CSubRecord* GetPointStatus(LTVector vPoint) = 0;  // 0x10
 	// AVP2: two slots NOLF does not have, between GetPointStatus and
 	// GetPolyRefs: the addresses of the point grid's cell size and origin
-	// (CWorldSub108's m_vCell and m_vOrigin; names ours).  Primal Hunt's
+	// (CWorldCellGrid's m_vCell and m_vOrigin; names ours).  Primal Hunt's
 	// server.dll tables 0x10074404 (simple), 0x100744bc (BSP) and the
 	// pure base 0x10074490 are eleven/twelve/eleven slots, and AvP2's
 	// agree (server.dll 0x10069404/0x100694bc, lithtech.exe
@@ -444,11 +444,11 @@ public:
 	// (0x1000aa81): four bytes and a dword. Nothing else in the
 	// reconstructed set reaches them, so they are named by their offsets.
 	CWorldSimpleHeader m_Header48;           // 0x48
-	CWorldArray50  m_Array50;                // 0x50
-	uint32         m_n64;                    // 0x64
-	CWorldArray68  m_Array68;                // 0x68
-	class CWorldSurfaces* m_p7c;             // 0x7c
-	CWorldSub108   m_Sub80;                  // 0x80
+	CWorldArray50  m_Polies;                 // 0x50
+	uint32         m_pRootNode;              // 0x64
+	CWorldArray68  m_Nodes;                  // 0x68
+	class CWorldSurfaces* m_pParentBsp;      // 0x7c
+	CWorldCellGrid   m_CellGrid;              // 0x80
 	LTVector       m_vCenter;                // 0xb0
 	float          m_fRadiusSqr;             // 0xbc
 };                                           //      = 0xc0
@@ -461,7 +461,7 @@ public:
 // each slot with 0x1000a7de, CWorldSimple's own constructor. The one at
 // +0x54 is a four-byte element whose type is not reached from here; it gets
 // its own vtable (0x1004d450) because it is its own instantiation.
-typedef CMoArray<CWorldSimple> CWorldArray138;   // vtable 0x1004d480
+typedef CMoArray<CWorldSimple> CSubWorldArray;   // vtable 0x1004d480
 typedef CMoArray<void*>        CWorldArray54;    // vtable 0x1004d450
 
 
@@ -514,54 +514,58 @@ public:
 
 public:
 	// The base runs to 0x48: a vptr and the 0x41-byte name it owns.
-	uint32   m_nUnknown48;                   // 0x48  cleared last of all
-	uint32   m_Flags4c;                      // 0x4c  bit 0 = do not release
+	uint32   m_nWorldFlags;                  // 0x48  cleared last of all
+	uint32   m_InheritFlags;                 // 0x4c  bit 0 = do not release
 	uint32   m_nBytes;                       // 0x50  this world's share of
 	                                         //       the live-geometry total
-	CWorldArray54 m_Array54;                 // 0x54
-	void*    m_p68;                          // 0x68
-	uint32   m_n6c;                          // 0x6c
-	uint32   m_n70;                          // 0x70
-	uint32   m_n74;                          // 0x74
-	class CWorldTree* m_pTree;               // 0x78  released its own way
-	class CWorldSurfaces* m_pSurfaces;       // 0x7c  the surface table
-	void*    m_p80;                          // 0x80
-	uint32   m_n84;                          // 0x84
-	void*    m_p88;                          // 0x88
-	uint32   m_n8c;                          // 0x8c
-	void*    m_p90;                          // 0x90
-	uint32   m_n94;                          // 0x94
-	uint32   m_n98;                          // 0x98
-	uint32   m_n9c;                          // 0x9c
+	CWorldArray54 m_LightRefs;               // 0x54
+	void*    m_pPlanes;                      // 0x68
+	uint32   m_nPlanes;                      // 0x6c
+	uint32   m_pNodes;                       // 0x70
+	uint32   m_nNodes;                       // 0x74
+	class CWorldTree* m_pSurfaceArray;       // 0x78  released its own way
+	union                                    // 0x7c
+	{
+		class CWorldSurfaces* m_pSurfaces;   //       the surface table
+		uint32 m_nSurfaces;                  //       w_LoadWorldModel's count
+	};
+	void*    m_pLeafLists;                   // 0x80
+	uint32   m_nLeafLists;                   // 0x84
+	void*    m_pLeafs;                       // 0x88
+	uint32   m_nLeafs;                       // 0x8c
+	void*    m_pLeafPolies;                  // 0x90
+	uint32   m_nLeafPolies;                  // 0x94
+	uint32   m_nLeafDataBytes;               // 0x98
+	uint32   m_pRootNode;                    // 0x9c
 	// The run of world parts and its count: what the diagonal is measured
 	// over, and what slot 3 of the vtable (0x1000aef8) indexes by the low
 	// sixteen bits of its argument.
-	class CWorldPart** m_ppParts;            // 0xa0
-	uint32   m_nParts;                       // 0xa4
-	void*    m_pa8;                          // 0xa8
-	uint32   m_nac;                          // 0xac
+	class CWorldPart** m_ppPolies;           // 0xa0
+	uint32   m_nPolies;                      // 0xa4
+	void*    m_pPoints;                      // 0xa8
+	uint32   m_nPoints;                      // 0xac
 	// A run of 0x24-byte records, each owning one allocation of its own,
 	// which the teardown walks before releasing the run itself.
-	class CWorldChunk* m_pChunks;            // 0xb0
-	uint32   m_nChunks;                      // 0xb4
-	void*    m_pb8;                          // 0xb8
-	void*    m_pbc;                          // 0xbc
-	uint32   m_nc0;                          // 0xc0
+	class CWorldChunk* m_pPortals;           // 0xb0
+	uint32   m_nPortals;                     // 0xb4
+	void*    m_pStringData;                  // 0xb8
+	void*    m_ppStrings;                    // 0xbc
+	uint32   m_nStrings;                     // 0xc0
 	LTVector m_vBoxMin;                      // 0xc4
 	LTVector m_vBoxMax;                      // 0xd0
 	uint32   m_ndc;                          // 0xdc
 	uint32   m_ne0;                          // 0xe0
 	uint32   m_ne4;                          // 0xe4
-	LTVector m_ve8;                          // 0xe8
+	LTVector m_vTranslation;                 // 0xe8
 	void*    m_pf4;                          // 0xf4
-	uint16   m_nf8;                          // 0xf8
+	uint16   m_iModel;                       // 0xf8
 	uint8    m_pad_fa[0xfc - 0xfa];
-	void*    m_pfc;                          // 0xfc
-	uint32   m_n100;                         // 0x100
-	void*    m_p104;                         // 0x104
-	CWorldSub108   m_Sub108;                 // 0x108
-	CWorldArray138 m_Array138;               // 0x138
-	float    m_fDiagonal;                    // 0x14c  computed by Recalc
+	void*    m_pPolyData;                    // 0xfc
+	uint32   m_nPolyDataBytes;               // 0x100
+	void*    m_pLeafData;                    // 0x104
+	CWorldCellGrid   m_CellGrid;             // 0x108
+	CSubWorldArray m_SubWorlds;              // 0x138
+	float    m_fRadiusSqr;                   // 0x14c  computed by Recalc
 	// AVP2: one dword past NOLF's end of the class, reset to -1 by Init
 	// (server.dll 0x1000e19a, lithtech.exe 0x0042fcaa); the client
 	// allocates the world 0x154 bytes (0x0042b773, 0x0042df75) (name ours).
@@ -574,7 +578,9 @@ class CWorldChunk
 {
 public:
 	void* m_pData;                           // 0x00
-	uint8 m_pad_04[0x24 - 0x04];
+	uint8 m_pad_04[0x06 - 0x04];
+	uint8 m_Flags;                           // 0x06  bit 0 tested
+	uint8 m_pad_07[0x24 - 0x07];
 };
 
 // The world's "diagonal" is the same function: Recalc (0x1000ae73) calls
@@ -617,9 +623,8 @@ public:
 	// (0x1000ab93) is two loads, its own +0x7c and then +0x48 of that. What
 	// it counts is not reached from this side (name ours).
 	uint8  m_pad_04[0x48 - 0x04];
-	uint32 m_n48;                            // 0x48
+	uint32 m_nWorldFlags;                           // 0x48
 };
-
 
 
 // What the world hangs off +0x78, and what it took a while to see: the
@@ -627,7 +632,7 @@ public:
 // is not a member the source wrote at all. It is VC6's own vector deleting
 // destructor, `??_ECWorldTree`, and the mode is the flag word it takes —
 // bit 1 says the block is an array and bit 0 says give the memory back, so
-// three is `delete [] m_pTree`. Everything about the class is readable off
+// three is `delete [] m_pSurfaceArray`. Everything about the class is readable off
 // its ninety-four bytes:
 //
 //   * the element stride is 0x48 (`lea (%eax,%eax,8)` then `shl $3`), so the
@@ -643,7 +648,7 @@ public:
 //
 // The two padding runs and the sub-object's four bytes are what is left; what
 // any of it holds is not reached from here (names ours). Writing the teardown
-// as `delete [] m_pTree` is what reproduces this, and it also drops the
+// as `delete [] m_pSurfaceArray` is what reproduces this, and it also drops the
 // explicit null test, because VC6 emits that itself. It leaves an
 // unreferenced `??_I` vector-destructor-iterator COMDAT behind, exactly as
 // `new T[n]` leaves a `??_H`; that COMDAT is a CRT helper and has no home in
@@ -658,7 +663,10 @@ public:
 class CWorldTree
 {
 public:
-	uint8 m_pad_00[0x28];
+	void*  m_pVTable;                        // 0x00
+	void*  m_pCodeSource;                    // 0x04
+	uint32 m_nCurCode;                       // 0x08
+	uint8  m_pad_0c[0x28 - 0x0c];
 	CWorldTreeSub28 m_Sub28;                 // 0x28
 	uint8 m_pad_2c[0x48 - 0x2c];
 };

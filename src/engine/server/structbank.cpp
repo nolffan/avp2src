@@ -45,7 +45,7 @@ void* sb_AllocateCleared(StructBank* pBank)
 
 	if (!pStruct)
 	{
-		sb_Grow(pBank, pBank->m_Unknown08);
+		sb_Grow(pBank, pBank->m_nCacheSize);
 
 		pStruct = pBank->m_pFreeList;
 		if (!pStruct)

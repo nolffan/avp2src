@@ -28,106 +28,21 @@
 #include <string.h>
 
 #include "ltbasedefs.h"
+#include "lmdrawdesc.h"
+#include "rendertexture.h"
+#include "texpair.h"
+#include "worldpoly.h"
+#include "lightmappages.h"
+#include "lmpage.h"
 
 
 #define NUM_LMSIZES		5
 
-// pixelformat.cpp's PFormat, as far as it is used here.
-// pixelformat.cpp's (TU41)
-enum BPPIdent
-{
-	BPP_8P=0,
-	BPP_8,
-	BPP_16,
-	BPP_32,
-	BPP_S3TC_DXT1,
-	BPP_S3TC_DXT3,
-	BPP_S3TC_DXT5,
-	BPP_32P,
-	NUM_BIT_TYPES
-};
-
-class PFormat
-{
-public:
-	virtual void	Init(BPPIdent Type, uint32 aMask, uint32 rMask, uint32 gMask, uint32 bMask);
-
-	uint32			m_eType;
-	uint32			m_Masks[4];
-	uint32			m_nBits[4];
-	uint32			m_FirstBits[4];
-};
-
-// d3d_texture.cpp's RTexture, as far as it is used here.
-class RTexture
-{
-public:
-	void*					m_pVTable;
-	float					m_fInvWidth;                // +0x04
-	float					m_fInvHeight;               // +0x08
-	LPDIRECTDRAWSURFACE7	m_pSurface;                 // +0x0c
-	uint32					m_MemoryUse;                // +0x10
-	uint16					m_FrameCode;                // +0x14
-	uint16					m_AlphaRef;                 // +0x16
-	RTexture*				m_pTexture;                 // +0x18
-	LTLink					m_Link;                     // +0x1c
-};
-
-struct TexPair
-{
-	float	u, v;
-};
-
-class CLMPage;
-
-struct WorldPoly
-{
-	uint8		m_Pad[0x48];
-	CLMPage		*m_pLMPage;		// +0x48
-	uint8		m_LMWidth;		// +0x4c
-	uint8		m_LMHeight;		// +0x4d
-	uint8		m_LMPageX;		// +0x4e
-	uint8		m_LMPageY;		// +0x4f
-};
-
-class CLMPage
-{
-public:
-	uint8					m_Pad[0x1c];
-	LPDIRECTDRAWSURFACE7	m_pSurface;		// +0x1c
-};
 
 // One size's textures, least recently used first.
 struct LMTextureList : public CheapLTLink
 {
 	void		*m_pData;
-};
-
-// A lightmap being drawn (lmdynamic.cpp draws into it).
-struct LMDrawDesc
-{
-	LTBOOL		Begin(WorldPoly *pPoly, LTBOOL bCopy, uint32 width, uint32 height);
-	LTBOOL		End(LTBOOL bChanged);
-
-	void		*m_pData;		// +0x00
-	uint32		m_Pitch;		// +0x04, bytes
-	uint32		m_iSize;		// +0x08
-	PFormat		m_Format;		// +0x0c
-	uint32		m_Width;		// +0x44
-	uint32		m_Height;		// +0x48
-	LMTextureList	*m_pList;	// +0x4c, its size's textures
-	RTexture	*m_pScratch;	// +0x50
-};
-
-// The lightmap texture pools.
-class CLightmapPages
-{
-public:
-				CLightmapPages();
-
-	void		Reset();
-	void		Term();
-	void		SetAllocator(void* (*fn)(uint32 width, uint32 height, uint32 caps));
 };
 
 extern LPDIRECT3DDEVICE7	g_pD3DDevice;               // 0x100638c8

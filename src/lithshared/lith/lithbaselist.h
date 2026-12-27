@@ -18,20 +18,7 @@ class CLithBaseList;
 
 
 // User must derive all list elements from this class.
-template<class Type>
-class CLithBaseListItem 
-{
-public:
-    Type*   Next()      { return (Type*)m_pNext; };                         // Returns the next element in the list after this one
-    Type*   Prev()      { return (Type*)m_pPrev; };                         // Returns the previous element in the list before this one
-
-public:
-    friend class CLithBaseList<Type>;
-
-protected:
-    Type*   m_pNext;
-    Type*   m_pPrev;    
-};
+#include "lithbaselistitem.h"
 
 
 // User can derive new list classes from this class, or use it as is.

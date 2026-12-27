@@ -22,7 +22,7 @@
 //        2    0x0047c120  0x10035269  TouchNotify            <- HERE
 //        3    0x0047c1a0  0x100352d5  Attach (sm_CreateInterObjectLink)
 //        4    0x0047c1d0  0x100352f5  Detach (sm_BreakAttachments)
-//                                     [also ltnew1.cpp CSub47c1d0View]
+//                                     [also ltnew1.cpp CServerInterfaceLinkView]
 //        5    0x0047c1f0  0x1003530b  UpdateAttachments      <- HERE
 //        6    0x0047c480  0x10035541  ObjectBlocks  [spritecontrol.cpp]
 //        7    0x0047c180  0x100352b4  Crush (MID_CRUSH) [also lt2new1.cpp]
@@ -30,7 +30,7 @@
 //        9    0x00490730  0x100355db  return 1
 //       10    0x0047c550  0x100355df  CanDeactivate          <- HERE
 //       11    0x0047c590  0x100355ec  GetObjectClassName
-//       12    0x00473540  0x10032332  GetUnknown928Value [spritecontrol.cpp]
+//       12    0x00473540  0x10032332  GetPhysicsLT [spritecontrol.cpp]
 //
 //    That mapping is what types all four marked slots at once, and it is
 //    checked three ways: slot 5 is the attachment walker spritecontrol.cpp
@@ -268,7 +268,7 @@ void CObjectMoverQ47C::Attach(LTObject* pObj, LTObject* pParent)
 //  SLOT 4 -- 0x0047c1d0 (21 bytes) / 0x100352f5 (22 bytes).  Break the
 //  object's type-1 links: packet.cpp's sm_BreakAttachments (0x0043bcc0 /
 //  0x10013a87) with (m_pMgr, pObj, 1, 0).  `ret $4`, nothing returned.
-//  lithtech.exe's copy was first written as ltnew1.cpp's CSub47c1d0View.
+//  lithtech.exe's copy was first written as ltnew1.cpp's CServerInterfaceLinkView.
 // ======================================================================= //
 void CObjectMoverQ47C::Detach(LTObject* pObj)
 {
@@ -410,10 +410,10 @@ static inline void om_InitMoveState(WMMoveState* pState, void* pContainer,
                                     void* pUnknown04, LTObject* pObj,
                                     uint32 nPriority)
 {
-	pState->m_pContainer = (CUnknown210*)pContainer;
-	pState->m_pUnknown04 = (CUnknown6A8Obj*)pUnknown04;
+	pState->m_pContainer = (CObjectTree*)pContainer;
+	pState->m_pMover = (CObjectMoverSlot*)pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList  = 0;
 	pState->m_nPushCount = 0;
 }
@@ -438,7 +438,7 @@ static inline void om_InitMoveState(WMMoveState* pState, void* pContainer,
 //     -0x28(%ebp)`, state at -0x90).
 //
 // (name ours) -- the transform helper; its body is not this file's.
-void sub_1002a7edQ524(LTObject* pParent, Attachment* pAttach, LTVector* pPos,
+void sm_GetAttachmentTransformQ524(LTObject* pParent, Attachment* pAttach, LTVector* pPos,
                       LTRotation* pRot);                            // 0x1002a7ed
 
 // CWMStateInit::InitFrom is WM_CINLINE in commonphysics.cpp: lithtech.exe
@@ -452,7 +452,7 @@ public:
 	void InitFrom(WMMoveState* pSrc, LTObject* pObj)
 	{
 		om_InitMoveState((WMMoveState*)this, pSrc->m_pContainer,
-		                 pSrc->m_pUnknown04, pObj, pSrc->m_nUnknown0C);
+		                 pSrc->m_pMover, pObj, pSrc->m_nPriority);
 	}
 };
 #define OM_STATEINITQ524 CWMStateInitQ524
@@ -479,7 +479,7 @@ void CObjectMoverQ47C::UpdateAttachments(WMMoveState* pState)
 
 		if (pChild)
 		{
-			sub_1002a7edQ524(pState->m_pObj, pAttach, &vPos, &rRot);
+			sm_GetAttachmentTransformQ524(pState->m_pObj, pAttach, &vPos, &rRot);
 
 			nFlags = (pChild->m_Flags & 0x20012000) ? 5 : 0xd;
 
@@ -494,7 +494,7 @@ void CObjectMoverQ47C::UpdateAttachments(WMMoveState* pState)
 				    (pChild->m_Flags & 0x20012000))
 				{
 					om_InitMoveState(&state, pState->m_pContainer,
-					                 pState->m_pUnknown04, pChild,
+					                 pState->m_pMover, pChild,
 					                 pChild->m_BlockingPriority);
 
 					wm_RotateWorldModel(&state, &rRot, 1);

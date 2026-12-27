@@ -10,23 +10,11 @@
 
 #include "ltbasedefs.h"
 #include <math.h>
+#include "consolevar.h"
+#include "ltobject.h"
+#include "viewparams.h"
+#include "model.h"
 
-
-// A console variable (common_stuff.cpp's registrar, 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32       m_nValue;                                   // +0x00
-	float       m_fValue;                                   // +0x04
-	float       m_fDefault;                                 // +0x08
-	int32*      m_pnValue;                                  // +0x0c
-	float*      m_pfValue;                                  // +0x10
-	const char* m_pName;                                    // +0x14
-	void*       m_hParam;                                   // +0x18
-	CD3DConVar* m_pNext;                                    // +0x1c
-};
 
 CD3DConVar     g_CV_NearZ("NearZ", 7.0f, LTNULL, LTNULL);                       // 0x1005b748
 CD3DConVar     g_CV_ReallyCloseNearZ("ReallyCloseNearZ", 0.01f, LTNULL, LTNULL);  // 0x1005a328
@@ -41,18 +29,6 @@ extern CD3DConVar g_CV_VFogMinYVal;                         // 0x1005e1d0
 extern CD3DConVar g_CV_VFogMaxYVal;                         // 0x1005e078
 extern float    g_fVFogRangeScale;                          // 0x1005e210 (d3d_draw.cpp)
 extern float    g_fVFogValScale;                            // 0x1005df90 (d3d_draw.cpp)
-
-struct ViewParams
-{
-	void    SetCameraPos(LTVector vPos);                    // 0x1000ff40
-
-	uint8   m_pad_000[0x4b4];
-	LTVector m_Pos;                                         // +0x4b4
-	uint8   m_pad_4c0[0x4e4 - 0x4c0];
-	LTVector m_vCameraPos;                                  // +0x4e4
-	float   m_fVFog;                                        // +0x4f0
-	uint32  m_nVFogMode;                                    // +0x4f4
-};
 
 extern ViewParams g_ViewParams;                             // 0x1005b790 (common_draw.cpp)
 
@@ -86,27 +62,7 @@ void ViewParams::SetCameraPos(LTVector vPos)
 }
 
 
-// What this file reads of a dynamic light and of a model instance.
-struct DynamicLight
-{
-	uint8   m_pad_000[0x94];
-	uint8   m_ColorR;                                       // +0x94
-	uint8   m_ColorG;                                       // +0x95
-	uint8   m_ColorB;                                       // +0x96
-	uint8   m_pad_097[0x194 - 0x97];
-	LTVector m_Pos;                                         // +0x194
-	uint8   m_pad_1a0[0x1b0 - 0x1a0];
-	float   m_LightRadius;                                  // +0x1b0
-};
-
-struct ModelInstance
-{
-	uint8   m_pad_000[0x194];
-	LTVector m_Pos;                                         // +0x194
-};
-
 extern int32         g_CV_LightModels;                      // 0x1004a770 (common_stuff.cpp: "LightModels")
-class LTObject;
 extern LTObject*     g_DynamicLights[];                     // 0x1005c168
 extern uint32        g_nDynamicLights;                      // 0x1005bcb0
 

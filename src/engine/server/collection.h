@@ -20,7 +20,7 @@
 //
 //            The file exists so that other translation units can *derive*
 //            from the array, or instantiate it. Seven shipped classes do —
-//            CConnList, CDriverList, CUnknown8FC and the four CWorldArray*
+//            CConnList, CDriverList, CObjectMap and the four CWorldArray*
 //            — each with its own vtable, and one of them (CConnList)
 //            overriding GenAppendList. Reconstructing those constructors is
 //            impossible while the template lives inside collection.cpp; see

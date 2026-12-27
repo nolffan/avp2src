@@ -249,7 +249,7 @@ class CMoveState
 public:
 	IPhysicsHost*  m_pHost;                  // 0x00
 	CollisionInfo* m_pInfo;                  // 0x04  filled in for the caller
-	void*          m_pUnknown08;             // 0x08  copied out of the world
+	void*          m_bServer;               // 0x08  copied out of the world
 	                                         //       model move state's +0x18
 	                                         //       (0x1001f9ac); nothing in
 	                                         //       this module reads it
@@ -259,7 +259,7 @@ public:
 	LTVector       m_vStart;                 // 0x14
 	LTVector       m_vEnd;                   // 0x20
 	LTVector       m_vDims;                  // 0x2c  half-extents of the box
-	uint32         m_n38;                    // 0x38  set means try the step-up
+	uint32         m_bStairStep;             // 0x38  set means try the step-up
 	LTObject*      m_pObject;                // 0x3c  the thing being moved
 	uint32         m_bPushOut;               // 0x40  push clear of a contact
 	                                         //       rather than stopping at it
@@ -425,8 +425,8 @@ public:
 	LTVector*  m_pStart;                     // 0x00
 	LTVector*  m_pEnd;                       // 0x04
 	LTVector*  m_pHit;                       // 0x08
-	uint32     m_Unknown0c;                  // 0x0c
-	uint32     m_Unknown10;                  // 0x10
+	uint32     m_pIntersectQuery;            // 0x0c
+	uint32     m_pWorldBsp;                  // 0x10
 	WorldPoly* m_pPoly;                      // 0x14  what the walk found
 };
 

@@ -48,13 +48,7 @@ extern uint32 g_nTotalFrees;                 // 0x1005836c
 
 // The chain of "give memory back" hooks, walked from 0x10058370 when an
 // allocation fails (name ours).
-class CFlushHook
-{
-public:
-	void        (*m_pFn)(void* pUser);       // +0x00
-	void*       m_pUser;                     // +0x04
-	CFlushHook* m_pNext;                     // +0x08
-};
+#include "flushhook.h"
 
 extern CFlushHook* g_pFlushHooks;            // 0x10058370
 

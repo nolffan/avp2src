@@ -27,9 +27,9 @@
 //                         src/engine/server/dalloc.cpp (see PART D).
 //  0x00429130  54  thunk  ??__E for the 0x18-byte object at 0x004b3008.
 //                         Same source, second instance.
-//  0x00429a20  85  call   CSub11F0Item::SetRect -- PART C.  Extent clean.
-//  0x00429fd0 117  call   CSub11F0::GetCellRect -- PART C.  Extent clean.
-//  0x0042a100  83  call   CSub11F0::SetRect -- PART C.  Extent clean.
+//  0x00429a20  85  call   CGraphItem::SetRect -- PART C.  Extent clean.
+//  0x00429fd0 117  call   CGraphDisplay::GetCellRect -- PART C.  Extent clean.
+//  0x0042a100  83  call   CGraphDisplay::SetRect -- PART C.  Extent clean.
 //  0x00489580  47  call   fnt_FreeAllFonts -- PART B.  BELONGS IN
 //                         src/engine/lithtech/fntdraw.cpp (PART ONE), which
 //                         already carries CFontQ488 / g_pFontListQ488 /
@@ -322,10 +322,10 @@ void SmackVideoInstQ428::FreeSurfaces()
 //  has no file for it yet, but TWO existing files already carry a VIEW of
 //  the outer class and must be kept in step with whatever lands:
 //
-//    src/engine/lithtech/clientmgr3.cpp:668-677  `class CCmgSub11F0`
+//    src/engine/lithtech/clientmgr3.cpp:668-677  `class CCmgGraphDisplay`
 //        ctor 0x00429a80, dtor 0x00429b40, Flush 0x00429ca0,
 //        size 0x1254-0x11f0 = 0x64
-//    src/engine/lithtech/clientblit.cpp:157-163  `class CSub11F0`
+//    src/engine/lithtech/clientblit.cpp:157-163  `class CGraphDisplay`
 //        Update 0x00429e60, reached from CClientMgr::FlipScreen
 //
 //  WHAT THE MODULE IS, AND HOW FAR THAT GOES.
@@ -376,7 +376,7 @@ class ILTClientQ428;
 //   +0x08 a second HSURFACE (0x004299c4)
 //   +0x10 the amount 0x00429a60 adds to the stored rect's top
 //   +0x14 the stored LTRect (0x00429a47..0x00429a5a)
-class CSub11F0ItemQ428
+class CGraphItemQ428
 {
 public:
 	// 0x00429a20, thiscall, `ret $0x4`.
@@ -395,7 +395,7 @@ public:
 
 
 // ----------------------------------------------------------------------- //
-//  0x00429a20, 85 bytes -- CSub11F0Item::SetRect.
+//  0x00429a20, 85 bytes -- CGraphItem::SetRect.
 //
 //  WHAT PINS THE SHAPE
 //    * THREE guards, and ALL THREE jump FORWARD to the one block at
@@ -418,7 +418,7 @@ public:
 //      produce it and is the fallback if this comes out one byte long.
 // ----------------------------------------------------------------------- //
 
-LTRESULT CSub11F0ItemQ428::SetRect(LTRect* pRect)
+LTRESULT CGraphItemQ428::SetRect(LTRect* pRect)
 {
 	if (pRect &&
 	    pRect->top + m_nTopInset < pRect->bottom &&
@@ -443,7 +443,7 @@ LTRESULT CSub11F0ItemQ428::SetRect(LTRect* pRect)
 //  opaque blocks because nothing here reaches inside them.
 // ----------------------------------------------------------------------- //
 
-class CSub11F0Q428
+class CGraphDisplayQ428
 {
 public:
 	// 0x0042a050, thiscall, `ret $0x8`.  Rejects a cell smaller than
@@ -461,7 +461,7 @@ public:
 public:
 	ILTClientQ428* m_pClientDE;                  // 0x00
 	uint8          m_Array04[0x18 - 0x04];       // 0x04  CMoArray, vptr 0x004a2190
-	uint8          m_Array18[0x2c - 0x18];       // 0x18  CMoArray, vptr 0x004a2160, stride 0x1c
+	uint8          m_Slots[0x2c - 0x18];         // 0x18  CMoArray, vptr 0x004a2160, stride 0x1c
 	uint32         m_Unknown2c;                  // 0x2c  zeroed by 0x00429d30
 	uint32         m_Unknown30;                  // 0x30
 	uint32         m_Unknown34;                  // 0x34
@@ -477,7 +477,7 @@ public:
 
 
 // ----------------------------------------------------------------------- //
-//  0x00429fd0, 117 bytes -- CSub11F0::GetCellRect.
+//  0x00429fd0, 117 bytes -- CGraphDisplay::GetCellRect.
 //
 //  WHAT PINS THE SHAPE
 //    * `imul eax,edi` then `cmp ebx,eax; jb 0x429fee` (0x00429fdb /
@@ -507,7 +507,7 @@ public:
 //      0x0042a02c, 0x0042a039 -- which is the statement order.
 // ----------------------------------------------------------------------- //
 
-LTBOOL CSub11F0Q428::GetCellRect(LTRect* pRect, uint32 nIndex)
+LTBOOL CGraphDisplayQ428::GetCellRect(LTRect* pRect, uint32 nIndex)
 {
 	uint32 nRow;
 	uint32 nCol;
@@ -528,7 +528,7 @@ LTBOOL CSub11F0Q428::GetCellRect(LTRect* pRect, uint32 nIndex)
 
 
 // ----------------------------------------------------------------------- //
-//  0x0042a100, 83 bytes -- CSub11F0::SetRect.
+//  0x0042a100, 83 bytes -- CGraphDisplay::SetRect.
 //
 //  WHAT PINS THE SHAPE
 //    * `mov eax,[esp+0x4]` BEFORE the `push esi` (0x0042a100): the argument
@@ -554,7 +554,7 @@ LTBOOL CSub11F0Q428::GetCellRect(LTRect* pRect, uint32 nIndex)
 //      `xor eax,eax` and does not.
 // ----------------------------------------------------------------------- //
 
-LTRESULT CSub11F0Q428::SetRect(LTRect* pRect)
+LTRESULT CGraphDisplayQ428::SetRect(LTRect* pRect)
 {
 	LTRESULT dResult;
 
@@ -736,8 +736,8 @@ LTRESULT CSub11F0Q428::SetRect(LTRect* pRect)
 //               for them is quoted at the end of PART A.
 //
 //  0x00429a20   a new client TU.  src/engine/lithtech/clientmgr3.cpp
-//  0x00429fd0   (CCmgSub11F0) and src/engine/lithtech/clientblit.cpp
-//  0x0042a100   (CSub11F0) both carry views of the outer class and must be
+//  0x00429fd0   (CCmgGraphDisplay) and src/engine/lithtech/clientblit.cpp
+//  0x0042a100   (CGraphDisplay) both carry views of the outer class and must be
 //               reconciled with whatever lands.
 //
 //  CORRECTION TO src/engine/lithtech/lvideomgr.cpp and binkvideo.cpp:

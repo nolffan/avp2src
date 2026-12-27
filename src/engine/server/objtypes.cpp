@@ -16,14 +16,14 @@
 
 // This file deliberately does NOT include servermgr.h, and that is a debt
 // rather than a design. It was dropped because servermgr.h declared
-// un390_Term as void where the shipped body returns zero, and a return type
+// objmgr_Term as void where the shipped body returns zero, and a return type
 // is not overloadable, so the conflict could not be worked around locally.
 // That prototype is now corrected, which unblocks the re-fold -- but the
 // re-fold is more than restoring the include: StructBank, the sb_* trio and
-// CUnknown390 are all declared below AND in servermgr.h, and the copy below
+// CObjectMgr are all declared below AND in servermgr.h, and the copy below
 // carries the better layout (three StructBanks at 0x14/0x30/0x4c, the eleven
 // per-type banks at 0x68 with stride 0x24, their pointer table at 0x1f4, and
-// eleven LTLists at 0x220 -- all read off un390_Init).
+// eleven LTLists at 0x220 -- all read off objmgr_Init).
 //
 // Doing it properly means promoting that layout into servermgr.h, which
 // every server TU includes, and re-verifying all of them. Left as one
@@ -38,12 +38,7 @@
 // servermgr.h models the attachment manager's spare-record list the same way
 // and is not included here: the object manager at the bottom of this file
 // needs signatures that header does not yet carry (see there).
-class CAttachMgrView
-{
-public:
-	uint8  m_pad_00[0x64];
-	class Attachment* m_pFreeList;           // +0x64
-};
+#include "attachments.h"
 
 // The default is the plain object; every other type hands its own OT_ value
 // down instead.
@@ -110,7 +105,7 @@ void CObjBase::_v20(CAttachMgrView* pAttachMgr, ObjectCreateStruct* pStruct)
 struct CObjBaseFieldsQ518
 {
 	uint8      m_pad_000[0xba];
-	uint16     m_Unknownba;                  // 0x0ba
+	uint16     m_ObjectID2;                  // 0x0ba
 	uint8      m_pad_0bc[0x148 - 0x0bc];
 	LTVector   m_v148;                       // 0x148
 	uint8      m_pad_154[0x168 - 0x154];
@@ -131,13 +126,13 @@ void CObjBase::InitFields()
 
 	m_Link60.TieOff();
 
-	m_Link6c.TieOff();
+	m_WTLink.TieOff();
 	m_bLinked6c = 0;
-	m_Link6c.m_pData = this;
+	m_WTLink.m_pData = this;
 
 	m_Link60.TieOff();
 
-	m_Link7c.TieOff();
+	m_TypeLink.TieOff();
 
 	m_Flags = 0;
 	m_Flags2 = 0;
@@ -154,7 +149,7 @@ void CObjBase::InitFields()
 	m_Scale.Init(1.0f, 1.0f, 1.0f);
 
 	m_ObjectID = 0xffff;
-	pFields->m_Unknownba = 0xffff;
+	pFields->m_ObjectID2 = 0xffff;
 	m_ObjectType = 0;
 	m_BlockingPriority = 0;
 	m_Unknownc0 = 0;
@@ -468,50 +463,42 @@ CObjBase::~CObjBase()
 
 CObjCanvas::CObjCanvas() : CObjBase(OT_CANVAS)
 {
-	m_pUnknown1a8 = LTNULL;
-	m_pUnknown1ac = LTNULL;
-	m_fUnknown1b0 = 1.0f;
+	m_Fn = LTNULL;
+	m_pFnUserData = LTNULL;
+	m_fRadius = 1.0f;
 }
 
 // 0x100256c0 / 0x0045bb00.
 float CObjCanvas::_v2c()
 {
-	return m_fUnknown1b0;
+	return m_fRadius;
 }
 
 // The same body at the same address, from vtable slot 14 (+0x38).
 float CObjCanvas::_v38()
 {
-	return m_fUnknown1b0;
+	return m_fRadius;
 }
 
 
-// AVP2: the four words objtypes.h leaves as padding ahead of the field of
-// view are cleared first (lithtech 0x0046d7b7..0x0046d7c9), and the flag is
-// set before the two angles (names ours).
-struct CObjCameraFieldsQ518
-{
-	uint8  m_pad_000[0x1b0];
-	uint32 m_Unknown1b0;                     // 0x1b0
-	uint32 m_Unknown1b4;                     // 0x1b4
-	uint32 m_Unknown1b8;                     // 0x1b8
-	uint32 m_Unknown1bc;                     // 0x1bc
-};
+// AVP2: the rectangle SetCameraRect fills is cleared first (lithtech
+// 0x0046d7b7..0x0046d7c9), and the full-screen flag is set before the two
+// angles.
 
 CObjCamera::CObjCamera() : CObjBase(OT_CAMERA)
 {
-	CObjCameraFieldsQ518* pFields = (CObjCameraFieldsQ518*)this;
+	CObjCamera* pFields = (CObjCamera*)this;
 
-	pFields->m_Unknown1b0 = 0;
-	pFields->m_Unknown1b4 = 0;
-	pFields->m_Unknown1b8 = 0;
-	pFields->m_Unknown1bc = 0;
+	pFields->m_RectLeft = 0;
+	pFields->m_RectTop = 0;
+	pFields->m_RectRight = 0;
+	pFields->m_RectBottom = 0;
 
-	m_Unknown1c0 = 1;
+	m_bFullScreen = 1;
 
-	m_fFovY = m_fFovX = 1.5707964f;
+	m_fFovX = m_fFovY = 1.5707964f;
 
-	m_v1c4.Init();
+	m_LightAdd.Init();
 }
 
 // Store order is Primal Hunt's lithtech.exe (0x0046dc00): 1a8, 1ac, the
@@ -529,13 +516,13 @@ CObjLineSystem::CObjLineSystem() : CObjBase(OT_LINESYSTEM)
 #ifdef PRIMAL_HUNT
 	uint8* pStorage = m_Storage;
 
-	m_pUnknown1a8 = LTNULL;
+	m_pLineBank = LTNULL;
 	m_pUnknown1ac = LTNULL;
 
 	m_pCursorA = pStorage;
 	m_pCursorB = pStorage;
 #else
-	m_pUnknown1a8 = LTNULL;
+	m_pLineBank = LTNULL;
 	m_pUnknown1ac = LTNULL;
 
 	m_pCursorA = m_Storage;
@@ -563,11 +550,7 @@ CObjLineSystem::CObjLineSystem() : CObjBase(OT_LINESYSTEM)
 // change; the two entry points below carry the signatures the bytes prove,
 // which for Term is not the `void` servermgr.h currently declares — its
 // epilogue puts a zero in eax.
-class StructBank
-{
-public:
-	uint8  m_pad_00[0x1c];
-};
+#include "structbank.h"
 
 void sb_Init(StructBank* pBank, uint32 structSize, uint32 cacheSize);   // 0x1003d170
 void sb_Init2(StructBank* pBank, uint32 structSize, uint32 cacheSize,
@@ -596,21 +579,21 @@ public:
 	uint8 m_pad_00[0x24];
 };
 
-class CUnknown390
+class CObjectMgr
 {
 public:
-	int          Lock();                     // 0x1002461c
-	int          GetLockCount();             // 0x10017b0e (folded)
+	int          NextFrameCode();            // 0x1002461c
+	int          GetFrameCode();             // 0x10017b0e (folded)
 
 	uint8        m_pad_00[0x04];
-	// A nesting counter that starts at -1 rather than zero, so the
-	// outermost Lock is distinguishable from the ones inside it and can do
-	// the one-off sweep. Name ours.
-	int32        m_LockCount;                // 0x004
+	// The code the tree walks stamp objects with, so that a walk takes each
+	// object once. It starts at -1, the value at which NextFrameCode clears
+	// every object's stamp and starts again from one. Name ours.
+	int32        m_nFrameCode;               // 0x004
 	LTLink       m_Link;                     // 0x008  its place in the global list
-	StructBank   m_Bank14;                   // 0x014  0x3c-byte records
-	StructBank   m_Bank30;                   // 0x030  0x44-byte records
-	StructBank   m_Bank4c;                   // 0x04c  0x28-byte records
+	StructBank   m_ParticleBank;             // 0x014  0x3c-byte records
+	StructBank   m_LineBank;                 // 0x030  0x44-byte records
+	StructBank   m_AttachmentBank;           // 0x04c  0x28-byte records
 	// Eleven DISTINCT types, not an array of one -- the teardown at
 	// 0x1002ca7c restores a different four-slot vftable for each, which is
 	// why this stand-in is opaque. objbank.cpp's CObjBankSet is the same
@@ -620,29 +603,29 @@ public:
 	LTList       m_Lists[11];                // 0x220  the objects of each type
 };
 
-// 0x1002461c. A member and not one of the un390_ free functions below: it
+// 0x1002461c. A member and not one of the objmgr_ free functions below: it
 // takes no stack argument and reads `this` out of ecx, and it is reached
 // only through a vtable slot (0x1004deb0), so the manager carries a vptr
 // of its own at offset zero.
 //
-// Only the outermost lock does anything. The counter idles at -1; the call
-// that lifts it off -1 sets it to one and walks all eleven per-type object
-// lists clearing every object's 0x58, and every nested call after that
-// just increments. The return is the new depth either way.
+// The next frame code. Normally one more than the last; from -1, where the
+// counter starts and where it would wrap, it goes to one and all eleven
+// per-type object lists are walked to clear every object's stamp at 0x58, so
+// that no old stamp can equal a new code. The new code is returned.
 //
 // The eleven-list walk is one loop with the inner list traversal's `pLink`
 // initialiser hoisted to the outer loop's top, and `i` never survives
 // as a counter -- VC6 strength-reduces it into the list pointer and a
 // count-down, which is why the shipped code has a `push $0xb; pop %esi`
 // and no index at all.
-int CUnknown390::Lock()
+int CObjectMgr::NextFrameCode()
 {
 	LTLink* pLink;
 	int     i;
 
-	if (m_LockCount == -1)
+	if (m_nFrameCode == -1)
 	{
-		m_LockCount = 1;
+		m_nFrameCode = 1;
 
 		for (i = 0; i < 11; i++)
 		{
@@ -650,32 +633,32 @@ int CUnknown390::Lock()
 			     pLink != &m_Lists[i].m_Head;
 			     pLink = pLink->m_pNext)
 			{
-				((CObjBase*)pLink->m_pData)->m_Unknown58 = 0;
+				((CObjBase*)pLink->m_pData)->m_nFrameCode = 0;
 			}
 		}
 	}
 	else
 	{
-		m_LockCount++;
+		m_nFrameCode++;
 	}
 
-	return m_LockCount;
+	return m_nFrameCode;
 }
 
-// The manager's second slot: the lock depth, read. Four bytes (`mov
+// The manager's second slot: the current frame code, read. Four bytes (`mov
 // 0x4(%ecx),%eax; ret`) identical to Model::GetFilename's, and the shipped
 // slot names that function's address (0x10017b0e) -- identical COMDATs,
 // folded by the linker -- so this body has no address of its own there
 // (name ours).
-int CUnknown390::GetLockCount()
+int CObjectMgr::GetFrameCode()
 {
-	return m_LockCount;
+	return m_nFrameCode;
 }
 
 // The two tables objbank.cpp's manager constructor writes into offset zero
 // (see the note above CObjMgrVtblBase there): 0x1004df68, stored before the
 // eleven banks, is two _purecall slots (0x1003ea24); 0x1004deb0, stored after
-// them, is Lock and GetLockCount. Both are const, as the shipped .rdata. The
+// them, is NextFrameCode and GetFrameCode. Both are const, as the shipped .rdata. The
 // second is a struct of member pointers because that is the only way to put
 // a member function's address in static data; with single inheritance each
 // is one code pointer, so the layout is the shipped eight bytes.
@@ -689,20 +672,20 @@ extern void* const g_ObjMgrVtblA[2] =        // 0x1004df68
 
 struct CObjMgrVtbl
 {
-	int (CUnknown390::*m_pfnLock)();         // 0x1002461c
-	int (CUnknown390::*m_pfnGetLockCount)(); // 0x10017b0e
+	int (CObjectMgr::*m_pfnNextFrameCode)(); // 0x1002461c
+	int (CObjectMgr::*m_pfnGetFrameCode)();  // 0x10017b0e
 };
 
 extern const CObjMgrVtbl g_ObjMgrVtbl =      // 0x1004deb0
 {
-	&CUnknown390::Lock,
-	&CUnknown390::GetLockCount,
+	&CObjectMgr::NextFrameCode,
+	&CObjectMgr::GetFrameCode,
 };
 
 
 // Every manager built so far, so the teardown can find its own link by the
 // object it carries (name ours; only these two functions reach it).
-extern LTLink g_Un390List;                   // 0x10058780
+extern LTLink g_ObjMgrList;                  // 0x10058780
 
 
 // 0x100256c7 — build the manager. The flag picks the two big banks' sizes:
@@ -719,7 +702,7 @@ extern LTLink g_Un390List;                   // 0x10058780
 //     memset's own argument register for the table base.
 //   * the link goes on the global list with no element count touched, so
 //     the head is a bare LTLink and not an LTList.
-int un390_Init(CUnknown390* p, int nDedicated)
+int objmgr_Init(CObjectMgr* p, int nDedicated)
 {
 	int i;
 
@@ -739,22 +722,22 @@ int un390_Init(CUnknown390* p, int nDedicated)
 
 	if (nDedicated)
 	{
-		sb_Init2(&p->m_Bank14, 0x3c, 0x400, 0x400);
-		sb_Init2(&p->m_Bank30, 0x44, 0x40, 0x40);
+		sb_Init2(&p->m_ParticleBank, 0x3c, 0x400, 0x400);
+		sb_Init2(&p->m_LineBank, 0x44, 0x40, 0x40);
 	}
 	else
 	{
-		sb_Init(&p->m_Bank14, 0x3c, 0x40);
-		sb_Init(&p->m_Bank30, 0x44, 0x40);
+		sb_Init(&p->m_ParticleBank, 0x3c, 0x40);
+		sb_Init(&p->m_LineBank, 0x44, 0x40);
 	}
 
-	sb_Init2(&p->m_Bank4c, 0x28, 0x10, 0x20);
+	sb_Init2(&p->m_AttachmentBank, 0x28, 0x10, 0x20);
 
 	for (i = 0; i < 11; i++)
 		dl_InitList(&p->m_Lists[i]);
 
 	p->m_Link.m_pData = p;
-	dl_Insert(&g_Un390List, &p->m_Link);
+	dl_Insert(&g_ObjMgrList, &p->m_Link);
 
 	return 0;
 }
@@ -768,18 +751,18 @@ int un390_Init(CUnknown390* p, int nDedicated)
 // link is a member of the very object being torn down, so `p->m_Link` would
 // have done, but the code walks the list comparing m_pData against p and
 // stops at the first match.
-int un390_Term(CUnknown390* p)
+int objmgr_Term(CObjectMgr* p)
 {
 	int i;
 
 	for (i = 0; i < 11; i++)
 		p->m_pBanks[i]->Init();
 
-	sb_Term(&p->m_Bank14);
-	sb_Term(&p->m_Bank30);
-	sb_Term(&p->m_Bank4c);
+	sb_Term(&p->m_ParticleBank);
+	sb_Term(&p->m_LineBank);
+	sb_Term(&p->m_AttachmentBank);
 
-	LTLink* pHead = &g_Un390List;
+	LTLink* pHead = &g_ObjMgrList;
 	LTLink* pCur;
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
@@ -800,7 +783,7 @@ int un390_Term(CUnknown390* p)
 // call sits between the two vptr stores rather than before either.
 CObjWorldModel::~CObjWorldModel()
 {
-	sub_10024d41();
+	TermLinks();
 }
 
 // 0x10024d41 — the world model's own teardown: take all five of its links
@@ -815,7 +798,7 @@ CObjWorldModel::~CObjWorldModel()
 // call reaches 0x10024a17 directly rather than through the vtable, so the
 // source names the base explicitly; written as a plain `_v08()` it would be
 // an indirect call through slot 8.
-void CObjWorldModel::sub_10024d41()
+void CObjWorldModel::TermLinks()
 {
 	uint32 i;
 
@@ -879,7 +862,7 @@ void CObjLineSystem::_v20(CAttachMgrView* pAttachMgr, ObjectCreateStruct* pStruc
 {
 	CObjBase::_v20(pAttachMgr, pStruct);
 
-	m_pUnknown1a8 = (uint8*)pAttachMgr + 0x30;
+	m_pLineBank = (uint8*)pAttachMgr + 0x30;
 }
 
 
@@ -989,14 +972,14 @@ CObjLineSystem::~CObjLineSystem()
 	{
 		CLineSegment* pNext = pCur->m_pNext;
 
-		sb_Free((CSegmentBankView*)m_pUnknown1a8, pCur);
+		sb_Free((CSegmentBankView*)m_pLineBank, pCur);
 
 		pCur = pNext;
 	}
 
 	m_pCursorA = m_Storage;
 	m_pCursorB = m_Storage;
-	m_pUnknown1a8 = LTNULL;
+	m_pLineBank = LTNULL;
 }
 
 
@@ -1007,9 +990,9 @@ CObjLineSystem::~CObjLineSystem()
 // Four things it settles that nothing else in the file could:
 //
 //   * `CObjBase::_v20`'s first argument really is the object manager. The
-//     call here pushes the CUnknown390* into the slot _v20 stores at
+//     call here pushes the CObjectMgr* into the slot _v20 stores at
 //     +0x5c, and objbank.cpp independently allocates Attachments out of
-//     `pAttachMgr->m_Bank4c` — which is this class's third struct bank, at
+//     `pAttachMgr->m_AttachmentBank` — which is this class's third struct bank, at
 //     0x4c, whose own free-list head lands on 0x64. So the "attachment
 //     manager" objtypes.h models as a separate class with a list at +0x64
 //     IS the manager, and the cast below is the file admitting it rather
@@ -1022,7 +1005,7 @@ CObjLineSystem::~CObjLineSystem()
 //     which is de_error.h's RETURN_ERROR_SYM_DESC form, and the
 //     description is the create struct's m_Filename — pStruct+0x7c, which
 //     is where ltbasedefs.h puts it (0x3c + MAX_OCS_CLASSNAME_LEN).
-LTRESULT om_CreateObject(CUnknown390* p, ObjectCreateStruct* pStruct,
+LTRESULT om_CreateObject(CObjectMgr* p, ObjectCreateStruct* pStruct,
                          CObjBase** ppObj)
 {
 	CObjBase* pObj;
@@ -1040,7 +1023,7 @@ LTRESULT om_CreateObject(CUnknown390* p, ObjectCreateStruct* pStruct,
 
 	pObj->_v20((CAttachMgrView*)p, pStruct);
 
-	dl_AddHead(&p->m_Lists[nType], &pObj->m_Link7c, pObj);
+	dl_AddHead(&p->m_Lists[nType], &pObj->m_TypeLink, pObj);
 
 	*ppObj = pObj;
 	return LT_OK;

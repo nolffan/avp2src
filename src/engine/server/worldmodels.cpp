@@ -93,7 +93,7 @@ void CWorldModelList::ResetAll()
 void* dalloc_z(uint32 nSize);
 
 // The growable array the world data holds five of. servermgr.h models the
-// same shape twice — CConnList and CUnknown8FC — as a vptr, a buffer, a
+// same shape twice — CConnList and CObjectMap — as a vptr, a buffer, a
 // count, the buffer's slack and the grow step, 0x14 bytes in all; each
 // element size gets a resize of its own, which is why the five calls below
 // reach four different addresses (names ours).
@@ -103,7 +103,7 @@ void* dalloc_z(uint32 nSize);
 
 // The light animations themselves: 0x60-byte records the by-name lookup at
 // 0x1000a268 walks with a stride of 0x60.
-class CWDArray04
+class CLARecordArray
 {
 public:
 	LTBOOL SetSize(uint32 nItems, CMoAllocator* pAlloc);  // 0x1000c267
@@ -117,7 +117,7 @@ public:
 // Four-byte elements, which is why both of the world's two copies of this
 // array resize through the same address: the light array holds a pair of
 // sixteen-bit words per light and the frame array a pointer per frame.
-class CWDArray18
+class CLALightArray
 {
 public:
 	LTBOOL SetSize(uint32 nItems, CMoAllocator* pAlloc);  // 0x1000c470
@@ -128,7 +128,7 @@ public:
 	uint8              m_pad_0c[0x14 - 0x0c];
 };
 
-class CWDArray2c
+class CLAFramePtrArray
 {
 public:
 	LTBOOL SetSize(uint32 nItems, CMoAllocator* pAlloc);  // 0x1000c470
@@ -141,7 +141,7 @@ public:
 
 // One byte per element: the loader hands out spans of it by adding a running
 // byte count to the buffer and comparing that count against m_nItems.
-class CWDArray40
+class CLAByteArray
 {
 public:
 	LTBOOL SetSize(uint32 nItems, CMoAllocator* pAlloc);  // 0x1000be59
@@ -153,7 +153,7 @@ public:
 };
 
 // Eight-byte elements: one span of baked data per light per frame.
-class CWDArray54
+class CLAFrameArray
 {
 public:
 	LTBOOL SetSize(uint32 nItems, CMoAllocator* pAlloc);  // 0x1002ccee
@@ -170,8 +170,8 @@ public:
 class CLALight
 {
 public:
-	uint16 m_n00;                            // 0x00
-	uint16 m_n02;                            // 0x02
+	uint16 m_iModel;                         // 0x00
+	uint16 m_iPoly;                          // 0x02
 };
 
 // One light's baked data for one frame: where it is in the byte pool and how
@@ -181,7 +181,7 @@ public:
 // AVP2: 0x18 bytes, not NOLF's eight (lithtech.exe 0x0042e8aa..0x0042e8b1
 // scales the cursor by 0x18): the size is sixteen bits (0x0042e8ec reads
 // two), and a world of version 70 carries three more runs per light per
-// frame, each m_n14 bytes long and each a slice of the same byte pool
+// frame, each m_nVerts bytes long and each a slice of the same byte pool
 // (0x0042e97b..0x0042ea83); any other version leaves the three null.
 class CLAFrameEntry
 {
@@ -189,10 +189,10 @@ public:
 	void*  m_pData;                          // 0x00
 	uint16 m_nSize;                          // 0x04
 	uint8  m_pad_06[0x08 - 0x06];
-	uint8* m_p08;                            // 0x08
-	uint8* m_p0c;                            // 0x0c
-	uint8* m_p10;                            // 0x10
-	uint8  m_n14;                            // 0x14  the length of all three
+	uint8* m_pR;                             // 0x08
+	uint8* m_pG;                             // 0x0c
+	uint8* m_pB;                             // 0x10
+	uint8  m_nVerts;                         // 0x14  the length of all three
 	uint8  m_pad_15[0x18 - 0x15];
 };
 
@@ -262,14 +262,14 @@ public:
 #ifndef LT_SERVER_BUILD
 	// AVP2: lithtech.exe 0x0042eca0, defined below FindLightAnim (name
 	// ours). The client's only: server.dll has no `orb $0xc0,0x15(...)`.
-	void     sub_42eca0Q517(class CLARecord* pAnim);
+	void     FlagLightAnimPoliesQ517(class CLARecord* pAnim);
 #endif
 
-	CWDArray04 m_Anims;                      // 0x04
-	CWDArray18 m_Lights;                     // 0x18
-	CWDArray2c m_Frames;                     // 0x2c
-	CWDArray40 m_Data;                       // 0x40
-	CWDArray54 m_FrameEntries;               // 0x54
+	CLARecordArray m_Anims;                  // 0x04
+	CLALightArray m_Lights;                  // 0x18
+	CLAFramePtrArray m_Frames;               // 0x2c
+	CLAByteArray m_Data;                     // 0x40
+	CLAFrameArray m_FrameEntries;            // 0x54
 	// Where in the file the light-animation block starts.
 	uint32     m_nObjectsOffset;             // 0x68
 	uint8      m_pad_6c[0x180 - 0x6c];
@@ -445,22 +445,22 @@ CLARecord* CWorldData::FindLightAnim(char* pName, uint32* piAnim)
 // NEAR, 70/70 bytes and 25/25 instructions: the list base is %edi here and
 // %ebx in the shipped code, nothing else. Unmoved by initialising the cursor
 // at its declaration and by the geometry as a named local.
-void CWorldData::sub_42eca0Q517(CLARecord* pAnim)
+void CWorldData::FlagLightAnimPoliesQ517(CLARecord* pAnim)
 {
 	CLALight* pLight;
 	CLALight* pEnd = &pAnim->m_pLights[pAnim->m_nLights];
 
 	for (pLight = pAnim->m_pLights; pLight != pEnd; pLight++)
 	{
-		((CWMGeom*)m_ppEntries[pLight->m_n00]->m_pData)->
-		    m_ppPolies[pLight->m_n02]->m_Flags15 |= 0xc0;
+		((CWMGeom*)m_ppEntries[pLight->m_iModel]->m_pData)->
+		    m_ppPolies[pLight->m_iPoly]->m_Flags15 |= 0xc0;
 	}
 }
 #endif
 
 
 // The regular grid both world objects keep, and its cells. worldbsp.h models
-// the same object as CWorldSub108 with the same offsets; the cell's count is
+// the same object as CWorldCellGrid with the same offsets; the cell's count is
 // split into two words here, which the loader below is what establishes.
 class CSubCell
 {
@@ -550,7 +550,7 @@ LTBOOL CSubGrid::Load(ILTStream* pStream)
 }
 
 // lithtech.exe 0x0042f290 / server.dll 0x1000db48, the cell a point falls
-// in, is CWorldSub108::GetPointStatus (worldbsp.cpp), which the worlds'
+// in, is CWorldCellGrid::GetPointStatus (worldbsp.cpp), which the worlds'
 // own slots call; this copy had no caller.
 #if 0
 // lithtech.exe 0x0042f290 (right after Load) / server.dll 0x1000db48 -- the
@@ -1039,8 +1039,8 @@ LTRESULT CWorldData::LoadObjects(ILTStream* pStream)
 
 		for (k = 0; k < pAnim->m_nLights; k++)
 		{
-			pStream->Read(&pAnim->m_pLights[k].m_n00, 2);
-			pStream->Read(&pAnim->m_pLights[k].m_n02, 2);
+			pStream->Read(&pAnim->m_pLights[k].m_iModel, 2);
+			pStream->Read(&pAnim->m_pLights[k].m_iPoly, 2);
 		}
 
 		for (j = 0; j < pAnim->m_nFrames; j++)
@@ -1086,25 +1086,11 @@ LTRESULT CWorldData::LoadObjects(ILTStream* pStream)
 				{
 					pEntry = &(*ppFrame)[k];
 
-					pStream->Read(&pEntry->m_n14, 1);
+					pStream->Read(&pEntry->m_nVerts, 1);
 
-					pEntry->m_p08 = m_Data.m_pItems + iData;
+					pEntry->m_pR = m_Data.m_pItems + iData;
 
-					iData += pEntry->m_n14;
-
-					if (iData > m_Data.m_nItems)
-					{
-						TermArrays();
-
-						return LT_ERROR;
-					}
-
-					for (n = 0; n < pEntry->m_n14; n++)
-						pStream->Read(&pEntry->m_p08[n], 1);
-
-					pEntry->m_p0c = m_Data.m_pItems + iData;
-
-					iData += pEntry->m_n14;
+					iData += pEntry->m_nVerts;
 
 					if (iData > m_Data.m_nItems)
 					{
@@ -1113,12 +1099,12 @@ LTRESULT CWorldData::LoadObjects(ILTStream* pStream)
 						return LT_ERROR;
 					}
 
-					for (n = 0; n < pEntry->m_n14; n++)
-						pStream->Read(&pEntry->m_p0c[n], 1);
+					for (n = 0; n < pEntry->m_nVerts; n++)
+						pStream->Read(&pEntry->m_pR[n], 1);
 
-					pEntry->m_p10 = m_Data.m_pItems + iData;
+					pEntry->m_pG = m_Data.m_pItems + iData;
 
-					iData += pEntry->m_n14;
+					iData += pEntry->m_nVerts;
 
 					if (iData > m_Data.m_nItems)
 					{
@@ -1127,8 +1113,22 @@ LTRESULT CWorldData::LoadObjects(ILTStream* pStream)
 						return LT_ERROR;
 					}
 
-					for (n = 0; n < pEntry->m_n14; n++)
-						pStream->Read(&pEntry->m_p10[n], 1);
+					for (n = 0; n < pEntry->m_nVerts; n++)
+						pStream->Read(&pEntry->m_pG[n], 1);
+
+					pEntry->m_pB = m_Data.m_pItems + iData;
+
+					iData += pEntry->m_nVerts;
+
+					if (iData > m_Data.m_nItems)
+					{
+						TermArrays();
+
+						return LT_ERROR;
+					}
+
+					for (n = 0; n < pEntry->m_nVerts; n++)
+						pStream->Read(&pEntry->m_pB[n], 1);
 				}
 			}
 			else
@@ -1137,10 +1137,10 @@ LTRESULT CWorldData::LoadObjects(ILTStream* pStream)
 				{
 					CLAFrameEntry* pEntry = &(*ppFrame)[k];
 
-					pEntry->m_p08 = LTNULL;
-					pEntry->m_p0c = LTNULL;
-					pEntry->m_p10 = LTNULL;
-					pEntry->m_n14 = 0;
+					pEntry->m_pR = LTNULL;
+					pEntry->m_pG = LTNULL;
+					pEntry->m_pB = LTNULL;
+					pEntry->m_nVerts = 0;
 				}
 			}
 		}

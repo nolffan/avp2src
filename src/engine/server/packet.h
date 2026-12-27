@@ -49,6 +49,10 @@
 class CPacket
 {
 public:
+	int GetSpaceLeft();                      // 0x1000e845
+	int GetSpaceLeftCall();                  // stand-ins, see smgr.cpp
+	int GetSpaceLeftInline();
+
 	uint8       m_pad_00[0x34];
 	uint16      m_DataLen;                   // 0x34
 	uint16      m_MaxDataLen;                // 0x36

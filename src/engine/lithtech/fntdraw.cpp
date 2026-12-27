@@ -132,20 +132,7 @@ public:
 };
 
 // The four render slots this file uses, with clientblit.cpp's prototypes.
-class RenderStructQ488
-{
-public:
-	uint8   m_pad_00[0xd4];
-	// AVP2: as Primal Hunt (PH addresses) -- the renderer half of the RenderStruct is two entries longer below
-	// here (cissurf.cpp, clientblit.cpp).
-	uint8 m_padExtra[8];
-	void*  (*LockSurface)(void* pRenderData);                       // 0x0d4
-	void   (*UnlockSurface)(void* pRenderData);                     // 0x0d8
-	uint8   m_pad_dc[0xe4 - 0xdc];
-	LTBOOL (*LockScreen)(int nLeft, int nTop, int nRight, int nBottom,
-	                     void** ppPixels, uint32* pPitch);          // 0x0e4
-	void   (*UnlockScreen)();                                       // 0x0e8
-};
+#include "pixelformat.h"
 
 class CFontQ488;
 
@@ -214,12 +201,12 @@ CSurfaceQ488* cis_CreateSurfaceQ488(int nWidth, int nHeight);
 // 0x004aceb8 on the PFormat's +0x04.  diblit.cpp and fmconvert.cpp both
 // name 0x0045f5e0 as the routine clientinterface.cpp uses to turn an
 // HLTCOLOR into a pixel of the screen's format.
-class PFormatQ488;
+class PFormatQ40C;
 
 class CColorOpsQ488
 {
 public:
-	LTRESULT ConvertColor(PFormatQ488* pFormat, HLTCOLOR hColor,
+	LTRESULT ConvertColor(PFormatQ40C* pFormat, HLTCOLOR hColor,
 	                      uint32* pOut);
 };
 
@@ -230,19 +217,12 @@ CColorOpsQ488* GetColorOpsQ488();                  // 0x0040c120
 // Only the first two dwords are touched here, so only they are declared;
 // the vptr is a plain dword because declaring the virtual would demand a
 // definition of Init that belongs to lttexmod.cpp.
-class PFormatQ488
-{
-public:
-	void*  m_pVTable;                              // 0x00
-	uint32 m_nBitDepth;                            // 0x04  -> 0x004b175c
-};
 
-extern PFormatQ488 g_ScreenFormatQ488;             // 0x004b1758
 
 #define FMT_565_Q488   2
 #define FMT_32_Q488    3
 
-extern RenderStructQ488* g_pRenderQ488;            // 0x004b17a4
+#include "renderstruct.h"
 extern CSurfaceQ488      g_ScreenSurfaceQ488;      // 0x004b1620
 // The screen size (0x004b1630 / 0x004b1634) is the screen surface's own
 // m_nWidth / m_nHeight (+0x10 / +0x14), not a global of its own.
@@ -581,7 +561,7 @@ inline void* fnt_LockSurfaceQ488(CSurfaceQ488* pSurface, uint32* pPitch,
 {
 	void* pBits;
 
-	if (!g_pRenderQ488)
+	if (!g_pRender)
 		return LTNULL;
 
 	*pPitch = 0;
@@ -592,7 +572,7 @@ inline void* fnt_LockSurfaceQ488(CSurfaceQ488* pSurface, uint32* pPitch,
 		// `jne` at 0x00489053 into its own epilogue on failure.  Written
 		// `if (!LockScreen(...)) return LTNULL;` the failure jumps to the
 		// shared exit instead.
-		if (g_pRenderQ488->LockScreen(0, 0, g_ScreenSurfaceQ488.m_nWidth,
+		if (g_pRender->LockScreen(0, 0, g_ScreenSurfaceQ488.m_nWidth,
 		                              g_ScreenSurfaceQ488.m_nHeight, &pBits, pPitch))
 		{
 			return pBits;
@@ -603,7 +583,7 @@ inline void* fnt_LockSurfaceQ488(CSurfaceQ488* pSurface, uint32* pPitch,
 
 	*pPitch = pSurface->m_nPitch;
 
-	pBits = g_pRenderQ488->LockSurface(pSurface->m_pRenderData);
+	pBits = g_pRender->LockSurface(pSurface->m_pRenderData);
 
 	if (bWrite && pBits && pSurface)
 		pSurface->m_nFlags |= 4;
@@ -615,9 +595,9 @@ inline void* fnt_LockSurfaceQ488(CSurfaceQ488* pSurface, uint32* pPitch,
 inline void fnt_UnlockSurfaceQ488(CSurfaceQ488* pSurface)
 {
 	if (pSurface == &g_ScreenSurfaceQ488)
-		g_pRenderQ488->UnlockScreen();
+		g_pRender->UnlockScreen();
 	else
-		g_pRenderQ488->UnlockSurface(pSurface->m_pRenderData);
+		g_pRender->UnlockSurface(pSurface->m_pRenderData);
 }
 
 
@@ -1004,8 +984,8 @@ void fnt_BlitTextQ488(CSurfaceQ488* hDest, LTRect* pSrcRect,
 	pDest = pDestBits + rcDest.left * g_nBytesPerPixel +
 	        rcDest.top * nDestPitch;
 
-	GetColorOpsQ488()->ConvertColor(&g_ScreenFormatQ488, hForeColor, &nFore);
-	GetColorOpsQ488()->ConvertColor(&g_ScreenFormatQ488, hBackColor, &nBack);
+	GetColorOpsQ488()->ConvertColor(&g_ScreenFormat, hForeColor, &nFore);
+	GetColorOpsQ488()->ConvertColor(&g_ScreenFormat, hBackColor, &nBack);
 
 	// The text's transparency is the top bit shifted down, kept in %eax for
 	// the second test (`shr $0x1f` at AvP2 1.0.9.6 0x0049bc1e); the
@@ -1016,25 +996,25 @@ void fnt_BlitTextQ488(CSurfaceQ488* hDest, LTRect* pSrcRect,
 		if (hForeColor >> 31)
 		{
 			// The text is transparent: paint only the background.
-			if (g_ScreenFormatQ488.m_nBitDepth == FMT_565_Q488)
+			if (g_ScreenFormat.m_nBitDepth == FMT_565_Q488)
 				fnt_PaintBack16Q488(pSrc, pDest, rcSrc.left, rcSrc.top, rcSrc.right, rcSrc.bottom, nDestPitch, nBack);
-			else if (g_ScreenFormatQ488.m_nBitDepth == FMT_32_Q488)
+			else if (g_ScreenFormat.m_nBitDepth == FMT_32_Q488)
 				fnt_PaintBack32Q488(pSrc, pDest, rcSrc.left, rcSrc.top, rcSrc.right, rcSrc.bottom, nDestPitch, nBack);
 		}
 		else if (hBackColor & COLOR_TRANSPARENCY_MASK)
 		{
 			// The background is transparent: paint only the text.
-			if (g_ScreenFormatQ488.m_nBitDepth == FMT_565_Q488)
+			if (g_ScreenFormat.m_nBitDepth == FMT_565_Q488)
 				fnt_PaintFore16Q488(pSrc, pDest, rcSrc.left, rcSrc.top, rcSrc.right, rcSrc.bottom, nDestPitch, nFore);
-			else if (g_ScreenFormatQ488.m_nBitDepth == FMT_32_Q488)
+			else if (g_ScreenFormat.m_nBitDepth == FMT_32_Q488)
 				fnt_PaintFore32Q488(pSrc, pDest, rcSrc.left, rcSrc.top, rcSrc.right, rcSrc.bottom, nDestPitch, nFore);
 		}
 		else
 		{
 			// Both opaque: every pixel is written.
-			if (g_ScreenFormatQ488.m_nBitDepth == FMT_565_Q488)
+			if (g_ScreenFormat.m_nBitDepth == FMT_565_Q488)
 				fnt_PaintBoth16Q488(pSrc, pDest, rcSrc.left, rcSrc.top, rcSrc.right, rcSrc.bottom, nDestPitch, nFore, nBack);
-			else if (g_ScreenFormatQ488.m_nBitDepth == FMT_32_Q488)
+			else if (g_ScreenFormat.m_nBitDepth == FMT_32_Q488)
 				fnt_PaintBoth32Q488(pSrc, pDest, rcSrc.left, rcSrc.top, rcSrc.right, rcSrc.bottom, nDestPitch, nFore, nBack);
 		}
 	}

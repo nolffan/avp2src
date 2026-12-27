@@ -37,6 +37,14 @@
 #include <math.h>
 
 #include "ltbasedefs.h"
+#include "ltobject.h"
+#include "scenedesc.h"
+#include "sharedtexture.h"
+#include "texpair.h"
+#include "tlvertex.h"
+#include "viewparams.h"
+#include "worldpoly.h"
+#include "worldbsp.h"
 
 
 // Round to nearest in the current FPU mode (LithTech's RoundFloatToInt).
@@ -85,20 +93,6 @@ extern CRenderStateList		g_SavedStates;              // 0x10069728
 // ---------------------------------------------------------------------- //
 //  The structures, as this file reads them.
 // ---------------------------------------------------------------------- //
-struct TLVertex
-{
-	LTVector	m_Vec;                                  // +0x00
-	float		rhw;                                    // +0x0c
-	union
-	{
-		uint32	color;                                  // +0x10
-		struct { uint8 b, g, r, a; } rgba;
-	};
-	uint32		specular;                               // +0x14
-	float		tu, tv;                                 // +0x18
-
-	void		SetTexCoords(float u, float v) { tu = u; tv = v; }
-};
 
 // The polygon draw's vertices: their destructor does nothing.
 #define MAX_SKYPOLY_VERTS	128
@@ -110,147 +104,18 @@ struct SkyPolyVerts
 	TLVertex	m_Verts[MAX_SKYPOLY_VERTS];
 };
 
-struct RenderVertex
-{
-	LTVector	m_Vec;                                  // +0x00
-};
-
-struct RenderPolyVert
-{
-	RenderVertex*	m_pVert;                            // +0x00
-	float			tu, tv;                             // +0x04
-	uint8			m_pad_0c[0x14 - 0x0c];
-	uint8			b, g, r, a;                         // +0x14
-};
-
-struct RenderPlane
-{
-	float		DistTo(LTVector &vec) {return (m_Normal.x*vec.x + m_Normal.y*vec.y + m_Normal.z*vec.z) - m_Dist;}
-
-	LTVector	m_Normal;                               // +0x00
-	float		m_Dist;                                 // +0x0c
-};
-
 class CRenderStateList;
-
-struct SharedTexture
-{
-	uint8				m_pad_00[0x34];
-	CRenderStateList*	m_pStates;                      // +0x34
-};
 
 #define SURF_TRANSLUCENT	0x8    // Primal Hunt's
 
-struct RenderSurface
-{
-	uint8			m_pad_00[0x2c];
-	SharedTexture*	m_pTexture;                         // +0x2c
-	uint32			m_Flags;                            // +0x30
-};
-
-class LTObject;
-
-// A dynamic light touching a polygon, and where it is.
-struct LightLink
-{
-	LightLink*	m_pNext;                                // +0x00
-	LTObject*	m_pLight;                               // +0x04
-	LTVector	m_vPos;                                 // +0x08
-};
-
-struct RenderPoly
-{
-	uint8			m_pad_00[0x28];
-	RenderPlane*	m_pPlane;                           // +0x28
-	RenderSurface*	m_pSurface;                         // +0x2c
-	LightLink*		m_pLights;                          // +0x30
-	uint8			m_pad_34[0x50 - 0x34];
-	RenderPolyVert*	m_pTJuncVerts;                      // +0x50
-	uint16			m_nVerts;                           // +0x54
-	uint16			m_nTJuncVerts;                      // +0x56
-	RenderPolyVert	m_Verts[1];                         // +0x58
-};
 
 #define NFI_NODE_IN		1
 #define NFI_NODE_OUT	2
 
-struct RenderNode
-{
-	RenderPoly*		m_pPoly;                            // +0x00
-	RenderNode*		m_Sides[2];                         // +0x04
-	uint8			m_pad_0c[0x16 - 0x0c];
-	uint8			m_Flags;                            // +0x16
-};
-
-struct WorldBsp
-{
-	uint8			m_pad_00[0x9c];
-	RenderNode*		m_pRootNode;                        // +0x9c
-	RenderPoly**	m_Polies;                           // +0xa0
-	uint32			m_nPolies;                          // +0xa4
-};
-
 #define SURF_ADDITIVE_SHIFT	19
-
-class LTObject
-{
-public:
-	virtual void	Slot00();
-	virtual void	Slot04();
-	virtual void	Slot08();
-	virtual void	Slot0c();
-	virtual void	Slot10();
-	virtual void	Slot14();
-	virtual void	Slot18();
-	virtual void	Slot1c();
-	virtual void	Slot20();
-	virtual void	Slot24();
-	virtual void	Slot28();
-	virtual void	Slot2c();
-	virtual void	Slot30();
-	virtual void	Slot34();
-	virtual LTBOOL	IsMainWorldModel();                 // +0x38
-
-	uint8		m_pad_004[0x88 - 0x04];
-	uint32		m_Flags;                                // +0x088
-	uint8		m_pad_08c[0x94 - 0x8c];
-	uint8		m_ColorR;                               // +0x094
-	uint8		m_ColorG;                               // +0x095
-	uint8		m_ColorB;                               // +0x096
-	uint8		m_ColorA;                               // +0x097
-	uint8		m_pad_098[0xbc - 0x98];
-	char		m_ObjectType;                           // +0x0bc
-	uint8		m_pad_0bd[0x1b0 - 0xbd];
-	union
-	{
-		float		m_LightRadius;                      // +0x1b0 (lights)
-		WorldBsp*	m_pWorldBsp;                        // +0x1b0 (world models)
-	};
-};
-
-struct SceneDesc
-{
-	uint8		m_pad_00[0xb4];
-	LTObject**	m_SkyObjects;                           // +0xb4
-	int			m_nSkyObjects;                          // +0xb8
-};
-
-// The sky's view (TU33's).
-struct ViewParams
-{
-	uint8		m_pad_000[0x15c];
-	LTMatrix	m_mWorldToCamera;                       // +0x15c
-	uint8		m_pad_19c[0x4b4 - 0x19c];
-	LTVector	m_vPos;                                 // +0x4b4
-};
 
 extern LPDIRECT3DDEVICE7	g_pD3DDevice;               // 0x100638c8
 extern uint32		g_iCurTextureStage;                 // 0x100638c0
-// A texture stage's texel size (d3d_texture.cpp's, one per stage).
-struct TexPair
-{
-	float	u, v;
-};
 
 extern TexPair		g_TexelSize[];                      // 0x100672a8 (d3d_texture.cpp)
 extern uint8		g_VertexAlpha;                      // 0x1005d20c
@@ -277,7 +142,7 @@ extern void		d3d_UnsetTranslucentObjectStates(LTBOOL bChangeZ);  // 0x10014870
 extern void		d3d_DrawPolyGrid(ViewParams* pContext, LTObject* pObject);  // 0x1002be60
 extern void		d3d_DrawSprite(ViewParams* pContext, LTObject* pObject);  // 0x1002e420
 
-void		d3d_LightSkyPoly(RenderPoly* pPoly, TLVertex* pVerts, uint32 nVerts);
+void		d3d_LightSkyPoly(WorldPoly* pPoly, TLVertex* pVerts, uint32 nVerts);
 
 
 // ---------------------------------------------------------------------- //
@@ -303,11 +168,11 @@ inline LTBOOL d3d_CheckVertexCount(int nVerts)
 }
 
 // 0x10019f61 -- draw one of a sky world model's polygons.
-void d3d_DrawSkyPoly(RenderPoly* pPoly)
+void d3d_DrawSkyPoly(WorldPoly* pPoly)
 {
 	static SkyPolyVerts verts;
 	TLVertex *pVerts, *pVert;
-	RenderPolyVert* pSrc;
+	SPolyVertex* pSrc;
 	uint32 nVerts, i;
 	SharedTexture* pTexture;
 
@@ -328,12 +193,12 @@ void d3d_DrawSkyPoly(RenderPoly* pPoly)
 	for (i = 0; i < nVerts; i++)
 	{
 		pVert = &verts.m_Verts[i];
-		pVert->m_Vec = pSrc->m_pVert->m_Vec;
-		pVert->rgba.r = (uint8)RoundFloatToInt((float)pSrc->r * g_vSkyModelColor.x);
-		pVert->rgba.g = (uint8)RoundFloatToInt((float)pSrc->g * g_vSkyModelColor.y);
-		pVert->rgba.b = (uint8)RoundFloatToInt((float)pSrc->b * g_vSkyModelColor.z);
-		pVert->rgba.a = g_VertexAlpha;
-		pVert->SetTexCoords(pSrc->tu, pSrc->tv);
+		pVert->m_Vec = ((RenderVertex *)pSrc->m_pVec)->m_Vec;
+		pVert->rgb.r = (uint8)RoundFloatToInt((float)pSrc->m_Color[2] * g_vSkyModelColor.x);
+		pVert->rgb.g = (uint8)RoundFloatToInt((float)pSrc->m_Color[1] * g_vSkyModelColor.y);
+		pVert->rgb.b = (uint8)RoundFloatToInt((float)pSrc->m_Color[0] * g_vSkyModelColor.z);
+		pVert->rgb.a = g_VertexAlpha;
+		pVert->SetTCoords(pSrc->m_U, pSrc->m_V);
 		pSrc++;
 	}
 
@@ -364,8 +229,8 @@ void d3d_DrawSkyPoly(RenderPoly* pPoly)
 	g_SavedStates.Restore();
 
 	pTexture = pPoly->m_pSurface->m_pTexture;
-	if (pTexture && pTexture->m_pStates)
-		g_SavedStates.Apply(pTexture->m_pStates, 1);
+	if (pTexture && pTexture->m_pStateList)
+		g_SavedStates.Apply(pTexture->m_pStateList, 1);
 
 	g_pD3DDevice->DrawPrimitive(D3DPT_TRIANGLEFAN, D3DFVF_TLVERTEX, pVerts, nVerts, 0);
 
@@ -377,15 +242,15 @@ void d3d_DrawSkyPoly(RenderPoly* pPoly)
 // polygon facing the sky's viewer.
 void d3d_DrawSkyWorldModel(LTObject* pObject)
 {
-	RenderNode* stack[512];
-	RenderNode **pStack, *pNode;
-	RenderPoly* pPoly;
+	Node* stack[512];
+	Node **pStack, *pNode;
+	WorldPoly* pPoly;
 	RenderPlane* pPlane;
 	WorldBsp* pBsp;
 	float fColorScale;
 	int iSide;
 
-	if (!pObject->IsMainWorldModel())
+	if (!((WorldModelInstance*)pObject)->IsMainWorldModel())
 		return;
 
 	fColorScale = 1.0f / 255.0f;
@@ -393,7 +258,7 @@ void d3d_DrawSkyWorldModel(LTObject* pObject)
 	g_vSkyModelColor.y = g_vGlobalLightColor.y * ((float)pObject->m_ColorG * fColorScale);
 	g_vSkyModelColor.z = g_vGlobalLightColor.z * ((float)pObject->m_ColorB * fColorScale);
 
-	pBsp = pObject->m_pWorldBsp;
+	pBsp = ((WorldModelInstance*)pObject)->m_pWorldBsp;
 	if (!pBsp->m_nPolies)
 		return;
 
@@ -410,9 +275,9 @@ void d3d_DrawSkyWorldModel(LTObject* pObject)
 		}
 
 		pPoly = pNode->m_pPoly;
-		pPlane = (pPoly && pPoly->m_pSurface) ? pPoly->m_pPlane : LTNULL;
+		pPlane = (pPoly && pPoly->m_pSurface) ? ((RenderPlane *)pPoly->m_pPlane) : LTNULL;
 
-		iSide = (pPlane->m_Normal.Dot(g_SkyContext.m_vPos) - pPlane->m_Dist > 0.0f);
+		iSide = (pPlane->m_Normal.Dot(g_SkyContext.m_Pos) - pPlane->m_Dist > 0.0f);
 		if (iSide && !(pPoly->m_pSurface->m_Flags & SURF_INVISIBLE))
 			d3d_DrawSkyPoly(pPoly);
 
@@ -425,8 +290,8 @@ void d3d_DrawSkyWorldModel(LTObject* pObject)
 // A world model's first surface's flags.
 inline uint32 d3d_GetWorldModelSurfaceFlags(LTObject* pObject)
 {
-	if (pObject->m_pWorldBsp && pObject->IsMainWorldModel() && pObject->m_pWorldBsp->m_nPolies > 0)
-		return pObject->m_pWorldBsp->m_Polies[0]->m_pSurface->m_Flags;
+	if (((WorldModelInstance*)pObject)->m_pWorldBsp && ((WorldModelInstance*)pObject)->IsMainWorldModel() && ((WorldModelInstance*)pObject)->m_pWorldBsp->m_nPolies > 0)
+		return ((WorldModelInstance*)pObject)->m_pWorldBsp->m_Polies[0]->m_pSurface->m_Flags;
 
 	return 0;
 }
@@ -537,7 +402,7 @@ void d3d_DrawSkyObjects()
 // count the caller filled (the T-junction vertex count when FixTJunc is
 // set), so with FixTJunc some of the drawn vertices go unlit. The modern
 // build lights nVerts vertices (MODERN.md M-B28).
-void d3d_LightSkyPoly(RenderPoly* pPoly, TLVertex* pVerts, uint32 nVerts)
+void d3d_LightSkyPoly(WorldPoly* pPoly, TLVertex* pVerts, uint32 nVerts)
 {
 	LightLink* pLink;
 	LTObject* pLight;
@@ -550,7 +415,7 @@ void d3d_LightSkyPoly(RenderPoly* pPoly, TLVertex* pVerts, uint32 nVerts)
 
 	for (pLink = pPoly->m_pLights; pLink; pLink = pLink->m_pNext)
 	{
-		pLight = pLink->m_pLight;
+		pLight = ((LTObject *)pLink->m_pLight);
 		vLightPos = pLink->m_vPos;
 
 		r = (float)pLight->m_ColorR;
@@ -561,16 +426,16 @@ void d3d_LightSkyPoly(RenderPoly* pPoly, TLVertex* pVerts, uint32 nVerts)
 		b -= 255.0f - b;
 
 		g_nSkyLightsApplied++;
-		pPlane = pPoly->m_pPlane;
+		pPlane = ((RenderPlane *)pPoly->m_pPlane);
 		fDist = pPlane->DistTo(vLightPos);
 		if (fDist < 0.0f)
 			fDist = -fDist;
 
-		if (fDist >= pLight->m_LightRadius)
+		if (fDist >= ((DynamicLight*)pLight)->m_LightRadius)
 			continue;
 
-		fRadiusSqr = pLight->m_LightRadius * pLight->m_LightRadius;
-		fInvRadius = 1.0f / pLight->m_LightRadius;
+		fRadiusSqr = ((DynamicLight*)pLight)->m_LightRadius * ((DynamicLight*)pLight)->m_LightRadius;
+		fInvRadius = 1.0f / ((DynamicLight*)pLight)->m_LightRadius;
 
 		pVert = pVerts;
 #ifdef AVP2SRC_MODERN
@@ -587,9 +452,9 @@ void d3d_LightSkyPoly(RenderPoly* pPoly, TLVertex* pVerts, uint32 nVerts)
 				fDist = (float)sqrt(fDistSqr);
 				fScale = 1.0f - fDist * fInvRadius;
 
-				newR = (int32)(fScale * r) + pVert->rgba.r;
-				newG = (int32)(fScale * g) + pVert->rgba.g;
-				newB = (int32)(fScale * b) + pVert->rgba.b;
+				newR = (int32)(fScale * r) + pVert->rgb.r;
+				newG = (int32)(fScale * g) + pVert->rgb.g;
+				newB = (int32)(fScale * b) + pVert->rgb.b;
 
 				if (g_CV_Saturate)
 				{
@@ -613,9 +478,9 @@ void d3d_LightSkyPoly(RenderPoly* pPoly, TLVertex* pVerts, uint32 nVerts)
 				else if (newB < 0)
 					newB = 0;
 
-				pVert->rgba.r = (uint8)newR;
-				pVert->rgba.g = (uint8)newG;
-				pVert->rgba.b = (uint8)newB;
+				pVert->rgb.r = (uint8)newR;
+				pVert->rgb.g = (uint8)newG;
+				pVert->rgb.b = (uint8)newB;
 			}
 
 			pVert++;

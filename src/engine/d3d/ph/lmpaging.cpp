@@ -18,38 +18,14 @@
 #include <string.h>
 
 #include "ltbasedefs.h"
+#include "lightanimation.h"
+#include "textureformat.h"
+#include "worldpoly.h"
+#include "findobjinfo.h"
+#include "lmpage.h"
+#include "renderstruct.h"
+#include "sceneworld.h"
 
-
-// The texture base class (vtable 0x100483ac; TU19 has its destructor).
-class CLMTextureBase
-{
-public:
-	virtual			~CLMTextureBase() {}
-	virtual uint32	GetData()=0;
-	virtual uint32	GetPitch()=0;
-};
-
-// One lightmap page (vtable 0x100484d0).
-class CLMPage : public CLMTextureBase
-{
-public:
-					CLMPage();
-
-	virtual uint32	GetData()		{return 0;}		// 0x10035069 (both)
-	virtual uint32	GetPitch()		{return 0;}
-	virtual uint32	GetWidth()		{return 64;}	// 0x1003506c (both)
-	virtual uint32	GetHeight()		{return 64;}
-
-	uint32			m_Unused04;
-	uint32			m_Unused08;
-	uint8			*m_pBits;		// +0x0c, the allocation map (4x4 blocks)
-	uint32			m_nUsed;		// +0x10, pixels used
-	uint32			m_TextureSize;	// +0x14, bytes of texture memory
-	uint32			m_Unused18;
-	LPDIRECTDRAWSURFACE7	m_pSurface;	// +0x1c
-	LTBOOL			m_bDirty;		// +0x20
-	CLMPage			*m_pNext;		// +0x24
-};
 
 
 #define LMPAGE_SIZE			64
@@ -59,28 +35,13 @@ public:
 #define LMPAGE_SET(pBits, x, y)	((pBits)[LMPAGE_BIT(x, y) >> 3] |= (1 << (LMPAGE_BIT(x, y) & 7)))
 #define LMPAGE_TEST(pBits, x, y)	((pBits)[LMPAGE_BIT(x, y) >> 3] & (1 << (LMPAGE_BIT(x, y) & 7)))
 
-struct D3DTextureFormat
-{
-	LTLink			m_Link;			// +0x00
-	DDPIXELFORMAT	m_PF;			// +0x0c
-	uint32			m_PixelShift;	// +0x2c
-	uint32			m_PixelSize;	// +0x30
-};
-
-struct RenderStruct
-{
-	uint8			m_Pad[0x50];
-	uint32			m_SystemTexMemory;	// +0x50
-};
-
-class WorldData;
 
 // The world's lightmap pages.
 struct LMPager
 {
 	CLMPage			*m_pPages;		// +0x00
 	uint32			m_nPages;		// +0x04
-	WorldData		*m_pWorldData;	// +0x08
+	SceneWorld		*m_pWorldData;	// +0x08
 };
 
 extern LPDIRECTDRAW7	g_pDirectDraw;				// 0x1005d2a8
@@ -208,7 +169,7 @@ static CLMPage* d3d_AddLMPage(LMPager *pPager)
 	pPager->m_pPages = pPage;
 
 	g_LMPageMemory += LMPAGE_SIZE * LMPAGE_SIZE * 2;
-	g_pStruct->m_SystemTexMemory += pPage->m_TextureSize;
+	g_pStruct->m_SystemTextureMemory += pPage->m_TextureSize;
 	return pPage;
 }
 
@@ -227,113 +188,7 @@ CLMPage::CLMPage()
 }
 
 
-struct WorldPolyHeader
-{
-	uint8		m_Pad[0x2c];
-	uint16		m_LMFrame;		// +0x2c
-	uint8		m_Pad2[0x30 - 0x2e];
-};
-
-struct Surface
-{
-	uint8		m_Pad[0x30];
-	uint32		m_Flags;		// +0x30
-};
-
-
-struct SPolyVertex
-{
-	LTVector	*m_Vec;			// +0x00
-	uint8		m_Pad[0xc - 0x4];
-	float		m_U, m_V;		// +0x0c, the lightmap coordinates
-	uint8		m_Pad2[0x18 - 0x14];
-};
-
-struct WorldPoly
-{
-	uint8		m_Pad[0x14];
-	uint16		m_PageFlags;	// +0x14, low six bits: paged; 0x3800: the basis
-	uint8		m_Pad16[0x28 - 0x16];
-	LTVector	*m_pNormal;		// +0x28
-	Surface		*m_pSurface;	// +0x2c
-	uint8		m_Pad30[0x38 - 0x30];
-	LTVector	m_LMOrigin;		// +0x38
-	uint8		m_Pad44[0x48 - 0x44];
-	CLMPage		*m_pLMPage;		// +0x48
-	uint8		m_LMWidth;		// +0x4c
-	uint8		m_LMHeight;		// +0x4d
-	uint8		m_LMPageX;		// +0x4e
-	uint8		m_LMPageY;		// +0x4f
-	SPolyVertex	*m_pVertices;	// +0x50
-	uint16		m_nVertices;	// +0x54
-	uint16		m_nExtraVertices;	// +0x56
-	SPolyVertex	m_Vertices[1];	// +0x58
-
-	uint32		GetNumVertices()
-	{
-		if(m_pVertices != m_Vertices)
-			return m_nVertices + m_nExtraVertices;
-		else
-			return m_nVertices;
-	}
-};
-
-class WorldBsp;
-
-// One of the world's BSPs (only its WorldBsp is used here).
-struct WorldModelData
-{
-	uint32		m_Reserved;
-	WorldBsp	*m_pBsp;		// +0x04
-};
-
-struct LightAnim
-{
-	uint8			m_Pad[0x28];
-	uint8			m_nFrames;		// +0x28
-};
-
-class WorldData
-{
-public:
-	virtual LightAnim*	FindLightAnim(const char *pName, uint32 flags);	// +0x00
-
-	uint8			m_Pad[0xf8 - 0x4];
-	float			m_LMGridSize;	// +0xf8
-	uint8			m_Pad2[0x18c - 0xfc];
-	WorldModelData	**m_Models;		// +0x18c
-	uint32			m_nModels;		// +0x190
-};
-
 struct LMPagerHooks;
-
-class WorldBsp
-{
-public:
-	virtual void		Reserved00();
-	virtual void		Reserved04();
-	virtual void		Reserved08();
-	virtual void		Reserved0c();
-	virtual void		Reserved10();
-	virtual void		Reserved14();
-	virtual void		Reserved18();
-	virtual void		Reserved1c();
-	virtual void		Reserved20();
-	virtual void		Reserved24();
-	virtual void		Reserved28();
-	virtual void		ForEachLightAnimPoly(LMPagerHooks *pHooks);	// +0x2c
-
-	uint8				m_Pad[0x20 - 0x4];
-	WorldPoly			**m_Polies;			// +0x20
-	uint32				m_nPolies;			// +0x24
-	uint8				m_Pad2[0x84 - 0x28];
-	uint32				m_nLightAnims;		// +0x84
-	WorldPolyHeader	*m_Headers;			// +0x88
-	uint32				m_nHeaders;			// +0x8c
-	uint8				m_Pad3[0xa0 - 0x90];
-	WorldPoly		**m_LMPolies;		// +0xa0
-	uint32				m_nLMPolies;		// +0xa4
-};
 
 LMPager *g_pLMPager;						// 0x1008058c
 
@@ -394,17 +249,17 @@ LTBOOL d3d_PageInPolyLM(LMPager *pPager, WorldPoly *pPoly)
 		}
 	}
 
-	d3d_GetLMAxes((pPoly->m_PageFlags >> 11) & 7, pPoly->m_pNormal, &right, &up);
+	d3d_GetLMAxes((pPoly->m_PageFlags >> 11) & 7, ((LTVector *)pPoly->m_pPlane), &right, &up);
 
 	scale = 1.0f / LMPAGE_SIZE;
-	pEnd = &pPoly->m_Vertices[pPoly->GetNumVertices()];
-	for(pVert=pPoly->m_Vertices; pVert != pEnd; pVert++)
+	pEnd = &pPoly->m_Verts[pPoly->GetNumVertices()];
+	for(pVert=pPoly->m_Verts; pVert != pEnd; pVert++)
 	{
-		vec = *pVert->m_Vec - pPoly->m_LMOrigin;
+		vec = *pVert->m_pVec - pPoly->m_LMOrigin;
 
-		pVert->m_U = right.Dot(vec) / pPager->m_pWorldData->m_LMGridSize + 0.5f;
-		pVert->m_U = (pVert->m_U + (float)x) * scale;
-		pVert->m_V = (up.Dot(vec) / pPager->m_pWorldData->m_LMGridSize + (float)y) * scale + (0.5f / LMPAGE_SIZE);
+		pVert->m_LMU = right.Dot(vec) / pPager->m_pWorldData->m_LMGridSize + 0.5f;
+		pVert->m_LMU = (pVert->m_LMU + (float)x) * scale;
+		pVert->m_LMV = (up.Dot(vec) / pPager->m_pWorldData->m_LMGridSize + (float)y) * scale + (0.5f / LMPAGE_SIZE);
 	}
 
 	pPoly->m_LMPageX = (uint8)x;
@@ -420,9 +275,9 @@ void d3d_PageInWorldLMs(WorldBsp *pBsp)
 {
 	uint32 i;
 
-	for(i=0; i < pBsp->m_nPolies; i++)
+	for(i=0; i < pBsp->m_nLMPolies; i++)
 	{
-		if(!d3d_PageInPolyLM(g_pLMPager, pBsp->m_Polies[i]))
+		if(!d3d_PageInPolyLM(g_pLMPager, pBsp->m_LMPolies[i]))
 			break;
 	}
 }
@@ -451,13 +306,6 @@ static LTBOOL LMPager_True()
 // /O1 code like the pager's hooks, which the link folds them with.
 class LTObject;
 struct WorldLeaf;
-
-struct FindObjInfo
-{
-	static void		DefaultObjectCB(LTObject *pObject);
-	static void		DefaultLeafCB(WorldLeaf *pLeaf);
-	static int		ReturnTrue();
-};
 
 // 0x1003530c
 void FindObjInfo::DefaultObjectCB(LTObject *pObject)
@@ -522,10 +370,10 @@ void d3d_ResetLMPaging(WorldBsp *pBsp)
 	uint32 i;
 
 	for(i=0; i < pBsp->m_nHeaders; i++)
-		pBsp->m_Headers[i].m_LMFrame = 0;
+		pBsp->m_Headers[i].m_FrameCode = 0;
 
-	for(i=0; i < pBsp->m_nLMPolies; i++)
-		pBsp->m_LMPolies[i]->m_PageFlags &= ~0x3F;
+	for(i=0; i < pBsp->m_nPolies; i++)
+		pBsp->m_Polies[i]->m_PageFlags &= ~0x3F;
 }
 
 
@@ -534,8 +382,8 @@ void d3d_ClearLMPages(WorldBsp *pBsp)
 {
 	uint32 i;
 
-	for(i=0; i < pBsp->m_nLMPolies; i++)
-		pBsp->m_LMPolies[i]->m_pLMPage = LTNULL;
+	for(i=0; i < pBsp->m_nPolies; i++)
+		pBsp->m_Polies[i]->m_pLMPage = LTNULL;
 }
 
 
@@ -555,7 +403,7 @@ void d3d_TermRenderWorld(void *pWorld)
 		if(pPage->m_pSurface)
 		{
 			pPage->m_pSurface->Release();
-			g_pStruct->m_SystemTexMemory -= pPage->m_TextureSize;
+			g_pStruct->m_SystemTextureMemory -= pPage->m_TextureSize;
 		}
 
 		delete pPage;
@@ -563,14 +411,13 @@ void d3d_TermRenderWorld(void *pWorld)
 
 	pPager->m_pPages = LTNULL;
 
-	for(i=0; i < pPager->m_pWorldData->m_nModels; i++)
-		d3d_ClearLMPages(pPager->m_pWorldData->m_Models[i]->m_pBsp);
+	for(i=0; i < pPager->m_pWorldData->m_nWorldModels; i++)
+		d3d_ClearLMPages(pPager->m_pWorldData->m_WorldModels[i]->m_pWorldBsp);
 }
 
 
 // The world as the lightmap code (lightanim.cpp) takes it: this file's
-// WorldData.
-struct SceneWorld;
+// SceneWorld.
 LTBOOL d3d_UpdateAnimatedLightmap(SceneWorld *pWorld, WorldPoly *pPoly, LTBOOL bForce);	// 0x10034000 (lightanim.cpp)
 
 // 0x10035389 -- page in every lightmap of the world. Each model loop has
@@ -578,7 +425,7 @@ LTBOOL d3d_UpdateAnimatedLightmap(SceneWorld *pWorld, WorldPoly *pPoly, LTBOOL b
 LTBOOL d3d_CreateLightmapPages(void *pWorld)
 {
 	LMPager *pPager = (LMPager*)pWorld;
-	WorldData *pWorldData;
+	SceneWorld *pWorldData;
 	WorldBsp *pBsp;
 	LightAnim *pAnim;
 	uint32 i, startTime;
@@ -590,18 +437,18 @@ LTBOOL d3d_CreateLightmapPages(void *pWorld)
 
 	startTime = timeGetTime();
 
-	for(i=0; i < pWorldData->m_nModels; i++)
-		d3d_ResetLMPaging(pWorldData->m_Models[i]->m_pBsp);
+	for(i=0; i < pWorldData->m_nWorldModels; i++)
+		d3d_ResetLMPaging(pWorldData->m_WorldModels[i]->m_pWorldBsp);
 
 	pAnim = pWorldData->FindLightAnim("LightAnim_BASE", 0);
-	if(!pAnim || pAnim->m_nFrames < 1)
+	if(!pAnim || (*(uint8*)&pAnim->m_nFrames) < 1)
 		return LTFALSE;
 
-	for(i=0; i < pWorldData->m_nModels; i++)
+	for(i=0; i < pWorldData->m_nWorldModels; i++)
 	{
 		uint32 j;
 
-		pBsp = pWorldData->m_Models[i]->m_pBsp;
+		pBsp = pWorldData->m_WorldModels[i]->m_pWorldBsp;
 
 		if(pBsp->m_nLightAnims > 0)
 		{
@@ -620,9 +467,9 @@ LTBOOL d3d_CreateLightmapPages(void *pWorld)
 		}
 		else
 		{
-			for(j=0; j < pBsp->m_nLMPolies; j++)
+			for(j=0; j < pBsp->m_nPolies; j++)
 			{
-				if(!d3d_PageInPolyLM(pPager, pBsp->m_LMPolies[j]))
+				if(!d3d_PageInPolyLM(pPager, pBsp->m_Polies[j]))
 					goto Failed;
 			}
 		}
@@ -630,19 +477,19 @@ LTBOOL d3d_CreateLightmapPages(void *pWorld)
 
 	d3d_FreeLMPageBits(&pPager->m_pPages);
 
-	for(i=0; i < pWorldData->m_nModels; i++)
+	for(i=0; i < pWorldData->m_nWorldModels; i++)
 	{
 		uint32 j;
 
-		pBsp = pWorldData->m_Models[i]->m_pBsp;
+		pBsp = pWorldData->m_WorldModels[i]->m_pWorldBsp;
 
-		for(j=0; j < pBsp->m_nLMPolies; j++)
+		for(j=0; j < pBsp->m_nPolies; j++)
 		{
-			if(!(pBsp->m_LMPolies[j]->m_PageFlags & 0x3F))
+			if(!(pBsp->m_Polies[j]->m_PageFlags & 0x3F))
 			{
-				pBsp->m_LMPolies[j]->m_pLMPage = LTNULL;
+				pBsp->m_Polies[j]->m_pLMPage = LTNULL;
 			}
-			else if(!d3d_UpdateAnimatedLightmap((SceneWorld*)pWorldData, pBsp->m_LMPolies[j], LTTRUE))
+			else if(!d3d_UpdateAnimatedLightmap((SceneWorld*)pWorldData, pBsp->m_Polies[j], LTTRUE))
 			{
 				goto Failed;
 			}

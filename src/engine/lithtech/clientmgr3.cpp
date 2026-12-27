@@ -49,11 +49,11 @@
 //          CServerMgr 0x1d0 CArray1d0         <->  CClientMgr 0x02c
 //          CServerMgr 0x1e4 CArray1e4         <->  CClientMgr 0x040 (Term 0x40bfe0)
 //          CServerMgr 0x1f8 CArray1f8         <->  CClientMgr 0x054 (Term 0x415050)
-//          CServerMgr 0x21c CSub21c           <->  CClientMgr 0x078 (dtor 0x48c790)
-//          CServerMgr 0x2a0 CSub2a0           <->  CClientMgr 0x0fc (dtor 0x43c6e0)
+//          CServerMgr 0x21c CWorldTreeRootSlot           <->  CClientMgr 0x078 (dtor 0x48c790)
+//          CServerMgr 0x2a0 CShadeGridSlot           <->  CClientMgr 0x0fc (dtor 0x43c6e0)
 //          CServerMgr 0x32c CArray32c         <->  CClientMgr 0x188 (Term 0x414fa0)
 //          CServerMgr 0x340 CArray340         <->  CClientMgr 0x19c (Term 0x414fa0)
-//          CServerMgr 0x390 CSub390           <->  CClientMgr 0x1ec (ctor 0x45a470)
+//          CServerMgr 0x390 CObjectMgrBanks           <->  CClientMgr 0x1ec (ctor 0x45a470)
 //          CServerMgr 0x3f8 CSub3f8           <->  CClientMgr 0x254 (dtor 0x4128b0)
 //          CServerMgr 0x41c..0x560 (ten)      <->  CClientMgr 0x278..0x3bc
 //          CServerMgr 0x668 GlobalForce       <->  CClientMgr 0x4c4 (ctor 0x410e20
@@ -100,7 +100,7 @@
 
 #include "ltbasedefs.h"        // LTBOOL, LTRESULT, uint8/16/32, LTNULL
 #include "collection.h"       // CMoArray, LAlloc g_DefAlloc (0x004b4e88)
-#include "ltrect.h"            // LTRect -- CCmgSub11F0::m_rcArea
+#include "ltrect.h"            // LTRect -- CCmgGraphDisplay::m_rcArea
 #include "ltlink.h"            // LTLink, LTList  (0x00410e00 IS LTList::LTList)
 #include "ltcodes.h"           // LT_OK
 #include "de_error.h"          // RETURN_ERROR (CClientMgr::Init)
@@ -158,9 +158,9 @@ void con_ConsolePrint(char* pFormat, ...);                     // 0x0042e6f0
 void con_PrintColored(uint32 nColour, int nLevel, char* pFormat, ...); // 0x0041b8a0
 void con_Print(char* pFormat, ...);                            // 0x0041b8c0
 // clientconsole.cpp's spelling: an int -- what it is handed is one of the
-// dwords the 0x0042e5b0 table holds (clientdsi.cpp's sub_42e5b0).
-void con_Sub41b8e0(int p1);                                    // 0x0041b8e0
-void con_Sub41b820(int nStage);                                // 0x0041b820
+// dwords the 0x0042e5b0 table holds (clientdsi.cpp's dsi_GetKeyDown).
+void con_HandleKey(int p1);                                    // 0x0041b8e0
+void con_TermConsole(int nStage);                                // 0x0041b820
 // clientmgr2.cpp's "run a console file, if the console is up".
 void cm_RunConsoleFile(CCmgClientMgr* pClientMgr, char* pFilename); // 0x004116a0
 
@@ -180,17 +180,17 @@ uint16 dsi_GetNumCommands();                                   // 0x0042e590
 // clears, under that file's names (it defines them): key-down (key, repeat)
 // pairs counted by 0x0042e590 and key-ups counted by 0x0042e5a0.  The Update
 // drain reads the key-down keys the same way (0x0042e5b0).
-int    sub_42e5b0(uint32 nIndex);                              // 0x0042e5b0  key-down key
-int    sub_42e5c0(uint32 nIndex);                              // 0x0042e5c0  key-down repeat
-int    sub_42e5d0(uint32 nIndex);                              // 0x0042e5d0  key-up key
-void   sub_42e5e0();                                           // 0x0042e5e0  clear the key-downs
-void   sub_42e5f0();                                           // 0x0042e5f0  clear the key-ups
+int    dsi_GetKeyDown(uint32 nIndex);                              // 0x0042e5b0  key-down key
+int    dsi_GetKeyDownRep(uint32 nIndex);                              // 0x0042e5c0  key-down repeat
+int    dsi_GetKeyUp(uint32 nIndex);                              // 0x0042e5d0  key-up key
+void   dsi_ClearKeyDowns();                                           // 0x0042e5e0  clear the key-downs
+void   dsi_ClearKeyUps();                                           // 0x0042e5f0  clear the key-ups
 uint16 dsi_GetNumKeyUps();                                     // 0x0042e5a0
-// 0x00428fd0 -- clientdsi.cpp's sub_428fd0, the one-argument allocator.
+// 0x00428fd0 -- clientdsi.cpp's dalloc, the one-argument allocator.
 void*  dsi_Alloc(unsigned long nSize);                         // 0x00428fd0
-void   dsi_Sub42e570(void* p);                                 // 0x0042e570
+void   dsi_Sleep(void* p);                                 // 0x0042e570
 // 0x0042f5d0 -- clientdsi.cpp: "a singly linked list hanging off the client".
-void   dsi_Sub42f5d0(CCmgClientMgr* pClientMgr);               // 0x0042f5d0
+void   cm_FreeSurfaceEffects(CCmgClientMgr* pClientMgr);               // 0x0042f5d0
 // 0x0042f710 -- clientdsi.cpp's errorlog_Term: "flush, close, forget".
 void   errorlog_Term();                                        // 0x0042f710
 // 0x00428fa0 -- clientworld.cpp puts it in dsi.cpp: mallocs 12 bytes and
@@ -204,8 +204,8 @@ void   cmg_Handler404470(void*);                               // 0x00404470
 //  src/engine/lithtech/clientmgr2.cpp.  Declared, not redefined.
 // ----------------------------------------------------------------------- //
 void cm_ClearChain1264(CCmgClientMgr* pClientMgr);              // 0x00411cd0
-void cm_ClearList1100(LTList* pList);                           // 0x004113a0
-void cm_Sub411c80(CCmgClientMgr* pClientMgr, void* pRecord, int nFlag); // 0x00411c80
+void cm_DestroySprites(LTList* pList);                          // 0x004113a0
+void cm_RemoveObjectList(CCmgClientMgr* pClientMgr, void* pRecord, int nFlag); // 0x00411c80
 
 // ----------------------------------------------------------------------- //
 //  The rest, by address.  Each note says exactly what the shipped call site
@@ -247,7 +247,7 @@ extern ConsoleState g_ClientConsoleState;                       // 0x004b2f00
 #define g_CmgClientConsoleState (*(CCmgConsoleState*)&g_ClientConsoleState)
 void con_RemoveCommand(CCmgConsoleState* pState,
                        CCmgConsoleCommand* pCmd);               // 0x0041b340
-// counter.cpp's sub_10034f9b / cb_FreeSoundTable at their client addresses:
+// counter.cpp's cb_GetShellFunctions / cb_FreeSoundTable at their client addresses:
 // hand the module record's two entry points out, and release the record.
 void cmg_GetShellFunctions(void* pRec, void** ppCreate,
                            void** ppDelete);                    // 0x00477f10
@@ -261,16 +261,16 @@ void cmg_UnloadModule(void* pModule);                           // 0x004016f0
 // CClientMgr::Update returns its answer straight out, which is the only
 // reason the type below is LTRESULT and not void (ccclient.cpp declares the
 // same address void, having only needed the call).
-LTRESULT cmg_Sub41fc90(CCmgClientMgr* pClientMgr, uint32 nFlags);   // 0x0041fc90
+LTRESULT cmg_ProcessError(CCmgClientMgr* pClientMgr, uint32 nFlags);   // 0x0041fc90
 // 0x0041fdd0 -- __thiscall on the manager, two arguments, the pair the
 // counter gather at 0x0042c310 wrote into its third and second out-slots.
 // 0x00415810 -- __thiscall on the manager, four: the CNetMgr sub-object's
 // ADDRESS, the connection id, the gathered buffer and the first out-slot.
 // 0x00415bb0 -- __thiscall, no arguments (clientmgr2.cpp lists it).
 // 0x0040bfd0, 0x0041e920, 0x00420020, 0x00484740 -- __cdecl teardown entries.
-void cmg_Sub420020(CCmgClientMgr* p);                           // 0x00420020
-void cmg_Sub41e920();                                           // 0x0041e920
-void cmg_Sub40bfd0();                                           // 0x0040bfd0
+void tm_FreeAllTextures(CCmgClientMgr* p);                           // 0x00420020
+void cmg_TermConsoleState();                                           // 0x0041e920
+void cmg_TermSurfaces();                                           // 0x0040bfd0
 // stringbank.cpp's walk of the strings still allocated: each one handed to
 // the callback with the caller's pointer (AvP2 1.0.9.6 0x00497440 pushes
 // both).
@@ -283,8 +283,8 @@ void cmg_ReportUnfreedString(char* pString, void* pUser);       // 0x00411320
 // 0x004627d0 is clientrender.cpp's r_TermRender (ccclient.cpp names it).
 void r_TermRender(CCmgClientMgr* pClientMgr, LTBOOL bReportFailure); // 0x004627d0
 // src/engine/lithtech/clientworld.cpp: the render/texture cache flush.
-void cmg_Sub45bb30(void* pSub1ec, int nFlag);                   // 0x0045bb30
-void cmg_Sub45bc70(void* pSub1ec);                              // 0x0045bc70
+void objmgr_Init(void* pSub1ec, int nFlag);                  // 0x0045bb30
+void objmgr_Term(void* pSub1ec);                             // 0x0045bc70
 // 0x00429080 is clientrender.cpp's dfree wrapper.
 // (it is dalloc.cpp's dfree -- see the destructor)
 // 0x00439fb0 -- clientinput.cpp: "hand the caller the interface table and
@@ -354,7 +354,7 @@ public:
 // entry is slot 0x11c/4 = 71.  Seventy-one slots of nothing would be
 // seventy-one bodies this file does not own, so the one entry is reached
 // through the table by hand instead.  (name ours)
-class CCmgSub4C0
+class CCmgClientInterface
 {
 public:
 	virtual void _v000()=0;  virtual void _v004()=0;  virtual void _v008()=0;
@@ -435,9 +435,9 @@ public:
 // table's own ~CMoArray (0x00414f30).  commonmodel.cpp's CWorldTable and
 // CWorldPolyList are wider views of the same two.
 class CServerWorldRec;
-class CWorldPolyRec;
+class WorldPolyOwner;
 typedef CMoArray<CServerWorldRec*> CCmgArray188;                // +0x188
-typedef CMoArray<CWorldPolyRec*>   CCmgArray19C;                // +0x19c
+typedef CMoArray<WorldPolyOwner*>   CCmgArray19C;                // +0x19c
 
 // The members with a plain out-of-line destructor and nothing else reached.
 #define DECLARE_CMG_DTOR(cls, size)                           \
@@ -470,38 +470,19 @@ DECLARE_CMG_CTOR(CCmgTexMod,  0x14);                            // ctor 0x0045f3
 // -- which is a derived-class destructor over servermgr.h's CBankBase shape
 // (vptr, StructBank at +0x04, one dword).  They are members of the object
 // at +0x1ec (CCmgSub1EC below), whose out-of-line constructor 0x0045a470
-// stores their vptrs.  They are clientshell.cpp's CObjBankView<T> -- CServerMgr's CSub390 banks
+// stores their vptrs.  They are clientshell.cpp's CObjBankView<T> -- CServerMgr's CObjectMgrBanks banks
 // at +0x41c..+0x560 are these same ten objects -- and are declared here with
 // that file's names and bodies, token for token, so the two TUs' copies fold:
 // each teardown is the bank's own vptr, sb_FreeChunks(&m_Bank, 1), then the
 // base's 0x004a14c8.
-class StructBankView
-{
-public:
-	uint32 m_StructSize;                           // +0x00
-	uint32 m_Unknown04;                            // +0x04
-	uint32 m_Unknown08;                            // +0x08
-	uint8  m_pad_0c[0x18 - 0x0c];
-	void*  m_pFreeList;                            // +0x18  intrusive list
-};
+#include "structbankview.h"
 
 void sb_FreeChunks(StructBankView* pBank, int bAll);           // 0x00490bd0
 
 // The banks' base is bankbase.h's CBankBase.
 #include "bankbase.h"
 
-template<class T>
-class CObjBankView : public CBankBase
-{
-public:
-	virtual ~CObjBankView() { sb_FreeChunks(&m_Bank, 1); }
-	virtual void* AllocVoid();
-	virtual void  FreeVoid(void* pObj);
-	virtual void  Term();
-
-	StructBankView m_Bank;
-	uint32         m_Unknown20;
-};
+#include "objectbankview.h"
 
 #define DECLARE_ELEM(cls) class cls { public: uint8 m_pad[4]; }
 DECLARE_ELEM(CObjElem41c);
@@ -592,13 +573,13 @@ public:
 
 		// 0xbf350481 EXACTLY, which is -0.7071f and not 1/sqrt(2)
 		// (clientshell.cpp settles the same literal for CServerMgr).
-		m_Unknown30 = -0.7071f;
+		m_fGroundSlope = -0.7071f;
 	}
 
 	void Set(LTVector* pVec);                                     // 0x00410e20
 
 	uint8       m_pad_00[0x30];                                 // 0x00
-	float       m_Unknown30;                                    // 0x30
+	float       m_fGroundSlope;                                 // 0x30
 	// Slack to 0x508, where the CSBase pointer starts.  CServerMgr's
 	// GlobalForceControl ends at its own +0x40 (servermgr.h: "the record ends
 	// at 0x6a8"), which is 0x4c4 + 0x40 = 0x504 here; the last four bytes are
@@ -926,8 +907,8 @@ public:
 
 	// The vptr the twenty-five declarations above produce IS the object's
 	// +0x00, so the fields start at +0x04.
-	uint32            m_Unknown04;                              // 0x004
-	uint32            m_Unknown08[0x47];                        // 0x008 .. 0x124
+	uint32            m_dwProviderID;                           // 0x004
+	uint32            m_InitSoundInfo[0x47];                    // 0x008 .. 0x124
 	// The two gates every sound entry tests, in that order.
 	void*             m_pSoundDriver;                           // 0x124 (0x8a8)
 	uint32            m_bSoundEnabled;                          // 0x128 (0x89c)
@@ -950,11 +931,11 @@ public:
 	uint8             m_pad_26e[0x270 - 0x26e];
 	void*             m_pSWVoices;                              // 0x270
 	LTList            m_SWVoiceList;                            // 0x274
-	CCmgSndBank284    m_Bank284;                                // 0x284
+	CCmgSndBank284    m_SoundDataBank;                          // 0x284
 	LTList            m_SoundDataList;                          // 0x2a8
-	CCmgSndBank2B8    m_Bank2b8;                                // 0x2b8
-	CCmgSndBank2DC    m_Bank2dc;                                // 0x2dc
-	CCmgSndBank300    m_Bank300;                                // 0x300
+	CCmgSndBank2B8    m_SoundBank0;                             // 0x2b8
+	CCmgSndBank2DC    m_SoundBank1;                             // 0x2dc
+	CCmgSndBank300    m_SoundBank2;                             // 0x300
 	// Every live sound, densely packed (clientsoundmgr.cpp's
 	// m_pSoundInstances), and the count after it.
 	void*             m_pSoundInstances[256];                   // 0x324
@@ -964,33 +945,33 @@ public:
 	LTVector          m_vListenerVel;                           // 0x738
 	LTVector          m_vListenerUp;                            // 0x744
 	LTVector          m_vListenerForward;                       // 0x750  (0,0,1)
-	float             m_f75c;                                   // 0x75c  1.0f
-	uint32            m_Unknown760;                             // 0x760
+	float             m_fListenerRightX;                        // 0x75c  1.0f
+	uint32            m_nListenerRightYZ;                       // 0x760
 	LTVector          m_vUnknown764;                            // 0x764  (0,0,1)
 	uint32            m_Unknown770;                             // 0x770
-	uint32            m_Unknown774;                             // 0x774  1
-	float             m_f778;                                   // 0x778  1.0f
+	uint32            m_bListenerInClient;                      // 0x774  1
+	float             m_fDistanceFactor;                        // 0x778  1.0f
 	uint8             m_nSoundsHeard;                           // 0x77c (0xf00)  zero-extended
 	uint8             m_pad_77d[0x780 - 0x77d];
 	// 0x00415810 appends its body to the counter report, sends it on its
 	// own (id 8) when it does not fit, and cuts it back to the id byte.
 	CCmgServerMessage m_Packet;                                 // 0x780 (0xf04)
-	uint32            m_Unknown7e4;                             // 0x7e4
-	uint32            m_Unknown7e8;                             // 0x7e8
-	uint32            m_Unknown7ec;                             // 0x7ec
-	uint32            m_Unknown7f0;                             // 0x7f0
-	uint32            m_Unknown7f4;                             // 0x7f4
-	uint32            m_Unknown7f8;                             // 0x7f8
-	float             m_f7fc;                                   // 0x7fc  0.1f
-	float             m_f800;                                   // 0x800  1.0f
-	uint32            m_Unknown804;                             // 0x804
-	uint32            m_Unknown808;                             // 0x808
-	uint32            m_Unknown80c;                             // 0x80c
+	uint32            m_bConvert16To8;                          // 0x7e4
+	uint32            m_bReverbA;                               // 0x7e8
+	uint32            m_bReverbB;                               // 0x7ec
+	uint32            m_dwAcoustics;                            // 0x7f0
+	uint32            m_fReflectTime;                           // 0x7f4
+	uint32            m_fVolume;                                // 0x7f8
+	float             m_fDecayTime;                             // 0x7fc  0.1f
+	float             m_fDamping;                               // 0x800  1.0f
+	uint32            m_dwLastUpdateTime;                       // 0x804
+	uint32            m_dwNextCommitTime;                       // 0x808
+	uint32            m_bCommitChanges;                   // 0x80c
 	// AVP2: 0x100 bytes filled with 0x64 (Primal Hunt's 0x0049c088,
 	// AvP2 1.0.9.6 0x00492666: `rep stos` of 0x40 dwords of 0x64646464).
 	// It is a MEMBER's constructor: the fill runs after m_Packet's and
 	// before CSoundMgr's own vptr store.  (names ours)
-	CCmgFill810Q513   m_Unknown810;                             // 0x810
+	CCmgFill810Q513   m_TypeVolumes;                            // 0x810
 };                                                              // 0x910
 
 // src/engine/lithtech/clientworld.cpp's CDemoMgrView at +0x158c.  Its
@@ -1007,10 +988,10 @@ public:
 	LTBOOL   IsRunning();                                       // 0x0042bfd0
 	// 0x0042c5f0 -- the per-frame clock: it ANSWERS (0x0042c6bf `xor
 	// %eax,%eax`, and the 0x0042c6d0 failure goes straight out in %eax).
-	LTRESULT Sub42c5f0();                                       // 0x0042c5f0
+	LTRESULT UpdateClock();                                       // 0x0042c5f0
 	// 0x0042c6d0 -- the playback step (demodtx.cpp's reader; thiscall, one
 	// argument).
-	LTRESULT Sub42c6d0(int nFlag);                              // 0x0042c6d0
+	LTRESULT ReadFrameSync(int nFlag);                              // 0x0042c6d0
 	// 0x0042c310 -- five arguments, three out-slots and a 1KB buffer, plus
 	// the "the demo/counter machinery is live" flag the caller computes.
 	void   GatherCounters(uint32* pOut1, uint32* pOut2, char* pBuffer,
@@ -1032,14 +1013,7 @@ float cmg_GetClock();                                           // 0x00489600
 // collelem.cpp's seventeen-record counter table at 0x004b3098.
 // collelem.cpp defines it (g_CounterTableQ428); declared here under that
 // file's names with the same four fields.
-class CCounterEntryQ428
-{
-public:
-	uint32* m_pCounter;
-	char*   m_pName;
-	uint32  m_nMin;
-	uint32  m_nMax;
-};
+#include "countertypes.h"
 typedef CCounterEntryQ428 CCmgCounterRec;
 extern CCounterEntryQ428 g_CounterTableQ428[17];               // 0x004b3098
 #define g_CmgCounters g_CounterTableQ428
@@ -1067,22 +1041,8 @@ uint32 g_nCntUpdateSoundsQ513;
 // the 0x15d4 the drain below walks, and the destructor 0x004445a0 is the one
 // clientshell.cpp already pins as LThread's (CServerThread carries the same
 // base at CServerMgr+0xac4).  The constructor is the client's own.
-class CCmgThreadMessage
-{
-public:
-	CCmgThreadMessage();                                        // 0x004441a0
-	uint8 m_pad_00[0x20];       // 32 bytes -- the `sub $0x20,%esp` frame
-};
+#include "threadtypes.h"
 
-class CCmgThreadQueue
-{
-public:
-	// 0x00444400 -- LThreadQueue::GetMessage(pMsg, bWait).  LT_OK when one
-	// came off, which is why the drain runs WHILE the answer is zero.
-	LTRESULT GetMessage(CCmgThreadMessage* pMsg, LTBOOL bWait);
-
-	uint8 m_pad_00[0x28];
-};
 
 class CCmgThread
 {
@@ -1095,8 +1055,8 @@ public:
 	void     Term(LTBOOL bWaitForThread);                       // 0x00444710
 
 	void*           m_pVtable;                                  // 0x00
-	CCmgThreadQueue m_IncomingQueue;                            // 0x04
-	CCmgThreadQueue m_OutgoingQueue;                            // 0x2c
+	LThreadQueueQ414 m_IncomingQueue;                            // 0x04
+	LThreadQueueQ414 m_OutgoingQueue;                            // 0x2c
 	uint8           m_pad_54[0x160c - 0x15fc];
 };
 
@@ -1117,46 +1077,46 @@ public:
 // The two arrays are collection.h's CMoArray<T, DefaultCache> (collelem.cpp
 // pins both: vtable 0x004a2190 holds a 4-byte T, 0x004a2160 the 0x1c-byte
 // element below, whose releaser BaseDelete<T1C> is 0x0042bb60).  The rest of
-// the layout is cmgsurf.cpp's CSub11F0Q428.  REAL HOME of the destructor:
+// the layout is cmgsurf.cpp's CGraphDisplayQ428.  REAL HOME of the destructor:
 // the unnamed client TU at 0x00429810..0x0042a04f (cmgsurf.cpp PART C).
-class CCmgElem08
+class CCmgGraphSample
 {
 public:
-	CCmgElem08() { m_f00 = 1.0f; m_n04 = 0; }                  // 0x0042bb4a
+	CCmgGraphSample() { m_fValue = 1.0f; m_Color = 0; }                  // 0x0042bb4a
 
-	float  m_f00;                                               // +0x00
-	uint32 m_n04;                                               // +0x04
+	float  m_fValue;                                            // +0x00
+	uint32 m_Color;                                             // +0x04
 };
 
-class CCmgElem1C
+class CCmgGraphSlot
 {
 public:
 	// ONE constructor with defaulted arguments. It is expanded in BaseNew
 	// (0x0042bbd0) and CALLED out of line as 0x0042b580 (push 0; push 0) by
 	// InternalNiceSetSize's placement new.  m_n00/m_n04 are INITIALISERS:
 	// 0x0042bc19 and 0x0042b592 store them before the member array's vptr.
-	CCmgElem1C(uint32 n00 = 0, uint32 n04 = 0)
-		: m_n00(n00), m_n04(n04) { m_Array08.Init(0, 0x400); }  // 0x0042b580
+	CCmgGraphSlot(uint32 n00 = 0, uint32 n04 = 0)
+		: m_n00(n00), m_pItem(n04) { m_Samples.Init(0, 0x400); }  // 0x0042b580
 
 	uint32 m_n00;                                               // +0x00
-	uint32 m_n04;                                               // +0x04
-	CMoArray<CCmgElem08, DefaultCache> m_Array08;               // +0x08
+	uint32 m_pItem;                                             // +0x04
+	CMoArray<CCmgGraphSample, DefaultCache> m_Samples;          // +0x08
 };
 
-class CCmgSub11F0
+class CCmgGraphDisplay
 {
 public:
-	CCmgSub11F0();                                              // 0x00429a80
-	~CCmgSub11F0();                                             // 0x00429b40
+	CCmgGraphDisplay();                                         // 0x00429a80
+	~CCmgGraphDisplay();                                        // 0x00429b40
 
 	LTRESULT Flush();                                           // 0x00429ca0
-	// 0x00429bc0 -- cmgsurf.cpp's CSub11F0Q428::Init (the client interface
+	// 0x00429bc0 -- cmgsurf.cpp's CGraphDisplayQ428::Init (the client interface
 	// and the screen rectangle); the last call CClientMgr::Init makes.
 	LTRESULT Init(void* pClientDE, LTRect* pRect);
 
 	void*                               m_pClientDE;            // 0x00
 	CMoArray<uint32, DefaultCache>      m_Array04;              // 0x04
-	CMoArray<CCmgElem1C, DefaultCache>  m_Array18;              // 0x18
+	CMoArray<CCmgGraphSlot, DefaultCache>  m_Slots;             // 0x18
 	uint32                              m_Unknown2c;            // 0x2c
 	uint32                              m_Unknown30;            // 0x30
 	uint32                              m_Unknown34;            // 0x34
@@ -1225,34 +1185,34 @@ public:
 	CCmgMusicList m_SecondaryDefs;                              // 0x040
 	CCmgMusicList m_MotifDefs;                                  // 0x048
 	CCmgMusicList m_BandList;                                   // 0x050
-	CCmgMusicList m_Unknown58List;                              // 0x058
-	CCmgMusicList m_Unknown60List;                              // 0x060
+	CCmgMusicList m_StyleList;                                  // 0x058
+	CCmgMusicList m_DLSBankList;                                // 0x060
 	CCmgMusicList m_PendingList;                                // 0x068
 	// AVP2: a list more on each side of m_pQueueAfter than NOLF's -- the
 	// constructor zeroes seven pairs before it and three after (Primal
-	// Hunt's 0x0044b970), and the factory allocates 0x110, not 0xfc.
-	// Which of the lists is the new one is not known.  (names ours)
-	CCmgMusicList m_Unknown70List;                              // 0x070
+	// Hunt's 0x0044b970), and the factory allocates 0x110, not 0xfc.  The new
+	// ones are the pending secondaries and the primary list (clientmusic.h).
+	CCmgMusicList m_PendingSecondaryList;                       // 0x070
 	void*         m_pQueueAfter;                                // 0x078
-	CCmgMusicList m_SecondaryList;                              // 0x07c
-	CCmgMusicList m_MotifList;                                  // 0x084
-	CCmgMusicList m_Unknown8cList;                              // 0x08c
+	CCmgMusicList m_PrimaryList;                                // 0x07c
+	CCmgMusicList m_SecondaryList;                              // 0x084
+	CCmgMusicList m_MotifList;                                  // 0x08c
 	uint8         m_CriticalSection[24];                        // 0x094
 	int           m_nCurIntensity;                              // 0x0ac
 	int           m_nNumIntensities;                            // 0x0b0
 	int           m_nInitialIntensity;                          // 0x0b4
 	int           m_nInitialVolume;                             // 0x0b8
-	// AVP2: and a dword more before the synth settings, which the shipped
-	// constructor sets at +0xc0..+0xc8.  (name ours)
-	int           m_nUnknownBc;                                 // 0x0bc
+	// AVP2: the level's VOLUMEOFFSET, before the synth settings, which the
+	// shipped constructor sets at +0xc0..+0xc8.
+	int           m_nVolumeOffset;                              // 0x0bc
 	int           m_nNumPChannels;                              // 0x0c0
 	int           m_nNumVoices;                                 // 0x0c4
 	int           m_nSynthSampleRate;                           // 0x0c8
 	void*         m_aIntensities;                               // 0x0cc
 	int           m_nNumTransitions;                            // 0x0d0
 	void*         m_aTransitions;                               // 0x0d4
-	char*         m_pUnknownC4;                                 // 0x0d8
-	char*         m_pUnknownC8;                                 // 0x0dc
+	char*         m_sWorkingDir1;                               // 0x0d8
+	char*         m_sWorkingDir2;                               // 0x0dc
 	uint8         m_pad_e0[0x110 - 0xe0];
 };
 
@@ -1316,7 +1276,7 @@ public:
 	uint8            m_pad_1d0[0x1f0 - 0x1d0];
 };
 
-// The object at +0x1ec (clientshell.cpp's CSub390, CServerMgr+0x390): one
+// The object at +0x1ec (clientshell.cpp's CObjectMgrBanks, CServerMgr+0x390): one
 // out-of-line constructor (0x0045a470, which stores its vptr and builds the
 // eleven object banks) and a compiler-written destructor, which ~CClientMgr
 // expands -- the first bank's destructor called (0x004128b0), the other ten
@@ -1373,26 +1333,26 @@ public:
 	// Reached from this run but defined elsewhere.
 	void  SetGlobals();                                         // 0x00410620
 	void  Disconnect();                                         // 0x00410350
-	void  HandleThreadMessage(CCmgThreadMessage* pMsg);         // 0x00410640
-	void  Sub41fdd0(uint32* pCommands, int nCommands);          // 0x0041fdd0
+	void  HandleThreadMessage(LThreadMessage* pMsg);         // 0x00410640
+	void  NotifyCommands(uint32* pCommands, int nCommands);          // 0x0041fdd0
 	LTRESULT SetupError(LTRESULT dResult, ...);                 // 0x0041fc60
-	void  Sub415810(CCmgNetMgr* pNetMgr, uint32 nConnID,
+	void  SendClientUpdate(CCmgNetMgr* pNetMgr, uint32 nConnID,
 	                uint32* pChanges, int nChanges);            // 0x00415810
-	void  Sub415bb0();                                          // 0x00415bb0
-	void  Sub410500();                                          // 0x00410500
+	void  RunFrameUpdates();                                          // 0x00415bb0
+	void  TermMusic();                                          // 0x00410500
 	// 0x0041fe30 -- lt2new2.cpp's CountFrame (the rate tracker tick).
 	void  CountFrame();                                         // 0x0041fe30
 
 public:
 	// ---- the prefix CServerMgr carries at 0x1a4 (see the head of file) ----
 	CCmgWorld        m_World;                                   // 0x0000
-	CCmgSub1EC       m_Sub1ec;                                  // 0x01f0
+	CCmgSub1EC       m_ObjectMgr;                                   // 0x01f0
 	uint8            m_pad_3e4[0x410 - 0x3e4];
 	// clientmgr2.cpp's eleven sixteen-byte records; the destructor's
 	// `mov $0xb,%edi` / `add $0x10,%esi` loop is what proves both numbers.
-	uint8            m_Records40c[0xb0];                        // 0x0410
-	CCmgSub4BC*      m_pSub4bc;                                 // 0x04c0
-	CCmgSub4C0*      m_pSub4c0;                                 // 0x04c4
+	uint8            m_ObjectLists[0xb0];                       // 0x0410
+	CCmgSub4BC*      m_pObjectHelper;                           // 0x04c0
+	CCmgClientInterface*      m_pClientDE;                      // 0x04c4
 	CCmgForceControl m_ForceControl;                            // 0x04c8
 	// clientmgr2.cpp's m_pCollisionInfo; Init zeroes it (0x0040fbd5).
 	void*            m_pCollisionInfo;                          // 0x0508
@@ -1404,21 +1364,21 @@ public:
 	// destructor.
 	CCmgCSBase*      m_pCSBase;                                 // 0x050c
 	CCmgNetMgr       m_NetMgr;                                  // 0x0510
-	void*            m_Unknown610;                              // 0x0614  two loaded modules
-	void*            m_Unknown614;                              // 0x0618
-	void*            m_Unknown618;                              // 0x061c  the shell's module record
+	void*            m_hResModule;                              // 0x0614  two loaded modules
+	void*            m_hLocResModule;                           // 0x0618
+	void*            m_pShellModule;                            // 0x061c  the shell's module record
 	IClientShell*    m_pClientShell;                            // 0x0620  (clientmgr.h)
-	uint8            m_Flag620;                                 // 0x0624  a BYTE store
+	uint8            m_cErrorStringFirst;                       // 0x0624  a BYTE store
 	uint8            m_pad_625[0x754 - 0x625];
-	uint32           m_Unknown750[6];                           // 0x0754  six dwords, zeroed
-	float            m_Scale768;                                // 0x076c  the three
-	float            m_Scale76c;                                // 0x0770  1.0f
-	float            m_Scale770;                                // 0x0774  stores
+	uint32           m_GlobalLight[6];                          // 0x0754  six dwords, zeroed
+	float            m_fGlobalLightScaleX;                      // 0x076c  the three
+	float            m_fGlobalLightScaleY;                      // 0x0770  1.0f
+	float            m_fGlobalLightScaleZ;                      // 0x0774  stores
 	// AVP2: three more floats, also set to 1.0f by the factory
 	// (0x00412562..0x0041256e).  (names ours)
-	float            m_Scale778;                                // 0x0778
-	float            m_Scale77c;                                // 0x077c
-	float            m_Scale780;                                // 0x0780
+	float            m_fGlobalVertexTintX;                      // 0x0778
+	float            m_fGlobalVertexTintY;                      // 0x077c
+	float            m_fGlobalVertexTintZ;                      // 0x0780
 	CCmgSoundMgr     m_SoundMgr;                                // 0x0784 .. 0x1094
 	uint8            m_pad_1094[0x10dc - 0x1094];
 	// The CD-audio module's two entries.  The pause one takes a flag, the
@@ -1435,30 +1395,30 @@ public:
 	char             m_szCDAudioDLL[0x10f4 - 0xff4];            // 0x1104
 	// A bare LTLink, tied off by hand and drained by 0x00411340: the walk
 	// there follows +0x04 round to the head and keeps NO count.
-	LTLink           m_Link10f4;                                // 0x1204
-	LTList           m_List1100;                                // 0x1210
-	LTList           m_List1110;                                // 0x1220
-	CCmgStructBank   m_Bank1120;                                // 0x1230
-	CCmgBank113C     m_Bank113c;                                // 0x124c
+	LTLink           m_Models;                                  // 0x1204
+	LTList           m_Sprites;                                 // 0x1210
+	LTList           m_Textures;                                // 0x1220
+	CCmgStructBank   m_ObjectRecBank;                           // 0x1230
+	CCmgBank113C     m_TextureBank;                             // 0x124c
 	// Fifteen dwords set to -1 by the destructor (`rep stos` with ecx=0xf)
 	// and by cm_OnShellTerm, which is what proves the count twice.
-	int32            m_Handles1160[15];                         // 0x1270
+	int32            m_SkyObjects[15];                          // 0x1270
 	uint16           m_Unknown119c;                             // 0x12ac  a WORD store
 	uint8            m_pad_119e[0x11a0 - 0x119e];
 	CCmgSkyDef       m_SkyDef;                                  // 0x12b0
-	int32            m_Unknown11d0;                             // 0x12e0  -1 in the init list
+	int32            m_Version;                                 // 0x12e0  -1 in the init list
 	int32            m_Unknown11d4;                             // 0x12e4  -1 in the init list
 	struct CCmgSurfaceEffect* m_pSurfaceEffects;                // 0x12e8  0x0041fc46
-	void*            m_pUnknown11dc;                            // 0x12ec  freed by 0x00429080
-	uint32           m_Unknown11e0;                             // 0x12f0
+	void*            m_pSlots;                                  // 0x12ec  freed by 0x00429080
+	uint32           m_nSlots;                                  // 0x12f0
 	CCmgRateTracker  m_RateTracker;                             // 0x12f4
-	CCmgSub11F0      m_Sub11f0;                                 // 0x1300
+	CCmgGraphDisplay      m_GraphDisplay;                       // 0x1300
 	float            m_fPrevTime;                               // 0x1364  (demodtx.cpp)
 	// A FLOAT: 0x00415829 `flds 0x1258` / `fadds 0x14f4`.  (name ours)
 	float            m_fFrameTime;                              // 0x1368  handed to UpdateSounds
 	float            m_fCurTime;                                // 0x136c  GetTime's field
 	uint32           m_Unknown1260;                             // 0x1370
-	void*            m_pChain1264;                              // 0x1374  (clientmgr2.cpp)
+	void*            m_pSpriteInsts;                            // 0x1374  (clientmgr2.cpp)
 	uint8            m_pad_1268[0x12ac - 0x1268];
 	// Two banks of 255 on/off bytes, one per command, indexed first by
 	// m_nCommandBank (0x0041fdff: `shl $8; sub` is the *255 stride).
@@ -1468,14 +1428,14 @@ public:
 	// What 0x00415810 last sent: the first 0x40 bytes of the change list,
 	// how many, the time since, and the rate byte.  (names ours)
 	uint8            m_LastChanges[0x40];                       // 0x15c0
-	uint32           m_Unknown14f0;                             // 0x1600  the count
-	float            m_Unknown14f4;                             // 0x1604  time since the send
+	uint32           m_nLastChanges;                            // 0x1600  the count
+	float            m_fTimeSinceUpdate;                        // 0x1604  time since the send
 	uint8            m_nLastRate;                               // 0x1608
 	uint8            m_pad_14f9[0x14fc - 0x14f9];
 	// Three dwords CClientMgr::Init zeroes.  (names ours)
-	uint32           m_Unknown14fc;                             // 0x160c
-	uint32           m_Unknown1500;                             // 0x1610
-	uint32           m_Unknown1504;                             // 0x1614
+	uint32           m_fAxisOffsetX;                            // 0x160c
+	uint32           m_fAxisOffsetY;                            // 0x1610
+	uint32           m_fAxisOffsetZ;                            // 0x1614
 	// clientmgr.h: a table of plain function pointers, not an object; the
 	// destructor calls its second entry with the table itself.
 	void**           m_pInput;                                  // 0x1618
@@ -1485,21 +1445,21 @@ public:
 	uint8            m_pad_1510[0x1514 - 0x1510];
 	uint32           m_Unknown1514;                             // 0x1624
 	LTBOOL           m_bConsoleReady;                           // 0x1628  (clientmgr2.cpp)
-	uint32           m_Unknown151c;                             // 0x162c
-	uint32           m_Unknown1520;                             // 0x1630
-	uint32           m_Unknown1524;                             // 0x1634
-	uint32           m_Unknown1528;                             // 0x1638
-	uint32           m_Unknown152c;                             // 0x163c
+	uint32           m_bInputEnabled;                           // 0x162c
+	uint32           m_bTrackingDevices;                        // 0x1630
+	uint32           m_ModelHookFn;                             // 0x1634
+	uint32           m_pModelHookUser;                          // 0x1638
+	uint32           m_bRendering;                              // 0x163c
 	uint32           m_Unknown1530;                             // 0x1640  1 in the ctor, 0 in the dtor
 	CCmgFileMgr*     m_pFileMgr;                                // 0x1644
 	// The resource trees Init was given: all twenty pointers are copied
 	// (`mov $0x14,%ecx; rep movsl`, 0x0040f98b) and the count kept.
 	char*            m_ResTrees[20];                            // 0x1648
-	uint32           m_Unknown1588;                             // 0x1698  m_nResTrees
+	uint32           m_nResTrees;                               // 0x1698  m_nResTrees
 	CCmgDemoMgr      m_DemoMgr;                                 // 0x169c
-	CCmgThread       m_Thread;                                  // 0x16b8
-	CCmgRefCounted*  m_pRefCounted160c;                         // 0x171c
-	CCmgSub1610*     m_pSub1610;                                // 0x1720
+	CCmgThread       m_LoadThread;                              // 0x16b8
+	CCmgRefCounted*  m_pPlaceholderModel;                       // 0x171c
+	CCmgSub1610*     m_pVideoMgr;                               // 0x1720
 	// cursor_Create's CLTCursor (0x0040fbe0, cltcursor.cpp).
 	void*            m_pCursor;                                 // 0x1724
 	CCmgTexMod       m_TexMod;                                  // 0x1728
@@ -1569,13 +1529,13 @@ extern int g_CV_DebugNumSounds;                                 // 0x004b32e4  "
 // What Init reaches outside this run.  (names ours where not cited)
 void r_InitRenderStruct(int bFullClear);                        // 0x00462110
 void phys_ResetMoveCounter();                                   // 0x004451a0
-CCmgSub4C0* cmg_CreateClientDE(CCmgClientMgr* pClientMgr);      // 0x00404b90
+CCmgClientInterface* cmg_CreateClientDE(CCmgClientMgr* pClientMgr); // 0x00404b90
 void fm_AddTrees(CCmgFileMgr* pMgr, char** pNames, int nNames,
                  int* pTypes, int* pnAdded);                    // 0x00404520
 LTRESULT cmg_InitClientShellDE(CCmgClientMgr* pClientMgr);      // 0x0042e230
 void cmg_InitConsole();                                         // 0x0041e890
 // 0x0041b830 -- clientconsole.cpp: the console's InitLines, forwarded.
-void con_Sub41b830();                                           // 0x0041b830
+void con_InitLines();                                           // 0x0041b830
 int  dsi_IsInputEnabled();                                      // 0x0042e580
 void dsi_OpenLog();                                             // 0x0042f6c0
 // clientinput.cpp's spelling: HWND and HINSTANCE, declared bare.
@@ -1596,8 +1556,8 @@ void cm_ParseConsoleCommands(CCmgClientMgr* pClientMgr, char* pCommands,
 void cm_RunPlusCommands(CCmgClientMgr* pClientMgr, int nStage,
                         struct CCmdArgsQ503* pArgs);           // 0x00411600
 // clientmgr2.cpp / clientconsole.cpp's name and type for 0x004b2f44.
-class CClientMgrView;
-extern CClientMgrView* g_pConsoleClientMgr;                     // 0x004b2f44
+class CClientMgr;
+extern CClientMgr* g_pConsoleClientMgr;                     // 0x004b2f44
 extern int g_CV_NullRender;                                     // 0x004b32a4  "NullRender"
 
 // The engine version pair at +0x11d0 (clientwin.cpp's CluVersionView):
@@ -1634,17 +1594,17 @@ LTRESULT CCmgClientMgr::Init(char** pResTrees, uint32 nResTrees, char* pCommands
 	SetGlobals();
 
 	m_nLastRate    = 10;
-	m_Unknown151c  = 1;
-	m_Unknown1520  = 0;
+	m_bInputEnabled  = 1;
+	m_bTrackingDevices  = 0;
 	m_nFrameCode   = 0;
 
-	m_World.m_WorldTree.SetCodeSource(&m_Sub1ec);
+	m_World.m_WorldTree.SetCodeSource(&m_ObjectMgr);
 
-	m_pSub4c0 = cmg_CreateClientDE(this);
+	m_pClientDE = cmg_CreateClientDE(this);
 
-	m_Unknown1504 = 0;
-	m_Unknown1500 = 0;
-	m_Unknown14fc = 0;
+	m_fAxisOffsetZ = 0;
+	m_fAxisOffsetY = 0;
+	m_fAxisOffsetX = 0;
 
 	memset(m_CommandStates, 0, sizeof(m_CommandStates));
 	m_nCommandBank = 0;
@@ -1655,33 +1615,33 @@ LTRESULT CCmgClientMgr::Init(char** pResTrees, uint32 nResTrees, char* pCommands
 	if (nResTrees == 0)
 	{
 		SetupError(LT_NOGAMERESOURCES);
-		cmg_Sub41fc90(this, LT_NOGAMERESOURCES | ERROR_SHUTDOWN);
+		cmg_ProcessError(this, LT_NOGAMERESOURCES | ERROR_SHUTDOWN);
 		RETURN_ERROR(1, "CClientMgr::Init", LT_NOGAMERESOURCES);
 	}
 
 	memcpy(m_ResTrees, pResTrees, sizeof(m_ResTrees));
-	m_Unknown1588 = nResTrees;
+	m_nResTrees = nResTrees;
 
 	fm_AddTrees(m_pFileMgr, pResTrees, nResTrees, treeTypes, &nTreesAdded);
 	if (nTreesAdded == 0)
 	{
 		SetupError(LT_CANTLOADGAMERESOURCES, pResTrees[0]);
-		cmg_Sub41fc90(this, LT_CANTLOADGAMERESOURCES);
+		cmg_ProcessError(this, LT_CANTLOADGAMERESOURCES);
 		RETURN_ERROR(1, "CClientMgr::Init", LT_CANTLOADGAMERESOURCES);
 	}
 
 	dResult = cmg_InitClientShellDE(this);
 	if (dResult != LT_OK)
 	{
-		cmg_Sub41fc90(this, dResult | ERROR_SHUTDOWN);
+		cmg_ProcessError(this, dResult | ERROR_SHUTDOWN);
 		return dResult;
 	}
 
 	cmg_InitConsole();
-	con_Sub41b830();
+	con_InitLines();
 
-	dsi_GetEngineVersion((CEngineVersionQ42E*)&m_Unknown11d0);
-	((CCmgVersion*)&m_Unknown11d0)->GetString(szVersion, sizeof(szVersion));
+	dsi_GetEngineVersion((CEngineVersionQ42E*)&m_Version);
+	((CCmgVersion*)&m_Version)->GetString(szVersion, sizeof(szVersion));
 	sprintf(szCommand, "version %s", szVersion);
 	con_RunString(&g_CmgClientConsoleState, szCommand);
 
@@ -1689,12 +1649,12 @@ LTRESULT CCmgClientMgr::Init(char** pResTrees, uint32 nResTrees, char* pCommands
 	{
 		if (!((LTBOOL (*)(void**, CCmgConsoleState*))m_pInput[0])(m_pInput, &g_CmgClientConsoleState))
 		{
-			cmg_Sub41fc90(this, LT_CANTINITIALIZEINPUT | ERROR_SHUTDOWN);
+			cmg_ProcessError(this, LT_CANTINITIALIZEINPUT | ERROR_SHUTDOWN);
 			RETURN_ERROR(1, "CClientMgr::Init", LT_CANTINITIALIZEINPUT);
 		}
 	}
 
-	g_pConsoleClientMgr = (CClientMgrView*)this;
+	g_pConsoleClientMgr = (CClientMgr*)this;
 	cm_ParseConsoleCommands(this, pCommands, 2);
 	cm_RunPlusCommands(this, 2, pArgs);
 
@@ -1717,12 +1677,12 @@ LTRESULT CCmgClientMgr::Init(char** pResTrees, uint32 nResTrees, char* pCommands
 	r_GetRequestedMode(&mode);
 	dResult = m_pClientShell->OnEngineInitialized(&mode, &m_NetMgr.m_guidApp);
 
-	m_pSub1610 = cmg_CreateVideoMgr(this, "BINK");
-	if (m_pSub1610)
-		m_pSub1610->_v0c();
+	m_pVideoMgr = cmg_CreateVideoMgr(this, "BINK");
+	if (m_pVideoMgr)
+		m_pVideoMgr->_v0c();
 
 	rcScreen.Init(0, 0, mode.m_Width, mode.m_Height);
-	m_Sub11f0.Init(m_pSub4c0, &rcScreen);
+	m_GraphDisplay.Init(m_pClientDE, &rcScreen);
 
 	g_WonPtrQ503 = LTNULL;
 
@@ -1935,7 +1895,7 @@ void CCmgClientMgr::TermClientShell()
 
 	g_WonPtrQ503 = LTNULL;
 
-	m_Unknown1524 = 0;
+	m_ModelHookFn = 0;
 
 	pCur = g_CmgClientConsoleState.m_CommandHead.m_pNext;
 	while (pCur && pCur != &g_CmgClientConsoleState.m_CommandHead)
@@ -1955,26 +1915,26 @@ void CCmgClientMgr::TermClientShell()
 	if (pShell)
 	{
 		m_pClientShell = LTNULL;
-		cmg_GetShellFunctions(m_Unknown618, &pCreate, (void**)&pDelete);
+		cmg_GetShellFunctions(m_pShellModule, &pCreate, (void**)&pDelete);
 		pDelete(pShell);
 	}
 
-	if (m_Unknown618)
+	if (m_pShellModule)
 	{
-		cmg_FreeShellRecord(m_Unknown618);
-		m_Unknown618 = LTNULL;
+		cmg_FreeShellRecord(m_pShellModule);
+		m_pShellModule = LTNULL;
 	}
 
-	if (m_Unknown610)
+	if (m_hResModule)
 	{
-		cmg_UnloadModule(m_Unknown610);
-		m_Unknown610 = LTNULL;
+		cmg_UnloadModule(m_hResModule);
+		m_hResModule = LTNULL;
 	}
 
-	if (m_Unknown614)
+	if (m_hLocResModule)
 	{
-		cmg_UnloadModule(m_Unknown614);
-		m_Unknown614 = LTNULL;
+		cmg_UnloadModule(m_hLocResModule);
+		m_hLocResModule = LTNULL;
 	}
 }
 
@@ -2005,9 +1965,9 @@ void CCmgClientMgr::TermClientShell()
 
 void CCmgClientMgr::ProcessThreadMessages()
 {
-	CCmgThreadMessage msg;
+	LThreadMessage msg;
 
-	while (m_Thread.m_OutgoingQueue.GetMessage(&msg, LTFALSE) == LT_OK)
+	while (m_LoadThread.m_OutgoingQueue.GetMessage(&msg, LTFALSE) == LT_OK)
 		HandleThreadMessage(&msg);
 }
 
@@ -2067,20 +2027,20 @@ LTRESULT CCmgClientMgr::Update()
 
 	ProcessThreadMessages();
 
-	if (m_pSub1610)
-		m_pSub1610->Update();
+	if (m_pVideoMgr)
+		m_pVideoMgr->Update();
 
 	if (g_CV_FullLightScale)
 	{
-		m_Scale768 = 1.0f;
-		m_Scale76c = 1.0f;
-		m_Scale770 = 1.0f;
+		m_fGlobalLightScaleX = 1.0f;
+		m_fGlobalLightScaleY = 1.0f;
+		m_fGlobalLightScaleZ = 1.0f;
 	}
 
 	if (dsi_IsClientActive())
-		m_DemoMgr.Sub42c5f0();
+		m_DemoMgr.UpdateClock();
 
-	dsi_Sub42e570((void*)g_CV_ClientSleepMS);
+	dsi_Sleep((void*)g_CV_ClientSleepMS);
 
 	// The CD-audio module, latched against its console variable.
 	if (m_bCDAudioReady)
@@ -2142,13 +2102,13 @@ LTRESULT CCmgClientMgr::Update()
 		dResult = m_pShell->Update();
 
 		if (dResult != LT_OK)
-			return cmg_Sub41fc90(this, dResult);
+			return cmg_ProcessError(this, dResult);
 	}
 	else if (m_pClientShell)
 	{
 		m_pClientShell->PreUpdate();
 		m_pClientShell->Update();
-		Sub415bb0();
+		RunFrameUpdates();
 		m_pClientShell->PostUpdate();
 	}
 
@@ -2162,10 +2122,10 @@ LTRESULT CCmgClientMgr::Update()
 	if (m_DemoMgr.IsRunning())
 	{
 		for (i = 0; i < dsi_GetNumCommands(); i++)
-			con_Sub41b8e0(sub_42e5b0(i));
+			con_HandleKey(dsi_GetKeyDown(i));
 
-		sub_42e5e0();
-		sub_42e5f0();
+		dsi_ClearKeyDowns();
+		dsi_ClearKeyUps();
 	}
 
 	return LT_OK;
@@ -2215,10 +2175,10 @@ void CCmgClientMgr::UpdateCounters(LTBOOL bForce)
 	m_DemoMgr.GatherCounters(aCommands, &nValue2, szReport, &nValue1,
 	                         bForce || m_DemoMgr.IsRunning());
 
-	Sub41fdd0(aCommands, nValue2);
+	NotifyCommands(aCommands, nValue2);
 
 	if (m_pShell && m_pShell->m_bWorldLoaded)
-		Sub415810(&m_NetMgr, m_pShell->m_nConnID, (uint32*)szReport, nValue1);
+		SendClientUpdate(&m_NetMgr, m_pShell->m_nConnID, (uint32*)szReport, nValue1);
 }
 
 
@@ -2252,7 +2212,8 @@ void CCmgClientMgr::UpdateCounters(LTBOOL bForce)
 //  off m_SoundMgr.m_Packet it swapped esi/edi and addressed off ebp.
 // ======================================================================= //
 
-void CCmgClientMgr::Sub415810(CCmgNetMgr* pNetMgr, uint32 nConnID,
+// 0x00415810
+void CCmgClientMgr::SendClientUpdate(CCmgNetMgr* pNetMgr, uint32 nConnID,
                               uint32* pChanges, int nChanges)
 {
 	uint8  nRate;
@@ -2263,7 +2224,7 @@ void CCmgClientMgr::Sub415810(CCmgNetMgr* pNetMgr, uint32 nConnID,
 
 	CCmgMsgRef cMsg;
 
-	m_Unknown14f4 += m_fFrameTime;
+	m_fTimeSinceUpdate += m_fFrameTime;
 
 	cMsg = cmg_StartWrite(0x44c, 0x44c);
 
@@ -2284,7 +2245,7 @@ void CCmgClientMgr::Sub415810(CCmgNetMgr* pNetMgr, uint32 nConnID,
 
 	nCopy = LTMIN(nChanges, 0x40);
 
-	if (bRateChanged || nChanges > 0x40 || m_Unknown14f0 != (uint32)nCopy ||
+	if (bRateChanged || nChanges > 0x40 || m_nLastChanges != (uint32)nCopy ||
 	    m_SoundMgr.m_Packet.m_DataLen - 1 > 0 || memcmp(m_LastChanges, pChanges, nCopy) != 0)
 	{
 		cMsg.m_pMsg->m_Data.m_pArray[0] = 7;
@@ -2301,8 +2262,8 @@ void CCmgClientMgr::Sub415810(CCmgNetMgr* pNetMgr, uint32 nConnID,
 		pNetMgr->SendTo(cMsg.m_pMsg, nConnID, 0x80);
 
 		memcpy(m_LastChanges, pChanges, nCopy);
-		m_Unknown14f0 = nCopy;
-		m_Unknown14f4 = 0;
+		m_nLastChanges = nCopy;
+		m_fTimeSinceUpdate = 0;
 	}
 }
 
@@ -2331,7 +2292,8 @@ void CCmgClientMgr::Sub415810(CCmgNetMgr* pNetMgr, uint32 nConnID,
 //  time and the rate tracker.
 // ======================================================================= //
 
-LTRESULT CCmgDemoMgr::Sub42c5f0()
+// 0x0042c5f0
+LTRESULT CCmgDemoMgr::UpdateClock()
 {
 	LTRESULT dResult;
 	uint32   i;
@@ -2346,7 +2308,7 @@ LTRESULT CCmgDemoMgr::Sub42c5f0()
 				*g_CmgCounters[i].m_pCounter = 0;
 		}
 
-		dResult = Sub42c6d0(0);
+		dResult = ReadFrameSync(0);
 		if (dResult != LT_OK)
 			return dResult;
 
@@ -2396,9 +2358,9 @@ LTRESULT CCmgDemoMgr::Sub42c5f0()
 
 CCmgSoundMgr::CCmgSoundMgr()
 {
-	m_Unknown04 = 0;
+	m_dwProviderID = 0;
 	m_hDigDriver    = LTNULL;
-	memset(m_Unknown08, 0, sizeof(m_Unknown08));
+	memset(m_InitSoundInfo, 0, sizeof(m_InitSoundInfo));
 	m_pProviderList = LTNULL;
 	memset(m_3DProvider, 0, sizeof(m_3DProvider));
 
@@ -2414,41 +2376,41 @@ CCmgSoundMgr::CCmgSoundMgr()
 
 	dl_InitList(&m_SoundDataList);
 
-	m_Bank284.Term();
-	m_Bank2b8.Term();
-	m_Bank2dc.Term();
-	m_Bank300.Term();
+	m_SoundDataBank.Term();
+	m_SoundBank0.Term();
+	m_SoundBank1.Term();
+	m_SoundBank2.Term();
 
 	m_h3DListener = LTNULL;
 	m_vListenerPos.Init();
 	m_vListenerVel.Init();
 	m_vListenerUp.Init();
 	m_vListenerForward.Init(0.0f, 0.0f, 1.0f);
-	m_f75c = 1.0f;
-	m_Unknown760 = 0;
+	m_fListenerRightX = 1.0f;
+	m_nListenerRightYZ = 0;
 	m_vUnknown764.Init(0.0f, 0.0f, 1.0f);
 	m_Unknown770 = 0;
-	m_Unknown774 = 1;
+	m_bListenerInClient = 1;
 	m_nSoundsHeard = 0;
 
 	memset(m_pSoundInstances, 0, sizeof(m_pSoundInstances));
 	m_nSoundsPlaying = 0;
 
-	m_Unknown7e4 = 0;
-	m_f778       = 1.0f;
-	m_Unknown7e8 = 0;
-	m_Unknown7ec = 0;
-	m_Unknown7f8 = 0;
-	m_Unknown7f0 = 0;
-	m_Unknown7f4 = 0;
-	m_f7fc       = 0.1f;
-	m_f800       = 1.0f;
+	m_bConvert16To8 = 0;
+	m_fDistanceFactor       = 1.0f;
+	m_bReverbA = 0;
+	m_bReverbB = 0;
+	m_fVolume = 0;
+	m_dwAcoustics = 0;
+	m_fReflectTime = 0;
+	m_fDecayTime       = 0.1f;
+	m_fDamping       = 1.0f;
 
 	m_bHandleReleased  = 0;
 	m_bReacquireFailed = 0;
-	m_Unknown804 = 0;
-	m_Unknown808 = 0;
-	m_Unknown80c = 0;
+	m_dwLastUpdateTime = 0;
+	m_dwNextCommitTime = 0;
+	m_bCommitChanges = 0;
 
 	m_pSoundDriver  = LTNULL;
 	m_bSoundEnabled = 0;
@@ -2477,19 +2439,11 @@ CCmgSoundMgr::~CCmgSoundMgr()
 //  instance table.
 // ======================================================================= //
 
-class CCmgFileRef
-{
-public:
-	CCmgFileRef() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-
-	uint32 m_nFileType;                                         // 0x00
-	char*  m_pFilename;                                         // 0x04
-	uint16 m_nLocalID;                                          // 0x08
-};
+#include "clientfileref.h"
 
 LTRESULT CCmgSoundMgr::PlaySound(PlaySoundInfo* pInfo, HLTSOUND& hResult)
 {
-	CCmgFileRef fileRef;
+	CClientFileRef fileRef;
 	void*       pFile;
 	LTRESULT    dResult;
 
@@ -2696,21 +2650,21 @@ void cmg_ReportUnfreedString(char* pString, void* pUser)
 //  Nothing but member construction, and the order is READ OFF the image:
 //
 //      0x00410a91  0x004222f0   m_World        (+0x0000)
-//      0x00410a9c  0x0045a470   m_Sub1ec       (+0x01ec)
+//      0x00410a9c  0x0045a470   m_ObjectMgr       (+0x01ec)
 //      0x00410ab2  0x00411d40   m_ForceControl's local vForce (inline ctor, CALLED)
 //      0x00410abe  0x00410e20   m_ForceControl.Set(&vForce), then the -0.7071f
 //      0x00410ad0  0x00455310   m_NetMgr       (+0x050c)
 //      0x00410adb  0x0047f620   m_SoundMgr     (+0x0774)
-//      0x00410ae6  0x00410e00   m_List1100     (+0x1100)
-//      0x00410af1  0x00410e00   m_List1110     (+0x1110)
-//      0x00410afc  0x00412bb0   m_Bank113c     (+0x113c)
+//      0x00410ae6  0x00410e00   m_Sprites     (+0x1100)
+//      0x00410af1  0x00410e00   m_Textures     (+0x1110)
+//      0x00410afc  0x00412bb0   m_TextureBank     (+0x113c)
 //      0x00410b07  0x004040e0   m_SkyDef       (+0x11a0)
-//      0x00410b15  store -1     m_Unknown11d0  (+0x11d0)
+//      0x00410b15  store -1     m_Version  (+0x11d0)
 //      0x00410b1b  store -1     m_Unknown11d4  (+0x11d4)
 //      0x00410b21  0x00461d10   m_RateTracker  (+0x11e4)
-//      0x00410b2c  0x00429a80   m_Sub11f0      (+0x11f0)
+//      0x00410b2c  0x00429a80   m_GraphDisplay      (+0x11f0)
 //      0x00410b37  0x0042bfa0   m_DemoMgr      (+0x158c)
-//      0x00410b42  0x00415660   m_Thread       (+0x15a8)
+//      0x00410b42  0x00415660   m_LoadThread       (+0x15a8)
 //      0x00410b4d  0x0045f390   m_TexMod       (+0x1618)
 //
 //  That is strictly ascending, which is what a member-initialiser list gives
@@ -2729,7 +2683,7 @@ void cmg_ReportUnfreedString(char* pString, void* pUser)
 // ======================================================================= //
 
 inline CCmgClientMgr::CCmgClientMgr()
-	: m_Unknown11d0(-1),
+	: m_Version(-1),
 	  m_Unknown11d4(-1)
 {
 	// The whole initialisation is the body; the factory below only news
@@ -2746,11 +2700,11 @@ inline CCmgClientMgr::CCmgClientMgr()
 
 	m_DemoMgr.m_pClientMgr = this;
 
-	m_pUnknown11dc = LTNULL;
-	m_Unknown11e0  = 0;
+	m_pSlots = LTNULL;
+	m_nSlots  = 0;
 
 	m_pMusicMgr = new CCmgMusicMgr;
-	m_Flag620   = 0;
+	m_cErrorStringFirst   = 0;
 
 	// 0x00410b9a — file the (callback, context) pair with dsi.
 	dsi_AddHandler(cmg_Handler404470, this);
@@ -2758,24 +2712,24 @@ inline CCmgClientMgr::CCmgClientMgr()
 	m_Unknown1530 = 1;
 	m_pShell        = LTNULL;
 	m_pClientShell  = LTNULL;
-	m_Unknown618    = 0;
-	m_Unknown610    = 0;
-	m_Unknown614    = 0;
+	m_pShellModule    = 0;
+	m_hResModule    = 0;
+	m_hLocResModule    = 0;
 
 	strcpy(m_szCDAudioDLL, "cdaudio.dll");
 
 	m_bCDAudioReady = 0;
-	m_Unknown14f4   = 0;
+	m_fTimeSinceUpdate   = 0;
 	m_bConsoleReady = 0;
 
-	dl_InitList(&m_List1100);
-	m_Link10f4.TieOff();
+	dl_InitList(&m_Sprites);
+	m_Models.TieOff();
 
-	m_pChain1264 = LTNULL;
+	m_pSpriteInsts = LTNULL;
 
 	// NEAR: both shipped factories store 1.0f to all SIX floats here,
 	// +0x76c..+0x780 (Primal Hunt 0x00412550..0x0041256e, AvP2 1.0.9.6
-	// 0x00411468..0x00411486). Writing the other three (m_Scale778/77c/780)
+	// 0x00411468..0x00411486). Writing the other three (m_fGlobalVertexTintX/77c/780)
 	// tips this body over the inline budget: the force control's
 	// constructor (0x00412960 + 0x00411670, expanded in both images) goes
 	// out of line and AvP2's factory moves from 882 to 861 bytes against
@@ -2785,25 +2739,25 @@ inline CCmgClientMgr::CCmgClientMgr()
 	// world, models and sprites by heap garbage -- AvP2 drew its menus'
 	// backgrounds and its levels black. Whatever else the original body
 	// spent less on is still to be found.
-	m_Scale768 = 1.0f;
-	m_Scale76c = 1.0f;
-	m_Scale770 = 1.0f;
-	m_Scale778 = 1.0f;
-	m_Scale77c = 1.0f;
-	m_Scale780 = 1.0f;
+	m_fGlobalLightScaleX = 1.0f;
+	m_fGlobalLightScaleY = 1.0f;
+	m_fGlobalLightScaleZ = 1.0f;
+	m_fGlobalVertexTintX = 1.0f;
+	m_fGlobalVertexTintY = 1.0f;
+	m_fGlobalVertexTintZ = 1.0f;
 
-	m_Unknown750[0] = 0;
-	m_Unknown750[1] = 0;
-	m_Unknown750[2] = 0;
-	m_Unknown750[3] = 0;
-	m_Unknown750[4] = 0;
-	m_Unknown750[5] = 0;
+	m_GlobalLight[0] = 0;
+	m_GlobalLight[1] = 0;
+	m_GlobalLight[2] = 0;
+	m_GlobalLight[3] = 0;
+	m_GlobalLight[4] = 0;
+	m_GlobalLight[5] = 0;
 
 	m_pFileMgr = fm_Create(this);
 
-	cmg_Sub45bb30(&m_Sub1ec, 1);
+	objmgr_Init(&m_ObjectMgr, 1);
 
-	sb_Init2(&m_Bank1120, 10, 0x20, 0x20);
+	sb_Init2(&m_ObjectRecBank, 10, 0x20, 0x20);
 
 	// The bank at +0x113c is re-initialised on top of the one its own
 	// constructor made: chunks back first, then a fresh pool. AVP2: of the
@@ -2812,35 +2766,35 @@ inline CCmgClientMgr::CCmgClientMgr()
 	// texture's +0x34..+0x3f with the next one's first twelve bytes, and
 	// an environment-mapped texture's header byte (+0x3c) became its
 	// neighbour's engine data.
-	sb_FreeChunks(&m_Bank113c.m_Bank, 1);
-	sb_Init2(&m_Bank113c.m_Bank, 0x40, 0x40, 0x40);
+	sb_FreeChunks(&m_TextureBank.m_Bank, 1);
+	sb_Init2(&m_TextureBank.m_Bank, 0x40, 0x40, 0x40);
 
-	dl_InitList(&m_List1110);
+	dl_InitList(&m_Textures);
 
 	input_GetTable(&m_pInput);
 
 	m_NetMgr.SetName("Player");
 
-	m_Unknown152c = 0;
+	m_bRendering = 0;
 	m_Unknown119c = 0;
 	m_pSurfaceEffects = LTNULL;
 	m_Unknown1260 = 0;
 	m_fPrevTime = 0;
 	m_fCurTime = 0;
 	m_nCommandBank = 0;
-	m_Unknown14f0 = 0;
+	m_nLastChanges = 0;
 	m_Unknown1514 = 0;
-	m_Unknown151c = 0;
-	m_Unknown1520 = 0;
-	m_Unknown1524 = 0;
-	m_Unknown1528 = 0;
-	m_Unknown1588 = 0;
+	m_bInputEnabled = 0;
+	m_bTrackingDevices = 0;
+	m_ModelHookFn = 0;
+	m_pModelHookUser = 0;
+	m_nResTrees = 0;
 
-	m_pRefCounted160c = new CCmgRefCounted(&g_DefAlloc, &g_DefAlloc);
-	m_pRefCounted160c->m_nRefCount++;
+	m_pPlaceholderModel = new CCmgRefCounted(&g_DefAlloc, &g_DefAlloc);
+	m_pPlaceholderModel->m_nRefCount++;
 
 	m_pCSBase = new CCmgCSBase(this);
-	m_pSub4bc = new CCmgSub4BC(this);
+	m_pObjectHelper = new CCmgSub4BC(this);
 }
 
 
@@ -2902,11 +2856,11 @@ CCmgClientMgr* cmg_CreateClientMgr()
 	if (!pClientMgr)
 		return LTNULL;
 
-	if (!pClientMgr->m_pSub4bc ||
-	    !pClientMgr->m_pRefCounted160c ||
+	if (!pClientMgr->m_pObjectHelper ||
+	    !pClientMgr->m_pPlaceholderModel ||
 	    !pClientMgr->m_pCSBase ||
-	    !pClientMgr->m_Thread.Init(pClientMgr) ||
-	    pClientMgr->m_Thread.Start(3) != LT_OK)
+	    !pClientMgr->m_LoadThread.Init(pClientMgr) ||
+	    pClientMgr->m_LoadThread.Start(3) != LT_OK)
 	{
 		delete pClientMgr;
 		return LTNULL;
@@ -2932,17 +2886,20 @@ void music_TermQ4545();                                         // 0x00455060
 void con_Term(ConsoleState* pState);                            // 0x0041b200
 void cis_TermQ40C();                                            // 0x0040ee10
 
-void CCmgClientMgr::Sub410500()
+// 0x00410500
+void CCmgClientMgr::TermMusic()
 {
 	music_TermQ4545();
 }
 
-void cmg_Sub41e920()
+// 0x0041e920
+void cmg_TermConsoleState()
 {
 	con_Term(&g_ClientConsoleState);
 }
 
-void cmg_Sub40bfd0()
+// 0x0040bfd0
+void cmg_TermSurfaces()
 {
 	cis_TermQ40C();
 }
@@ -2957,10 +2914,10 @@ void cmg_Sub40bfd0()
 //  `operator delete`, and it ends by running twenty-one member destructors
 //  in EXACT REVERSE DECLARATION ORDER --
 //
-//      0x004110b5  0x004445a0   m_Thread       (+0x15a8)
+//      0x004110b5  0x004445a0   m_LoadThread       (+0x15a8)
 //      0x004110c0  0x0042bfc0   m_DemoMgr      (+0x158c)
-//      0x004110c7  0x00429b40   m_Sub11f0      (+0x11f0)
-//      0x004110df  0x00490bd0   m_Bank113c     (+0x113c)   inline
+//      0x004110c7  0x00429b40   m_GraphDisplay      (+0x11f0)
+//      0x004110df  0x00490bd0   m_TextureBank     (+0x113c)   inline
 //      0x004110f4  0x0047f8e0   m_SoundMgr     (+0x0774)
 //      0x004110ff  0x00455410   m_NetMgr       (+0x050c)
 //      0x00411117  0x00490bd0   m_Bank3bc      (+0x03bc)   inline
@@ -3030,7 +2987,7 @@ CCmgClientMgr::~CCmgClientMgr()
 {
 	int i;
 
-	m_Thread.Term(LTTRUE);
+	m_LoadThread.Term(LTTRUE);
 
 	ProcessThreadMessages();
 
@@ -3043,7 +3000,7 @@ CCmgClientMgr::~CCmgClientMgr()
 	TermClientShell();
 
 	for (i = 0; i < 11; i++)
-		cm_Sub411c80(this, &m_Records40c[i * 0x10], 0);
+		cm_RemoveObjectList(this, &m_ObjectLists[i * 0x10], 0);
 
 	Disconnect();
 
@@ -3052,42 +3009,42 @@ CCmgClientMgr::~CCmgClientMgr()
 	// The input table's second entry, handed the table.
 	((void (*)(void**))m_pInput[1])(m_pInput);
 
-	dsi_Sub42f5d0(this);
+	cm_FreeSurfaceEffects(this);
 
 	// memset, not a counted loop -- same lever as cm_OnShellTerm; the
 	// ecx/eax/edi argument order is memset's right-to-left.
-	memset(m_Handles1160, 0xff, sizeof(m_Handles1160));
+	memset(m_SkyObjects, 0xff, sizeof(m_SkyObjects));
 
 	m_SoundMgr.Term(LTTRUE);
 
-	Sub410500();
+	TermMusic();
 
-	m_Sub11f0.Flush();
+	m_GraphDisplay.Flush();
 
-	cmg_ReleaseRefList(&m_Link10f4);
-	cm_ClearList1100(&m_List1100);
+	cmg_ReleaseRefList(&m_Models);
+	cm_DestroySprites(&m_Sprites);
 
-	con_Sub41b820(1);
+	con_TermConsole(1);
 
 	m_NetMgr.Term();
 
 	r_TermRender(this, 2);
 
-	cmg_Sub420020(this);
-	cmg_Sub41e920();
+	tm_FreeAllTextures(this);
+	cmg_TermConsoleState();
 
-	cmg_Sub45bc70(&m_Sub1ec);
+	objmgr_Term(&m_ObjectMgr);
 
-	if (m_pUnknown11dc)
+	if (m_pSlots)
 	{
-		dfree(m_pUnknown11dc);
-		m_pUnknown11dc = LTNULL;
+		dfree(m_pSlots);
+		m_pSlots = LTNULL;
 	}
 
-	m_Unknown11e0 = 0;
-	sb_Term(&m_Bank1120);
+	m_nSlots = 0;
+	sb_Term(&m_ObjectRecBank);
 
-	cmg_Sub40bfd0();
+	cmg_TermSurfaces();
 	sb_EnumStrings(cmg_ReportUnfreedString, LTNULL);
 
 	if (m_pFileMgr)
@@ -3095,10 +3052,10 @@ CCmgClientMgr::~CCmgClientMgr()
 
 	errorlog_Term();
 
-	if (m_pSub4c0)
+	if (m_pClientDE)
 	{
-		m_pSub4c0->Shutdown(1);
-		m_pSub4c0 = LTNULL;
+		m_pClientDE->Shutdown(1);
+		m_pClientDE = LTNULL;
 	}
 
 	if (m_pCSBase)
@@ -3107,17 +3064,17 @@ CCmgClientMgr::~CCmgClientMgr()
 		m_pCSBase = LTNULL;
 	}
 
-	if (m_pSub4bc)
+	if (m_pObjectHelper)
 	{
-		::operator delete(m_pSub4bc);
-		m_pSub4bc = LTNULL;
+		::operator delete(m_pObjectHelper);
+		m_pObjectHelper = LTNULL;
 	}
 
-	if (m_pRefCounted160c)
+	if (m_pPlaceholderModel)
 	{
-		m_pRefCounted160c->Release();
-		delete m_pRefCounted160c;
-		m_pRefCounted160c = LTNULL;
+		m_pPlaceholderModel->Release();
+		delete m_pPlaceholderModel;
+		m_pPlaceholderModel = LTNULL;
 	}
 }
 
@@ -3137,7 +3094,8 @@ CCmgClientMgr::~CCmgClientMgr()
 //  clear -> slot 2 (OnCommandOff).
 // ======================================================================= //
 
-void CCmgClientMgr::Sub41fdd0(uint32* pCommands, int nCommands)
+// 0x0041fdd0
+void CCmgClientMgr::NotifyCommands(uint32* pCommands, int nCommands)
 {
 	if (m_pClientShell)
 	{
@@ -3237,10 +3195,11 @@ LTRESULT CCmgClientMgr::SetupError(LTRESULT dResult, ...)
 	va_list marker;
 
 	va_start(marker, dResult);
-	return dsi_SetupMessage((char*)&m_Flag620, 300, dResult, marker);
+	return dsi_SetupMessage((char*)&m_cErrorStringFirst, 300, dResult, marker);
 }
 
-LTRESULT cmg_Sub41fc90(CCmgClientMgr* pClientMgr, uint32 nFlags)
+// 0x0041fc90
+LTRESULT cmg_ProcessError(CCmgClientMgr* pClientMgr, uint32 nFlags)
 {
 	if (nFlags & 0x2000000)
 	{
@@ -3253,7 +3212,7 @@ LTRESULT cmg_Sub41fc90(CCmgClientMgr* pClientMgr, uint32 nFlags)
 			pClientMgr->m_pShell = LTNULL;
 		}
 
-		cmg_ReportError((char*)&pClientMgr->m_Flag620);
+		cmg_ReportError((char*)&pClientMgr->m_cErrorStringFirst);
 	}
 	else if (nFlags & 0x4000000)
 	{
@@ -3261,7 +3220,7 @@ LTRESULT cmg_Sub41fc90(CCmgClientMgr* pClientMgr, uint32 nFlags)
 			pClientMgr->m_pClientShell->OnEvent(1, nFlags & ~0x6000000);
 
 		r_TermRender(pClientMgr, 2);
-		cmg_ShowError((char*)&pClientMgr->m_Flag620);
+		cmg_ShowError((char*)&pClientMgr->m_cErrorStringFirst);
 		return LT_ERROR;
 	}
 
@@ -3287,13 +3246,13 @@ void CCmgClientMgr::ProcessKeyEvents()
 	if (m_pClientShell)
 	{
 		for (i = 0; i < dsi_GetNumCommands(); i++)
-			m_pClientShell->OnKeyDown(sub_42e5b0(i), sub_42e5c0(i));
+			m_pClientShell->OnKeyDown(dsi_GetKeyDown(i), dsi_GetKeyDownRep(i));
 
 		for (i = 0; i < dsi_GetNumKeyUps(); i++)
-			m_pClientShell->OnKeyUp(sub_42e5d0(i));
+			m_pClientShell->OnKeyUp(dsi_GetKeyUp(i));
 
-		sub_42e5e0();
-		sub_42e5f0();
+		dsi_ClearKeyDowns();
+		dsi_ClearKeyUps();
 	}
 }
 
@@ -3308,25 +3267,20 @@ void CCmgClientMgr::ProcessKeyEvents()
 //  malloc(12) through 0x00492938, both arguments stored, then prepended.
 // ======================================================================= //
 
-struct CCmgHandlerBlock
-{
-	void            (*m_pfn)(void*);                           // +0x00
-	CCmgClientMgr*    m_pContext;                              // +0x04
-	CCmgHandlerBlock* m_pNext;                                 // +0x08
-};
+#include "flushhook.h"
 
-extern CCmgHandlerBlock* g_pCmgHandlerBlocks;                   // 0x004b2fd8
+extern CFlushHook* g_pFlushHooks;                   // 0x004b2fd8
 
 void dsi_AddHandler(void (*pfn)(void*), CCmgClientMgr* pClientMgr)
 {
-	CCmgHandlerBlock* pBlock = (CCmgHandlerBlock*)malloc(sizeof(CCmgHandlerBlock));
+	CFlushHook* pBlock = (CFlushHook*)malloc(sizeof(CFlushHook));
 
 	if (pBlock)
 	{
-		pBlock->m_pfn      = pfn;
-		pBlock->m_pContext = pClientMgr;
-		pBlock->m_pNext    = g_pCmgHandlerBlocks;
-		g_pCmgHandlerBlocks = pBlock;
+		pBlock->m_pFn      = pfn;
+		pBlock->m_pUser = pClientMgr;
+		pBlock->m_pNext    = g_pFlushHooks;
+		g_pFlushHooks = pBlock;
 	}
 }
 
@@ -3351,8 +3305,8 @@ CCmgMusicMgr::CCmgMusicMgr()
 	m_pPort             = LTNULL;
 	m_aTransitions      = LTNULL;
 	m_aIntensities      = LTNULL;
-	m_pUnknownC4        = LTNULL;
-	m_pUnknownC8        = LTNULL;
+	m_sWorkingDir1        = LTNULL;
+	m_sWorkingDir2        = LTNULL;
 	m_nNumPChannels     = 64;
 	m_nNumVoices        = 64;
 	m_nSynthSampleRate  = 44100;
@@ -3363,21 +3317,21 @@ CCmgMusicMgr::CCmgMusicMgr()
 
 
 // ======================================================================= //
-//  12e. 0x00429b40 — ~CCmgSub11F0, 115 bytes.  Flush (0x00429ca0), then the
+//  12e. 0x00429b40 — ~CCmgGraphDisplay, 115 bytes.  Flush (0x00429ca0), then the
 //       two CMoArray members' inline destructors in reverse order: +0x18
 //       (vptr 0x004a2160, BaseDelete<T1C> called) and +0x04 (vptr
 //       0x004a2190, BaseDelete<uint32> expanded -- its dead element count is
 //       the `push %ecx` slot).
 // ======================================================================= //
 
-CCmgSub11F0::~CCmgSub11F0()
+CCmgGraphDisplay::~CCmgGraphDisplay()
 {
 	Flush();
 }
 
 
 // ======================================================================= //
-//  12f. 0x00429a80 — CCmgSub11F0::CCmgSub11F0, 191 bytes.  REAL HOME: the
+//  12f. 0x00429a80 — CCmgGraphDisplay::CCmgGraphDisplay, 191 bytes.  REAL HOME: the
 //       client TU at 0x00429810..0x0042a04f (cmgsurf.cpp PART C); written
 //       here beside its destructor because this file owns the view.
 //
@@ -3395,7 +3349,7 @@ CCmgSub11F0::~CCmgSub11F0()
 //  level deeper at both sites.
 // ======================================================================= //
 
-CCmgSub11F0::CCmgSub11F0()
+CCmgGraphDisplay::CCmgGraphDisplay()
 {
 	m_pClientDE  = LTNULL;
 	m_nCellWidth  = 0x9e;
@@ -3502,17 +3456,17 @@ LTRESULT ci_FitPolyGrid(HLOCALOBJ hObj, LTVector* pMin, LTVector* pMax,
 //  count and position only.
 //
 //  0x00410670 — 4 calls
-//      0x004441a0  CCmgThreadMessage msg;
+//      0x004441a0  LThreadMessage msg;
 //      0x00444400  the while condition, first copy
 //      0x00410640  HandleThreadMessage(&msg)
 //      0x00444400  the while condition, bottom copy
 //
 //  0x004106c0 — 27 calls (19 direct, 8 indirect)
 //      0x00410670  ProcessThreadMessages()
-//      IND         m_pSub1610->Update()
+//      IND         m_pVideoMgr->Update()
 //      0x0042e690  dsi_IsClientActive()
-//      0x0042c5f0  m_DemoMgr.Sub42c5f0()
-//      0x0042e570  dsi_Sub42e570(g_pCmgUnknown32cc)
+//      0x0042c5f0  m_DemoMgr.UpdateClock()
+//      0x0042e570  dsi_Sleep(g_pCmgUnknown32cc)
 //      IND         m_pfnCDPause(0)            (the fall-through arm)
 //      IND         m_pfnCDResume()
 //      IND         m_SoundMgr.PauseSounds()   (the fall-through arm)
@@ -3522,16 +3476,16 @@ LTRESULT ci_FitPolyGrid(HLOCALOBJ hObj, LTVector* pMin, LTVector* pMax,
 //      0x0042e690  dsi_IsClientActive()
 //      0x00410860  UpdateCounters(LTFALSE)
 //      0x004139a0  m_pShell->Update()
-//      0x0041fc90  return cmg_Sub41fc90(this, dResult)
+//      0x0041fc90  return cmg_ProcessError(this, dResult)
 //      IND         m_pClientShell->PreUpdate()
 //      IND         m_pClientShell->Update()
-//      0x00415bb0  Sub415bb0()
+//      0x00415bb0  RunFrameUpdates()
 //      IND         m_pClientShell->PostUpdate()
 //      0x00410a10  UpdateSounds(m_Unknown1258)
 //      0x0042bfd0  m_DemoMgr.IsRunning()
 //      0x0042e590  the for condition, first copy
 //      0x0042e5b0  dsi_GetCommand(i)
-//      0x0041b8e0  con_Sub41b8e0(...)
+//      0x0041b8e0  con_HandleKey(...)
 //      0x0042e590  the for condition, bottom copy
 //      0x0042e5e0  dsi_ClearCommands()
 //      0x0042e5f0  dsi_ClearCommands2()
@@ -3539,8 +3493,8 @@ LTRESULT ci_FitPolyGrid(HLOCALOBJ hObj, LTVector* pMin, LTVector* pMax,
 //  0x00410860 — 4 calls
 //      0x0042bfd0  the `||`'s right operand
 //      0x0042c310  m_DemoMgr.GatherCounters(...)
-//      0x0041fdd0  Sub41fdd0(aCommands, nValue2)
-//      0x00415810  Sub415810(&m_NetMgr, ..., szReport, nValue1)
+//      0x0041fdd0  NotifyCommands(aCommands, nValue2)
+//      0x00415810  SendClientUpdate(&m_NetMgr, ..., szReport, nValue1)
 //
 //  0x00410960 — 6 calls (5 direct, 1 indirect)
 //      0x00404680  fm_FindFile(m_pFileMgr, pFilename, 4)
@@ -3563,17 +3517,17 @@ LTRESULT ci_FitPolyGrid(HLOCALOBJ hObj, LTVector* pMin, LTVector* pMax,
 //      0x004290b0 0x0043f890  new CCmgMusicMgr
 //      0x00428fa0  dsi_AddHandler(cmg_Handler404470, pClientMgr)
 //      0x00403fd0  fm_Create()
-//      0x0045bb30  cmg_Sub45bb30(&m_Sub1ec, 1)
-//      0x00490ba0  sb_Init2(&m_Bank1120, 10, 0x20, 0x20)
-//      0x00490bd0  sb_FreeChunks(&m_Bank113c.m_Bank, 1)
-//      0x00490ba0  sb_Init2(&m_Bank113c.m_Bank, 0x40, 0x40, 0x40)
+//      0x0045bb30  objmgr_Init(&m_ObjectMgr, 1)
+//      0x00490ba0  sb_Init2(&m_ObjectRecBank, 10, 0x20, 0x20)
+//      0x00490bd0  sb_FreeChunks(&m_TextureBank.m_Bank, 1)
+//      0x00490ba0  sb_Init2(&m_TextureBank.m_Bank, 0x40, 0x40, 0x40)
 //      0x00439fb0  input_GetTable(&m_pInput)
 //      0x004554d0  m_NetMgr.SetName("Player")
 //      0x004290b0 0x00446360  new CCmgRefCounted
 //      0x004290b0             new CCmgCSBase      (its ctor is INLINE)
 //      0x004290b0 0x00415560  new CCmgSub4BC
-//      0x0047bee0  m_Thread.Init(pClientMgr)
-//      0x004445e0  m_Thread.Start(3)
+//      0x0047bee0  m_LoadThread.Init(pClientMgr)
+//      0x004445e0  m_LoadThread.Start(3)
 //      0x00410ec0 0x004290c0  delete pClientMgr
 //
 //  0x00410ec0 — 57 calls (54 direct, 3 indirect); the order is the body in
@@ -3587,7 +3541,7 @@ LTRESULT ci_FitPolyGrid(HLOCALOBJ hObj, LTVector* pMin, LTVector* pMax,
 
 // ======================================================================= //
 //  0x00419490 -- the client loader thread's IsRequestQueued, 277 bytes
-//  (called on the manager's m_Thread, `lea 0x16b8(%edi),%ecx` at
+//  (called on the manager's m_LoadThread, `lea 0x16b8(%edi),%ecx` at
 //  0x004928d4; answer nonzero -> LT_INPROGRESS 0x54).  Primal Hunt's
 //  lithtech.exe carries the same body twice: here and at 0x004982c0
 //  (smgr.cpp's CServerThread::IsRequestQueued, server.dll 0x1003a14e),

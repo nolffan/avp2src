@@ -14,58 +14,17 @@
 // *********************************************************************** //
 
 #include "ltbasedefs.h"
+#include "consolevar.h"
+#include "countadder.h"
+#include "scenedesc.h"
+#include "worldpoly.h"
+#include "clipvert.h"
+#include "renderstruct.h"
+#include "sceneworld.h"
 
-
-// The renderer's console variable (TU12's, constructor 0x10011f36).
-class CD3DConVar
-{
-public:
-	CD3DConVar(const char* pName, float fDefault, int32* pnValue, float* pfValue);
-
-	int32		m_nValue;
-	float		m_fValue;
-	float		m_fDefault;
-	int32*		m_pnValue;
-	float*		m_pfValue;
-	const char*	m_pName;
-	void*		m_hParam;
-	CD3DConVar*	m_pNext;
-};
 
 
 // The profiling counters (TU14: 0x10013fb7, 0x10013fd5, 0x10013fe0).
-#define CSTART_NONE			0
-
-class CounterFinal
-{
-public:
-					CounterFinal(unsigned long startMode=CSTART_NONE);
-	unsigned long	m_Data[2];
-};
-
-typedef CounterFinal Counter;
-
-void			cnt_StartCounterFinal(CounterFinal &cCounter);
-unsigned long	cnt_EndCounterFinal(CounterFinal &cCounter);
-
-inline void cnt_StartCounter(Counter &cCounter) { cnt_StartCounterFinal(cCounter); }
-inline unsigned long cnt_EndCounter(Counter &cCounter) { return cnt_EndCounterFinal(cCounter); }
-
-class CountAdder
-{
-	public:
-		CountAdder(uint32 *pNum)
-		{
-			m_pNum = pNum;
-			cnt_StartCounter(m_Counter);
-		}
-		~CountAdder()
-		{
-			*m_pNum += cnt_EndCounter(m_Counter);
-		}
-		Counter m_Counter;
-		uint32 *m_pNum;
-};
 
 
 // ---------------------------------------------------------------------- //
@@ -101,44 +60,12 @@ struct ViewBox
 	float		m_fFar;                                 // +0x18
 };
 
-struct WorldVertex
-{
-	LTVector*	m_Vec;                                  // +0x00
-	uint8		m_pad_04[0x18 - 0x04];
-};
-
-struct WorldPoly
-{
-	uint8		m_pad_00[0x54];
-	uint16		m_nVerts;                               // +0x54
-	uint8		m_pad_56[0x58 - 0x56];
-	WorldVertex	m_Verts[1];                             // +0x58
-};
-
-struct SceneWorld
-{
-	uint8		m_pad_000[0x1a0];
-	WorldPoly**	m_SkyPortals;                           // +0x1a0
-	uint32		m_nSkyPortals;                          // +0x1a4
-};
-
 struct VisibleSet
 {
 	uint8		m_pad_000[0x2c];
 	WorldPoly**	m_pSkyPortalPolies;                     // +0x2c
 	uint8		m_pad_030[0x3c - 0x30];
 	uint32		m_nSkyPortalPolies;                     // +0x3c
-};
-
-// The 32-byte clip vertex (TU01's ClipVert).
-struct ClipVert
-{
-	LTVector	m_vPos;                                 // +0x00
-	float		m_fRHW;                                 // +0x0c
-	uint32		m_Diffuse;                              // +0x10
-	uint32		m_Specular;                             // +0x14
-	float		m_fU;                                   // +0x18
-	float		m_fV;                                   // +0x1c
 };
 
 #define MAX_SKYPORTAL_VERTS		40
@@ -152,20 +79,6 @@ template<class V> LTBOOL ClipTop(uint8* pUnused, V** ppVerts, int32* pnVerts, V*
 template<class V> LTBOOL ClipRight(uint8* pUnused, V** ppVerts, int32* pnVerts, V** ppOut);
 template<class V> LTBOOL ClipBottom(uint8* pUnused, V** ppVerts, int32* pnVerts, V** ppOut);
 template<class V> LTBOOL ClipFar(uint8* pUnused, V** ppVerts, int32* pnVerts, V** ppOut);
-
-struct SceneDesc
-{
-	uint8		m_pad_00[0xb8];
-	int32		m_nSkyPortals;                          // +0xb8
-	uint8		m_pad_bc[0xd4 - 0xbc];
-	float		m_fSkyFarZ;                             // +0xd4
-};
-
-struct RenderStruct
-{
-	uint8		m_pad_00[0x6c];
-	uint32		m_SkyTicks;                             // +0x6c
-};
 
 extern RenderStruct*	g_pStruct;                      // 0x1005df08
 extern ViewParams		g_ViewParams;                 // 0x1005b790
@@ -317,7 +230,7 @@ LTBOOL d3d_GetSkyPortalExtents()
 		pPoly = ppPoly[iPoly];
 
 		for (i=0; i < pPoly->m_nVerts; i++)
-			MatVMul_H(&verts[i].m_vPos, &g_ViewParams.m_mWorldToCamera, pPoly->m_Verts[i].m_Vec);
+			MatVMul_H(&verts[i].m_vPos, &g_ViewParams.m_mWorldToCamera, pPoly->m_Verts[i].m_pVec);
 
 		pVerts = verts;
 		nVerts = pPoly->m_nVerts;
@@ -364,13 +277,13 @@ void d3d_DrawSky()
 	if (!g_CV_DrawSky || !g_CV_EnableSky)
 		return;
 
-	if (g_pSceneDesc->m_nSkyPortals <= 0)
+	if (g_pSceneDesc->m_nSkyObjects <= 0)
 		return;
 
 	if (!d3d_GetSkyPortalExtents())
 		return;
 
-	d3d_InitViewBox(&box, 0.01f, g_pSceneDesc->m_fSkyFarZ, &g_ViewParams,
+	d3d_InitViewBox(&box, 0.01f, g_pSceneDesc->m_FarZ, &g_ViewParams,
 		g_SkyMinX, g_SkyMinY, g_SkyMaxX, g_SkyMaxY);
 
 	mCamera = g_ViewParams.m_mCamera;

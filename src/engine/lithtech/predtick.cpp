@@ -59,7 +59,7 @@
 //                     (0x00461270..0x00461991, `ret` at 0x00461991, fourteen
 //                     `nop` to 0x004619a0), and IT IS GENUINELY UNWRITTEN.
 //                     src/engine/lithtech/clientshell.cpp:156 declares it
-//                     -- `void sub_461270(CClientShell* pShell);` -- and
+//                     -- `void pred_UpdateObjects(CClientShell* pShell);` -- and
 //                     calls it at line 1287, and NOTHING defines it: the
 //                     prototype-declared-never-defined signal.
 //                     src/engine/lithtech/predobj.cpp
@@ -70,7 +70,7 @@
 //
 //  ==================== WHAT IS BELOW ====================================
 //
-//   0x00461270  1826  NEW.  `sub_461270` -- the client's once-per-frame
+//   0x00461270  1826  NEW.  `pred_UpdateObjects` -- the client's once-per-frame
 //                     dead-reckoning tick: it advances every predicted
 //                     object's position and every predicted object's
 //                     rotation, and draws the three debug lines the
@@ -247,28 +247,7 @@ public:
 };
 
 
-// ----------------------------------------------------------------------- //
-//  CClientMgr.  predobj.cpp's +0x4c0 and +0x61c, plus one field this
-//  function adds: +0x125c, which src/engine/lithtech/cltrest.cpp line 384
-//  already names `float m_Time` (ILTCSBase slot 53, GetTime).  Read here at
-//  0x0046129b as `flds 0x125c(%ecx)`.
-// ----------------------------------------------------------------------- //
-class CClientMgrQ1S
-{
-public:
-	// AVP2: CClientMgr's layout is AvP2's (clientmgr2.cpp's CClientMgr
-	// view: 0x4c4, 0x620, 0x136c; AvP2 1.0.9.6 0x0046e260..0x0046e2b4 reads
-	// them here), not NOLF's 0x4c0, 0x61c and 0x125c this view had: a
-	// client that predicted (every multiplayer client) read the time and
-	// the interfaces from the wrong fields and crashed at the first frame
-	// in a server's world (0x0fe84796, GetGlobalForce's interface).
-	uint8             m_pad_000[0x4c4];
-	CLTClientQ1S*     m_pClientDE;                           // 0x4c4
-	uint8             m_pad_4c8[0x620 - 0x4c8];
-	IClientShellQ1S*  m_pClientShell;                        // 0x620
-	uint8             m_pad_624[0x136c - 0x624];
-	float             m_Time;                                // 0x136c
-};
+#include "clientmgrlayout.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -294,7 +273,7 @@ public:
 	LTLink           m_PosPredictList;                       // 0x044
 	LTLink           m_RotPredictList;                       // 0x050
 	uint8            m_pad_05c[0x78 - 0x5c];
-	CClientMgrQ1S*   m_pClientMgr;                           // 0x078
+	CClientMgr*   m_pClientMgr;                           // 0x078
 };
 
 
@@ -384,30 +363,29 @@ extern float g_CV_MaxExtrapolateTime;                        // 0x004a9ef8  (0.5
 // the offset-from-base position BY VALUE.  Seven pushed dwords at both call
 // sites (0x00461407, 0x00461511), `add $0x1c,%esp`, result read back
 // through %eax.
-//  Defined there as sub_4619a0Q460 over its own view classes.
+//  Defined there as pred_CalcPositionQ460 over its own view classes.
 class LTObjectQ460;
 class SPredictRecQ460;
-LTVector sub_4619a0Q460(LTObjectQ460* pObj, SPredictRecQ460* pRec,
+LTVector pred_CalcPositionQ460(LTObjectQ460* pObj, SPredictRecQ460* pRec,
                         LTVector* pForce, float fTime, float fMaxTime,
                         int bUsePhysics);                    // 0x004619a0
-#define sub_4619a0Q1S(pObj, pRec, pForce, fTime, fMaxTime, bUsePhysics) \
-	sub_4619a0Q460((LTObjectQ460*)(pObj), (SPredictRecQ460*)(pRec),     \
+#define pred_CalcPositionQ1S(pObj, pRec, pForce, fTime, fMaxTime, bUsePhysics) \
+	pred_CalcPositionQ460((LTObjectQ460*)(pObj), (SPredictRecQ460*)(pRec),     \
 	               (pForce), (fTime), (fMaxTime), (bUsePhysics))
 
 // predobj.cpp / clientmgr.h line 237 and 543.
 //  Defined in clienttexmgr.cpp as cm_SetObjectPos / cm_SetObjectRotation
 //  over its own view classes.
-class CClientMgrObjView;
 class CObjSetView;
-void cm_SetObjectPos(CClientMgrObjView* pClientMgr, CObjSetView* hObj,
+void cm_SetObjectPos(CClientMgr* pClientMgr, CObjSetView* hObj,
                      LTVector* pPos, int nUnknown);          // 0x004207a0
-void cm_SetObjectRotation(CClientMgrObjView* pClientMgr, CObjSetView* hObj,
+void cm_SetObjectRotation(CClientMgr* pClientMgr, CObjSetView* hObj,
                           LTRotation* pRotation);            // 0x00420880
-#define sub_4207a0Q1S(pClientMgr, hObj, pPos, nUnknown) \
-	cm_SetObjectPos((CClientMgrObjView*)(pClientMgr), (CObjSetView*)(hObj), \
+#define cm_SetObjectPosQ1S(pClientMgr, hObj, pPos, nUnknown) \
+	cm_SetObjectPos((CClientMgr*)(pClientMgr), (CObjSetView*)(hObj), \
 	                (pPos), (nUnknown))
-#define sub_420880Q1S(pClientMgr, hObj, pRotation) \
-	cm_SetObjectRotation((CClientMgrObjView*)(pClientMgr), \
+#define cm_SetObjectRotationQ1S(pClientMgr, hObj, pRotation) \
+	cm_SetObjectRotation((CClientMgr*)(pClientMgr), \
 	                     (CObjSetView*)(hObj), (pRotation))
 
 // src/engine/lithtech/transform.cpp already pins 0x00444b20 as
@@ -432,7 +410,7 @@ HLTLINE ci_AddLine(HLOCALOBJ hObj, LTLine* pLine);           // 0x0043d1c0  (cli
 //  0x00461270 (1826 bytes) -- the client's per-frame dead-reckoning tick
 //
 //  __cdecl, one argument, void.  src/engine/lithtech/clientshell.cpp:1287
-//  calls it as `sub_461270(this)` from CClientShell::Update, gated on
+//  calls it as `pred_UpdateObjects(this)` from CClientShell::Update, gated on
 //  dsi_IsClientActive, and line 156 of that file declares it and never
 //  defines it.  The prologue confirms the shape: `sub $0x110,%esp` then
 //  four pushes, and 0x00461278 reads the argument at `0x11c(%esp)` while
@@ -562,9 +540,9 @@ HLTLINE ci_AddLine(HLOCALOBJ hObj, LTLine* pLine);           // 0x0043d1c0  (cli
 // the two averages' fadd order, follow it); the step is LTMIN (`fcomps`,
 // the member reloaded through the FPU, 0x0046e60b..0x0046e622); rNew is
 // declared outside the loop and rTarget in it (the 0xb4 frame).
-void sub_461270Q1S(CClientShellQ1S* pShell)
+void pred_UpdateObjectsQ1S(CClientShellQ1S* pShell)
 {
-	IClientShellQ1S* pShellIface = pShell->m_pClientMgr->m_pClientShell;
+	IClientShellQ1S* pShellIface = (IClientShellQ1S*)pShell->m_pClientMgr->m_pClientShell;
 
 	if (g_CV_PredictionQ1S)
 	{
@@ -574,7 +552,7 @@ void sub_461270Q1S(CClientShellQ1S* pShell)
 		LTVector        vGlobalForce;
 		LTRotation      rNew;
 
-		float fTime      = pShell->m_pClientMgr->m_Time;
+		float fTime      = pShell->m_pClientMgr->m_fTime;
 		float fFrameTime = fTime - pShell->m_fLastTime2c;
 
 		if (fFrameTime < 0.0f)
@@ -583,7 +561,7 @@ void sub_461270Q1S(CClientShellQ1S* pShell)
 		pShell->m_fTime28    += fFrameTime;
 		pShell->m_fLastTime2c = fTime;
 
-		pShell->m_pClientMgr->m_pClientDE->m_pPhysicsLT->
+		((CLTClientQ1S*)pShell->m_pClientMgr->m_pClientDE)->m_pPhysicsLT->
 			GetGlobalForce(vGlobalForce);
 
 		pCur = pShell->m_PosPredictList.m_pNext;
@@ -627,7 +605,7 @@ void sub_461270Q1S(CClientShellQ1S* pShell)
 				vZeroForce.y = 0.0f;
 				vZeroForce.z = 0.0f;
 
-				vNewPos = sub_4619a0Q1S(
+				vNewPos = pred_CalcPositionQ1S(
 					pObj, pRec,
 					&vZeroForce, 0.0f, g_fMaxExtrapolateTimeQ1S, 1);
 
@@ -644,7 +622,7 @@ void sub_461270Q1S(CClientShellQ1S* pShell)
 			}
 			else
 			{
-				vNewPos = sub_4619a0Q1S(
+				vNewPos = pred_CalcPositionQ1S(
 					pObj, pRec,
 					&vForce, fDT / g_fMaxExtrapolateTimeQ1S,
 					g_fMaxExtrapolateTimeQ1S, 1);
@@ -656,12 +634,12 @@ void sub_461270Q1S(CClientShellQ1S* pShell)
 
 			if ((pObj->m_Flags & FLAG_SOLID) && !bStopped)
 			{
-				pShell->m_pClientMgr->m_pClientDE->m_pPhysicsLT->
+				((CLTClientQ1S*)pShell->m_pClientMgr->m_pClientDE)->m_pPhysicsLT->
 					MoveObject(pObj, &vNewPos, bStopped);
 			}
 			else
 			{
-				sub_4207a0Q1S(pShell->m_pClientMgr, pObj, &vNewPos, 1);
+				cm_SetObjectPosQ1S(pShell->m_pClientMgr, pObj, &vNewPos, 1);
 			}
 		}
 
@@ -694,7 +672,7 @@ void sub_461270Q1S(CClientShellQ1S* pShell)
 
 			pShellIface->OnObjectRotate(pObj, LTFALSE, &rNew);
 
-			sub_420880Q1S(pShell->m_pClientMgr, pObj, &rNew);
+			cm_SetObjectRotationQ1S(pShell->m_pClientMgr, pObj, &rNew);
 		}
 	}
 }
@@ -741,7 +719,7 @@ void sub_461270Q1S(CClientShellQ1S* pShell)
 //      below.
 //
 //   2. src/engine/lithtech/clientshell.cpp:156 currently declares
-//      `void sub_461270(CClientShell* pShell);` and nothing defines it.
+//      `void pred_UpdateObjects(CClientShell* pShell);` and nothing defines it.
 //      Once this lands, that declaration should point at the definition.
 //
 //   3. CClientShell GAINS A FIELD NAME AND A TYPE CORRECTION.  +0x2c is

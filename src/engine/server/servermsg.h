@@ -340,8 +340,8 @@ public:
 // +0x50, and then Init(0x1000, 0x1000). Init's `mov %ecx,0x10(%ecx)` is
 // m_Write.m_pOwner = this, which is what ties the two halves together.
 //
-// Everything from +0x34 down is a CPacket (see packet.h): m_Unknown34 sits
-// where CPacket puts m_DataLen, m_MaxDataLen at 0x36, m_Unknown38 at m_Pos,
+// Everything from +0x34 down is a CPacket (see packet.h): m_DataLen sits
+// where CPacket puts m_DataLen, m_MaxDataLen at 0x36, m_Pos at m_Pos,
 // m_MsgFlags at m_Flags (so MSGFLAG_READERROR and PACKETFLAG_READOVERFLOW
 // are the same bit), and m_pData/m_DataSize are the CPacketData at 0x50's
 // own m_pData/m_AllocSize. The two field names here are kept as they were
@@ -391,10 +391,10 @@ public:
 	uint8 ReadByteFromEnd(uint8 nDummy);
 
 	LMessageImpl m_Write;                    // 0x08  what HMESSAGEWRITE points at
-	uint16       m_Unknown34;                // 0x34  set to 1 before a direct send
+	uint16       m_DataLen;                  // 0x34  set to 1 before a direct send
 	                                         //       (CPacket::m_DataLen)
 	uint16       m_MaxDataLen;               // 0x36  Init's first argument
-	uint16       m_Unknown38;                // 0x38  set to 1 before a direct send
+	uint16       m_Pos;                      // 0x38  set to 1 before a direct send
 	                                         //       (CPacket::m_Pos)
 	// 0x3a — a word Init and the constructor both set to one and nothing
 	// reconstructed reads. CPacket's view has it inside the padding before
@@ -430,9 +430,9 @@ public:
 //
 //     mov $0x1,%edx            ; the three ones
 //     mov 0x34(%ebp),%cx       ; m_DataLen, the caller's argument
-//     mov %dx,0x34(%eax)       ; m_Unknown34 = 1
+//     mov %dx,0x34(%eax)       ; m_DataLen = 1
 //     add $0x32,%cx            ; ... + 0x32
-//     mov %dx,0x38(%eax)       ; m_Unknown38 = 1
+//     mov %dx,0x38(%eax)       ; m_Pos = 1
 //     mov %cx,0x36(%eax)       ; m_MaxDataLen = nMaxDataLen
 //     mov %dx,0x3a(%eax)       ; m_Unknown3a  = 1
 //     movl $0x0,0x40(%eax)     ; m_MsgFlags   = 0
@@ -480,9 +480,9 @@ public:
 // /O1 hoists the clear to the top whichever way it is written.
 inline void ServerMessage::Init(uint16 nMaxDataLen, uint16 nGrowSize)
 {
-	m_Unknown34  = 1;
+	m_DataLen  = 1;
 	m_MaxDataLen = nMaxDataLen;
-	m_Unknown38  = 1;
+	m_Pos  = 1;
 	m_Unknown3a  = 1;
 	m_MsgFlags   = 0;
 
@@ -702,6 +702,7 @@ class ClassPropInfo;
 class CLTServer
 {
 public:
+	HMESSAGEWRITE StartHMessageWrite();
 	LTRESULT WriteToMessageByte(HMESSAGEWRITE_I hMessage, uint8 val);
 	LTRESULT WriteToMessageWord(HMESSAGEWRITE_I hMessage, uint16 val);
 	LTRESULT WriteToMessageDWord(HMESSAGEWRITE_I hMessage, uint32 val);

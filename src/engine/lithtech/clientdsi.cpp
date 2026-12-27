@@ -134,9 +134,9 @@
 // so which one a line calls is read off the bytes, not chosen.
 void* dalloc(unsigned long size);            // 0x004290b0
 void  dfree(void* ptr);                      // 0x004290c0
-void* sub_428fd0(unsigned long size);        // 0x00428fd0
-void  sub_429080(void* ptr);                 // 0x00429080
-void* sub_429050(unsigned long size);        // 0x00429050  0x00428fd0 then zero-filled
+void* dalloc(unsigned long size);        // 0x00428fd0
+void  dfree(void* ptr);                 // 0x00429080
+void* dalloc_z(unsigned long size);        // 0x00429050  0x00428fd0 then zero-filled
 
 
 // ---- the client console's print entry ----------------------------------- //
@@ -146,35 +146,25 @@ void* sub_429050(unsigned long size);        // 0x00429050  0x00428fd0 then zero
 // pass a colour first (0xffff00 for the error printer, 0xffffff for the
 // message reporter) and the formatted line last; the middle argument is 0 at
 // every site in this run, so nothing here says what it selects.
-void sub_41b880(uint32 nColor, int nUnknown, char* pMsg);        // 0x0041b880
+void con_OutputText(uint32 nColor, int nUnknown, char* pMsg);        // 0x0041b880
 
 // 0x0041b870 -- `mov 0x4(%esp),%eax; mov %eax,0x004b2ea8; ret`.  One store,
 // so this installs the console's line hook and nothing else.  Written in
-// clientconsole.cpp as con_Sub41b870(int); the hook goes in as that int.
-void con_Sub41b870(int nValue);                                  // 0x0041b870
+// clientconsole.cpp as con_SetOutputHook(int); the hook goes in as that int.
+void con_SetOutputHook(int nValue);                                  // 0x0041b870
 
 // 0x0041b3e0 -- the console variable lookup: strlen(pName), then a hash
 // lookup in pState+0x3c, then 0x0042d080 on the element.  servermgr.h
 // declares the server's as cc_FindConsoleVar(ConsoleState*, char*); the
 // client's is kept under its address here so this TU does not have to pull
 // servermgr.h in.
-class ConsoleStateView
-{
-public:
-	uint8  m_pad_00[0x4c];
-};
+#include "consoletypes.h"
 
 // The record it hands back.  Only +0x14 is read in this run, and
 // servermgr.h's LTCommandVar already calls it m_pStringVal ("interned;
 // comparing the pointers compares the text").
-class LTCommandVarView
-{
-public:
-	uint8  m_pad_00[0x14];
-	char*  m_pStringVal;                     // 0x14
-};
 
-LTCommandVarView* sub_41b3e0(ConsoleStateView* pState, char* pName);  // 0x0041b3e0
+LTCommandVarView* con_FindVar(ConsoleStateView* pState, char* pName);  // 0x0041b3e0
 
 // 0x004b2f00 -- the client's console state.  clientmgr.h already names it;
 // it is servermgr.h's ConsoleState (declared, not included, so the view
@@ -191,13 +181,7 @@ extern ConsoleState g_ClientConsoleState;                        // 0x004b2f00
 // g_CluClientGlob (cluglob.h).
 // The render-up flag (0x004b439c) is clientrender.cpp's g_RenderStruct's
 // +0x44, reached through that definition.
-class RenderStruct
-{
-public:
-	uint8  m_pad_00[0x44];
-	int    m_bInited;                        // 0x044  0x004b439c
-};
-extern RenderStruct g_RenderStruct;          // 0x004b4358
+#include "renderstruct.h"
 
 
 // ======================================================================= //
@@ -217,7 +201,7 @@ typedef void   (*FreeModeListFn)(RMode* pModes);
 // to it and unload.  Each copy is 0x214 = sizeof(RMode) out of 0x00428fd0,
 // the inner allocator -- the matching free is 0x00429080 in
 // ci_RelinquishRenderModes (0x0042df20).
-void sub_42de60(char* pFilename, RMode** ppModeList)
+void dsi_AddRenderModes(char* pFilename, RMode** ppModeList)
 {
 	HINSTANCE           hInstance;
 	GetSupportedModesFn pGetModes;
@@ -239,7 +223,7 @@ void sub_42de60(char* pFilename, RMode** ppModeList)
 			pCur = pModes;
 			while (pCur)
 			{
-				pNew = (RMode*)sub_428fd0(sizeof(RMode));
+				pNew = (RMode*)dalloc(sizeof(RMode));
 				memcpy(pNew, pCur, sizeof(RMode));
 				strncpy(pNew->m_RenderDLL, pFilename, 255);
 
@@ -301,18 +285,8 @@ struct CSurfaceQ407
 	uint16 m_iFirstPoly;                     // 0x38  0xffff: no polies
 };
 
-// g_pClientMgr, as far as this function reads it.
-class CClientMgrQ407
-{
-public:
-	uint8 m_pad_0000[0x1cc];
-	void* m_pUnknown1cc;                     // 0x1cc  (tested only)
-	// AVP2: the connection is at +0x161c in both (Primal Hunt 0x00408a76).
-	uint8 m_pad_01d0[0x161c - 0x1d0];
-	void* m_pConnection;                     // 0x161c (clientmgr.h's name)
-};
+#include "clientmgrlayout.h"
 
-extern CClientMgrQ407* g_pClientMgrQ407;     // 0x004b17e0
 
 // 0x00407e30 -- 340 bytes.  The bounding box of every vertex of every poly
 // on the surface's chain, starting from +/-100000.
@@ -325,7 +299,7 @@ LTBOOL ci_GetSurfaceBounds(SurfaceData* pSurface, LTVector* pMin, LTVector* pMax
 	uint16         iPoly;
 	uint16         i;
 
-	if (!g_pClientMgrQ407->m_pConnection || !g_pClientMgrQ407->m_pUnknown1cc ||
+	if (!g_pClientMgr->m_pConnection || !g_pClientMgr->m_pUnknown01cc ||
 	    !pSurface || !pMin || !pMax)
 		return LTFALSE;
 
@@ -361,23 +335,14 @@ LTBOOL ci_GetSurfaceBounds(SurfaceData* pSurface, LTVector* pMin, LTVector* pMax
 
 // ---- ci_SetRenderMode (0x0042df60) and the extract helper (0x0042e110) -- //
 
-class CClientMgrQ42D;
 
 // 0x004b17e0 -- g_pClientMgr, seen as the thing r_InitRender/r_TermRender
 // take and as the owner of the file manager at +0x1534.
-class CClientMgrQ42D
-{
-public:
-	// AVP2: +0x1644 in both (0x1534 is NOLF's; Primal Hunt 0x004384de).
-	uint8 m_pad_0000[0x1644];
-	void* m_pFileMgr;                        // 0x1644
-};
-
-extern CClientMgrQ42D* g_pClientMgrQ42D;     // 0x004b17e0
+#include "clientmgrlayout.h"
 
 // clientrender.cpp's pair.  Both return LTRESULT.
-LTRESULT r_TermRenderQ42D(CClientMgrQ42D* pClientMgr, LTBOOL bReport);  // 0x004627d0
-LTRESULT r_InitRenderQ42D(CClientMgrQ42D* pClientMgr, RMode* pMode);    // 0x004623d0
+LTRESULT r_TermRenderQ42D(CClientMgr* pClientMgr, LTBOOL bReport);  // 0x004627d0
+LTRESULT r_InitRenderQ42D(CClientMgr* pClientMgr, RMode* pMode);    // 0x004623d0
 
 // 0x004b4140 -- the current render mode (clientmgr.h's g_CurRenderMode).
 extern RMode g_CurRenderMode;
@@ -386,9 +351,9 @@ extern RMode g_CurRenderMode;
 
 // 0x0042d770 -- lt2new3.cpp's resource-DLL message formatter, and
 // 0x0042e6a0 -- clientmgr.h's message reporter.
-void sub_0042d770Q42D(char* pBuf, uint32 nBufSize, int nMessageCode,
+void dsi_SetupMessageQ42D(char* pBuf, uint32 nBufSize, int nMessageCode,
                       va_list marker);
-void sub_42e6a0Q42D(char* pMsg);
+void dsi_OnClientShutdownQ42D(char* pMsg);
 
 // 0x0042df60 -- 341 bytes.  ci_SetRenderMode (clientinterface.h).  Shut
 // the renderer down (complaining with resource message 48 if the screen
@@ -401,18 +366,18 @@ LTRESULT ci_SetRenderMode(RMode* pMode)
 	char  msg[256];
 	RMode oldMode;
 
-	if (r_TermRenderQ42D(g_pClientMgrQ42D, LTTRUE) != LT_OK)
+	if (r_TermRenderQ42D(g_pClientMgr, LTTRUE) != LT_OK)
 	{
-		sub_0042d770Q42D(msg, 255, LT_UNABLETORESTOREVIDEO, LTNULL);
-		sub_42e6a0Q42D(msg);
+		dsi_SetupMessageQ42D(msg, 255, LT_UNABLETORESTOREVIDEO, LTNULL);
+		dsi_OnClientShutdownQ42D(msg);
 		RETURN_ERROR(0, "SetRenderMode", LT_UNABLETORESTOREVIDEO);
 	}
 
 	oldMode = g_CurRenderMode;
 
-	if (r_InitRenderQ42D(g_pClientMgrQ42D, pMode) != LT_OK)
+	if (r_InitRenderQ42D(g_pClientMgr, pMode) != LT_OK)
 	{
-		if (r_InitRenderQ42D(g_pClientMgrQ42D, &oldMode) != LT_OK)
+		if (r_InitRenderQ42D(g_pClientMgr, &oldMode) != LT_OK)
 		{
 			RETURN_ERROR(0, "SetRenderMode", LT_UNABLETORESTOREVIDEO);
 		}
@@ -425,7 +390,7 @@ LTRESULT ci_SetRenderMode(RMode* pMode)
 }
 
 
-// The file identifier 0x00404680 takes (clientwin.cpp's CluFileIdent).
+// The file identifier 0x00404680 takes.
 struct CFileIdentQ42E
 {
 	uint32 m_nType;                          // 0x00
@@ -451,9 +416,9 @@ int  fs_GetFilePathQ42E(void* pTree, char* pFilename, char* pOutPath,
 int  fm_CopyFileQ42E(void* pFileMgr, char* pSrc, char* pDest);  // 0x00404950
 
 // 0x0042e110 -- 287 bytes.  The client's counterpart of counter.cpp's
-// sub_1000e05b: get a named file onto disk where the loader can open it
+// cb_ExtractFile: get a named file onto disk where the loader can open it
 // by path.  The lookup is by name (type 0, id 0) with flag 5.
-int sub_42e110(CClientMgrQ42D* pMgr, char* pTempPath, char* pFilename,
+int dsi_ExtractFile(CClientMgr* pMgr, char* pTempPath, char* pFilename,
                char* pOutPath, uint32 nOutLen)
 {
 	CFileIdentQ42E ident;
@@ -514,44 +479,21 @@ int sub_42e110(CClientMgrQ42D* pMgr, char* pTempPath, char* pFilename,
 
 // ---- InitClientShellDE (0x0042e230) ------------------------------------ //
 
-// The client manager as InitClientShellDE reaches it (view; name ours).
-// +0x610/+0x614 are the two resource-DLL module handles (cres.dll,
-// cresl.dll), +0x618 the shell DLL's module record, +0x61c the client
-// shell the DLL's create function hands back (clientmgr.h's
-// m_pClientShell), and +0x4c0 is what that create function is given.
-class CClientMgrQC5
-{
-public:
-	// clientrender.cpp's 0x0041fc60: a __cdecl VARARGS member, which is
-	// why `this` is pushed LAST.
-	LTRESULT SetupError(LTRESULT dResult, ...);         // 0x0041fc60
-
-	// AVP2: in both images everything here is four bytes further on than
-	// NOLF -- +0x4c4 and +0x614..+0x620 (Primal Hunt 0x00438764,
-	// 0x004385f8..0x00438772).
-	uint8  m_pad_0000[0x4c4];
-	void*  m_p4c0;                           // 0x4c4 (NOLF's 0x4c0; so on below)
-	uint8  m_pad_04c4[0x610 - 0x4c4];
-	void*  m_hResModule;                     // 0x610
-	void*  m_hLocResModule;                  // 0x614
-	void*  m_pShellModule;                   // 0x618
-	void*  m_pClientShell;                   // 0x61c
-};
 
 typedef void* (*CreateClientShellFnQC5)(void* p4c0);
 
-// counter.cpp's sub_10034ec6 / sub_10001583 / sub_10034f9b / cb_FreeSoundTable
+// counter.cpp's cb_LoadShellModule / cb_LoadDLL / cb_GetShellFunctions / cb_FreeSoundTable
 // at their client addresses, under counter.cpp's own names and types (the
 // two record types are only declared; the slots here are void*).
 class CModuleRef;
 class CModuleFuncs;
-int  sub_10034ec6(char* pFilename, char* pExport, void** ppModule,
+int  cb_LoadShellModule(char* pFilename, char* pExport, void** ppModule,
                   int nVersion, int* pVersion);                     // 0x00477dc0
-int  sub_10001583(char* pFilename, CModuleRef** phModule);          // 0x004016b0
-void sub_10034f9b(CModuleFuncs* pRec, void** ppCreate,
+int  cb_LoadDLL(char* pFilename, CModuleRef** phModule);          // 0x004016b0
+void cb_GetShellFunctions(CModuleFuncs* pRec, void** ppCreate,
                   void** ppDelete);                                 // 0x00477f10
 void cb_FreeSoundTable(void* pRec);                                 // 0x00477ef0
-void sub_42f5a0(void* pClientMgr);                                  // 0x0042f5a0, below
+void cm_AddBuiltInSurfaceEffects(void* pClientMgr);                                  // 0x0042f5a0, below
 
 // 0x0042e230 -- 813 bytes.  InitClientShellDE: the client's counterpart of
 // counter.cpp's cb_LoadServerObjects ("cshell.dll", "ClientShell" at
@@ -573,7 +515,7 @@ void sub_42f5a0(void* pClientMgr);                                  // 0x0042f5a
 //     very end; it is still laid out inline after its test.  Written in
 //     place (the obvious form) the host goes to the cres.dll arm: 813/813
 //     with two blocks.
-LTRESULT InitClientShellDE(CClientMgrQC5* pMgr)
+LTRESULT InitClientShellDE(CClientMgr* pMgr)
 {
 	void* pCreate;
 	int   nVersion;
@@ -584,26 +526,26 @@ LTRESULT InitClientShellDE(CClientMgrQC5* pMgr)
 
 	pMgr->m_hResModule = LTNULL;
 	pMgr->m_hLocResModule = LTNULL;
-	pMgr->m_pShellModule = LTNULL;
+	pMgr->m_hShellModule = LTNULL;
 
 	if (!GetTempPath(sizeof(sTempPath), sTempPath))
 		strcpy(sTempPath, ".\\");
 
-	if (sub_42e110((CClientMgrQ42D*)pMgr, sTempPath, "cshell.dll", sFilename,
+	if (dsi_ExtractFile(pMgr, sTempPath, "cshell.dll", sFilename,
 	               sizeof(sFilename)) != 0)
 		goto CShellFailed;
 
-	nResult = sub_10034ec6(sFilename, "ClientShell",
-	                       &pMgr->m_pShellModule, 2, &nVersion);
+	nResult = cb_LoadShellModule(sFilename, "ClientShell",
+	                       &pMgr->m_hShellModule, 2, &nVersion);
 
 	if (nResult == -1)
 	{
-		if (sub_42e110((CClientMgrQ42D*)pMgr, sTempPath, "cres.dll", sFilename,
+		if (dsi_ExtractFile(pMgr, sTempPath, "cres.dll", sFilename,
 		               sizeof(sFilename)) != 0 ||
-		    sub_10001583(sFilename, (CModuleRef**)&pMgr->m_hResModule) != -1)
+		    cb_LoadDLL(sFilename, (CModuleRef**)&pMgr->m_hResModule) != -1)
 		{
-			cb_FreeSoundTable(pMgr->m_pShellModule);
-			pMgr->m_pShellModule = LTNULL;
+			cb_FreeSoundTable(pMgr->m_hShellModule);
+			pMgr->m_hShellModule = LTNULL;
 
 			pMgr->SetupError(LT_ERRORCOPYINGFILE, "cres.dll");
 
@@ -611,18 +553,18 @@ LTRESULT InitClientShellDE(CClientMgrQC5* pMgr)
 			                      "cres.dll")
 		}
 
-		sub_42e110((CClientMgrQ42D*)pMgr, sTempPath, "cresl.dll", sFilename,
+		dsi_ExtractFile(pMgr, sTempPath, "cresl.dll", sFilename,
 		           sizeof(sFilename));
-		sub_10001583(sFilename, (CModuleRef**)&pMgr->m_hLocResModule);
+		cb_LoadDLL(sFilename, (CModuleRef**)&pMgr->m_hLocResModule);
 
-		sub_10034f9b((CModuleFuncs*)pMgr->m_pShellModule, &pCreate, &pDelete);
+		cb_GetShellFunctions((CModuleFuncs*)pMgr->m_hShellModule, &pCreate, &pDelete);
 
-		pMgr->m_pClientShell = ((CreateClientShellFnQC5)pCreate)(pMgr->m_p4c0);
+		pMgr->m_pClientShell = (IClientShell*)((CreateClientShellFnQC5)pCreate)(pMgr->m_pClientDE);
 
 		if (!pMgr->m_pClientShell)
 			RETURN_ERROR(1, "InitClientShellDE", LT_CANTCREATECLIENTSHELL)
 
-		sub_42f5a0(pMgr);
+		cm_AddBuiltInSurfaceEffects(pMgr);
 
 		return LT_OK;
 	}
@@ -660,7 +602,7 @@ CShellFailed:
 //  0x0042e560..0x0042e7c4.  Nine of the small functions in the block are
 //  already accounted for (dsi_OnOutOfMemory 0x0042e560, the two count
 //  readers 0x0042e590/0x0042e5a0, 0x0042e580, 0x0042e670, 0x0042e690,
-//  sub_42e6a0 0x0042e6a0 -- clientmgr.h declares that one -- 0x0042e730 and
+//  dsi_OnClientShutdown 0x0042e6a0 -- clientmgr.h declares that one -- 0x0042e730 and
 //  0x0042e740); the rest are below.
 //
 // ======================================================================= //
@@ -700,7 +642,7 @@ void dsi_OnOutOfMemory()
 // VC6 would have emitted `jle`.  Sleep comes straight off the import table
 // with no cleanup, which is what says it is the __stdcall API and not a
 // wrapper.
-void sub_42e570(uint32 nMilliseconds)
+void dsi_Sleep(uint32 nMilliseconds)
 {
 	if (nMilliseconds > 0)
 		Sleep(nMilliseconds);
@@ -712,17 +654,19 @@ void sub_42e570(uint32 nMilliseconds)
 // extended, so it is a uint32 and the element is a dword.  Three separate
 // bodies for three separate tables -- the relocation is the only difference,
 // which is why /OPT:ICF left all three standing.
-int sub_42e5b0(uint32 nIndex)
+int dsi_GetKeyDown(uint32 nIndex)
 {
 	return g_CluClientGlob.m_KeyDownVK[nIndex];
 }
 
-int sub_42e5c0(uint32 nIndex)
+// 0x0042e5c0
+int dsi_GetKeyDownRep(uint32 nIndex)
 {
 	return g_CluClientGlob.m_KeyDownRep[nIndex];
 }
 
-int sub_42e5d0(uint32 nIndex)
+// 0x0042e5d0
+int dsi_GetKeyUp(uint32 nIndex)
 {
 	return g_CluClientGlob.m_KeyUpVK[nIndex];
 }
@@ -731,12 +675,13 @@ int sub_42e5d0(uint32 nIndex)
 // 0x0042e5e0 / 0x0042e5f0 -- 10 bytes each, `movw $0x0,addr; ret`.  A word
 // store, so the counts are 16-bit; 0x0042e590 and 0x0042e5a0 read the same
 // two addresses with `mov ax,addr` and confirm it.
-void sub_42e5e0()
+void dsi_ClearKeyDowns()
 {
 	g_CluClientGlob.m_nKeyDowns = 0;
 }
 
-void sub_42e5f0()
+// 0x0042e5f0
+void dsi_ClearKeyUps()
 {
 	g_CluClientGlob.m_nKeyUps = 0;
 }
@@ -777,7 +722,7 @@ int dsi_IsInputEnabled()
 
 int dsi_IsClientActive()
 {
-	return g_CluClientGlob.m_nUnknown60;
+	return g_CluClientGlob.m_bClientActive;
 }
 
 
@@ -794,14 +739,14 @@ void sub_42e680(uint32 nValue)
 
 // 0x0042e6a0 -- 66 bytes.  LithTech's dsi_OnClientShutdown: remember why
 // the client is shutting down and ask the pump to quit.  clientmgr.h
-// declares it as sub_42e6a0; clientwin.cpp's WM_DESTROY passes a null and
+// declares it as dsi_OnClientShutdown; clientwin.cpp's WM_DESTROY passes a null and
 // its focus handler a formatted message.
 //
 // Read off the bytes: `push $0x1f3; push %eax; push $0x4b11f0; call
 // 0x00492b60` is strncpy with 499, then `movb $0x0,0x4b13e3` terminates at
 // [499]; a null OR empty message clears the first byte instead.
 // PostQuitMessage(0) only while the window is up.
-void sub_42e6a0(char* pMsg)
+void dsi_OnClientShutdown(char* pMsg)
 {
 	if (pMsg && pMsg[0])
 	{
@@ -835,7 +780,7 @@ void sub_42e6a0(char* pMsg)
 // The window handle is re-read from the global on every iteration -- a call
 // through a function pointer can change it, so it cannot be hoisted, and
 // that is the difference between the two loads.
-void sub_42e600()
+void dsi_FlushKeyMessages()
 {
 	MSG msg;
 	int i;
@@ -877,7 +822,7 @@ void dsi_ServerError(char* pFormat, ...)
 	va_start(marker, pFormat);
 	vsprintf(msg, pFormat, marker);
 
-	sub_41b880(0xffff00, 0, msg);
+	con_OutputText(0xffff00, 0, msg);
 }
 
 
@@ -903,9 +848,9 @@ HWND dsi_GetMainWindow()
 // g_bRenderInited is doing in the test.  Returns LT_OK: `xor %eax,%eax` sits
 // before the `pop %esi`, so the zero is a return value and not a scratch
 // clear.
-LTRESULT sub_42e750(char* pMsg)
+LTRESULT dsi_ShowMessage(char* pMsg)
 {
-	sub_41b880(0xffffff, 0, pMsg);
+	con_OutputText(0xffffff, 0, pMsg);
 
 	if (!g_RenderStruct.m_bInited)
 		MessageBoxA(g_CluClientGlob.m_hMainWnd, pMsg, g_CluClientGlob.m_pWindowTitle, 0);
@@ -919,7 +864,7 @@ LTRESULT sub_42e750(char* pMsg)
 // 0) with the two strings in parameter order.  The `ret` follows the call
 // with nothing in between, so whatever MessageBoxA answered is this
 // function's answer.
-int sub_42e790(char* pText, char* pCaption)
+int dsi_MessageBox(char* pText, char* pCaption)
 {
 	return MessageBoxA(g_CluClientGlob.m_hMainWnd, pText, pCaption, 0);
 }
@@ -950,12 +895,12 @@ public:
 
 	// Names from what 0x0042e8e0 stores and 0x0042eab0 reads: width,
 	// height, pixels and pitch, then the bumpmap plane and its pitch.
-	uint32 m_nUnknown00;                     // 0x00  width
-	uint32 m_nUnknown04;                     // 0x04  height
+	uint32 m_nWidth;                         // 0x00  width
+	uint32 m_nHeight;                        // 0x04  height
 	void*  m_pData;                          // 0x08
-	uint32 m_nUnknown0c;                     // 0x0c  pitch
-	uint32 m_nUnknown10;                     // 0x10  bumpmap data
-	uint32 m_nUnknown14;                     // 0x14  bumpmap pitch
+	uint32 m_nPitch;                         // 0x0c  pitch
+	uint32 m_pBumpData;                      // 0x10  bumpmap data
+	uint32 m_nBumpPitch;                     // 0x14  bumpmap pitch
 };
 
 // 0x0042e7d0 -- 22 bytes.  `mov %ecx,%eax` first and `this` back in eax at
@@ -971,17 +916,17 @@ public:
 // same shape.
 TextureMipData::TextureMipData()
 {
-	m_nUnknown00 = 0;
-	m_nUnknown04 = 0;
-	m_nUnknown0c = 0;
+	m_nWidth = 0;
+	m_nHeight = 0;
+	m_nPitch = 0;
 	m_pData = 0;
-	m_nUnknown10 = 0;
-	m_nUnknown14 = 0;
+	m_pBumpData = 0;
+	m_nBumpPitch = 0;
 }
 
 // The per-surface records the texture keeps in a singly linked list off
 // +0xbc, threaded through +0x20.  Built at 0x0042ecdd (`sizeof + 0x27`
-// through sub_428fd0) and released by the destructor.
+// through dalloc) and released by the destructor.
 class TextureLink
 {
 public:
@@ -1047,7 +992,7 @@ public:
 	TextureLink*   m_pLinks;                 // 0xbc
 	void*          m_pSharedTexture;         // 0xc0  (clientrender.cpp)
 	uint32         m_nUnknownc4;             // 0xc4
-	void*          m_pUnknownc8;             // 0xc8  the pixel buffer
+	void*          m_pPixels;                // 0xc8  the pixel buffer
 	TextureMipData m_Mips[8];                // 0xcc  -> 0x18c
 };
 
@@ -1056,7 +1001,7 @@ public:
 // the one field the body clears.
 TextureData::TextureData()
 {
-	m_pUnknownc8 = LTNULL;
+	m_pPixels = LTNULL;
 }
 
 // ----------------------------------------------------------------------- //
@@ -1111,7 +1056,7 @@ TextureData::~TextureData()
 		for (i = 0; i < m_Header.m_nMipmaps; i++)     // 0x0042e843
 		{
 			if (m_Mips[i].m_pData)                    // 0x0042e852
-				sub_429080(m_Mips[i].m_pData);        // 0x0042e857
+				dfree(m_Mips[i].m_pData);        // 0x0042e857
 		}
 	}
 
@@ -1121,8 +1066,8 @@ TextureData::~TextureData()
 	// `mov X(%esi),%eax ; test %eax,%eax ; je ; push %eax ; call`. So the
 	// original is the explicit guarded free, not a delete-expression, and
 	// those are the four bytes.
-	if (m_pUnknownc8)                                 // 0x0042e872
-		operator delete(m_pUnknownc8);                // 0x0042e879
+	if (m_pPixels)                                 // 0x0042e872
+		operator delete(m_pPixels);                   // 0x0042e879
 
 	pCur = m_pLinks;                                  // 0x0042e881
 
@@ -1130,7 +1075,7 @@ TextureData::~TextureData()
 	{
 		pNext = pCur->m_pNext;                        // 0x0042e88b
 
-		sub_429080(pCur);                             // 0x0042e88f
+		dfree(pCur);                             // 0x0042e88f
 
 		pCur = pNext;
 	}
@@ -1183,8 +1128,8 @@ TextureData* dtx_Alloc(uint32 bpp, uint32 width, uint32 height, uint32 nMipmaps,
 	if (!pRet)
 		return LTNULL;
 
-	pRet->m_pUnknownc8 = dalloc(dataSize);
-	if (!pRet->m_pUnknownc8)
+	pRet->m_pPixels = dalloc(dataSize);
+	if (!pRet->m_pPixels)
 	{
 		pRet->~TextureData();
 		dfree(pRet);
@@ -1213,27 +1158,27 @@ TextureData* dtx_Alloc(uint32 bpp, uint32 width, uint32 height, uint32 nMipmaps,
 
 	curWidth = width;
 	curHeight = height;
-	pOutData = (uint8*)pRet->m_pUnknownc8;
+	pOutData = (uint8*)pRet->m_pPixels;
 	for (iMipmap = 0; iMipmap < nMipmaps; iMipmap++)
 	{
 		pMip = &pRet->m_Mips[iMipmap];
 
-		pMip->m_nUnknown00 = curWidth;
-		pMip->m_nUnknown04 = curHeight;
+		pMip->m_nWidth = curWidth;
+		pMip->m_nHeight = curHeight;
 		pMip->m_pData = pOutData;
 		if (bpp == 3)
-			pMip->m_nUnknown0c = curWidth * 4;
+			pMip->m_nPitch = curWidth * 4;
 		else if (bpp == 7)
-			pMip->m_nUnknown0c = curWidth;
+			pMip->m_nPitch = curWidth;
 		else
-			pMip->m_nUnknown0c = 0;
+			pMip->m_nPitch = 0;
 
 		pOutData += fm_GetImageDataSize(bpp, curWidth, curHeight);
 
 		if (bBumpmap)
 		{
-			pMip->m_nUnknown10 = (uint32)pOutData;
-			pMip->m_nUnknown14 = curWidth;
+			pMip->m_pBumpData = (uint32)pOutData;
+			pMip->m_nBumpPitch = curWidth;
 			pOutData += curWidth * curHeight;
 		}
 
@@ -1250,7 +1195,7 @@ TextureData* dtx_Alloc(uint32 bpp, uint32 width, uint32 height, uint32 nMipmaps,
 	return pRet;
 }
 
-void sub_42edd0Q42C(int bSkip, ILTStream* pStream, void* pData, uint32 nSize);  // 0x0042edd0 (demodtx.cpp)
+void dtx_ReadOrSkipQ42C(int bSkip, ILTStream* pStream, void* pData, uint32 nSize);  // 0x0042edd0 (demodtx.cpp)
 void dtx_Destroy(TextureData* pTexture);                                        // 0x0042ee30
 
 // 0x0042eab0 -- 786 bytes (0x0042eab0..0x0042edc1; the enumeration's 327 stops
@@ -1295,18 +1240,18 @@ LTRESULT dtx_Create(ILTStream* pStream, TextureData** ppOut, LTBOOL bLoadSection
 
 		if (hdr.GetBPPIdent() == 3)
 		{
-			for (y = 0; y < pMip->m_nUnknown04; y++)
+			for (y = 0; y < pMip->m_nHeight; y++)
 			{
-				sub_42edd0Q42C(bSkipImageData, pStream,
-				               (uint8*)pMip->m_pData + y * pMip->m_nUnknown0c,
-				               pMip->m_nUnknown00 * 4);
+				dtx_ReadOrSkipQ42C(bSkipImageData, pStream,
+				               (uint8*)pMip->m_pData + y * pMip->m_nPitch,
+				               pMip->m_nWidth * 4);
 			}
 		}
 		else
 		{
-			sub_42edd0Q42C(bSkipImageData, pStream, pMip->m_pData,
+			dtx_ReadOrSkipQ42C(bSkipImageData, pStream, pMip->m_pData,
 			               fm_GetImageDataSize(hdr.GetBPPIdent(),
-			                                   pMip->m_nUnknown00, pMip->m_nUnknown04));
+			                                   pMip->m_nWidth, pMip->m_nHeight));
 		}
 	}
 
@@ -1318,7 +1263,7 @@ LTRESULT dtx_Create(ILTStream* pStream, TextureData** ppOut, LTBOOL bLoadSection
 			{
 				pStream->Read(&sectionHdr, sizeof(sectionHdr));
 
-				pSection = (TextureLink*)sub_428fd0(sizeof(TextureLink) - 1 + sectionHdr.m_DataLen);
+				pSection = (TextureLink*)dalloc(sizeof(TextureLink) - 1 + sectionHdr.m_DataLen);
 				memcpy(pSection, &sectionHdr, sizeof(sectionHdr));
 				pStream->Read(pSection->m_Data, sectionHdr.m_DataLen);
 
@@ -1445,13 +1390,13 @@ public:
 	LTVector m_P;                            // 0x0c  copy of SurfaceData::P
 	LTVector m_Q;                            // 0x18  copy of SurfaceData::Q
 	LTVector m_vAxis;                        // 0x24  zeroed; Rotate fills it
-	float    m_fRate;                        // 0x30
-	float    m_fUnknown34;                   // 0x34
-	float    m_fUnknown38;                   // 0x38
-	float    m_fUnknown3c;                   // 0x3c
+	float    m_fRateP;                       // 0x30
+	float    m_fRateQ;                       // 0x34
+	float    m_fOffsetP;                     // 0x38
+	float    m_fOffsetQ;                     // 0x3c
 };
 
-SurfaceEffectData* sub_42efa0(SurfaceData* pSurfaceData, int nParseOrigin,
+SurfaceEffectData* fx_AllocData(SurfaceData* pSurfaceData, int nParseOrigin,
                               int argc, char** argv);         // 0x0042efa0
 
 // The engine-side Surface behind SurfaceData::m_pInternalSurface.  Only the
@@ -1463,7 +1408,7 @@ class SurfaceView
 {
 public:
 	uint8  m_pad_00[0x3a];
-	uint16 m_nUnknown42;                     // 0x3a
+	uint16 m_iLMAnim;                        // 0x3a
 };
 
 // 0x00422180 -- 104 bytes.  The world's name lookup Portal resolves argv[0]
@@ -1481,23 +1426,24 @@ public:
 // +0x1b4, the NAME IS INLINE at +0x00 (the record's address, not a loaded
 // pointer, is what is pushed), and the compare is _stricmp (0x00492f30),
 // record first.
-class CWorldRec422180
+class CPortalTargetRec
 {
 public:
 	char   m_Name[0x38];                     // 0x00 (only the name is read)
 };
 
-class CWorld422180View
+class CPortalWorldView
 {
 public:
 	uint8            m_pad_00[0x1b0];
-	CWorldRec422180* m_pRecs;                // 0x1b0
+	CPortalTargetRec* m_pRecs;               // 0x1b0
 	uint32           m_nRecs;                // 0x1b4
 };
 
-CWorldRec422180* sub_422180(void* pWorld, char* pName, uint32* pIndex)
+// 0x00422180
+CPortalTargetRec* w_FindPortalTarget(void* pWorld, char* pName, uint32* pIndex)
 {
-	CWorld422180View* pThis = (CWorld422180View*)pWorld;
+	CPortalWorldView* pThis = (CPortalWorldView*)pWorld;
 	uint32            i;
 
 	for (i = 0; i < pThis->m_nRecs; i++)
@@ -1519,9 +1465,9 @@ CWorldRec422180* sub_422180(void* pWorld, char* pName, uint32* pIndex)
 // bodies at 0x0042f200, 0x0042f460 and 0x0042f590 rather than one folded
 // one.  Defined below the Update slots; declared here so the table can
 // name them.
-extern "C" void sub_42f200(void* pData);     // 0x0042f200  "Pan" TermEffect
-extern "C" void sub_42f460(void* pData);     // 0x0042f460  "Rotate"
-extern "C" void sub_42f590(void* pData);     // 0x0042f590  "Warble"
+extern "C" void fx_TermPan(void* pData);     // 0x0042f200  "Pan" TermEffect
+extern "C" void fx_TermRotate(void* pData);     // 0x0042f460  "Rotate"
+extern "C" void fx_TermWarble(void* pData);     // 0x0042f590  "Warble"
 
 // Portal and Mirror share an UpdateEffect and a TermEffect, and both live
 // outside this range.  0x00463d20 is `mov $1,%eax; ret`, written in
@@ -1529,26 +1475,16 @@ extern "C" void sub_42f590(void* pData);     // 0x0042f590  "Warble"
 // `ret` that every empty slot points at; clientinterface.cpp's
 // ci_DeleteColor is the definition of it (a one-dword cdecl no-op, so the
 // cast is only for the table's slot type).
-extern "C" int  sub_463d20(SurfaceData* pSurfaceData, void* pData);  // 0x00463d20
+extern "C" int  ReturnTrue(SurfaceData* pSurfaceData, void* pData);  // 0x00463d20
 void ci_DeleteColor(uint32 hColor);                                  // 0x00404470
-#define sub_404470 ((void (*)(void*))ci_DeleteColor)
+#define fx_TermNone ((void (*)(void*))ci_DeleteColor)
 
 // The three animated Update slots, all written below.
-extern "C" void sub_42f120(SurfaceData* pSurfaceData, void* pData);  // 0x0042f120
-extern "C" void sub_42f2e0(SurfaceData* pSurfaceData, void* pData);  // 0x0042f2e0
-extern "C" void sub_42f4d0(SurfaceData* pSurfaceData, void* pData);  // 0x0042f4d0
+extern "C" void fx_UpdatePan(SurfaceData* pSurfaceData, void* pData);  // 0x0042f120
+extern "C" void fx_UpdateRotate(SurfaceData* pSurfaceData, void* pData);  // 0x0042f2e0
+extern "C" void fx_UpdateWarble(SurfaceData* pSurfaceData, void* pData);  // 0x0042f4d0
 
-// g_pClientMgr (0x004b17e0; clientmgr.h names it) -- only the frame time at
-// +0x1258 is read here, with `flds`, so it is a float.
-class CClientMgrFrameView
-{
-public:
-	// AVP2: +0x1368 in both (0x1258 is NOLF's; 0x004398be).
-	uint8  m_pad_00[0x1368];
-	float  m_FrameTime;                      // 0x1368
-};
 
-extern CClientMgrFrameView* g_pClientMgr;    // 0x004b17e0
 
 
 // 0x0042eec0 -- 63 bytes.  "Portal" InitEffect.
@@ -1565,19 +1501,19 @@ extern CClientMgrFrameView* g_pClientMgr;    // 0x004b17e0
 // i.e. the second parameter.  So the source hands &argc to the lookup and
 // reads the answer back out of it; a separate local would have cost a
 // `sub $4,%esp` that is not there.
-void* sub_42eec0(SurfaceData* pSurfaceData, int argc, char** argv)
+void* fx_InitPortal(SurfaceData* pSurfaceData, int argc, char** argv)
 {
 	// IDENTICAL.  The surface pointer is a local declared INSIDE the block,
 	// and the block ends in a `return LTNULL` of its own besides the one
-	// after it (the sub_42ef00 lever): the two epilogues stay apart, so
+	// after it (the fx_InitMirror lever): the two epilogues stay apart, so
 	// `push %esi` is shrink-wrapped past both guards and argc is compared
 	// straight out of memory.  One shared return gave 62 bytes.
 	if (argc >= 1 && pSurfaceData->m_pInternalWorld)
 	{
 		SurfaceView* pSurface = (SurfaceView*)pSurfaceData->m_pInternalSurface;
 
-		if (sub_422180(pSurfaceData->m_pInternalWorld, argv[0], (uint32*)&argc))
-			pSurface->m_nUnknown42 = (uint16)argc;
+		if (w_FindPortalTarget(pSurfaceData->m_pInternalWorld, argv[0], (uint32*)&argc))
+			pSurface->m_iLMAnim = (uint16)argc;
 
 		return LTNULL;
 	}
@@ -1594,7 +1530,7 @@ void* sub_42eec0(SurfaceData* pSurfaceData, int argc, char** argv)
 // it can change.  0x00492f30 is the case-insensitive compare -- its inner
 // loop folds 'A'..'Z' with `sub $0x41 / cmp $0x1a / sbb / and $0x20` on both
 // operands, which is _stricmp and not strcmp.
-void* sub_42ef00(SurfaceData* pSurfaceData, int argc, char** argv)
+void* fx_InitMirror(SurfaceData* pSurfaceData, int argc, char** argv)
 {
 	SurfaceView* pSurface;
 
@@ -1609,12 +1545,12 @@ void* sub_42ef00(SurfaceData* pSurfaceData, int argc, char** argv)
 	{
 		pSurface = (SurfaceView*)pSurfaceData->m_pInternalSurface;
 
-		pSurface->m_nUnknown42 = 0x7ffe;
+		pSurface->m_iLMAnim = 0x7ffe;
 
 		if (argc >= 1)
 		{
 			if (stricmp(argv[0], "OVERLAY") == 0)
-				pSurface->m_nUnknown42 |= 0x8000;
+				pSurface->m_iLMAnim |= 0x8000;
 		}
 
 		return LTNULL;
@@ -1634,19 +1570,19 @@ void* sub_42ef00(SurfaceData* pSurfaceData, int argc, char** argv)
 // into a float member, so the multiply-free arms are a plain narrowing
 // store.  Both `jl`s land on the shared `mov %esi,%eax` exit, which is a run
 // of guarded assignments inside one wrapping `if (pData)`.
-void* sub_42ef50(SurfaceData* pSurfaceData, int argc, char** argv)
+void* fx_InitPan(SurfaceData* pSurfaceData, int argc, char** argv)
 {
 	SurfaceEffectData* pData;
 
-	pData = sub_42efa0(pSurfaceData, 0, argc, argv);
+	pData = fx_AllocData(pSurfaceData, 0, argc, argv);
 
 	if (pData)
 	{
 		if (argc >= 1)
-			pData->m_fRate = (float)atof(argv[0]);
+			pData->m_fRateP = (float)atof(argv[0]);
 
 		if (argc >= 2)
-			pData->m_fUnknown34 = (float)atof(argv[1]);
+			pData->m_fRateQ = (float)atof(argv[1]);
 	}
 
 	return pData;
@@ -1661,13 +1597,13 @@ void* sub_42ef50(SurfaceData* pSurfaceData, int argc, char** argv)
 // otherwise each letter picks the low corner ('B') or the high one per
 // axis.  The origin is copied into the data LAST, after any of that.
 // 0x00493ffa is toupper.
-SurfaceEffectData* sub_42efa0(SurfaceData* pSurfaceData, int nParseOrigin,
+SurfaceEffectData* fx_AllocData(SurfaceData* pSurfaceData, int nParseOrigin,
                               int argc, char** argv)
 {
 	SurfaceEffectData* pData;
 	LTVector           vMin, vMax;
 
-	pData = (SurfaceEffectData*)sub_429050(sizeof(SurfaceEffectData));
+	pData = (SurfaceEffectData*)dalloc_z(sizeof(SurfaceEffectData));
 
 	pData->m_P = pSurfaceData->P;
 	pData->m_Q = pSurfaceData->Q;
@@ -1716,16 +1652,16 @@ SurfaceEffectData* sub_42efa0(SurfaceData* pSurfaceData, int nParseOrigin,
 // The frame is 0x18 = two 12-byte aggregates, and BOTH are compiler
 // temporaries -- the argument copy and Cross's return value.  No local is
 // declared, which is why nothing has to be ordered here.
-void* sub_42f220(SurfaceData* pSurfaceData, int argc, char** argv)
+void* fx_InitRotate(SurfaceData* pSurfaceData, int argc, char** argv)
 {
 	SurfaceEffectData* pData;
 
-	pData = sub_42efa0(pSurfaceData, 1, argc, argv);
+	pData = fx_AllocData(pSurfaceData, 1, argc, argv);
 
 	if (pData)
 	{
 		if (argc >= 2)
-			pData->m_fRate = MATH_DEGREES_TO_RADIANS((float)atof(argv[1]));
+			pData->m_fRateP = MATH_DEGREES_TO_RADIANS((float)atof(argv[1]));
 			// The cast goes INSIDE: shipped emits `fmuls <float>`, so the
 			// narrowing happens before the multiply. Casting the result
 			// instead keeps the multiply in double and emits `fmull` against
@@ -1742,21 +1678,21 @@ void* sub_42f220(SurfaceData* pSurfaceData, int argc, char** argv)
 // argument indices shifted by one (the origin spec occupies argv[0]) and one
 // unconditional trailing store: 0x3f000000 is 0.5f, written as an immediate
 // dword rather than through the FPU because it is a constant.
-void* sub_42f470(SurfaceData* pSurfaceData, int argc, char** argv)
+void* fx_InitWarble(SurfaceData* pSurfaceData, int argc, char** argv)
 {
 	SurfaceEffectData* pData;
 
-	pData = sub_42efa0(pSurfaceData, 1, argc, argv);
+	pData = fx_AllocData(pSurfaceData, 1, argc, argv);
 
 	if (pData)
 	{
 		if (argc >= 2)
-			pData->m_fRate = (float)atof(argv[1]);
+			pData->m_fRateP = (float)atof(argv[1]);
 
 		if (argc >= 3)
-			pData->m_fUnknown34 = (float)atof(argv[2]);
+			pData->m_fRateQ = (float)atof(argv[2]);
 
-		pData->m_fUnknown3c = 0.5f;
+		pData->m_fOffsetQ = 0.5f;
 	}
 
 	return pData;
@@ -1770,15 +1706,15 @@ void* sub_42f470(SurfaceData* pSurfaceData, int argc, char** argv)
 // so three statements.  The axes are the effect's saved copies, not the
 // surface's own (Primal Hunt 0x00439500, 213 bytes: `fmuls 0xc(%eax)` and
 // `fmuls 0x18(%eax)` off the effect data in %eax); byte-identical.
-extern "C" void sub_42f120(SurfaceData* pSurfaceData, void* pVoid)
+extern "C" void fx_UpdatePan(SurfaceData* pSurfaceData, void* pVoid)
 {
 	SurfaceEffectData* pData = (SurfaceEffectData*)pVoid;
 
-	pData->m_fUnknown38 += g_pClientMgr->m_FrameTime * pData->m_fRate;
-	pData->m_fUnknown3c += g_pClientMgr->m_FrameTime * pData->m_fUnknown34;
+	pData->m_fOffsetP += g_pClientMgr->m_fFrameTime * pData->m_fRateP;
+	pData->m_fOffsetQ += g_pClientMgr->m_fFrameTime * pData->m_fRateQ;
 
-	pSurfaceData->O  = pData->m_P * pData->m_fUnknown38;
-	pSurfaceData->O += pData->m_Q * pData->m_fUnknown3c;
+	pSurfaceData->O  = pData->m_P * pData->m_fOffsetP;
+	pSurfaceData->O += pData->m_Q * pData->m_fOffsetQ;
 	pSurfaceData->O += pData->m_O;
 }
 
@@ -1789,14 +1725,14 @@ extern "C" void sub_42f120(SurfaceData* pSurfaceData, void* pVoid)
 // the identity fill is dead and dropped) and MatVMul_3x3 rotates the
 // original P and Q into the SURFACE's P and Q (%ecx is pSurfaceData, not
 // g_pClientMgr as the older note below had it).
-extern "C" void sub_42f2e0(SurfaceData* pSurfaceData, void* pVoid)
+extern "C" void fx_UpdateRotate(SurfaceData* pSurfaceData, void* pVoid)
 {
 	SurfaceEffectData* pData = (SurfaceEffectData*)pVoid;
 	LTMatrix           mat;
 
-	pData->m_fUnknown34 += g_pClientMgr->m_FrameTime * pData->m_fRate;
+	pData->m_fRateQ += g_pClientMgr->m_fFrameTime * pData->m_fRateP;
 
-	Mat_SetupRot(&mat, &pData->m_vAxis, pData->m_fUnknown34);
+	Mat_SetupRot(&mat, &pData->m_vAxis, pData->m_fRateQ);
 	MatVMul_3x3(&pSurfaceData->P, &mat, &pData->m_P);
 	MatVMul_3x3(&pSurfaceData->Q, &mat, &pData->m_Q);
 }
@@ -1805,17 +1741,17 @@ extern "C" void sub_42f2e0(SurfaceData* pSurfaceData, void* pVoid)
 // then P is the original P scaled by cos(+0x38) + 1.2f (0x004a22b8) and Q
 // the original Q scaled by sin(+0x3c) + 1.3f (0x004a22b4).  `fadds` against
 // a 4-byte constant says the sum is float.
-extern "C" void sub_42f4d0(SurfaceData* pSurfaceData, void* pVoid)
+extern "C" void fx_UpdateWarble(SurfaceData* pSurfaceData, void* pVoid)
 {
 	SurfaceEffectData* pData = (SurfaceEffectData*)pVoid;
 	float              fScaleP;
 	float              fScaleQ;
 
-	pData->m_fUnknown38 += g_pClientMgr->m_FrameTime * pData->m_fRate;
-	pData->m_fUnknown3c += g_pClientMgr->m_FrameTime * pData->m_fUnknown34;
+	pData->m_fOffsetP += g_pClientMgr->m_fFrameTime * pData->m_fRateP;
+	pData->m_fOffsetQ += g_pClientMgr->m_fFrameTime * pData->m_fRateQ;
 
-	fScaleP = (float)cos(pData->m_fUnknown38) + 1.2f;
-	fScaleQ = (float)sin(pData->m_fUnknown3c) + 1.3f;
+	fScaleP = (float)cos(pData->m_fOffsetP) + 1.2f;
+	fScaleQ = (float)sin(pData->m_fOffsetQ) + 1.3f;
 
 	pSurfaceData->P = pData->m_P * fScaleP;
 	pSurfaceData->Q = pData->m_Q * fScaleQ;
@@ -1825,30 +1761,33 @@ extern "C" void sub_42f4d0(SurfaceData* pSurfaceData, void* pVoid)
 // The three TermEffect slots, 12 bytes each -- declared above.  Each hands
 // its data to 0x0042f210 (a null-guarded dfree, `test; je` then
 // `call 0x00429080`).  Three separate bodies, as shipped.
-void sub_42f210(void* pData);                // 0x0042f210
+void fx_FreeData(void* pData);                // 0x0042f210
 
-extern "C" void sub_42f200(void* pData)
+// 0x0042f200
+extern "C" void fx_TermPan(void* pData)
 {
-	sub_42f210(pData);
+	fx_FreeData(pData);
 }
 
-extern "C" void sub_42f460(void* pData)
+// 0x0042f460
+extern "C" void fx_TermRotate(void* pData)
 {
-	sub_42f210(pData);
+	fx_FreeData(pData);
 }
 
-extern "C" void sub_42f590(void* pData)
+// 0x0042f590
+extern "C" void fx_TermWarble(void* pData)
 {
-	sub_42f210(pData);
+	fx_FreeData(pData);
 }
 
 // 0x0042f210 -- 16 bytes.  `mov 0x4(%esp),%eax; test %eax,%eax; je; push
 // %eax; call 0x00429080; pop %ecx; ret`: free the effect's data if there is
 // any.  Defined below its three callers so it is called, not expanded.
-void sub_42f210(void* pData)
+void fx_FreeData(void* pData)
 {
 	if (pData)
-		sub_429080(pData);
+		dfree(pData);
 }
 
 
@@ -1864,18 +1803,18 @@ void sub_42f210(void* pData)
 #define AVP2_UPDATEFX(fn) ((void (*)(SurfaceData*, void*))(fn))
 static SurfaceEffectDesc g_BuiltInSurfaceEffects[5] =
 {
-	{ "Pan",    sub_42ef50, sub_42f120,               sub_42f200 },
-	{ "Rotate", sub_42f220, sub_42f2e0,               sub_42f460 },
-	{ "Warble", sub_42f470, sub_42f4d0,               sub_42f590 },
-	{ "Portal", sub_42eec0, AVP2_UPDATEFX(sub_463d20), sub_404470 },
-	{ "Mirror", sub_42ef00, AVP2_UPDATEFX(sub_463d20), sub_404470 },
+	{ "Pan",    fx_InitPan, fx_UpdatePan,               fx_TermPan },
+	{ "Rotate", fx_InitRotate, fx_UpdateRotate,               fx_TermRotate },
+	{ "Warble", fx_InitWarble, fx_UpdateWarble,               fx_TermWarble },
+	{ "Portal", fx_InitPortal, AVP2_UPDATEFX(ReturnTrue), fx_TermNone },
+	{ "Mirror", fx_InitMirror, AVP2_UPDATEFX(ReturnTrue), fx_TermNone },
 };
 
 // 0x0041fbe0 -- what a SurfaceEffectDesc gets registered through;
 // clientmgr.h already declares it as
-// sub_41fbe0(CClientMgr*, SurfaceEffectDesc*).  The manager is taken as
+// cm_AddSurfaceEffect(CClientMgr*, SurfaceEffectDesc*).  The manager is taken as
 // void* here so this TU does not need CClientMgr's layout.
-LTRESULT sub_41fbe0(void* pClientMgr, SurfaceEffectDesc* pDesc);  // 0x0041fbe0
+LTRESULT cm_AddSurfaceEffect(void* pClientMgr, SurfaceEffectDesc* pDesc);  // 0x0041fbe0
 
 // 0x0042f5a0 -- 35 bytes, called from InitClientShellDE at 0x0042e40e.
 //
@@ -1888,13 +1827,13 @@ LTRESULT sub_41fbe0(void* pClientMgr, SurfaceEffectDesc* pDesc);  // 0x0041fbe0
 // `cmp $0x004a9e88,%esi; jb`, table + 5 * 0x10), AvP2 1.0.9.6's (cl 9044,
 // 0x004360a0) to a pointer and a down-counter from 5 (`dec %edi; jne`),
 // which the pointer form does not give it.
-void sub_42f5a0(void* pClientMgr)
+void cm_AddBuiltInSurfaceEffects(void* pClientMgr)
 {
 	uint32 i;
 
 	for (i = 0; i < 5; i++)
 	{
-		sub_41fbe0(pClientMgr, &g_BuiltInSurfaceEffects[i]);
+		cm_AddSurfaceEffect(pClientMgr, &g_BuiltInSurfaceEffects[i]);
 	}
 }
 
@@ -1950,7 +1889,7 @@ void errorlog_Init()
 	LTCommandVarView* pVar;
 	char*             pFilename;
 
-	pVar = sub_41b3e0((ConsoleStateView*)&g_ClientConsoleState, "errorlogfile");
+	pVar = con_FindVar((ConsoleStateView*)&g_ClientConsoleState, "errorlogfile");
 
 	pFilename = "error.log";
 	if (pVar)
@@ -1959,7 +1898,7 @@ void errorlog_Init()
 	if (g_CV_ErrorLog)
 		g_pErrorLogFile = fopen(pFilename, "wtc");
 
-	con_Sub41b870((int)errorlog_Print);
+	con_SetOutputHook((int)errorlog_Print);
 }
 
 
@@ -2364,35 +2303,28 @@ static char* GetFilePart(char* source)
 // with 0x00429080.  `test` at the top and `jne` at the bottom is a rotated
 // `while`, and the next pointer is read before the free -- which is the only
 // reason the list survives being walked.
-class CClientMgrView;
 
-class CList11d8Node
+class CSurfaceEffectNode
 {
 public:
 	uint8          m_pad_00[0x0c];
-	CList11d8Node* m_pNext;                  // 0x0c
+	CSurfaceEffectNode* m_pNext;             // 0x0c
 };
 
-// AVP2: the list is at +0x12e8 in both (0x11d8 is NOLF's; 0x004399b4).
-class CClientMgrView
-{
-public:
-	uint8          m_pad_00[0x12e8];
-	CList11d8Node* m_pList11d8;              // 0x12e8
-};
 
-void sub_42f5d0(CClientMgrView* pClientMgr)
+// 0x0042f5d0
+void cm_FreeSurfaceEffects(CClientMgr* pClientMgr)
 {
-	CList11d8Node* pCur;
-	CList11d8Node* pNext;
+	CSurfaceEffectNode* pCur;
+	CSurfaceEffectNode* pNext;
 
-	pCur = pClientMgr->m_pList11d8;
+	pCur = (CSurfaceEffectNode*)pClientMgr->m_pSurfaceEffects;
 
 	while (pCur)
 	{
 		pNext = pCur->m_pNext;
 
-		sub_429080(pCur);
+		dfree(pCur);
 
 		pCur = pNext;
 	}
@@ -2436,7 +2368,7 @@ public:
 	uint32 m_nUnknown80;                     // 0x80
 };
 
-CQueuedRecord* sub_430190(CRecordQueueView* pQueue, uint16 nID);  // 0x00430190
+CQueuedRecord* fq_FindByID(CRecordQueueView* pQueue, uint16 nID);  // 0x00430190
 
 // 0x00430080 -- 266 bytes, the queue's packet handler: servermessage.cpp's
 // xfer_HandleMessage, whose CPacket::ReadType<uint16> this image expands
@@ -2451,7 +2383,7 @@ CQueuedRecord* sub_430190(CRecordQueueView* pQueue, uint16 nID);  // 0x00430190
 // the parameter is a uint16 and the field is not.  The list-empty test is
 // hoisted above that mask, which is why the two `xor %eax,%eax` / `ret`
 // paths share one exit.
-CQueuedRecord* sub_430190(CRecordQueueView* pQueue, uint16 nID)
+CQueuedRecord* fq_FindByID(CRecordQueueView* pQueue, uint16 nID)
 {
 	LTLink*        pCur;
 	CQueuedRecord* pRecord;
@@ -2505,7 +2437,7 @@ public:
 	uint16     m_nUnknown04;                 // 0x04
 	uint16     m_nUnknown06;                 // 0x06
 	CHookFuncs m_Funcs;                      // 0x08 .. 0x23
-	uint32     m_nUnknown24;                 // 0x24
+	uint32     m_pUser;                      // 0x24
 };
 
 // Defined here, next to the log's file handle (0x004b3318, zeroed .bss):
@@ -2518,11 +2450,11 @@ CHookRecord* g_pHookRecord;                  // 0x004b331c
 // ecx = 7 into +0x08), and the global is only assigned on the success arm
 // while `return` is shared -- `mov %edx,%eax` appears on both paths because
 // the record pointer lives in edx throughout.
-CHookRecord* sub_42f740(CHookFuncs* pFuncs)
+CHookRecord* fq_Create(CHookFuncs* pFuncs)
 {
 	CHookRecord* pRecord;
 
-	pRecord = (CHookRecord*)sub_428fd0(sizeof(CHookRecord));
+	pRecord = (CHookRecord*)dalloc(sizeof(CHookRecord));
 
 	if (pRecord)
 	{
@@ -2540,7 +2472,7 @@ CHookRecord* sub_42f740(CHookFuncs* pFuncs)
 // anything to close down, then release the record and clear the global.  The
 // word at +0x04 is zero extended into a register before the push, which is
 // what says the field is 16 bits and the parameter is not.
-void sub_42f780(CHookRecord* pRecord)
+void fq_Destroy(CHookRecord* pRecord)
 {
 	if (pRecord)
 	{
@@ -2550,7 +2482,7 @@ void sub_42f780(CHookRecord* pRecord)
 			                         pRecord->m_nUnknown04);
 		}
 
-		sub_429080(pRecord);
+		dfree(pRecord);
 
 		g_pHookRecord = LTNULL;
 	}
@@ -2561,7 +2493,7 @@ void sub_42f780(CHookRecord* pRecord)
 // the pushes are (uint16)nA, nB, pC, record, so the callee sees
 // (record, pC, nB, nA).  nA is masked with `and $0xffff` on the way through,
 // so it arrives here as a uint16 and is widened for a 32-bit parameter.
-void sub_42f920(uint16 nA, uint32 nB, void* pC)
+void fq_AddFile(uint16 nA, uint32 nB, void* pC)
 {
 	if (g_pHookRecord)
 		g_pHookRecord->m_Funcs.m_pfn00(g_pHookRecord, pC, nB, nA);
@@ -2577,7 +2509,7 @@ void sub_42f920(uint16 nA, uint32 nB, void* pC)
 //
 //  0x0042f120  217  "Pan" UpdateEffect.  Two accumulators advance by
 //                   g_pClientMgr(0x004b17e0)->+0x1258 (the frame time) times
-//                   m_fRate / m_fUnknown34, then
+//                   m_fRateP / m_fRateQ, then
 //                       pSurfaceData->O  = pSurfaceData->P * pData->+0x38;
 //                       pSurfaceData->O += pSurfaceData->Q * pData->+0x3c;
 //                       pSurfaceData->O += pData->O;
@@ -2619,7 +2551,7 @@ void sub_42f920(uint16 nA, uint32 nB, void* pC)
 //                   guessing at it would put five wrong bodies in the tree.
 //
 //  0x0042e110  287  the client's extract-to-temp helper (the counterpart of
-//                   the `sub_1000e05b` counter.cpp declares), and
+//                   the `cb_ExtractFile` counter.cpp declares), and
 //  0x0042e230  813  InitClientShellDE.  Both are readable -- the second is
 //                   cb_LoadServerObjects with "cshell.dll"/"cres.dll"/
 //                   "cresl.dll"/"ClientShell" and LT_CANTCREATECLIENTSHELL
@@ -2628,7 +2560,7 @@ void sub_42f920(uint16 nA, uint32 nB, void* pC)
 //                   clientmgr.h does not carry.  The right home for them is a client-side
 //                   counterpart of counter.cpp's block, written against
 //                   clientmgr.h once those fields are added.
-//                   (0x0042e230 is now written above, after sub_42e110,
+//                   (0x0042e230 is now written above, after dsi_ExtractFile,
 //                   through a view: a size-exact near.)
 //
 //  THE ENUMERATION HAS SIX PHANTOM ROWS.  0x0042ffe0 is one function running to
@@ -2669,11 +2601,7 @@ void sub_42f920(uint16 nA, uint32 nB, void* pC)
 // FindResourceA / LoadResource / SizeofResource / LockResource, so the
 // version is a pair of dwords. EXTENT CORRECTION on that callee, filed while
 // reading it: it is 121 bytes, not the 36 the CSV carries.
-struct CEngineVersionQ42E
-{
-	uint32 m_nMajor;                         // 0x00
-	uint32 m_nMinor;                         // 0x04
-};
+#include "engineversion.h"
 
 // 0x004b0b08 — the module handle dsi_GetInstanceHandle hands out
 // (g_CluClientGlob.m_hInstance).

@@ -35,7 +35,7 @@
 //
 //    +0xb0  RenderScene(SceneDesc* pScene)                     0x004119f0
 //           ONE argument: a ~0x160-byte SceneDesc built entirely on
-//           sub_411700's stack (laid out in full below).  Answer IGNORED.
+//           cm_RenderCamera's stack (laid out in full below).  Answer IGNORED.
 //           Guarded by g_bRenderInited AND by a second global 0x004a9eb8
 //           being non-null; when that second global is 0 the whole scene is
 //           still assembled and only the render call is skipped.
@@ -101,7 +101,7 @@
 //
 //    +0xdc  LTBOOL OptimizeSurface(void* pRenderData,
 //                                  HLTCOLOR hTransColor)       3 call sites
-//           Two arguments — already in clientmgr.h, and sub_40d7d0 below is
+//           Two arguments — already in clientmgr.h, and cis_OptimizeIfDirty below is
 //           its guard.
 //
 //    +0xe0  void UnoptimizeSurface(void* pRenderData)          0x0040ce4b
@@ -134,10 +134,10 @@
 // ----------------------------------------------------------------------- //
 
 // clientmgr.h's CSurface, plus the two fields this run proves:
-//   +0x18 is the pitch (sub_40d290 reads it into the slot the renderer's
+//   +0x18 is the pitch (cis_DoDrawSurfaceToSurface reads it into the slot the renderer's
 //         own LockScreen would have filled), and
 //   +0x1c bit 2 (0x4) is the "the renderer has to optimize me again" bit —
-//         set after every accelerated blit, cleared by sub_40d7d0 once
+//         set after every accelerated blit, cleared by cis_OptimizeIfDirty once
 //         OptimizeSurface has run.
 class CSurfaceView
 {
@@ -157,30 +157,13 @@ public:
 // method on it and nothing else here reaches inside, so only the method
 // exists.  (0x00429e60 walks a list off +0x20 / +0x1c and returns a flag
 // nobody here reads.)
-class CSub11F0
+class CGraphDisplay
 {
 public:
 	void Update();                                // 0x00429e60
 };
 
-// CClientMgr, as far as this file reaches it.
-class CClientMgrView
-{
-public:
-	uint8            m_pad_00[0x1c8];
-	// clientmgr2.cpp: the renderer's per-world object, made through
-	// +0x7c and given back through +0x80.
-	void*            m_pRenderWorld;              // 0x0001c8
-	uint8            m_pad_1cc[0x11f0 - 0x1cc];
-	// AVP2: as Primal Hunt (PH addresses) -- CClientMgr is 0x110 bytes longer below this point -- four in the
-	// world before the net manager (+0x50c is at +0x510) and 0x10c in the
-	// sound manager (+0xf84 is at +0x1094) -- so this is +0x1300 (0x004121f0).
-	uint8            m_padExtra[0x110];
-	CSub11F0         m_Sub11f0;                   // 0x0011f0
-
-	// 0x00410930  (clientmgr.h declares it on CClientMgr)
-	void FlipScreen(uint32 dwFlags);
-};
+#include "clientmgrlayout.h"
 
 // The object at CClientMgr+0x150c.  Two vptrs (clientmgr2.cpp); nothing
 // here calls one of its own virtuals, so they stay plain fields.
@@ -190,7 +173,7 @@ public:
 	void**           m_pVtable00;                 // 0x000
 	void**           m_pVtable04;                 // 0x004
 	uint8            m_pad_08[0x78 - 0x08];
-	CClientMgrView*  m_pClientMgr;                // 0x078
+	CClientMgr*  m_pClientMgr;                // 0x078
 
 	// 0x00414860 / 0x004148a0
 	LTBOOL CreateRenderWorld();
@@ -202,48 +185,20 @@ public:
 //  The render table, as this file reaches it.
 // ----------------------------------------------------------------------- //
 
-// 0x004b439c = RenderStruct+0x44.  Every site that is about to touch a
-// render slot tests this first; d3d.ren sets it in RenderDLLSetup.  It and
-// the +0xbc slot below are fields of clientrender.cpp's g_RenderStruct
-// (0x004b4358), reached through that definition, not globals of their own.
-class RenderStruct
-{
-public:
-	uint8  m_pad_00[0x44];
-	int    m_bInited;                                            // 0x044  0x004b439c
-	uint8  m_pad_48[0xbc - 0x48];
-	// AVP2: as Primal Hunt (PH addresses) -- the renderer half of the RenderStruct is two entries longer below
-	// here (FlipScreen, +0xbc here, is called at +0xc4: 0x00412209).
-	uint8 m_padExtra[8];
-	void   (*FlipScreen)(uint32 dwFlags);                        // 0x0bc  0x004b4414
-};
-extern RenderStruct g_RenderStruct;                                  // 0x004b4358
+// The renderer is up when RenderStruct::m_bInited is set: every site that is
+// about to touch a render slot tests it first.
+#include "renderstruct.h"
 
 // +0x7c / +0x80 — clientmgr2.cpp's names.  The maker takes the ADDRESS of a
 // one-field request struct, not the manager itself: the shipped code
 // reserves four bytes with `push %ecx`, stores the manager into them and
 // pushes their address.
-struct RenderWorldRequest { CClientMgrView* m_pClientMgr; };
+#include "renderworld.h"
 extern void* (*g_pRenderCreateWorld)(RenderWorldRequest* pRequest);  // 0x004b43d4
 extern void  (*g_pRenderDestroyWorld)(void* pRenderWorld);           // 0x004b43d8
 
 // +0xbc.  One dword in, nothing out.  (name ours) -- RenderStruct::FlipScreen.
 
-// +0xdc — clientmgr.h already declares this one on RenderStruct; here it is
-// as the flat pointer the 0x004b17a4 path resolves to.
-class RenderStructView
-{
-public:
-	uint8  m_pad_00[0xdc];
-	// AVP2: as Primal Hunt (PH addresses) -- the renderer half of the RenderStruct is two entries longer below
-	// here (FlipScreen, +0xbc here, is called at +0xc4: 0x00412209).
-	uint8 m_padExtra[8];
-	LTBOOL (*OptimizeSurface)(void* pRenderData, HLTCOLOR hTransColor);  // 0x0dc
-};
-// The pointer itself is cissurf.cpp's RenderStructQ40C* (declared, not
-// included); this TU reads the one slot through the view.
-class RenderStructQ40C;
-extern RenderStructQ40C* g_pRender;                                  // 0x004b17a4
 
 
 // ----------------------------------------------------------------------- //
@@ -264,7 +219,7 @@ extern RenderStructQ40C* g_pRender;                                  // 0x004b17
 //  code holds the MEMBER in that register across the call, which only a
 //  local can express.  So the source cached it:
 //
-//      CClientMgrView* pClientMgr = m_pClientMgr;
+//      CClientMgr* pClientMgr = m_pClientMgr;
 //
 //  The second correction is the shape.  The shipped tail has exactly ONE
 //  `mov $0x1,%eax; pop; pop; ret` block, jumped to from all three arms, and
@@ -327,9 +282,9 @@ extern RenderStructQ40C* g_pRender;                                  // 0x004b17
 //  (two calls and one global), so its call targets are worth checking
 //  before it is counted.
 // ----------------------------------------------------------------------- //
-void CClientMgrView::FlipScreen(uint32 dwFlags)
+void CClientMgr::FlipScreen(uint32 dwFlags)
 {
-	m_Sub11f0.Update();
+	((CGraphDisplay*)m_GraphDisplay)->Update();
 
 	if (g_RenderStruct.m_bInited)
 		g_RenderStruct.FlipScreen(dwFlags);
@@ -354,11 +309,11 @@ void CClientMgrView::FlipScreen(uint32 dwFlags)
 //  blit slots set it on whatever surface they wrote, and the next blit that
 //  wants to READ that surface has to hand it back to OptimizeSurface first.
 // ----------------------------------------------------------------------- //
-void sub_40d7d0(CSurfaceView* pSurface)
+void cis_OptimizeIfDirty(CSurfaceView* pSurface)
 {
 	if (pSurface && (pSurface->m_nFlags & 2) && (pSurface->m_nFlags & 4))
 	{
-		((RenderStructView*)g_pRender)->OptimizeSurface(pSurface->m_pRenderData,
+		g_pRender->OptimizeSurface(pSurface->m_pRenderData,
 		                                                pSurface->m_hTransColor);
 		pSurface->m_nFlags &= ~4;
 	}
@@ -494,7 +449,7 @@ void sub_40d7d0(CSurfaceView* pSurface)
 //
 //  The draw list is built from THIRTY uint16 ids at pClientMgr+0x1160,
 //  walked with a `mov (%esi),%dx` / `add $2,%esi` / 30-count loop; each is
-//  passed as `sub_420520(pClientMgr, id)` and appended only when that
+//  passed as `tbl_GetObject(pClientMgr, id)` and appended only when that
 //  returns non-null.  clientmgr2.cpp models the same storage as fifteen
 //  int32s set to -1 with a `rep stos` of 15 — thirty 0xffff halves, which
 //  is consistent, but the reader here is 16-bit and its bound is 30.

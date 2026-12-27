@@ -202,7 +202,7 @@ LTRESULT CommonPhysicsLT::IsWorldObject(HOBJECT hObj)
 // ---- the server interface object ---------------------------------------- //
 
 // The ILTServer the engine hands to the game (CServerMgr+0x928; the object
-// CUnknown928Obj and servermsg.h's CLTServer view describe from outside).
+// CServerInterfaceView and servermsg.h's CLTServer view describe from outside).
 // iltcommon.h names it: `friend class CLTServer`, which is how the
 // constructor below reaches ILTCommon's protected m_pTransformLT and
 // m_pModelLT on its m_CommonLT member.
@@ -317,11 +317,11 @@ void si_SetupInterface(CLTServer* pServer);
 
 // 0x1002d355 (48 bytes) / lithtech 0x0046bbf0 -- builds the server interface
 // object and fills its function table.  Reached only through
-// sm_CreateUnknown928 (smgr.cpp, 0x1002d34a), which is why it answers the
-// CUnknown928Obj* smgr.cpp declares; AVP2 1.0.9.6's lithtech.exe calls it
+// sm_CreateServerInterface (smgr.cpp, 0x1002d34a), which is why it answers the
+// CServerInterfaceView* smgr.cpp declares; AVP2 1.0.9.6's lithtech.exe calls it
 // from CServerMgr::Init directly (0x004798b0).  (Name ours: it was named
 // for NOLF's address, which is no function in either engine's server.dll.)
-CUnknown928Obj* sm_CreateServerLTQ928(CServerMgr* pMgr)
+CServerInterfaceView* sm_CreateServerLTQ928(CServerMgr* pMgr)
 {
 	// `new CLTServer(pMgr)` spelled out: the class is abstract here (its
 	// ILTCSBase overrides are written as views in servermessage.cpp and
@@ -337,7 +337,7 @@ CUnknown928Obj* sm_CreateServerLTQ928(CServerMgr* pMgr)
 	if (pServer)
 		si_SetupInterface(pServer);
 
-	return (CUnknown928Obj*)pServer;
+	return (CServerInterfaceView*)pServer;
 }
 
 // ---- the server's half -------------------------------------------------- //
@@ -481,10 +481,10 @@ static inline void wm_InitMoveState(WMMoveState* pState, void* pContainer,
                                     void* pUnknown04, LTObject* pObj,
                                     uint32 nPriority)
 {
-	pState->m_pContainer = (CUnknown210*)pContainer;
-	pState->m_pUnknown04 = (CUnknown6A8Obj*)pUnknown04;
+	pState->m_pContainer = (CObjectTree*)pContainer;
+	pState->m_pMover = (CObjectMoverSlot*)pUnknown04;
 	pState->m_pObj       = pObj;
-	pState->m_nUnknown0C = nPriority;
+	pState->m_nPriority = nPriority;
 	pState->m_pPushList = 0;
 	pState->m_nPushCount = 0;
 }
@@ -499,7 +499,7 @@ static inline void wm_InitMoveState(WMMoveState* pState, void* pContainer,
 // below.
 inline void CWMMoveSetup::Setup()
 {
-	m_Unknown18 = m_pUnknown04->_v24();
+	m_bServer = m_pMover->_v24();
 }
 #endif
 
@@ -534,7 +534,7 @@ LTRESULT SPhysicsLT::SetObjectDims(HOBJECT hObj, LTVector* pNewDims, uint32 flag
 		return LT_INVALIDPARAMS;
 
 	CServerMgr* pMgr = (CServerMgr*)m_pWorld;
-	wm_InitMoveState(&state, &pMgr->m_Unknown210, pMgr->m_pUnknown6a8, hObj,
+	wm_InitMoveState(&state, &pMgr->m_WorldTree, pMgr->m_pObjectMover, hObj,
 	                 hObj->m_BlockingPriority);
 
 	if (wm_SetObjectDims(&state, &vDims, flags & 1, 1))
@@ -557,7 +557,7 @@ GlobalForceControl::GlobalForceControl()
 
 	Set(&vForce);
 
-	m_Unknown30 = -0.70709997f;
+	m_fGroundSlope = -0.70709997f;
 }
 #endif
 
@@ -570,8 +570,8 @@ GlobalForceControl::GlobalForceControl()
 // directly ahead of this file's g_AxisDirs (0x10058730), and the only
 // writers besides the two moves are smgr.cpp's reset (0x10032ec1/0x10032ec7).
 // servermgr.h declares both (names ours).
-int g_Unknown58728;
-int g_Unknown5872c;
+int g_nMoveObjectCount;
+int g_nMoveObjectTicks;
 
 // 0x100355fe — move an object through the world simulation.
 //
@@ -586,12 +586,12 @@ int g_Unknown5872c;
 // The container has to be taken before the 0x6a8 pointer: assigning it later
 // lets the load of 0x6a8 have eax to itself and the address comes out as
 // `add $0x210,%eax` where the shipped code has `lea 0x210(%eax),%ecx` (one
-// byte short). And m_pObj has to precede m_nUnknown0C even though the shipped
+// byte short). And m_pObj has to precede m_nPriority even though the shipped
 // code stores them in that order anyway — with the priority written first,
 // the object pointer and the byte read off it end up in the wrong registers.
 void sm_MoveObject(IWorldSim* pWorld, HOBJECT hObj, LTVector* pPos, uint32 flags)
 {
-	g_Unknown58728++;
+	g_nMoveObjectCount++;
 
 	// AVP2: the client's copy keeps the CountAdder too (ctor, cnt_StartCounter
 	// and the add-back at Primal Hunt 0x004989c5/0x004989d1/0x00498a84, AvP2
@@ -609,11 +609,11 @@ void sm_MoveObject(IWorldSim* pWorld, HOBJECT hObj, LTVector* pPos, uint32 flags
 	// ours has it in edx (six bytes). Written out field by field the
 	// server copy is size-exact but 10 blocks; a helper taking the manager
 	// is worse.
-	CountAdder cntAdder((uint32*)&g_Unknown5872c);
+	CountAdder cntAdder((uint32*)&g_nMoveObjectTicks);
 	WMMoveState state;
 	CServerMgr* pMgr = (CServerMgr*)pWorld;
 
-	wm_InitMoveState(&state, &pMgr->m_Unknown210, pMgr->m_pUnknown6a8, hObj,
+	wm_InitMoveState(&state, &pMgr->m_WorldTree, pMgr->m_pObjectMover, hObj,
 	                 hObj->m_BlockingPriority);
 
 	wm_MoveObject(&state, *pPos, flags);
@@ -718,8 +718,8 @@ public:
 	LTVector           m_vStart;             // 0x00c
 	LTVector           m_vEnd;               // 0x018
 	float              m_fRadius;            // 0x024
-	float              m_fUnknown28;         // 0x028
-	LTVector           m_vUnknown2c;         // 0x02c
+	float              m_fFraction;          // 0x028
+	LTVector           m_vNormal;            // 0x02c
 	uint8              m_pad_38[0xbc - 0x38];
 	LTVector           m_vContacts[10];      // 0x0bc
 	uint8              m_pad_134[0x140 - 0x134];
@@ -761,7 +761,7 @@ typedef void (*FindObjectsFn)(class LTObject* pObj, CFindObjectsQuery* pQuery);
 // The container at WMMoveState+0x00, reached here through slot 1: everything
 // whose box overlaps the one it is handed, reported through the callback.
 // servercommon.h declares the same object for slot 3 (the point query) and
-// servermgr.h's CUnknown210 models neither, so the interface is declared
+// servermgr.h's CObjectTree models neither, so the interface is declared
 // locally and the pointer cast (names ours).
 class IBoxQueryWorld
 {
@@ -1282,10 +1282,10 @@ void wm_MoveObject(WMMoveState* pState, LTVector vPos, uint32 flags)
 
 	// AVP2: flag 0x20 takes the teleport path too, and then retransforms
 	// and re-bumps the object (0x10027897, 0x10027d20..0x10027d39).
-	if (((IWMSetupSource*)pState->m_pUnknown04)->_v28(pState->m_pObj) || (flags & 0x20))
+	if (((IWMSetupSource*)pState->m_pMover)->_v28(pState->m_pObj) || (flags & 0x20))
 	{
 		if (flags & 2)
-			((IWMSetupSource*)pState->m_pUnknown04)->_v00(pState->m_pObj, 2);
+			((IWMSetupSource*)pState->m_pMover)->_v00(pState->m_pObj, 2);
 
 		pState->m_pObj->SetPos(vPos);
 
@@ -1297,14 +1297,14 @@ void wm_MoveObject(WMMoveState* pState, LTVector vPos, uint32 flags)
 		return;
 	}
 
-	((IWMSetupSource*)pState->m_pUnknown04)->_v20(pState, &vPos);
+	((IWMSetupSource*)pState->m_pMover)->_v20(pState, &vPos);
 
-	pSavedRequest = *((IWMSetupSource*)pState->m_pUnknown04)->_v04();
-	*((IWMSetupSource*)pState->m_pUnknown04)->_v04() = &rec;
+	pSavedRequest = *((IWMSetupSource*)pState->m_pMover)->_v04();
+	*((IWMSetupSource*)pState->m_pMover)->_v04() = &rec;
 
 	memset(&rec, 0, sizeof(rec));
 
-	((IWMSetupSource*)pState->m_pUnknown04)->_v10(pState->m_pObj);
+	((IWMSetupSource*)pState->m_pMover)->_v10(pState->m_pObj);
 
 	// Two statements, not `flags & 8`, and both taken off one copy of the
 	// flag word: the shipped code loads `flags` into a register that stays
@@ -1430,7 +1430,7 @@ void wm_MoveObject(WMMoveState* pState, LTVector vPos, uint32 flags)
 
 			// AVP2: the carried object moves at its own priority
 			// (0x10027b97..0x10027bae).
-			state.m_nUnknown0C = found[i].m_pObj->m_BlockingPriority;
+			state.m_nPriority = found[i].m_pObj->m_BlockingPriority;
 
 			wm_MoveObject(&state, vDest, nSubFlags);
 
@@ -1466,17 +1466,17 @@ void wm_MoveObject(WMMoveState* pState, LTVector vPos, uint32 flags)
 
 	if (vDelta.MagSqr() > WM_MOVE_EPSILON_SQR_Q545 && (flags & 2))
 	{
-		((IWMSetupSource*)pState->m_pUnknown04)->_v00(pState->m_pObj, 2);
+		((IWMSetupSource*)pState->m_pMover)->_v00(pState->m_pObj, 2);
 
 		if (bUseArg)
-			((IWMSetupSource*)pState->m_pUnknown04)->_v00(pState->m_pObj, 0x200);
+			((IWMSetupSource*)pState->m_pMover)->_v00(pState->m_pObj, 0x200);
 	}
 
-	((IWMSetupSource*)pState->m_pUnknown04)->_v14(pState);
+	((IWMSetupSource*)pState->m_pMover)->_v14(pState);
 
 	pState->m_pObj->m_ChangeFlags &= ~2;
 
-	*((IWMSetupSource*)pState->m_pUnknown04)->_v04() = pSavedRequest;
+	*((IWMSetupSource*)pState->m_pMover)->_v04() = pSavedRequest;
 }
 
 
@@ -1491,7 +1491,7 @@ void wm_MoveObject(WMMoveState* pState, LTVector vPos, uint32 flags)
 #ifdef LT_SERVER_BUILD
 void CWMMoveSetup::Setup()
 {
-	m_Unknown18 = m_pUnknown04->_v24();
+	m_bServer = m_pMover->_v24();
 }
 #endif
 
@@ -1511,7 +1511,7 @@ void CWMMoveSetup::Setup()
 WM_CINLINE void CWMStateInit::InitFrom(WMMoveState* pSrc, LTObject* pObj)
 {
 	wm_InitMoveState((WMMoveState*)this, pSrc->m_pContainer,
-	                 pSrc->m_pUnknown04, pObj, pSrc->m_nUnknown0C);
+	                 pSrc->m_pMover, pObj, pSrc->m_nPriority);
 }
 
 
@@ -2073,7 +2073,7 @@ WM_CINLINE int wm_PushObject(WMMoveState* pState, LTObject* pObj,
 	}
 	else
 	{
-		wm_NotifyContact((IWMSetupSource*)pState->m_pUnknown04, pObj,
+		wm_NotifyContact((IWMSetupSource*)pState->m_pMover, pObj,
 		                 pState->m_pObj);
 	}
 
@@ -2349,14 +2349,14 @@ WM_CINLINE int wm_PushWithGeometry(WMMoveState* pState, LTObject* pObj, LTVector
 		{
 			*pnOut = 1;
 
-			if (((IWMSetupSource*)pState->m_pUnknown04)->_v18(pState,
+			if (((IWMSetupSource*)pState->m_pMover)->_v18(pState,
 			                                                  pState->m_pObj, pObj))
 			{
 				((CWMStateInit*)&state)->InitFrom(pState, pObj);
 
 				// AVP2: the pushed object moves at its own priority
 				// (Primal Hunt server.dll 0x1002894c / 0x10028af5).
-				state.m_nUnknown0C = pObj->m_BlockingPriority;
+				state.m_nPriority = pObj->m_BlockingPriority;
 
 				wm_MoveObject(&state, vDest, 7);
 
@@ -2377,7 +2377,7 @@ WM_CINLINE int wm_PushWithGeometry(WMMoveState* pState, LTObject* pObj, LTVector
 				                         &vMin, &vMax, 0.001f, &bUsedGeometry))
 					return 0;
 
-				((IWMSetupSource*)pState->m_pUnknown04)->_v1c(pObj,
+				((IWMSetupSource*)pState->m_pMover)->_v1c(pObj,
 				                                              pState->m_pObj);
 			}
 
@@ -2399,7 +2399,7 @@ WM_CINLINE int wm_PushWithGeometry(WMMoveState* pState, LTObject* pObj, LTVector
 		{
 			*pnOut = 1;
 
-			if (((IWMSetupSource*)pState->m_pUnknown04)->_v18(pState,
+			if (((IWMSetupSource*)pState->m_pMover)->_v18(pState,
 			                                                  pState->m_pObj,
 			                                                  pObj))
 			{
@@ -2425,7 +2425,7 @@ WM_CINLINE int wm_PushWithGeometry(WMMoveState* pState, LTObject* pObj, LTVector
 
 				// AVP2: the pushed object moves at its own priority
 				// (Primal Hunt server.dll 0x1002894c / 0x10028af5).
-				state.m_nUnknown0C = pObj->m_BlockingPriority;
+				state.m_nPriority = pObj->m_BlockingPriority;
 
 				wm_MoveObject(&state, vTo, 7);
 
@@ -2446,7 +2446,7 @@ WM_CINLINE int wm_PushWithGeometry(WMMoveState* pState, LTObject* pObj, LTVector
 				                         &vMin, &vMax, 0.001f, &bUsedGeometry))
 					return 0;
 
-				((IWMSetupSource*)pState->m_pUnknown04)->_v1c(pObj,
+				((IWMSetupSource*)pState->m_pMover)->_v1c(pObj,
 				                                              pState->m_pObj);
 
 				*pNewPos += pObj->m_Pos - vTo;
@@ -2487,7 +2487,7 @@ WM_CINLINE int wm_PushWithGeometry(WMMoveState* pState, LTObject* pObj, LTVector
 class CMoveStateQ545 : public CMoveState
 {
 public:
-	float* m_p48;                            // 0x48
+	float* m_pStepOffset;                    // 0x48
 };
 
 int wm_MoveThroughSim(WMMoveState* pState, IWorldBsp* pWorldBsp,
@@ -2500,26 +2500,26 @@ int wm_MoveThroughSim(WMMoveState* pState, IWorldBsp* pWorldBsp,
 	int            bStanding;
 
 	move.m_n44 = 0;
-	move.m_p48 = LTNULL;
+	move.m_pStepOffset = LTNULL;
 
 	if (pObj->m_Flags & FLAG_GOTHRUWORLD)
 		return 0;
 
-	IWMSetupSource* pSource = (IWMSetupSource*)pState->m_pUnknown04;
+	IWMSetupSource* pSource = (IWMSetupSource*)pState->m_pMover;
 
 	move.m_pHost      = (IPhysicsHost*)pSource;
-	move.m_pUnknown08 = ((CWMMoveSetup*)pState)->m_Unknown18;
+	move.m_bServer = ((CWMMoveSetup*)pState)->m_bServer;
 	move.m_pInfo      = (CollisionInfo*)*pSource->_v04();
 	move.m_pWorldBsp  = pWorldBsp;
 	move.m_hObject    = hObject;
 	move.m_vStart     = *pStart;
 	move.m_vEnd       = *pEnd;
 	move.m_vDims      = pObj->m_Dims;
-	move.m_n38        = (pObj->m_Flags >> 18) & 1;
+	move.m_bStairStep        = (pObj->m_Flags >> 18) & 1;
 	move.m_pObject    = pObj;
 	move.m_bPushOut   = bPushOut;
 	move.m_n44        = pState->m_nUnknown64;
-	move.m_p48        = &pState->m_fUnknown68;
+	move.m_pStepOffset        = &pState->m_fUnknown68;
 
 	ws_MoveObject(&move, &result);
 
@@ -2558,9 +2558,9 @@ int wm_MoveThroughSim(WMMoveState* pState, IWorldBsp* pWorldBsp,
 
 				pObj->SetPos(*pEnd);
 
-				((IWMSetupSource*)pState->m_pUnknown04)->_v08(
+				((IWMSetupSource*)pState->m_pMover)->_v08(
 					pObj,
-					((CollisionInfo*)*((IWMSetupSource*)pState->m_pUnknown04)->_v04())->m_hObject,
+					((CollisionInfo*)*((IWMSetupSource*)pState->m_pMover)->_v04())->m_hObject,
 					&result.m_vVelocityAdd,
 					(float)sqrt(fMagSqr));
 
@@ -2608,7 +2608,7 @@ int wm_MoveThroughSim(WMMoveState* pState, IWorldBsp* pWorldBsp,
 //  SIGNATURE: four arguments, exactly as commonphysics.h already had from
 //  wm_PushObject's call site.  Read off the frame: F+0x04 -> %edi is used as
 //  `pState` (`0x4(%edi)` = m_pUnknown04, `0x8(%edi)` = m_pObj, `0xc(%edi)` =
-//  m_nUnknown0C), F+0x08 -> %esi is the object (its 0x88/0xf0/0xfc/0x18c are
+//  m_nPriority), F+0x08 -> %esi is the object (its 0x88/0xf0/0xfc/0x18c are
 //  read), F+0x0c and F+0x10 are the two positions and only ever appear as
 //  `*pOrigPos` / `*pNewPos`.  The two `ret`s hand back 0 (0x00452a84) and 1
 //  (0x00452c03).
@@ -2745,7 +2745,7 @@ WM_CINLINE int wm_PushWithBox(WMMoveState* pState, LTObject* pObj, LTVector* pOr
 	int         nSide;
 	float       fDist;
 
-	if (((IWMSetupSource*)pState->m_pUnknown04)->_v18(pState, pState->m_pObj,
+	if (((IWMSetupSource*)pState->m_pMover)->_v18(pState, pState->m_pObj,
 	                                                  pObj))
 	{
 		LTVector vNew = wm_SeparateFromBoxQ555(pObj, pState->m_pObj,
@@ -2753,18 +2753,18 @@ WM_CINLINE int wm_PushWithBox(WMMoveState* pState, LTObject* pObj, LTVector* pOr
 		                                       pObj->m_Pos, &nSide, &fDist);
 
 		((CWMStateInit*)&state)->InitFrom(pState, pObj);
-		state.m_nUnknown0C = pObj->m_BlockingPriority;
+		state.m_nPriority = pObj->m_BlockingPriority;
 
 		wm_MoveObject(&state, vNew, 7);
 
-		ws_ObjectsCollided((IPhysicsSim*)pState->m_pUnknown04, pObj,
+		ws_ObjectsCollided((IPhysicsSim*)pState->m_pMover, pObj,
 		                   pState->m_pObj, &g_AxisDirs[nSide], fDist);
 
 		if (wm_BoxesOverlap(&pState->m_pObj->m_BBoxMin,
 		                    &pState->m_pObj->m_BBoxMax,
 		                    &pObj->m_BBoxMin, &pObj->m_BBoxMax, 0.001f))
 		{
-			((IWMSetupSource*)pState->m_pUnknown04)->_v1c(pObj,
+			((IWMSetupSource*)pState->m_pMover)->_v1c(pObj,
 			                                              pState->m_pObj);
 		}
 		else
@@ -2776,7 +2776,7 @@ WM_CINLINE int wm_PushWithBox(WMMoveState* pState, LTObject* pObj, LTVector* pOr
 	*pNewPos = wm_SeparateFromBoxQ555(pState->m_pObj, pObj, *pOrigPos, *pNewPos,
 	                                  &nSide, &fDist);
 
-	ws_ObjectsCollided((IPhysicsSim*)pState->m_pUnknown04, pState->m_pObj,
+	ws_ObjectsCollided((IPhysicsSim*)pState->m_pMover, pState->m_pObj,
 	                   pObj, &g_AxisDirs[nSide], fDist);
 
 	return 1;
@@ -3351,7 +3351,7 @@ int wm_PushWorldModel(WMMoveState* pState, LTObject* pObj, int bBothSolid)
 				}
 
 				if (bHit)
-					wm_NotifyContact((IWMSetupSource*)pState->m_pUnknown04,
+					wm_NotifyContact((IWMSetupSource*)pState->m_pMover,
 					                 pObj, pState->m_pObj);
 
 				nResult = 0;
@@ -3431,7 +3431,7 @@ void FindObjectsCB(LTObject* pObj, CFindObjectsQuery* pQuery)
 	if ((pObj->m_Flags2 & FLAG2_SEMISOLID) && (pMover->m_Flags2 & FLAG2_SEMISOLID))
 		return;
 
-	if (!((CWMMoveSetup*)pQuery->m_pState)->m_Unknown18)
+	if (!((CWMMoveSetup*)pQuery->m_pState)->m_bServer)
 	{
 		if (nFlags & FLAG_CLIENTNONSOLID)
 			return;
@@ -3735,8 +3735,8 @@ void wm_ResizeAxis(WMMoveState* pState, int nAxis, float* pfWanted)
 	// AVP2: the priority and the push list come from the caller's state, not
 	// the object (Primal Hunt server.dll 0x10029e23 `push 0xc(%eax)`, and the
 	// 0x10/0x14 copies at 0x10029e47..0x10029e5a).
-	((CWMStateInit*)&state)->Init(pState->m_pContainer, pState->m_pUnknown04,
-	                              pObj, pState->m_nUnknown0C);
+	((CWMStateInit*)&state)->Init(pState->m_pContainer, pState->m_pMover,
+	                              pObj, pState->m_nPriority);
 	state.m_pPushList  = pState->m_pPushList;
 	state.m_nPushCount = pState->m_nPushCount;
 
@@ -3900,10 +3900,10 @@ void wm_RotateWorldModel(WMMoveState* pState, LTRotation* pRotation, int bUnknow
 	LTObject*     pObj;
 	int           nFound;
 
-	g_Unknown58728++;
+	g_nMoveObjectCount++;
 
 #ifdef LT_SERVER_TIMERS
-	CountAdder cntAdder((uint32*)&g_Unknown5872c);
+	CountAdder cntAdder((uint32*)&g_nMoveObjectTicks);
 #endif
 
 	((CWMMoveSetup*)pState)->Setup();
@@ -3960,8 +3960,8 @@ void wm_RotateWorldModel(WMMoveState* pState, LTRotation* pRotation, int bUnknow
 	MatMul(&matTemp, &matRotation, &matObjRot);
 	MatMul(&matRotation, &matTemp, &matToOrigin);
 
-	pSavedRequest = *((IWMSetupSource*)pState->m_pUnknown04)->_v04();
-	*((IWMSetupSource*)pState->m_pUnknown04)->_v04() = &rec;
+	pSavedRequest = *((IWMSetupSource*)pState->m_pMover)->_v04();
+	*((IWMSetupSource*)pState->m_pMover)->_v04() = &rec;
 
 	memset(&rec, 0, sizeof(rec));
 
@@ -4038,13 +4038,13 @@ void wm_RotateWorldModel(WMMoveState* pState, LTRotation* pRotation, int bUnknow
 			// Hunt's server.dll writes the fill out with the mover's
 			// priority and then overwrites it (0x1002a368..0x1002a3b8).
 #ifdef PRIMAL_HUNT
-			wm_InitMoveState(&state, pState->m_pContainer, pState->m_pUnknown04,
-			                 pOn, pState->m_nUnknown0C);
+			wm_InitMoveState(&state, pState->m_pContainer, pState->m_pMover,
+			                 pOn, pState->m_nPriority);
 #else
 			((CWMStateInit*)&state)->InitFrom(pState, pOn);
 #endif
 
-			state.m_nUnknown0C = pOn->m_BlockingPriority;
+			state.m_nPriority = pOn->m_BlockingPriority;
 
 			vDest.y -= 0.5f;
 
@@ -4054,7 +4054,7 @@ void wm_RotateWorldModel(WMMoveState* pState, LTRotation* pRotation, int bUnknow
 
 	pState->m_pObj->m_ChangeFlags &= ~2;
 
-	*((IWMSetupSource*)pState->m_pUnknown04)->_v04() = pSavedRequest;
+	*((IWMSetupSource*)pState->m_pMover)->_v04() = pSavedRequest;
 }
 
 
@@ -4176,7 +4176,7 @@ void wm_RotatePushObject(WMMoveState* pState, LTObject* pObj)
 	// they touched and that is all.
 	if (!(pState->m_pObj->m_Flags & FLAG_SOLID) || !(pObj->m_Flags & FLAG_SOLID))
 	{
-		wm_NotifyContact((IWMSetupSource*)pState->m_pUnknown04,
+		wm_NotifyContact((IWMSetupSource*)pState->m_pMover,
 		                 pState->m_pObj, pObj);
 		return;
 	}
@@ -4253,7 +4253,7 @@ void wm_RotatePushObject(WMMoveState* pState, LTObject* pObj)
 	// AVP2: the recursive fill, then the object's own priority
 	// (0x1002a756 `call 0x10027d53`, 0x1002a75b).
 	((CWMStateInit*)&move)->InitFrom(pState, pObj);
-	move.m_nUnknown0C = pObj->m_BlockingPriority;
+	move.m_nPriority = pObj->m_BlockingPriority;
 
 	wm_MoveObject(&move, vObjPos, 7);
 
@@ -4261,7 +4261,7 @@ void wm_RotatePushObject(WMMoveState* pState, LTObject* pObj)
 	                      &pObj->m_BBoxMin, &pObj->m_BBoxMax))
 		return;
 
-	((IWMSetupSource*)pState->m_pUnknown04)->_v1c(pObj, pState->m_pObj);
+	((IWMSetupSource*)pState->m_pMover)->_v1c(pObj, pState->m_pObj);
 }
 
 

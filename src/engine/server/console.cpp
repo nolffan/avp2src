@@ -1186,7 +1186,7 @@ public:
 };
 
 // The manager's two fields this reads: the live-object list at 0x8dc
-// (servermgr.h's m_List8dc) and nothing else.  Written through the global
+// (servermgr.h's m_ObjectList) and nothing else.  Written through the global
 // rather than a parameter -- a console handler gets only (argc, argv).
 
 #define OBJINFO_MAXCLASSES 500
@@ -1252,7 +1252,7 @@ static int oi_FindClass(char* pszName, char (*pNames)[OBJINFO_NAMELEN],
 // and each one was worth exactly the bytes it looks worth:
 //
 //  * THE LIST HEAD IS A NAMED LOCAL. Written straight off the global in both
-//    the init and the test (`pCur != &g_pServerMgr->m_List8dc.m_Head`) VC6
+//    the init and the test (`pCur != &g_pServerMgr->m_ObjectList.m_Head`) VC6
 //    reloads 0x10058bf0 and recomputes the `lea 0x8e0` on every iteration --
 //    it does not CSE a global across the calls in the body -- and the back
 //    edge degenerates into `jmp` to a shared top test. With pHead in a local
@@ -1301,7 +1301,7 @@ void cc_ObjectInfo(int argc, char** argv)
 
 	nActive = 0;
 
-	pHead = &g_pServerMgr->m_List8dc.m_Head;
+	pHead = &g_pServerMgr->m_ObjectList.m_Head;
 
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
 	{
@@ -1346,7 +1346,7 @@ void cc_ObjectInfo(int argc, char** argv)
 	}
 
 	dsi_ServerError("--- Total objects: %d (Active: %d) (Bytes: %d) ---",
-		g_pServerMgr->m_List8dc.m_nElements, nActive, nTotalBytes);
+		g_pServerMgr->m_ObjectList.m_nElements, nActive, nTotalBytes);
 }
 
 
@@ -1357,7 +1357,7 @@ void cc_ObjectInfo(int argc, char** argv)
 // /O1 narrowed it. Neither argument is read; the list is the manager's 0x8dc.
 void cc_DisableWMPhysics(int argc, char** argv)
 {
-	LTLink* pHead = &g_pServerMgr->m_List8dc.m_Head;
+	LTLink* pHead = &g_pServerMgr->m_ObjectList.m_Head;
 	LTLink* pCur;
 
 	for (pCur = pHead->m_pNext; pCur != pHead; pCur = pCur->m_pNext)
@@ -1425,7 +1425,7 @@ void cc_SpawnObject(int argc, char** argv)
 	HCLASS              hClass;
 
 	if (argc == 0 || !g_pServerMgr ||
-	    !g_pServerMgr->m_pUnknown928 ||
+	    !g_pServerMgr->m_pServerInterface ||
 	    !g_pServerMgr->m_ClientList.m_nElements)
 	{
 		dsi_ServerError("SpawnObject <class name> \"spawn args\"");
@@ -1437,7 +1437,7 @@ void cc_SpawnObject(int argc, char** argv)
 	else
 		pszProps = "";
 
-	hClass = ((CConServerView*)g_pServerMgr->m_pUnknown928)->GetClass(argv[0]);
+	hClass = ((CConServerView*)g_pServerMgr->m_pServerInterface)->GetClass(argv[0]);
 
 	if (!hClass)
 	{
@@ -1452,7 +1452,7 @@ void cc_SpawnObject(int argc, char** argv)
 	ocs.m_Pos = pClient->m_Position;
 	ocs.m_Pos.z += 200.0f;
 
-	if (((CConServerView*)g_pServerMgr->m_pUnknown928)->CreateObjectProps(
+	if (((CConServerView*)g_pServerMgr->m_pServerInterface)->CreateObjectProps(
 		hClass, &ocs, pszProps))
 		dsi_ServerError("%s spawned successfully", argv[0]);
 	else

@@ -137,202 +137,8 @@
 //  code actually uses and the address it was read from is in the comment.
 // ======================================================================= //
 
-// One file the object creator has to resolve.  This is
-// src/engine/lithtech/clientmgr.h's CClientFileRef restated -- and the
-// restatement is load-bearing, because the three-store body its constructor
-// compiles to IS the 14-byte function at 0x004147e0 that the array loop at
-// 0x00414511 calls.  Two dwords and a WORD, field for field and width for
-// width (0x004147e4 / 0x004147e6 / 0x004147e9).
-class CClientFileRefQ414
-{
-public:
-	CClientFileRefQ414() { m_nFileType = 0; m_pFilename = LTNULL; m_nLocalID = 0; }
-
-	uint32 m_nFileType;                                        // 0x00
-	char*  m_pFilename;                                        // 0x04
-	uint16 m_nLocalID;                                         // 0x08
-};
-
-// What the object creator is handed: the object's own file, one reference
-// per skin, and the create struct.  clientmgr.h's CClientCreateRequest, and
-// the shipped constructor run at 0x004144fe..0x0041451c proves the shape --
-// the object's file is inlined (three stores) and exactly
-// MAX_MODEL_TEXTURES more are built by a loop over a 12-byte stride (NOLF's
-// two put m_pStruct at +0x24 where 0x00414526 stores it; AvP2 has four).
-// IDENTICAL on Primal Hunt with the layout below (0x004182b0, 886 bytes).
-// AVP2: cltapi.cpp's CClientCreateRequest -- four skins, and the flag after
-// the struct that the constructor sets (Primal Hunt 0x00418302). PH: the
-// model's extra texture file ahead of the struct, built by its own
-// constructor call after the skin loop (0x004182f0), so the struct is at
-// +0x48 and the flag at +0x4c.
-class CClientCreateRequestQ414
-{
-public:
-	CClientCreateRequestQ414() { m_pStruct = LTNULL; m_bResetAnimations = LTTRUE; }
-
-	CClientFileRefQ414  m_ObjectFile;                          // 0x00
-	CClientFileRefQ414  m_SkinFiles[MAX_MODEL_TEXTURES];       // 0x0c
-#ifdef PRIMAL_HUNT
-	CClientFileRefQ414  m_ExtraFile;                           // 0x3c
-#endif
-	ObjectCreateStruct* m_pStruct;                             // 0x3c (PH 0x48)
-	uint32              m_bResetAnimations;                    // 0x40 (PH 0x4c)
-};
-
-// The client's world, as far as this run reaches it.  Offsets read off
-// 0x00414550 (+0x04 taken as an address, so an inline char run), 0x00414553
-// (+0x48), 0x0041455f (+0x140) and 0x0041475e (+0xe8).  What fixes +0x13c /
-// +0x140 as a run of 0xc0-byte vis-container records and not something else
-// is the name PARSER at 0x00424f52, which splits a "#$#%d %s" name back
-// apart, bounds the index it recovers against this same +0x140, and then
-// indexes +0x13c by `(i + i*2) << 6` -- 192 bytes a record.  (names ours)
-class CBlockerArrayQ414
-{
-public:
-	uint32 GetSize() const { return m_nElements; }
-
-	void*  m_pVTable;                                          // +0x00
-	void*  m_pArray;                                           // +0x04 (0x13c)
-	uint32 m_nElements;                                        // +0x08 (0x140)
-};
-
-class CClientWorldQ414
-{
-public:
-	uint8    m_pad_00[0x04];
-	char     m_Name[0x48 - 0x04];                              // 0x04
-	// Bit 3 selects the per-blocker branch and bits 4-5 the whole-world
-	// branch; the shipped test is on the low byte of a dword load
-	// (0x00414556 / 0x00414685), so the field is at least a dword wide.
-	uint32   m_Flags;                                          // 0x48
-	uint8    m_pad_4c[0xe8 - 0x4c];
-	LTVector m_vPos;                                           // 0xe8
-	uint8    m_pad_f4[0x138 - 0xf4];
-	CBlockerArrayQ414 m_Blockers;                              // 0x138
-};
-
-// One element of the run at CClientMgr+0x18c.  Only the two pointers this
-// run follows are modelled.  +0x0c's own +0x04 is handed straight to
-// strncpy as a `char*` source (0x00414741 computes the address rather than
-// loading through it), so it is an inline name and not a pointer to one --
-// the same shape CClientFileRefQ414 would have if its name were inline, and
-// deliberately NOT called that here because nothing proves they are the same
-// class.  (names ours)
-class CClientWorldRecQ414
-{
-public:
-	uint8              m_pad_00[0x04];
-	CClientWorldQ414*  m_pWorld;                               // 0x04
-	uint8              m_pad_08[0x0c - 0x08];
-	class CWorldFileNameQ414* m_pFile;                         // 0x0c
-};
-
-class CWorldFileNameQ414
-{
-public:
-	uint8 m_pad_00[0x04];
-	char  m_Name[1];                                           // 0x04
-};
-
-// The CClientMgr, as far as this run reaches it.  The array pair at
-// +0x18c/+0x190 is the one src/engine/lithtech/clientmgr2.cpp models as
-// CArray18C; this file agrees with it offset for offset and only adds the
-// element type.  (Worth recording against that file: its
-// cs_ReleaseArrayItems takes the array as a SECOND argument typed
-// CClientShell* / CArray18C*, and DoLoadWorld's call site at 0x004140fa
-// pushes `0x78(%esi)` for BOTH -- two separate loads of the same
-// CClientMgr*, so both parameters are CClientMgr*.)
-class CWorldRecArrayQ414
-{
-public:
-	CClientWorldRecQ414*& operator[](const uint32 index) const { return Get(index); }
-	uint32 GetSize() const { return m_nElements; }
-	CClientWorldRecQ414*& Get(uint32 index) const { return m_pArray[index]; }
-
-	void*                 m_pVTable;                           // +0x00
-	CClientWorldRecQ414** m_pArray;                            // +0x04
-	uint32                m_nElements;                         // +0x08
-};
-
-class CClientMgrQ414
-{
-public:
-	uint8                 m_pad_000[0x188];
-	CWorldRecArrayQ414    m_WorldRecs;                         // 0x188
-	// AVP2: (the field offsets below are NOLF's) AvP2's and Primal Hunt's
-	// manager is four bytes longer from here to the string module (the
-	// object list's head at +0x424, 0x00418890; the string module at
-	// +0x61c, 0x004193c2) and 0x110 longer from there to
-
-	// the frame time (+0x1368, 0x0041a317), the sprite chain (+0x1374,
-	// 0x00419f64), the connection (+0x161c) and the file manager (+0x1644,
-	// 0x004187e9).
-	uint8                 m_pad_194[0x420 - 0x194];
-	// The client's object list, walked by cs_DirtyAllModelsQ414 below.
-	// 0x00414a10 takes the ADDRESS of +0x420 as the walk's end marker and
-	// 0x00414a0a reads +0x424 as its first element: that is the list's
-	// m_Head LTLink (m_pPrev, m_pNext, m_pData) at +0x420, so ltlink.h's
-	// LTList -- m_nElements (4) then m_Head -- starts at +0x41c.  (An
-	// earlier revision put the LTList itself at +0x420; the walk then read
-	// +0x428 / +0x424, masked away by a mnemonic-only diff.)
-	// clientmgr2.cpp's CClientMgrView pads over this address.  (name ours)
-	LTList                m_ObjectList;                        // 0x41c
-	uint8                 m_pad_42c[0x46c - 0x42c];
-	// Two more LTLists in the same run, each walked by one of the per-frame
-	// updates below: 0x00415c15 reads +0x474 as the first element and
-	// 0x00415c1b takes +0x470 as the end marker (the particle systems);
-	// 0x00415e64 / 0x00415e5e do the same with +0x484 / +0x480 (the
-	// sprites).  Contiguous with m_MoveList at +0x48c.  (names ours)
-	LTList                m_ParticleList;                      // 0x46c
-	LTList                m_SpriteList;                        // 0x47c
-	// The list cs_ApplyPendingMoves walks: 0x00415ec7 reads +0x494 as the
-	// first element and 0x00415ecd takes +0x490 as the end marker, so it is
-	// an LTList at +0x48c exactly as m_ObjectList above.  (name ours)
-	LTList                m_MoveList;                          // 0x48c
-	uint8                 m_pad_49c[0x618 - 0x49c];
-	// A string-resource module record -- a POINTER to a record whose first
-	// dword is the HINSTANCE (cltnew.cpp's 0x610/0x614 pair, one further
-	// on).  The only reader in this file is the message helper's
-	// WriteFormattedString (0x00415602).  (name ours)
-	void*                 m_pStringModule618;                  // 0x618
-	uint8                 m_pad_61c[0x1368 - 0x620];
-	// The frame time the per-frame walks scale by 1000.0f (0x00415bf6,
-	// 0x00415e47, 0x00415f1c), and 0x00415ca8 pushes it whole as the float
-	// argument of the particle update 0x0045ca70.  (name ours)
-	float                 m_fFrameTime;                        // 0x1258
-	uint8                 m_pad_125c[0x1264 - 0x125c];
-	// The sprite-instance chain cs_UpdateSprites walks (0x00415b74), null-
-	// terminated through +0x04.  (name ours)
-	class CSpriteInstQ414* m_pSpriteInsts;                     // 0x1264
-	uint8                 m_pad_1268[0x150c - 0x1268];
-	// clientmgr.h's m_pConnection, whose +0x1c is m_fFrameTime.
-	class CClientConnectionQ414* m_pConnection;                // 0x150c
-	uint8                 m_pad_1510[0x1534 - 0x1510];
-	// clientmgr.h's own name and offset; cmodelload.cpp uses the same pair.
-	class CFileMgrQ414*   m_pFileMgr;                          // 0x1534
-
-	// The per-frame object updates (clientmgr2.cpp's RunFrameUpdates, the
-	// shape AvP2 had before the counter went in).
-	void RunFrameUpdates();
-};
-
-// clientmgr.h / clientmgr2.cpp's g_pClientMgr.  Read by both the inherit
-// check (0x0041495c, 0x004149b6) and the model walk (0x00414a00).
-extern CClientMgrQ414* g_pClientMgrQ414;                       // 0x004b17e0
-
-// src/engine/lithtech/clientmgr2.cpp's CClientShell, cut down to the two
-// things this file needs.  The manager at +0x78 is that file's
-// m_pClientMgr, and GetClientMgr (0x00414b10) is its four-byte accessor.
-class CClientShellQ414
-{
-public:
-	uint8            m_pad_00[0x78];
-	CClientMgrQ414*  m_pClientMgr;                             // 0x078
-
-	CClientMgrQ414*  GetClientMgr();                           // 0x00414b10
-
-	LTBOOL CreateVisContainerObjects();                        // 0x004144e0
-};
+#define CLIENTCREATE_CONSTRUCTOR
+#include "worldupdates.h"
 
 
 // ----------------------------------------------------------------------- //
@@ -345,7 +151,7 @@ public:
 // refuses a world name longer than nMaxLen-8.  Returns non-zero on success.
 // What names it is its inverse at 0x00424f52, which takes a name apart with
 // the same "#$#" prefix and a "%d %s" tail.  (name ours)
-int sub_4221f0(const char* pszWorldName, uint32 nIndex,
+int fs_GetTableName(const char* pszWorldName, uint32 nIndex,
                char* pOut, uint32 nMaxLen);                    // 0x004221f0
 
 // src/engine/lithtech/clientmgr.h declares this one already, at this
@@ -353,8 +159,8 @@ int sub_4221f0(const char* pszWorldName, uint32 nIndex,
 // shared with work in flight.  The last two arguments are the two integers
 // the two branches below disagree about (0 and 0 from the per-blocker
 // branch, 1 and 0 from the whole-world branch).
-LTRESULT sub_411a70(CClientMgrQ414* pClientMgr, uint32 nServerID,
-                    CClientCreateRequestQ414* pRequest, HLOCALOBJ* phObject,
+LTRESULT cm_CreateObject(CClientMgr* pClientMgr, uint32 nServerID,
+                    CClientCreateRequest* pRequest, HLOCALOBJ* phObject,
                     int nUnknown1, int nUnknown2);             // 0x00411a70
 
 
@@ -402,8 +208,8 @@ LTBOOL CClientShellQ414::CreateVisContainerObjects()
 	// runs ObjectCreateStruct's constructor (0x004144f2) BEFORE the request's
 	// three-store-plus-loop one (0x004144fe..0x0041451c).
 	ObjectCreateStruct       ocs;
-	CClientCreateRequestQ414 request;
-	CClientMgrQ414*          pClientMgr;
+	CClientCreateRequest request;
+	CClientMgr*          pClientMgr;
 	CClientWorldRecQ414*     pRec;
 	HLOCALOBJ                hObject;
 	uint32                   i, j;
@@ -414,9 +220,9 @@ LTBOOL CClientShellQ414::CreateVisContainerObjects()
 
 	// The bound is re-read every iteration (0x004147a6 reloads it after the
 	// body), so it is written out here rather than cached.
-	for (i = 0; i < pClientMgr->m_WorldRecs.GetSize(); i++)
+	for (i = 0; i < ((CWorldRecArrayQ414*)&pClientMgr->m_pWorldModelsVtbl)->GetSize(); i++)
 	{
-		pRec = pClientMgr->m_WorldRecs[i];
+		pRec = (*(CWorldRecArrayQ414*)&pClientMgr->m_pWorldModelsVtbl)[i];
 
 		if (pRec->m_pWorld->m_Flags & 0x8)
 		{
@@ -431,13 +237,13 @@ LTBOOL CClientShellQ414::CreateVisContainerObjects()
 
 				// 0x0041462c pushes 0x80 -- the whole buffer, not
 				// MAX_CS_FILENAME_LEN.
-				if (!sub_4221f0(pRec->m_pWorld->m_Name, j,
+				if (!fs_GetTableName(pRec->m_pWorld->m_Name, j,
 				                ocs.m_Filename, MAX_CS_FILENAME_LEN + 1))
 				{
 					return LTFALSE;
 				}
 
-				if (sub_411a70(m_pClientMgr, 0xffff, &request, &hObject,
+				if (cm_CreateObject(m_pClientMgr, 0xffff, &request, &hObject,
 				               0, 0))
 				{
 					return LTFALSE;
@@ -457,7 +263,7 @@ LTBOOL CClientShellQ414::CreateVisContainerObjects()
 
 			ocs.m_Pos = pRec->m_pWorld->m_vPos;
 
-			if (sub_411a70(m_pClientMgr, 0xffff, &request, &hObject, 1, 0))
+			if (cm_CreateObject(m_pClientMgr, 0xffff, &request, &hObject, 1, 0))
 				return LTFALSE;
 		}
 	}
@@ -483,7 +289,7 @@ LTBOOL CClientShellQ414::CreateVisContainerObjects()
 //  should own it.
 // ======================================================================= //
 
-CClientMgrQ414* CClientShellQ414::GetClientMgr()
+CClientMgr* CClientShellQ414::GetClientMgr()
 {
 	return m_pClientMgr;
 }
@@ -497,7 +303,7 @@ CClientMgrQ414* CClientShellQ414::GetClientMgr()
 //
 //  0x004147e0 and 0x004147f0 are not written as functions at all: they are
 //  the two CONSTRUCTOR COMDATs 0x004144e0 above forces this TU to emit.
-//      0x004147e0  CClientFileRefQ414::CClientFileRefQ414(), 14 bytes, the
+//      0x004147e0  CClientFileRef::CClientFileRef(), 14 bytes, the
 //                  out-of-line copy the array-of-two loop at 0x00414511
 //                  calls.
 //      0x004147f0  ObjectCreateStruct::Clear(), 109 bytes, out of line
@@ -509,52 +315,33 @@ CClientMgrQ414* CClientShellQ414::GetClientMgr()
 
 // ltnew1.cpp's spelling: one object, one name.
 class CDepRecord;                                          // ltnew1.cpp's
-extern CDepRecord         g_Unknown4a8380;                     // 0x004a8380
+extern CDepRecord         g_SoloModelDepRecord;                // 0x004a8380
 extern int                g_DebugLevelQ414;                    // 0x004b0ab0
 
 // The .bss flag the inherit check opens with.  Not in any initialised
 // section, read once
 // and tested against zero -- nothing here says what it holds.  (name ours)
-extern uint32             g_Unknown4b329cQ414;                 // 0x004b329c
+extern uint32             g_LocalNoFlagQ414;                   // 0x004b329c
 
 // cmodelload.cpp's cm_GetFileNameQ474 / cm_FindFileQ474, restated so this TU
 // stands alone.  m_nFileType == 2 is the lookup-by-local-id form: 0x004046a9
 // compares the identity's +0x00 against 2 and only then reads its +0x08 word
 // and hands it to 0x00404410.
-char* cm_GetFileNameQ414(CFileMgrQ414* pFileMgr,
-                         CClientFileRefQ414* pIdent);          // 0x004045d0
-class CFileRecQ414* cm_FindFileQ414(CFileMgrQ414* pFileMgr,
-                                    CClientFileRefQ414* pIdent,
+char* cm_GetFileNameQ414(CluFileMgr* pFileMgr,
+                         CClientFileRef* pIdent);          // 0x004045d0
+class CFileRecQ414* cm_FindFileQ414(CluFileMgr* pFileMgr,
+                                    CClientFileRef* pIdent,
                                     uint8 nType);              // 0x00404680
 
-class CFileRecQ414
-{
-public:
-	void* m_pData;                                             // 0x00
-	// cmodelload.cpp's CFileRecQ474::m_pName, the interned path the loader
-	// thread prints and loads by (0x004156f4, 0x00415705).
-	uint8 m_pad_04[0x1c - 0x04];
-	char* m_pName;                                             // 0x1c
-};
+#include "modelfile.h"
 
-// ltnew1.cpp's CKeyedListView / cmodelload.cpp's CKeyedNodeQ474, restated.
-class CKeyedNodeQ414
-{
-public:
-	void*           m_pKey;                                    // 0x00
-	void*           m_pData;                                   // 0x04
-	CKeyedNodeQ414* m_pNext;                                   // 0x08
-};
+// ltnew1.cpp's CKeyedListView / cmodelload.cpp's list, shared.
+#include "keyednode.h"
 
-class CKeyedListQ414
-{
-public:
-	CKeyedNodeQ414* m_pHead;                                   // 0x00
-};
 
-CKeyedNodeQ414* cb_MakeNodeQ414(void* pKey, void* pData);      // 0x0043c500
-LTRESULT        cb_AddNodeQ414(CKeyedListQ414* pList,
-                               CKeyedNodeQ414* pNode);         // 0x0043c580
+CKeyedNodeView* cb_MakeNodeQ414(void* pKey, void* pData);      // 0x0043c500
+LTRESULT        cb_AddNodeQ414(CKeyedListView* pList,
+                               CKeyedNodeView* pNode);         // 0x0043c580
 
 void con_ConsolePrintQ414(char* pFormat, ...);                 // 0x0042e6f0
 
@@ -585,7 +372,7 @@ class CInheritOwnerQ414
 {
 public:
 	uint8          m_pad_00[0x14];
-	CKeyedListQ414 m_List14;                                   // 0x14
+	CKeyedListView m_CleanupList;                              // 0x14
 	uint8          m_pad_18[0x1c - 0x18];
 	uint16         m_nLocalID;                                 // 0x1c
 };
@@ -597,28 +384,28 @@ void cs_InheritFileFromServerQ414(CInheritOwnerQ414* pOwner)
 	// 0x00414952, so the m_nFileType = 0 the constructor writes cannot be
 	// folded into the 2 written below it -- the two stores are in different
 	// blocks.
-	CClientFileRefQ414 ident;
+	CClientFileRef ident;
 	CFileRecQ414*      pRec;
 
-	if (!g_Unknown4b329cQ414)
+	if (!g_LocalNoFlagQ414)
 	{
 		ident.m_nFileType = 2;
 		ident.m_nLocalID  = pOwner->m_nLocalID;
 
-		pRec = cm_FindFileQ414(g_pClientMgrQ414->m_pFileMgr, &ident, 1);
+		pRec = cm_FindFileQ414(g_pClientMgr->m_pFileMgr, &ident, 1);
 
 		if (pRec && !pRec->m_pData)
 		{
 			pRec->m_pData = pOwner;
 
-			cb_AddNodeQ414(&pOwner->m_List14,
-			               cb_MakeNodeQ414(&g_Unknown4a8380, pRec));
+			cb_AddNodeQ414(&pOwner->m_CleanupList,
+			               cb_MakeNodeQ414(&g_SoloModelDepRecord, pRec));
 
 			if (g_DebugLevelQ414 >= 1)
 			{
 				con_ConsolePrintQ414(
 				    "Client inherited model %s from server!",
-				    cm_GetFileNameQ414(g_pClientMgrQ414->m_pFileMgr,
+				    cm_GetFileNameQ414(g_pClientMgr->m_pFileMgr,
 				                       &ident));
 			}
 		}
@@ -699,9 +486,9 @@ void cs_DirtyAllModelsQ414()
 	uint32             bSkip;
 	ModelQ414*         pModel;
 
-	if (g_pClientMgrQ414)
+	if (g_pClientMgr)
 	{
-		pListHead = &g_pClientMgrQ414->m_ObjectList.m_Head;
+		pListHead = &g_pClientMgr->m_ObjectLists[1].m_Head;
 		for (pCur = pListHead->m_pNext; pCur != pListHead; pCur = pCur->m_pNext)
 		{
 			pObj   = (CClientObjectQ414*)pCur->m_pData;
@@ -895,16 +682,7 @@ void sm_RemoveObjectQ414(CServerMgrQ46A* pServerMgr, LTObjectQ46A* hObj)
 //  stand-ins, names ours.)
 // ======================================================================= //
 
-// g_pClientMgrQ414 again, viewed at the bank (CClientMgrQ414 is declared
-// above StructBankQ414 and pads over +0x1120).
-//
-// AVP2: +0x1230 in AvP2 and Primal Hunt (0x0041890c).
-class CClientMgrBankQ414
-{
-public:
-	uint8          m_pad_0000[0x1230];
-	StructBankQ414 m_Bank1120;                              // 0x1230
-};
+#include "clientmgrlayout.h"
 
 class CClientShellObjMapQ414
 {
@@ -956,7 +734,7 @@ void* CClientShellObjMapQ414::GetObjRecord(uint16 nID)
 			return pRec;
 	}
 
-	pRec = sb_AllocateClearedQ414(&((CClientMgrBankQ414*)g_pClientMgrQ414)->m_Bank1120);
+	pRec = sb_AllocateClearedQ414((StructBankQ414*)g_pClientMgr->m_ObjectRecBank);
 
 	if (!pRec)
 		return LTNULL;

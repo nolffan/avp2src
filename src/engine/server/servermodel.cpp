@@ -601,7 +601,7 @@ void sm_UpdateObject(CServerMgr* pMgr, LTObject* pObject)
 // the same address; see its note). 0x10001778 — the first class in a chain
 // carrying any of the given flags (saveio.cpp's cls_FindFlagged; its first
 // parameter is never read).
-struct ClassDef* sub_10001741(void* pModule, char* pName);
+struct ClassDef* cb_FindModuleClass(void* pModule, char* pName);
 
 // 0x10001778 — cdecl, three arguments, and the first one is never read: the
 // body loads 0x8(%esp) and 0xc(%esp) and nothing else, so whatever the two
@@ -756,7 +756,7 @@ LTRESULT sm_LoadWorldObjects(CServerMgr* pMgr, ILTStream* pStream,
 			RETURN_ERROR(1, "LoadObjects", LT_INVALIDWORLDFILE);
 		}
 
-		pClassDef = sub_10001741(pMgr->m_ClassMgr.m_pUnknown00, sClassName);
+		pClassDef = cb_FindModuleClass(pMgr->m_ClassMgr.m_pClassModule, sClassName);
 
 		if (pClassDef)
 		{
@@ -765,7 +765,7 @@ LTRESULT sm_LoadWorldObjects(CServerMgr* pMgr, ILTStream* pStream,
 				pClassDef = NULL;
 			}
 			else if (bFlag == 0 &&
-			         !cls_FindFlagged(pMgr->m_ClassMgr.m_pUnknown00, pClassDef,
+			         !cls_FindFlagged(pMgr->m_ClassMgr.m_pClassModule, pClassDef,
 			                          CF_ALWAYSLOAD))
 			{
 				pClassDef = NULL;

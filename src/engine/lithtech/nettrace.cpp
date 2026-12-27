@@ -109,7 +109,7 @@ public:
 //  header's inline already promises.
 //
 //  TWO LENGTH TESTS, TWO SIGNEDNESSES.  Every read is preceded by the
-//  same pair of guards, and they are NOT the unsigned pair sub_100235e8
+//  same pair of guards, and they are NOT the unsigned pair HandleInternalPacket
 //  uses:  `cmp %edi,%ebx ; jb` is uint32 nLen against the count, and
 //  `movzwl 0x34 ; movzwl 0x38 ; sub ; cmp ; jl` is the *int* difference of
 //  two uint16 members -- the default integral promotions, not a cast.
@@ -859,9 +859,9 @@ public:
 	inline void Init(uint16 nMaxDataLen, uint16 nGrowSize);
 
 	CMsgWriteQ18                  m_Write;       // +0x08
-	uint16                        m_Unknown34;   // +0x34
+	uint16                        m_DataLen;     // +0x34
 	uint16                        m_MaxDataLen;  // +0x36
-	uint16                        m_Unknown38;   // +0x38
+	uint16                        m_Pos;         // +0x38
 	uint16                        m_Unknown3a;   // +0x3a
 	void*                         m_pConnection; // +0x3c
 	uint32                        m_MsgFlags;    // +0x40
@@ -885,9 +885,9 @@ public:
 // are dead under Init and made no difference; dropped.
 inline void CServerMessageQ18::Init(uint16 nMaxDataLen, uint16 nGrowSize)
 {
-	m_Unknown34  = 1;
+	m_DataLen  = 1;
 	m_MaxDataLen = nMaxDataLen;
-	m_Unknown38  = 1;
+	m_Pos  = 1;
 	m_Unknown3a  = 1;
 	m_MsgFlags   = 0;
 

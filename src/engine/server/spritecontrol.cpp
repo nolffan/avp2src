@@ -43,11 +43,10 @@ public:
 	SpriteAnim* m_pCurAnim;                  // +0x1b4
 	uint32*     m_pCurFrame;                 // +0x1b8
 	uint32      m_FrameTime;                 // +0x1bc  ms into the current frame
-	// +0x1b8 — a plain dword the interface both reads and writes and does
-	// nothing else with: the getter copies it out and the setter stores the
-	// argument raw, with no range check and no side effect on the play
-	// position. Name ours; nothing here says what it holds.
-	uint32      m_Unknown1b8;                // +0x1c0
+	// The flags iltspritecontrol.h's GetFlags and SetFlags read and write: the
+	// getter copies them out and the setter stores the argument raw, with no
+	// range check and no side effect on the play position.
+	uint32      m_Flags;                     // +0x1c0
 };
 
 // Six slots, and its vftable is at 0x1004e06c -- the six pointers between
@@ -64,8 +63,8 @@ public:
 	virtual LTRESULT GetNumFrames(uint32 iAnim, uint32& nFrames);   // 0x10035940  slot 0x04
 	virtual LTRESULT GetCurPos(uint32& iAnim, uint32& iFrame);      // 0x1003599a  slot 0x08
 	virtual LTRESULT SetCurPos(uint32 iAnim, uint32 iFrame);        // 0x100359d8  slot 0x0c
-	virtual LTRESULT GetUnknown1b8(uint32& val);                    // 0x10035a67  slot 0x10
-	virtual LTRESULT SetUnknown1b8(uint32 val);                     // 0x10035a7b  slot 0x14
+	virtual LTRESULT GetFlags(uint32& val);                         // 0x10035a67  slot 0x10
+	virtual LTRESULT SetFlags(uint32 val);                          // 0x10035a7b  slot 0x14
 
 public:
 	SpriteInstance* m_pInstance;             // +0x04
@@ -146,17 +145,17 @@ LTRESULT SpriteControl::SetCurPos(uint32 iAnim, uint32 iFrame)
 
 
 // 0x10035a67 and 0x10035a7b — slots 0x10 and 0x14, the read and the write of
-// the dword at +0x1b8. The setter takes no bounds check and touches nothing
-// else, which is the whole reason the field could not be named.
-LTRESULT SpriteControl::GetUnknown1b8(uint32& val)
+// the sprite's flags at +0x1b8 (iltspritecontrol.h's GetFlags and SetFlags).
+// The setter takes no bounds check and touches nothing else.
+LTRESULT SpriteControl::GetFlags(uint32& val)
 {
-	val = m_pInstance->m_Unknown1b8;
+	val = m_pInstance->m_Flags;
 	return LT_OK;
 }
 
-LTRESULT SpriteControl::SetUnknown1b8(uint32 val)
+LTRESULT SpriteControl::SetFlags(uint32 val)
 {
-	m_pInstance->m_Unknown1b8 = val;
+	m_pInstance->m_Flags = val;
 	return LT_OK;
 }
 
@@ -221,13 +220,7 @@ LTRESULT SpriteControl::SetUnknown1b8(uint32 val)
 // byte it touches — so this spelling and a separate `uint8` flag byte at
 // +0x0b are indistinguishable from the bytes alone, and the dword index load
 // is the tie-breaker.
-class CObjIDRec
-{
-public:
-	CObjIDRec* m_pPrev;                      // +0x00
-	CObjIDRec* m_pNext;                      // +0x04
-	uint32     m_nIndex;                     // +0x08
-};
+#include "objectids.h"
 
 #define OBJIDREC_UNAVAILABLE 0x40000000
 
@@ -247,7 +240,7 @@ void* sm_FindObjectIDRec(CServerMgr* pMgr, uint16 nID);
 class CServerMgrIDView
 {
 public:
-	void Unknown33253(uint32 nCount);        // 0x10033253
+	void GrowClientObjInfos(uint32 nCount);        // 0x10033253
 };
 
 int sm_ClaimObjectID(CServerMgr* pMgr, void** ppRec, uint16 nID)
@@ -257,14 +250,14 @@ int sm_ClaimObjectID(CServerMgr* pMgr, void** ppRec, uint16 nID)
 		CObjIDRec* pCur;
 
 #ifdef PRIMAL_HUNT
-		for (pCur = (CObjIDRec*)pMgr->m_Link8c4.m_pNext;
-		     pCur != (CObjIDRec*)&pMgr->m_Link8c4;
+		for (pCur = (CObjIDRec*)pMgr->m_FreeIDs.m_pNext;
+		     pCur != (CObjIDRec*)&pMgr->m_FreeIDs;
 		     pCur = pCur->m_pNext)
 #else
 		// AVP2: the free list's head is a named local, as the client list's
 		// below (`lea 0xcd4(%esi),%ecx; mov 0x4(%ecx),%eax`, AvP2 1.0.9.6
 		// server.dll 0x1003bb98).
-		CObjIDRec* pFreeHead = (CObjIDRec*)&pMgr->m_Link8c4;
+		CObjIDRec* pFreeHead = (CObjIDRec*)&pMgr->m_FreeIDs;
 
 		for (pCur = pFreeHead->m_pNext; pCur != pFreeHead; pCur = pCur->m_pNext)
 #endif
@@ -284,7 +277,7 @@ int sm_ClaimObjectID(CServerMgr* pMgr, void** ppRec, uint16 nID)
 	}
 	else
 	{
-		while (nID >= pMgr->m_Unknown8bc)
+		while (nID >= pMgr->m_nObjectIDs)
 		{
 			int dResult = sm_CreateNewID(pMgr, ppRec);
 
@@ -304,8 +297,8 @@ claimed:
 	dl_Remove((CheapLTLink*)*ppRec);
 	dl_Insert((CheapLTLink*)&pMgr->m_Link8d0, (CheapLTLink*)*ppRec);
 
-	if (pMgr->m_Unknown8bc > pMgr->m_Unknown8b8)
-		((CServerMgrIDView*)pMgr)->Unknown33253(pMgr->m_Unknown8bc);
+	if (pMgr->m_nObjectIDs > pMgr->m_nMaxObjectInfos)
+		((CServerMgrIDView*)pMgr)->GrowClientObjInfos(pMgr->m_nObjectIDs);
 
 	LTLink* pHead = &pMgr->m_ClientList.m_Head;
 
@@ -315,7 +308,7 @@ claimed:
 		CObjInfo* pInfo   = &pClient->m_pObjInfos[((CObjIDRec*)*ppRec)->m_nIndex];
 
 		pInfo->m_ChangeFlags = 0;
-		pInfo->m_Unknown02   = 0;
+		pInfo->m_nSoundFlags   = 0;
 	}
 
 	return 0;
@@ -345,18 +338,9 @@ claimed:
 //  and no vtable of ours is emitted (names ours).
 // *********************************************************************** //
 
-// The request record both slots are handed. Only two fields are reached:
-// a priority-ish dword at +0x0c (slot 6) and the object being moved at
-// +0x08 (slot 8). Slot 5 reads +0x00 and +0x04 as well, so this is the
-// front of a larger record — commonphysics.h's forward-declared
-// WMMoveState, most likely, which has no definition yet (names ours).
-class CMoveRequest
-{
-public:
-	uint8            m_pad_00[0x08];
-	class LTObject*  m_pObject;              // +0x08
-	uint32           m_nBlockingPriority;    // +0x0c
-};
+// The request record both slots are handed is taken to be commonphysics.h's
+// WMMoveState: a priority-ish dword at +0x0c (slot 6) and the object being
+// moved at +0x08 (slot 8). Slot 5 reads +0x00 and +0x04 as well (names ours).
 
 class CObjectMover
 {
@@ -364,16 +348,16 @@ public:
 	virtual void _v00()=0; virtual void _v04()=0; virtual void _v08()=0;
 	virtual void _v0c()=0; virtual void _v10()=0; virtual void _v14()=0;
 	// 0x10035541 — may this object stop the move? (name ours)
-	virtual int  ObjectBlocks(CMoveRequest* pRequest, void* pUnused,
+	virtual int  ObjectBlocks(WMMoveState* pRequest, void* pUnused,
 	                          LTObject* pObj);
 	virtual void _v1c()=0;
 	// 0x10035568 — the "DebugMaxPos" console gate (name ours).
-	virtual void CheckMaxPos(CMoveRequest* pRequest, LTVector* pPos);
+	virtual void CheckMaxPos(WMMoveState* pRequest, LTVector* pPos);
 	virtual void _v24()=0; virtual void _v28()=0; virtual void _v2c()=0;
 	// 0x10032332 — slot 12, one past the twelve the note above counted: the
 	// table runs to 0x1004e8f8 before the float at 0x1004e8fc ends it. Three
 	// loads and a return, no arguments (name ours).
-	virtual uint32 GetUnknown928Value();
+	virtual uint32 GetPhysicsLT();
 
 	// +0x04 — the server manager, which slot 5 already reaches through
 	// `this+4`. No pad in front of it: the vptr is what occupies +0x00.
@@ -400,10 +384,10 @@ float g_CV_DebugMaxPos;
 // request's dword as the destination operand and the object's byte
 // zero-extended into a register, so the request's field is the left-hand
 // side in the source and the object's is a uint8.
-int CObjectMover::ObjectBlocks(CMoveRequest* pRequest, void* pUnused,
+int CObjectMover::ObjectBlocks(WMMoveState* pRequest, void* pUnused,
                                LTObject* pObj)
 {
-	if (pRequest->m_nBlockingPriority > pObj->m_BlockingPriority &&
+	if (pRequest->m_nPriority > pObj->m_BlockingPriority &&
 	    pObj->_p30())
 	{
 		return 1;
@@ -429,7 +413,7 @@ int CObjectMover::ObjectBlocks(CMoveRequest* pRequest, void* pUnused,
 //     the end. Thirty-two bytes for what looks like thirty-six.
 //   * the class name is the first field of the class record hanging off
 //     SObjData+0x24, reached with three loads and pushed straight through.
-void CObjectMover::CheckMaxPos(CMoveRequest* pRequest, LTVector* pPos)
+void CObjectMover::CheckMaxPos(WMMoveState* pRequest, LTVector* pPos)
 {
 	// AVP2: the tests are the positive ones. cl 9044 keeps NaN apart where
 	// 8966 does not, and AvP2 1.0.9.6's server.dll (0x1004098b `test $0x41;
@@ -440,17 +424,18 @@ void CObjectMover::CheckMaxPos(CMoveRequest* pRequest, LTVector* pPos)
 		dsi_ServerError("Server: position larger than 'DebugMaxPos'");
 
 		dsi_ServerError("Object class: %s, position (%.2f, %.2f, %.2f)",
-			pRequest->m_pObject->m_pSData->m_pClass->m_pClassName,
+			pRequest->m_pObj->m_pSData->m_pClass->m_pClassName,
 			pPos->x, pPos->y, pPos->z);
 	}
 }
 
 
-// 0x10032332 — slot 12 of the mover's table: three loads and a return. Out of
+// 0x10032332 — slot 12 of the mover's table: ILTCSBase's m_pPhysicsLT off
+// the server interface, three loads and a return. Out of
 // line rather than in the class body, because nothing in this translation
 // unit calls it and the class is abstract, so an inline definition is never
 // emitted at all.
-uint32 CObjectMover::GetUnknown928Value()
+uint32 CObjectMover::GetPhysicsLT()
 {
-	return m_pMgr->m_pUnknown928->m_n0c;
+	return m_pMgr->m_pServerInterface->m_pPhysicsLT;
 }

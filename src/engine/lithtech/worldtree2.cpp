@@ -28,7 +28,7 @@
 //
 //  ALREADY RECONSTRUCTED?  No, except for two addresses that are NOT in
 //  this file: 0x0048cce0 (the tree's constructor) and 0x0048cd50 (its Term)
-//  are src/engine/lithtech/lt2new4.cpp's CUnknown48CCE0.  Nothing else in
+//  are src/engine/lithtech/lt2new4.cpp's CWorldTreeBase.  Nothing else in
 //  src/engine/ or src/lithshared/ names any address in 0x0048c540..
 //  0x0048cfe1 as reconstructed source; the only other hits are commentary
 //  (worldtree.cpp, lttexmod.cpp, ltnew1.cpp, ltnew2.cpp, clienttexmgr.cpp).
@@ -254,10 +254,10 @@ struct WTFindInfoN48C
 	LTVector          m_vCenter;             // +0x04  (not read here)
 	float             m_fRadius;             // +0x10  (not read here)
 	WTBoxCallbackN48C m_pfnCallback;         // +0x14  `call *0x14(%esi)`
-	uint32            m_n018;                // +0x18
+	uint32            m_pfnGather;           // +0x18
 	void*             m_pUserData;           // +0x1c  `mov 0x1c(%esi),%edx`
-	uint32            m_n020;                // +0x20
-	uint32            m_n024;                // +0x24
+	uint32            m_pfnLeaf;             // +0x20
+	uint32            m_pfnFilter;           // +0x24
 	WTNodeTestN48C    m_pfnNodeTest;         // +0x28  `call *0x28(%esi)`
 	LTVector          m_vBoxMin;             // +0x2c
 	LTVector          m_vBoxMax;             // +0x38

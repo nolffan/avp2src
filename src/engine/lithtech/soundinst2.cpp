@@ -147,10 +147,10 @@ public:
 	uint8     m_pad_7ec[0x80c - 0x7ec];
 	// 0x80c — the "sounds may keep running" gate.  Both Update bodies bail
 	// out when it is null and the instance is stopping.
-	void*     m_p80c;                        // 0x80c
+	void*     m_bCommitChanges;              // 0x80c
 };
 
-ILTSoundMgrJ* sub_0040f7f0();
+ILTSoundMgrJ* ci_GetSoundMgr();
 
 
 // The client manager, from the two fields 0x0047ef10 walks.  g_pClientMgr is
@@ -171,18 +171,8 @@ public:
 	CClientLocalObjJ* m_pObject;             // 0x88
 };
 
-class CClientMgrJ
-{
-public:
-	// 0x110 bytes past NOLF's 0x150c: AvP2's and Primal Hunt's client
-	// manager is that much longer ahead of it (lvideomgr.cpp reads the
-	// same pointer at 0x161c).
-	uint8            m_pad_00[0x161c];
-	// 0x161c — the client-local object PLAYSOUND_CLIENTLOCAL follows.
-	CClientObjRefJ*  m_pLocalObjRef;         // 0x161c
-};
+#include "clientmgrlayout.h"
 
-extern CClientMgrJ* g_pClientMgrJ;           // 0x004b17e0
 
 
 // The Miles entries, with the import table's own stack sizes.
@@ -237,7 +227,7 @@ public:
 	virtual ~CSndInstanceJ();                                   // +0x00
 	// +0x04 — the base body is 0x0047d3f0: it calls Term() through the
 	// vtable, stores the sample at +0x08, copies m_dwFlags out of the
-	// PlaySoundInfo's first dword, takes m_nPriority from +0x114, the volume
+	// PlaySoundInfo's first dword, takes m_nTimeLeftMS from +0x114, the volume
 	// from +0x120 under PLAYSOUND_CTRL_VOL and the pitch from +0x124 under
 	// PLAYSOUND_CTRL_PITCH, and claims the manager's table slot.  Every
 	// derived override calls it first and returns its result unchanged when
@@ -268,7 +258,7 @@ public:
 	virtual LTBOOL   SetFilter(const char* pFilter)=0;          // +0x44
 	virtual LTBOOL   SetFilterParam(const char* pParam, float fValue)=0;   // +0x48
 	virtual LTBOOL   GetFilterParam(const char* pParam, float* pValue)=0;  // +0x4c
-	virtual LTBOOL   sub_0047d3b0()=0;                          // +0x50
+	virtual LTBOOL   HasFilter()=0;                          // +0x50
 	// +0x54 — 0x0047df30 in all four vtables.  Both Update bodies end on it
 	// and treat a zero answer as "drop me".
 	virtual LTBOOL   _v54()=0;                                  // +0x54
@@ -277,17 +267,17 @@ public:
 public:
 	uint32     m_Type;                       // 0x04
 	CSndDataJ* m_pData;                      // 0x08
-	void*      m_pUnknown0c;                 // 0x0c
+	void*      m_pFile;                      // 0x0c
 	// 0x10 — the PlaySoundInfo flags, copied whole by Init.  Bit 0x100 is
 	// PLAYSOUND_REVERB and bit 0x800 is PLAYSOUND_CLIENTLOCAL; both are
 	// tested below, and both tests agree with what the flag means.
 	uint32     m_dwFlags;                    // 0x10
 	uint32     m_nTableSlot;                 // 0x14
-	// 0x18 — the PlaySoundInfo's m_nPriority, byte for byte.
-	uint8      m_nPriority;                  // 0x18
+	// 0x18 — the PlaySoundInfo's m_nTimeLeftMS, byte for byte.
+	uint8      m_nTimeLeftMS;                // 0x18
 	uint8      m_pad_19[0x1c - 0x19];
 	// 0x1c — what the sound is worth right now.  The base Init seeds it with
-	// m_nPriority + 1.0f and 0x0047ef10 recomputes it every frame.
+	// m_nTimeLeftMS + 1.0f and 0x0047ef10 recomputes it every frame.
 	float      m_fImportance;                // 0x1c
 	// 0x20 — the volume in percent, 100 out of the constructor.
 	uint8      m_nVolume;                    // 0x20
@@ -298,8 +288,8 @@ public:
 	float      m_fPitchShift;                // 0x34
 	// clientsoundinst.cpp's two words that NOLF does not have; from here on
 	// every offset is NOLF's plus eight (the names keep NOLF's numbers).
-	uint32     m_Unknown38;                  // 0x38
-	float      m_fUnknown3c;                 // 0x3c
+	uint32     m_nFadeOutMS;                 // 0x38
+	float      m_fFadeVolume;                // 0x3c
 	uint32     m_nHoldCount;                 // 0x40
 	uint32     m_nSaved3c;                   // 0x44
 	// 0x48 — the state flags.  Bit 0x02 is "stopping" (both Update bodies
@@ -327,9 +317,9 @@ public:
 	// the second, and 0x0047eaa0 attenuates between exactly those two.
 	float      m_fInnerRadius;               // 0x7c
 	float      m_fOuterRadius;               // 0x80
-	int        m_nUnknown7c;                 // 0x84
-	int        m_Unknown80[7];               // 0x88
-	uint32     m_Unknown9c[7];               // 0xa4
+	int        m_iFilter;                    // 0x84
+	int        m_FilterParams[7];            // 0x88
+	uint32     m_FilterValues[7];            // 0xa4
 	uint8      m_nUserSoundType;             // 0xc0  clientsoundinst.cpp
 };
 
@@ -380,12 +370,12 @@ LTRESULT CSndInstanceLocalJ::Init(CSndDataJ* pData, PlaySoundInfo* pInfo,
 	m_StateFlags |= 0x10;
 
 #ifdef PRIMAL_HUNT
-	SetPosition(&sub_0040f7f0()->m_vListenerPos, LTTRUE);
+	SetPosition(&ci_GetSoundMgr()->m_vListenerPos, LTTRUE);
 #else
 	// AVP2: the manager is fetched before the call is set up -- its vtable
 	// is read after it (AvP2 1.0.9.6 0x00491471..0x00491476), where Primal
 	// Hunt holds the vtable in %edi across it (0x0049ade1).
-	ILTSoundMgrJ* pMgr = sub_0040f7f0();
+	ILTSoundMgrJ* pMgr = ci_GetSoundMgr();
 	SetPosition(&pMgr->m_vListenerPos, LTTRUE);
 #endif
 
@@ -404,7 +394,7 @@ LTRESULT CSndInstanceLocalJ::Init(CSndDataJ* pData, PlaySoundInfo* pInfo,
 // order — VEC_MULSCALAR's expansion exactly.
 LTRESULT CSndInstanceLocalJ::GetListenerOffset(CSndVec3J* pOffset)
 {
-	*pOffset = sub_0040f7f0()->m_vListenerFront;
+	*pOffset = ci_GetSoundMgr()->m_vListenerFront;
 
 	VEC_MULSCALAR(*pOffset, *pOffset, 5.0f);
 
@@ -436,7 +426,7 @@ LTRESULT CSndInstanceLocalJ::UpdateImportance(CSndVec3J* pListenerPos)
 //     `test ; jne` onto one continue point, then `mov $1,%eax`.  Nothing is
 //     playing, so nothing needs doing and the instance stays.
 //
-//  2. the stopping gate.  `!m_p80c && (m_StateFlags & 2)` — the first test
+//  2. the stopping gate.  `!m_bCommitChanges && (m_StateFlags & 2)` — the first test
 //     jumps PAST the return when the pointer is live, the second jumps INTO
 //     it, which is the shape of `if (A && B) return LTFALSE;`.
 //
@@ -473,25 +463,25 @@ LTBOOL CSndInstanceLocalJ::Update(uint32 nUnknown)
 	// AVP2 (PH 0x0049ae70, 659 bytes; AvP2 1.0.9.6 the same body): the
 	// stopping gate now guards the whole body, whose refusal jumps into the
 	// shared tail (0x0049aead -> 0x0049b0d9) rather than to its own return.
-	if (sub_0040f7f0()->m_p80c || !(m_StateFlags & 0x02))
+	if (ci_GetSoundMgr()->m_bCommitChanges || !(m_StateFlags & 0x02))
 	{
 		// The volume every handle is brought to: the user sound type's
 		// volume (a percentage, `fmul 0.01f` at 0x0049aee6) times the
 		// instance's own byte and its +0x3c scale, capped at 100
 		// (0x0049aef8: `cmp $0x64,%al ; jb`).
-		sub_0040f7f0()->GetVolumeByType(nTypeVolume, m_nUserSoundType);
+		ci_GetSoundMgr()->GetVolumeByType(nTypeVolume, m_nUserSoundType);
 
-		nVolume = (uint8)(m_fUnknown3c * (m_nVolume * ((float)nTypeVolume * 0.01f)));
+		nVolume = (uint8)(m_fFadeVolume * (m_nVolume * ((float)nTypeVolume * 0.01f)));
 		nVolume = LTMIN(nVolume, 100);
 
 		if (m_hSample)
 		{
-			if (sub_0040f7f0()->m_pReverb && (m_dwFlags & PLAYSOUND_REVERB))
+			if (ci_GetSoundMgr()->m_pReverb && (m_dwFlags & PLAYSOUND_REVERB))
 			{
 				reverbProperties.m_dwParams = REVERBPARAM_VOLUME |
 				                              REVERBPARAM_REFLECTTIME |
 				                              REVERBPARAM_DECAYTIME;
-				sub_0040f7f0()->GetReverbProperties(&reverbProperties);
+				ci_GetSoundMgr()->GetReverbProperties(&reverbProperties);
 
 				AIL_lock();
 
@@ -523,7 +513,7 @@ LTBOOL CSndInstanceLocalJ::Update(uint32 nUnknown)
 		}
 		else if (m_h3DSample)
 		{
-			h3DListener = sub_0040f7f0()->m_h3DListener;
+			h3DListener = ci_GetSoundMgr()->m_h3DListener;
 
 			AIL_lock();
 
@@ -658,19 +648,19 @@ LTRESULT CSndInstanceAmbientJ::GetListenerOffset(CSndVec3J* pOffset)
 	float     fDistance;
 
 #ifdef PRIMAL_HUNT
-	fDistance = SndAmbientDistQ(*(LTVector*)&m_vPos, *(LTVector*)&sub_0040f7f0()->m_vListenerPos);
+	fDistance = SndAmbientDistQ(*(LTVector*)&m_vPos, *(LTVector*)&ci_GetSoundMgr()->m_vListenerPos);
 #else
 	// AVP2: the listener position is copied into a local first, through the
 	// member's address (`add $0x72c,%eax` then (%eax), 4(%eax), 8(%eax):
 	// AvP2 1.0.9.6 0x0049181e), where Primal Hunt's temporary reads it by
 	// displacement (0x0049b1ab).
-	CSndVec3J vListenerPos = sub_0040f7f0()->m_vListenerPos;
+	CSndVec3J vListenerPos = ci_GetSoundMgr()->m_vListenerPos;
 	fDistance = SndAmbientDistQ(*(LTVector*)&m_vPos, *(LTVector*)&vListenerPos);
 #endif
 
-	*pOffset = sub_0040f7f0()->m_vListenerFront;
+	*pOffset = ci_GetSoundMgr()->m_vListenerFront;
 
-	sub_0040f7f0();
+	ci_GetSoundMgr();
 
 	VEC_MULSCALAR(*pOffset, *pOffset, fDistance);
 
@@ -692,7 +682,7 @@ LTRESULT CSndInstanceAmbientJ::UpdateImportance(CSndVec3J* pListenerPos)
 	float             fDistance;
 
 	if ((m_dwFlags & PLAYSOUND_CLIENTLOCAL)
-	    && (pLocalObjRef = g_pClientMgrJ->m_pLocalObjRef) != LTNULL
+	    && (pLocalObjRef = ((CClientObjRefJ*)g_pClientMgr->m_pConnection)) != LTNULL
 	    && (pLocalObj = pLocalObjRef->m_pObject) != LTNULL)
 	{
 		m_vPos = pLocalObj->m_vPos;
@@ -710,7 +700,7 @@ LTRESULT CSndInstanceAmbientJ::UpdateImportance(CSndVec3J* pListenerPos)
 	else
 		m_fImportance = m_nVolume * 0.01f;
 
-	m_fImportance = m_nPriority + m_fImportance;
+	m_fImportance = m_nTimeLeftMS + m_fImportance;
 
 	if (fDistance <= m_fOuterRadius * 1.5f)
 		m_StateFlags |= 0x10;
@@ -784,7 +774,7 @@ LTBOOL CSndInstanceAmbientJ::Update(uint32 nUnknown)
 	// AVP2 (PH 0x0049b250, 903 bytes; AvP2 1.0.9.6 the same): the gate
 	// guards the body as in the local sound's Update, and both arms now
 	// bring the handle to the user sound type's volume as well.
-	if (!(sub_0040f7f0()->m_p80c || !(m_StateFlags & 0x02)))
+	if (!(ci_GetSoundMgr()->m_bCommitChanges || !(m_StateFlags & 0x02)))
 		goto done;
 
 	if (!m_hSample && !m_hStream)
@@ -796,19 +786,19 @@ LTBOOL CSndInstanceAmbientJ::Update(uint32 nUnknown)
 			// same function shipped's DistSqr (0x0047ebd5) sums z, y, x.
 #ifdef PRIMAL_HUNT
 			fDistance = SndDistQ(*(LTVector*)&m_vPos,
-			    *(LTVector*)&sub_0040f7f0()->m_vListenerPos);
+			    *(LTVector*)&ci_GetSoundMgr()->m_vListenerPos);
 #else
 			// AVP2: through a copy of the listener position, as in
 			// GetListenerOffset above (AvP2 1.0.9.6 0x00491a38).
-			CSndVec3J vListenerPos = sub_0040f7f0()->m_vListenerPos;
+			CSndVec3J vListenerPos = ci_GetSoundMgr()->m_vListenerPos;
 			fDistance = SndDistQ(*(LTVector*)&m_vPos, *(LTVector*)&vListenerPos);
 #endif
 
-			vListenerOffset = sub_0040f7f0()->m_vListenerFront;
+			vListenerOffset = ci_GetSoundMgr()->m_vListenerFront;
 
 			// UNDECODED: the discarded manager access at 0x0047eb75, the
 			// same construct as 0x0047ea6c above.
-			sub_0040f7f0();
+			ci_GetSoundMgr();
 
 			VEC_MULSCALAR(vListenerOffset, vListenerOffset, fDistance);
 
@@ -824,9 +814,9 @@ LTBOOL CSndInstanceAmbientJ::Update(uint32 nUnknown)
 			AIL_unlock();
 
 			// PH 0x0049b3ce: the 3D handle's volume, a lock of its own.
-			sub_0040f7f0()->GetVolumeByType(nTypeVolume, m_nUserSoundType);
+			ci_GetSoundMgr()->GetVolumeByType(nTypeVolume, m_nUserSoundType);
 
-			nVolume = (uint8)(m_fUnknown3c * (m_nVolume * ((float)nTypeVolume * 0.01f)));
+			nVolume = (uint8)(m_fFadeVolume * (m_nVolume * ((float)nTypeVolume * 0.01f)));
 			nVolume = LTMIN(nVolume, 100);
 
 			AIL_lock();
@@ -845,9 +835,9 @@ LTBOOL CSndInstanceAmbientJ::Update(uint32 nUnknown)
 		// constructor out of line.
 #ifdef PRIMAL_HUNT
 		fDistanceSqr = ((LTVector*)&m_vPos)->DistSqr(
-		    *(LTVector*)&sub_0040f7f0()->m_vListenerPos);
+		    *(LTVector*)&ci_GetSoundMgr()->m_vListenerPos);
 #else
-		CSndVec3J vListenerPos = sub_0040f7f0()->m_vListenerPos;
+		CSndVec3J vListenerPos = ci_GetSoundMgr()->m_vListenerPos;
 		fDistanceSqr = ((LTVector*)&m_vPos)->DistSqr(*(LTVector*)&vListenerPos);
 #endif
 
@@ -867,10 +857,10 @@ LTBOOL CSndInstanceAmbientJ::Update(uint32 nUnknown)
 
 		// LTMIN, not an if: 0x0047ed07 compares the __ftol result in %al
 		// before it is moved to %bl, and spills it once, after the join.
-		sub_0040f7f0()->GetVolumeByType(nTypeVolume, m_nUserSoundType);
+		ci_GetSoundMgr()->GetVolumeByType(nTypeVolume, m_nUserSoundType);
 
 		nVolume = (uint8)(fAttenuation *
-		    (m_fUnknown3c * (m_nVolume * ((float)nTypeVolume * 0.01f))));
+		    (m_fFadeVolume * (m_nVolume * ((float)nTypeVolume * 0.01f))));
 		nVolume = LTMIN(nVolume, 100);
 
 		AIL_lock();
@@ -965,7 +955,7 @@ LTRESULT CSndInstance3DJ::Init(CSndDataJ* pData, PlaySoundInfo* pInfo,
 // vector as dwords.
 LTRESULT CSndInstance3DJ::GetListenerOffset(CSndVec3J* pOffset)
 {
-	*(LTVector*)pOffset = *(LTVector*)&m_vPos - *(LTVector*)&sub_0040f7f0()->m_vListenerPos;
+	*(LTVector*)pOffset = *(LTVector*)&m_vPos - *(LTVector*)&ci_GetSoundMgr()->m_vListenerPos;
 
 	return LT_OK;
 }
@@ -1006,7 +996,7 @@ LTRESULT CSndInstance3DJ::UpdateImportance(CSndVec3J* pListenerPos)
 	float             fDistance;
 
 	if ((m_dwFlags & PLAYSOUND_CLIENTLOCAL)
-	    && (pLocalObjRef = g_pClientMgrJ->m_pLocalObjRef) != LTNULL
+	    && (pLocalObjRef = ((CClientObjRefJ*)g_pClientMgr->m_pConnection)) != LTNULL
 	    && (pLocalObj = pLocalObjRef->m_pObject) != LTNULL)
 	{
 		m_vPos = pLocalObj->m_vPos;
@@ -1024,7 +1014,7 @@ LTRESULT CSndInstance3DJ::UpdateImportance(CSndVec3J* pListenerPos)
 	else
 		m_fImportance = m_nVolume * 0.01f;
 
-	m_fImportance = m_nPriority + m_fImportance;
+	m_fImportance = m_nTimeLeftMS + m_fImportance;
 
 	if (fDistance <= m_fOuterRadius * 1.5f)
 		m_StateFlags |= 0x10;
@@ -1122,7 +1112,7 @@ LTBOOL CSndInstance3DJ::Update(uint32 msDelta)
 	if (!m_hSample && !m_h3DSample && !m_hStream)
 		return LTTRUE;
 
-	if (sub_0040f7f0()->m_p80c || !(m_StateFlags & 0x02))
+	if (ci_GetSoundMgr()->m_bCommitChanges || !(m_StateFlags & 0x02))
 	{
 		m_vVelocity = *(LTVector*)&m_vPos - m_vLastPos;
 		if (msDelta > 0)
@@ -1132,7 +1122,7 @@ LTBOOL CSndInstance3DJ::Update(uint32 msDelta)
 
 		m_vLastPos = *(LTVector*)&m_vPos;
 
-		vDelta = SubLTQ(*(LTVector*)&sub_0040f7f0()->m_vListenerPos, *(LTVector*)&m_vPos);
+		vDelta = SubLTQ(*(LTVector*)&ci_GetSoundMgr()->m_vListenerPos, *(LTVector*)&m_vPos);
 		vDir = vDelta;
 		fMag = vDir.Mag();
 		if (fMag != 0.0f)
@@ -1147,7 +1137,7 @@ LTBOOL CSndInstance3DJ::Update(uint32 msDelta)
 			{
 				uint16 nTypeVolume;
 
-				vDir = *(LTVector*)&m_vPos - *(LTVector*)&sub_0040f7f0()->m_vListenerPos;
+				vDir = *(LTVector*)&m_vPos - *(LTVector*)&ci_GetSoundMgr()->m_vListenerPos;
 
 				AIL_lock();
 
@@ -1157,16 +1147,16 @@ LTBOOL CSndInstance3DJ::Update(uint32 msDelta)
 				if (vSamplePos.DistSqr(vDir) > 0.5f)
 					AIL_set_3D_position(m_h3DSample, vDir.x, vDir.y, vDir.z);
 
-				vDir = m_vVelocity - *(LTVector*)&sub_0040f7f0()->m_vListenerVel;
+				vDir = m_vVelocity - *(LTVector*)&ci_GetSoundMgr()->m_vListenerVel;
 
 				AIL_3D_velocity(m_h3DSample, &vSamplePos.x, &vSamplePos.y,
 				                &vSamplePos.z);
 
 				if (vSamplePos.DistSqr(vDir) > 0.5f)
 					SetVelocityQ(m_h3DSample, vDir,
-					             sub_0040f7f0()->m_fVelocityScale,
-					             sub_0040f7f0()->m_fVelocityScale,
-					             sub_0040f7f0()->m_fVelocityScale);
+					             ci_GetSoundMgr()->m_fVelocityScale,
+					             ci_GetSoundMgr()->m_fVelocityScale,
+					             ci_GetSoundMgr()->m_fVelocityScale);
 
 				if (!(m_dwFlags & PLAYSOUND_REVERB))
 					AIL_set_3D_sample_effects_level(m_h3DSample, 0.0f);
@@ -1177,9 +1167,9 @@ LTBOOL CSndInstance3DJ::Update(uint32 msDelta)
 				// the same lock -- the user sound type's volume, the byte and
 				// its +0x3c scale, taken as a byte (`and $0xff` on both sides,
 				// 0x0049bc1b / 0x0049bc36) and capped at 100.
-				sub_0040f7f0()->GetVolumeByType(nTypeVolume, m_nUserSoundType);
+				ci_GetSoundMgr()->GetVolumeByType(nTypeVolume, m_nUserSoundType);
 
-				nVolume = (uint8)(m_fUnknown3c * (m_nVolume * ((float)nTypeVolume * 0.01f)));
+				nVolume = (uint8)(m_fFadeVolume * (m_nVolume * ((float)nTypeVolume * 0.01f)));
 				nVolume = LTMIN(nVolume, 100);
 
 				if (nVolume != (uint8)AIL_3D_sample_volume(m_h3DSample))
@@ -1209,7 +1199,7 @@ LTBOOL CSndInstance3DJ::Update(uint32 msDelta)
 				                  (m_fOuterRadius - m_fInnerRadius);
 			}
 
-			fScale = ((LTVector*)&sub_0040f7f0()->m_vListenerFront)->Dot(vDir);
+			fScale = ((LTVector*)&ci_GetSoundMgr()->m_vListenerFront)->Dot(vDir);
 			if (fScale < 0.0f)
 				fScale = 1.0f;
 			else
@@ -1217,9 +1207,9 @@ LTBOOL CSndInstance3DJ::Update(uint32 msDelta)
 
 			// AVP2 (PH 0x0049bd0b): times the user sound type's volume
 			// and the +0x3c scale, as in the other two Update bodies.
-			sub_0040f7f0()->GetVolumeByType(nTypeVolume, m_nUserSoundType);
+			ci_GetSoundMgr()->GetVolumeByType(nTypeVolume, m_nUserSoundType);
 
-			nVolume = (uint32)(fDistSqr * (fScale * (m_fUnknown3c *
+			nVolume = (uint32)(fDistSqr * (fScale * (m_fFadeVolume *
 			    (m_nVolume * ((float)nTypeVolume * 0.01f)))));
 			nVolume = LTMIN(nVolume, 100);
 
@@ -1238,7 +1228,7 @@ LTBOOL CSndInstance3DJ::Update(uint32 msDelta)
 
 			AIL_unlock();
 
-			fPan = -((LTVector*)&sub_0040f7f0()->m_vListenerRight)->Dot(vDir);
+			fPan = -((LTVector*)&ci_GetSoundMgr()->m_vListenerRight)->Dot(vDir);
 			if (fPan < -0.75f)
 				fPan = -0.75f;
 			else if (fPan > 0.75f)
